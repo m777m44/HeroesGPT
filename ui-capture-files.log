@@ -1,0 +1,26 @@
+total 324
+drwxr-xr-x 10 runner runner  4096 Dec  3 21:23 .
+drwxr-xr-x  3 runner runner  4096 Dec  3 21:19 ..
+drwxr-xr-x  7 runner runner  4096 Dec  3 21:23 .git
+drwxr-xr-x  3 runner runner  4096 Dec  3 21:20 .github
+-rw-r--r--  1 runner runner    33 Dec  3 21:20 .gitignore
+drwxr-xr-x  5 runner runner  4096 Dec  3 21:21 .gradle
+-rw-r--r--  1 runner runner  1066 Dec  3 21:20 LICENSE
+-rw-r--r--  1 runner runner 47040 Dec  3 21:20 README.md
+drwxr-xr-x  2 runner runner  4096 Dec  3 21:20 apk
+drwxr-xr-x  4 runner runner  4096 Dec  3 21:21 app
+drwxr-xr-x  3 runner runner  4096 Dec  3 21:21 build
+-rw-r--r--  1 runner runner  2942 Dec  3 21:20 build-output.log
+-rw-r--r--  1 runner runner    73 Dec  3 21:20 build.gradle
+-rw-r--r--  1 runner runner    84 Dec  3 21:20 gradle.properties
+-rw-r--r--  1 runner runner   821 Dec  3 21:20 keys.json
+drwxr-xr-x  2 runner runner  4096 Dec  3 21:20 keystore
+-rw-r--r--  1 runner runner  1393 Dec  3 21:20 latest.json
+-rw-r--r--  1 runner runner    35 Dec  3 21:20 local.properties
+drwxr-xr-x  4 runner runner  4096 Dec  3 21:20 ref
+-rw-r--r--  1 runner runner 87353 Dec  3 21:22 screen-drawer.png
+-rw-r--r--  1 runner runner 87353 Dec  3 21:22 screen-home.png
+-rw-r--r--  1 runner runner   326 Dec  3 21:20 settings.gradle
+-rw-r--r--  1 runner runner     0 Dec  3 21:23 ui-capture-files.log
+-rw-r--r--  1 runner runner  9818 Dec  3 21:23 window-drawer.xml
+-rw-r--r--  1 runner runner  9818 Dec  3 21:22 window-home.xml
