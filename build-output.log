@@ -3,8 +3,8 @@ Daemon will be stopped at the end of the build
 > Task :app:preBuild UP-TO-DATE
 > Task :app:preDebugBuild UP-TO-DATE
 > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :app:checkDebugAarMetadata
 > Task :app:javaPreCompileDebug
+> Task :app:checkDebugAarMetadata
 > Task :app:generateDebugResValues
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
@@ -27,66 +27,30 @@ Daemon will be stopped at the end of the build
 > Task :app:mergeExtDexDebug
 > Task :app:mergeLibDexDebug
 > Task :app:processDebugResources
-> Task :app:mergeDebugJavaResource
 > Task :app:compressDebugAssets
+> Task :app:mergeDebugJavaResource
 > Task :app:mergeDebugJniLibFolders
 
 > Task :app:compileDebugJavaWithJavac
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:117: error: cannot find symbol
-    private final Map<String, String> workspaceContents = new HashMap<>();
-                  ^
-  symbol:   class Map
-  location: class ConsoleActivity
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:117: error: cannot find symbol
-    private final Map<String, String> workspaceContents = new HashMap<>();
-                                                              ^
-  symbol:   class HashMap
-  location: class ConsoleActivity
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:859: error: cannot find symbol
-                messages.get(ph)[2] = currentModelLabel() + " · " + elapsed(startedAt);
-                                                                            ^
-  symbol:   variable startedAt
-  location: class ConsoleActivity
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
-3 errors
 
-> Task :app:compileDebugJavaWithJavac FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796332051073.json
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796332203331.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/HeroesGPT/HeroesGPT/build/reports/problems/problems-report.html
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:compileDebugJavaWithJavac' (registered by plugin 'com.android.internal.application').
-> Compilation failed; see the compiler output below.
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:117: error: cannot find symbol
-      private final Map<String, String> workspaceContents = new HashMap<>();
-                    ^
-    symbol:   class Map
-    location: class ConsoleActivity
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:117: error: cannot find symbol
-      private final Map<String, String> workspaceContents = new HashMap<>();
-                                                                ^
-    symbol:   class HashMap
-    location: class ConsoleActivity
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:859: error: cannot find symbol
-                  messages.get(ph)[2] = currentModelLabel() + " · " + elapsed(startedAt);
-                                                                              ^
-    symbol:   variable startedAt
-    location: class ConsoleActivity
-  Note: Some input files use or override a deprecated API.
-  Note: Recompile with -Xlint:deprecation for details.
-  Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
-  Note: Recompile with -Xlint:unchecked for details.
-  3 errors
-
-* Try:
-> Check your code and dependencies to fix the compilation error(s)
-> Run with --scan to get full insights from a Build Scan (powered by Develocity).
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
 
@@ -94,5 +58,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 57s
-25 actionable tasks: 25 executed
+BUILD SUCCESSFUL in 51s
+33 actionable tasks: 33 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
