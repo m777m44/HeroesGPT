@@ -51,15 +51,45 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -n com.heroes.gpt/.ConsoleActivity
-            sleep 10
+            sleep 8
             adb exec-out screencap -p > screen-home.png
             adb shell uiautomator dump /sdcard/window.xml
             adb pull /sdcard/window.xml window-home.xml
-            adb shell input tap 120 120
+            adb shell input tap 90 211
             sleep 2
             adb exec-out screencap -p > screen-drawer.png
             adb shell uiautomator dump /sdcard/window.xml
             adb pull /sdcard/window.xml window-drawer.xml
+            adb shell input keyevent 4
+            sleep 1
+            adb shell input tap 100 2175
+            sleep 2
+            adb exec-out screencap -p > screen-attach.png
+            adb shell uiautomator dump /sdcard/window.xml
+            adb pull /sdcard/window.xml window-attach.xml
+            adb shell input keyevent 4
+            sleep 1
+            adb shell input tap 195 2175
+            sleep 2
+            adb exec-out screencap -p > screen-tools.png
+            adb shell uiautomator dump /sdcard/window.xml
+            adb pull /sdcard/window.xml window-tools.xml
+            adb shell input keyevent 4
+            sleep 1
+            adb shell input tap 640 2175
+            sleep 2
+            adb exec-out screencap -p > screen-models.png
+            adb shell uiautomator dump /sdcard/window.xml
+            adb pull /sdcard/window.xml window-models.xml
+            adb shell input keyevent 4
+            sleep 1
+            adb shell input tap 540 2070
+            adb shell input text 'hello%swho%sare%syou'
+            adb shell input tap 980 2175
+            sleep 10
+            adb exec-out screencap -p > screen-chat.png
+            adb shell uiautomator dump /sdcard/window.xml
+            adb pull /sdcard/window.xml window-chat.xml
 
       - name: Save UI artifacts
         if: always()
@@ -67,7 +97,7 @@ jobs:
           git config user.name "CI Screenshot"
           git config user.email "ci@example.com"
           ls -la > ui-capture-files.log 2>&1 || true
-          git add -f screen-home.png screen-drawer.png window-home.xml window-drawer.xml ui-capture-files.log 2>/dev/null || true
+          git add -f screen-*.png window-*.xml ui-capture-files.log 2>/dev/null || true
           git commit -m "ci: save UI captures [skip ci]" || true
           git pull --rebase origin ${GITHUB_REF_NAME} || true
           git push origin HEAD:${GITHUB_REF_NAME}
