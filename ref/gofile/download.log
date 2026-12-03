@@ -1,10 +1,10 @@
 Cloning into '/tmp/gofile-dl'...
-[2026-12-03 20:40:25,912][        update_token()][INFO    ]: Updated token: 6DFADmCI1LA5R67JwV4HeBBO5khGX2nY
-[2026-12-03 20:40:26,096][            <lambda>()][INFO    ]: Task name set to: 3li1Ps2T
-[2026-12-03 20:40:26,097][             execute()][INFO    ]: Downloading file: VID_20261202_174150_016.mp4
-[2026-12-03 20:40:26,714][   cli_file_progress()][INFO    ]: File ref/gofile/3li1Ps2T/VID_20261202_174150_016.mp4 progress: 100%
-[2026-12-03 20:40:26,714][   cli_file_progress()][INFO    ]: File ref/gofile/3li1Ps2T/VID_20261202_174150_016.mp4 progress: 100%
-[2026-12-03 20:40:26,714][            download()][INFO    ]: Downloaded: ref/gofile/3li1Ps2T/VID_20261202_174150_016.mp4 (https://cold-na-phx-11.gofile.io/download/web/4142864b-30d2-44bd-9519-adaec86c2d67/VID_20261202_174150_016.mp4)
-[2026-12-03 20:40:26,715][   cli_file_progress()][INFO    ]: File ref/gofile/3li1Ps2T/VID_20261202_174150_016.mp4 progress: 100%
-[2026-12-03 20:40:26,715][            <lambda>()][INFO    ]: Overall progress: 100% | 3li1Ps2T
-[2026-12-03 20:40:26,715][            <lambda>()][INFO    ]: Overall progress: 100% | 3li1Ps2T
+[2026-12-03 20:42:33,580][        update_token()][INFO    ]: Updated token: uSP8Ewhfu8hoiKZaGocJ9XdjmTXoQ2sS
+[2026-12-03 20:42:33,950][            <lambda>()][INFO    ]: Task name set to: 3li1Ps2T
+[2026-12-03 20:42:33,950][             execute()][INFO    ]: Downloading file: VID_20261202_174150_016.mp4
+[2026-12-03 20:42:34,795][   cli_file_progress()][INFO    ]: File ref/gofile/3li1Ps2T/VID_20261202_174150_016.mp4 progress: 100%
+[2026-12-03 20:42:34,800][   cli_file_progress()][INFO    ]: File ref/gofile/3li1Ps2T/VID_20261202_174150_016.mp4 progress: 100%
+[2026-12-03 20:42:34,800][            download()][INFO    ]: Downloaded: ref/gofile/3li1Ps2T/VID_20261202_174150_016.mp4 (https://cold-na-phx-11.gofile.io/download/web/4142864b-30d2-44bd-9519-adaec86c2d67/VID_20261202_174150_016.mp4)
+[2026-12-03 20:42:34,801][   cli_file_progress()][INFO    ]: File ref/gofile/3li1Ps2T/VID_20261202_174150_016.mp4 progress: 100%
+[2026-12-03 20:42:34,801][            <lambda>()][INFO    ]: Overall progress: 100% | 3li1Ps2T
+[2026-12-03 20:42:34,801][            <lambda>()][INFO    ]: Overall progress: 100% | 3li1Ps2T

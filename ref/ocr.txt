@@ -396,3 +396,2039 @@ Terms Of Service | Accessibility |
 Corporate Policies | Product Security | Contact
 
 Copyright © 2026 NVIDIA Corporation
+===== ref/gofile/frame-001.jpg =====
+Re
+
+Good afternoon
+
+<P Code
+
+© Terminal
+
+© Research
+
+help
+
+yu today
+
+I
+
++
+
+5
+
+-1
+
+=
+
+©
+
+gim-4.7-flash v
+
+»
+===== ref/gofile/frame-002.jpg =====
+2
+
+Good afternoon
+
+<P> Code
+
+© Terminal
+
+© Research
+
+Ti
+===== ref/gofile/frame-003.jpg =====
+2
+
+Good afternoon
+
+<P> Code
+
+© Terminal
+
+© Research
+===== ref/gofile/frame-004.jpg =====
+5
+
+Ax
+
+Add to chat
+
+هه
+
+a
+
+4
+
+Camera
+
+Photos
+
+Files
+
+Use a project
+
+© Default workspace
+
++ New project
+===== ref/gofile/frame-005.jpg =====
+2
+
+Add to chat
+
+a
+
+2)
+
+4
+
+Camera
+
+Photos
+
+Files
+
+Use a project
+
+© Default workspace
+
++ New project
+===== ref/gofile/frame-006.jpg =====
+a
+
+~
+
+Good afternoon
+
+<P Code
+
+© Terminal
+
+© Research
+
+Titan
+===== ref/gofile/frame-007.jpg =====
+a
+
+Ne
+
+a
+
+Good afternoon
+
+© Terminal
+
+© Research
+
+@ Write
+
+Titan
+===== ref/gofile/frame-008.jpg =====
+XR
+
+Good afternoon
+
+<P> Code
+
+© Terminal
+
+© Research
+===== ref/gofile/frame-009.jpg =====
+2
+
+x
+
+Select model
+
+free_ai
+
+qwen7b default
+
+Cloudflare
+
+glm-4.7-flash
+
+glm-5.2
+===== ref/gofile/frame-010.jpg =====
+١
+
+7
+
+"1
+
+:
+
+x
+
+Select model
+
+free_ai
+
+qwen7b default
+
+Cloudflare
+
+glm-4.7-flash
+
+glm-5.2
+===== ref/gofile/frame-011.jpg =====
+2#
+
+Good afternoon
+
+<P Code
+
+© Terminal
+
+© Research
+
+ut
+
+7
+
+=
+
+SS
+
+3
+
+5
+
+qwen7b v
+
+a
+===== ref/gofile/frame-012.jpg =====
+2#
+
+x
+
+Tools and skills
+
+© Auto-approve commands
+
+إيذا
+
+Skills for this chat
+
+Q Search skills
+
+© Loading...
+===== ref/gofile/frame-013.jpg =====
+x
+
+Tools and skills
+
+© Auto-approve commands
+
+لا
+
+Skills for this chat
+
+Q Search skills.
+
+© Loading...
+===== ref/gofile/frame-014.jpg =====
+x
+
+Tools and skills
+
+© Auto-approve commands
+
+@
+
+Skills for this chat
+
+ar
+
+kil
+
+Q
+
+accessibility
+
+QO
+
+Apply WCAG-oriented semantics, keyboard ...
+
+agent-architecture
+
+Al agent architecture, Use when the task ma.
+
+agent-benchmarks
+
+Agent benchmarking. Use when the task ma.
+
+agent-capability-discovery-advanced
+
+Agent Capability Discovery Advanced: inspe.
+
+agent-context
+
+Context engineering, Use when the task mat.
+
+agent-evals
+
+Agent evaluation, Use when the task materi.
+
+agent-events
+
+Agent event protocol, Use when the task ma.
+
+ملعاف حاون
+===== ref/gofile/frame-015.jpg =====
+agent-ioop
+
+Aurcan || ‏سمه‎ porcewve-ploo-artubsecunv
+
+agent-mop
+
+Agent MCP attegralion, Usewhen tthe task
+
+agent-memory
+
+‎Memory amotilecture Miu wher Te‏ اكيم
+
+‎agent-muitimodal
+
+‎roping | bets wut thre thes,‏ ا لامك اس تيه
+
+‎agent-observabillty
+
+‎QUE ‏ةلماجم‎ Lins ‏عم ص ناي‎ etek rst,
+
+‎agent-planning
+
+‏انر ةاللوه ‎sitramuann (pastel Opuntia Lay‏ اموق
+
+‎agentresume
+
+‎oat etter ‏كاك ملاتا تالاصف ناذالا‎ thy
+
+‎agent-rauting,
+
+‎‘Meettey wéserrreny tases ‏تالايب‎ that te) ‏بأ رم وطدم‎
+
+‎agenbsafety
+
+‎cures preadivby coriolis ‏السينا ومتخصصي‎ 111
+
+‎agent-skills
+
+‎AQT ‏الي‎ omovies Tho De Fal
+
+‎agent-streaming
+
+‎en‏ ل ‎aevetta cane TLE‏ زان
+
+‎agentitask-nriite
+
+‎1 ‏تسمسسص: مناه صميو‎ ie | ner nation et ‏انوع‎
+===== ref/gofile/frame-016.jpg =====
+UTE SUT VECRUPS ‏مإ لقان‎ UESITUCVE UIE
+
+browser-auth
+
+Browser authentication workflows. Use whe.
+
+browser-automation
+
+Operate-a real browser when available; insp
+
+browser-debug
+
+Browser debugging. Use when the task mat
+
+browser-debugging
+
+Diagnose browser alstomation failures usin,
+
+browser-dom,
+
+DOM inspeotion, Use when the task materia
+
+browser-downloads
+
+Browser downloads Use when the task mal.
+
+browser-forms
+
+Browser form automation, Use when the tas,
+
+browser-js
+
+Browser JavaScript execution. Use when th.
+
+browser-network
+
+Browser network debugging. Use when the t
+
+browser-research
+
+Browser research workflows, Use when the
+
+browser-screenshots
+
+Browser screenshot inspection Use when t.
+===== ref/gofile/frame-017.jpg =====
+CANALES VITA 1171717511177
+
+agent-evals
+
+AME ‏مهنا كتمتساسيه‎ Wher LIME Gall 751511
+
+agentevents
+
+ANH ‏الاك‎ rerio) Lem vette Nike Hevwk 119
+
+agent-execution
+
+‘Agim rewecrtee Moyne oxi th ‏حسما‎
+
+ogentfallbacka
+
+‎vba) | Hat‏ عسل ونيم ‎et) yam‏ تددم"
+
+‎agenthunan loop
+
+‏8 صوصو انا .و1 ‎ETH cer rey‏ جر سنا"
+
+‏ااه اقمع زنك هوق
+
+‎Ahaifrerrmt! Zi ‏لدم‎ (SON ‏سس‎ ١١
+
+‎egantiong yunnleg
+
+‎Lemmypreerennyiiy ogee (ulin eee ss Cue, a,
+
+‎agent-joop
+
+‎ACs ‏وين‎ Ste ER a err cS +
+
+‏ل
+
+‏سا هذ لاا كشا ناا أوسر او ‎Aart AME‏
+
+‎ageni-memory
+
+‎AjuntOCPreTI axis ie tnt nt
+
+‎Qnentamp|timadal
+
+‎00 PLAN i} Ig Aaa
+
+‎agenbobsarvaliility
+===== ref/gofile/frame-018.jpg =====
+x
+
+Tools and skills
+
+© Auto-approve commands
+
+لاا
+
+Skills for this chat
+
+“
+
+1
+
+kil
+
+Q
+
+accessibility
+
+{as}
+
+Apply WCAG-oriented semantics, keyboard ...
+
+agent-architecture
+
+Al agent architecture, Use when the task ma.
+
+agent-benchmarks
+
+Agent benchmarking, Use when the task ma.
+
+agent-capability-discovery-advanced
+
+Agent Capability Discovery Advanced: inspe.
+
+agent-context
+
+Context engineering. Use when the task mat.
+
+agent-evals
+
+Agent evaluation, Use when the task materi
+
+agent-events
+
+Agent event protocol, Use when the task ma.
+
+Ce ech
+===== ref/gofile/frame-019.jpg =====
+x
+
+Tools and skills
+
+© Auto-approve commands
+
+@
+
+Skills for this chat (1)
+
+kil
+
+Qs
+
+accessibility
+
+ص
+
+Apply WCAG-oriented semantics, keyb...
+
+agent-architecture
+
+Al agent architecture. Use when the task ma.
+
+agent-benchmarks
+
+Agent benchmarking. Use when the task ma.
+
+agent-capability-discovery-advanced
+
+Agent Capability Discovery Advanced: inspe.
+
+agent-context
+
+Context engineering, Use when the task mat.
+
+agent-evals
+
+Agent evaluation. Use when the task materi
+
+agent-events
+
+Agent event protocol. Use when the task ma
+
+Corie
+===== ref/gofile/frame-020.jpg =====
+x
+
+Tools and skills
+
+© Auto-approve commands
+
+ينا
+
+Skills for this chat (1)
+
+kil
+
+Q
+
+accessibility
+
+ص
+
+Apply WCAG-oriented semantics, keyb...
+
+agent-architecture
+
+Al agent architecture. Use when the task ma.
+
+agent-benchmarks
+
+Agent benchmarking. Use when the task ma.
+
+agent-capability-discovery-advanced
+
+Agent Capability Discovery Advanced: inspe.
+
+agent-context
+
+Context engineering, Use when the task mat.
+
+agent-evals
+
+Agent evaluation. Use when the task materi
+
+agent-events
+
+Agent event protocol, Use when the task ma.
+
+Lei ocean
+===== ref/gofile/frame-021.jpg =====
+x
+
+Tools and skills
+
+© Auto-approve commands
+
+ينذا
+
+Skills for this chat (2)
+
+1
+
+1
+
+skill
+
+Q
+
+accessibility
+
+ins}
+
+Apply WCAG-oriented semantics, keyb...
+
+agent-architecture
+
+Al agent architecture. Use when the tas.
+
+agent-benchmarks
+
+Agent benchmarking. Use when the task ma.
+
+agent-capability-discovery-advanced
+
+Agent Capability Discovery Advanced: inspe.
+
+agent-context
+
+Context engineering. Use when the task mat.
+
+agent-evals
+
+Agent evaluation. Use when the task materi
+
+agent-events
+
+Agent event protocol. Use when the task ma
+
+Lei ocean
+===== ref/gofile/frame-022.jpg =====
+x
+
+Tools and skills
+
+© Auto-approve commands
+
+ذا
+
+Skills for this chat
+
+searct
+
+kills.
+
+Q
+
+accessibility
+
+oO
+
+Apply WCAG-oriented semantics, keyboard ...
+
+agent-architecture
+
+Al agent architecture, Use when the task ma.
+
+agent-benchmarks
+
+Agent benchmarking, Use when the task ma.
+
+agent-capability-discovery-advanced
+
+Agent Capability Discovery Advanced: inspe
+
+agent-context
+
+Context engineering. Use when the task mat...
+
+agent-evals
+
+Agent evaluation, Use when the task materi
+
+agent-events
+
+Agent event protocol. Use when the task ma
+
+Ts neti!
+===== ref/gofile/frame-023.jpg =====
+x
+
+Tools and skills
+
+© Auto-approve commands
+
+e
+
+Skills for this chat
+
+kil
+
+Q
+
+accessibility
+
+QO
+
+Apply WCAG-oriented semantics, keyboard
+
+agent-architecture
+
+Al agent architecture, Use when the task ma.
+
+agent-benchmarks
+
+Agent benchmarking. Use when the task ma
+
+agent-capability-discovery-advanced
+
+Agent Capability Discovery Advanced: inspe.
+
+agent-context
+
+Context engineering. Use when the task mat.
+
+agent-evals
+
+Agent evaluation, Use when the task materi
+
+agent-events
+
+Agent event protocol. Use when the task ma.
+
+Csi ‏ل‎
+===== ref/gofile/frame-024.jpg =====
+x
+
+Tools and skills
+
+© Auto-approve commands
+
+‘eo
+
+Skills for this chat
+
+1
+
+Q
+
+accessibility
+
+o
+
+Apply WCAG-orlented semantics, keyboard
+
+agent-architecture
+
+At agent architecture. Uso when the task ma
+
+agent-benchmarks
+
+Agent benchmarking, Use when the task ma.
+
+agent-capability-discovery-advanced
+
+Agent Capability Discovery Advanced: inspe
+
+agent-context
+
+Context engineering. Use when the task mat.
+
+agent-evals
+
+Agent evaluation. Use when the task materi
+
+agent-events
+
+Agent event protocol. Use when the task ma
+
+agentexenution
+===== ref/gofile/frame-025.jpg =====
+x
+
+Good afternoon
+
+<P Code
+
+© Terminal
+
+© Research
+
+au
+
+-
+
+=
+
+=
+
+©
+
+qwen7b v
+
+1
+===== ref/gofile/frame-026.jpg =====
+3
+
+Good afternoon
+
+<P Code
+
+© Terminal
+
+© Research
+
++
+
+=
+
+3
+
+©
+
+qwen7b v
+
++
+===== ref/gofile/frame-027.jpg =====
+Good afternoon
+
+“> Code
+
+© Terminal
+
+© Research
+
+hello who are you?
+
++
+
+=
+
+2
+
+©
+
+© ام
+===== ref/gofile/frame-028.jpg =====
+SS
+
+=
+
+New chat v
+
+زع
+
+hello who are you?
+
+#% Thinking
+===== ref/gofile/frame-029.jpg =====
+aS
+
+=
+
+New chat v
+
+عل
+
+hello who are you?
+
+© Thinking... v
+
+‎Thinking‏ وإ
+
+‎Ti
+===== ref/gofile/frame-030.jpg =====
+os
+
+=
+
+New chat v
+
+S
+
+hello who are you?
+
+A
+
+© Thinking
+
+6
+
+Thought process
+
+Thinking
+
+Tit
+
+0
+
++
+===== ref/gofile/frame-031.jpg =====
+=
+
+=
+
+New chat v
+
+زع
+
+hello who are you?
+
+© Thought process ~
+
+© Thought process
+
+Iam Ps — also known as Ps Titan (v4.x), a
+
+senior autonomous software and research
+
+agent created by Dark. You can reach him
+
+on Telegram at t.me/sii_3 or visit his site at
+
+dark.ps.
+
+® Thinking
+
+Titan
+
+55
+
+Reply to F
+
+زف
+===== ref/gofile/frame-032.jpg =====
+=
+
+=
+
+hello who are you? v
+
+زع
+
+hello who are you?
+
+© Thought process v
+
+Iam Ps — also known as Ps Titan (v4.x), a
+
+senior autonomous software and research
+
+agent created by Dark. You can reach him
+
+on Telegram at t.me/sii_3 or visit his site at
+
+dark.ps.
+
+©
+
+oC
+
+o
+
+qwen7b ١: 5
+
++
+
+Reply to Ps Titan
+===== ref/gofile/frame-033.jpg =====
+=
+
+=
+
+hello who are you? v
+
+زع
+
+hello who are you?
+
+© Thought process v
+
+Iam Ps — also known as Ps Titan (v4.x), a
+
+senior autonomous software and research
+
+agent created by Dark. You can reach him
+
+on Telegram at t.me/sii_3 or visit his site at
+
+dark.ps.
+
+©
+
+86
+
+5
+
+qwen7b ١:65
+
++
+
+Reply to Ps Titan
+===== ref/gofile/frame-034.jpg =====
+=
+
+=
+
+hello who are you? v
+
+زع
+
+hello who are you?
+
+© Thought process v
+
+Iam Ps — also known as Ps Titan (v4.x), a
+
+senior autonomous software and research
+
+agent created by Dark. You can reach him
+
+on Telegram at t.me/sii_3 or visit his site at
+
+dark.ps.
+
+©
+
+86
+
+o
+
+qwen7b : 13.6s
+
++
+
+Reply to Ps Titan
+===== ref/gofile/frame-035.jpg =====
+:
+
+oF see
+
+meet oy REE ae met tee
+
+ac =
+===== ref/gofile/frame-036.jpg =====
+—
+
+=
+
+hello who are you? v
+
+زع
+
+hello who are you?
+
+© Thought process v
+
+Iam Ps — also known as Ps Titan (v4.x), a
+
+senior autonomous software and research
+
+agent created by Dark. You can reach him
+
+on Telegram at t.me/sii_3 or visit his site at
+
+dark.ps.
+
+©
+
+6
+
+o
+
+qwen7b ١: 5
+
+ah
+
+Reply to Ps Titan
+===== ref/gofile/frame-037.jpg =====
+Ps Titan
+
+G
+
+DB Chats
+
+© Projects
+
+Archived
+
+Recents
+
+hello who are you?
+
+hi
+===== ref/gofile/frame-038.jpg =====
+Ps Titan
+
+GB
+
+DB Chats
+
+© Projects
+
+Archived
+
+Recents
+
+hello who are you?
+
+hi
+===== ref/gofile/frame-039.jpg =====
+Ps Titan
+
+GB
+
+DB Chats
+
+© Projects
+
+Archived
+
+Recents
+
+hello who are you?
+
+hi
+===== ref/gofile/frame-040.jpg =====
+Ps Titan’ who are you? v
+
+زعا
+
+Chats
+
+hello who are you?
+
+© Project
+
+Archived
+
+‎known as Ps Titan (v4.x), a‏ هوا
+
+‎Recents
+
+‎nomous software and research
+
+‎<0 by Dark. You can reach him
+
+‎h
+
+‎n at t.me/sii_3 or visit his site at
+
+‎hi
+===== ref/gofile/frame-041.jpg =====
+Ps Titan
+
+GB
+
+DB Chats
+
+© Projects
+
+Archived
+
+Recents
+
+hello who are you?
+
+hi
+===== ref/gofile/frame-042.jpg =====
+Ps Titan
+
+G
+
+DB Chats
+
+© Projects
+
+Archived
+
+Recents
+
+hello who are you?
+
+hi
+===== ref/gofile/frame-043.jpg =====
+2
+
+بحم
+
+x
+
+© Workspace files
+===== ref/gofile/frame-044.jpg =====
+2
+
+a
+
+x
+
+© Workspace files
+
+No files yet. Files the agent creates appear here.
+===== ref/gofile/frame-045.jpg =====
+82
+
+a
+
+x
+
+© Workspace files
+
+No files yet. Files the agent creates appear here.
+===== ref/gofile/frame-046.jpg =====
+Ss
+
+&
+
+hello who are you? v
+
+زع
+
+hello who are you?
+
+© Thought process v
+
+Iam Ps — also known as Ps Titan (v4.x), a
+
+senior autonomous software and research
+
+agent created by Dark. You can reach him
+
+on Telegram at t.me/sii_3 or visit his site at
+
+dark.ps.
+
+©
+
+86
+
+o
+
+qwen7b ١: 5
+
++
+
+Reply to Ps Titan
+===== ref/gofile/frame-047.jpg =====
+-
+
+=
+
+hello who are you? ~
+
+{cs}
+
+hello who are you?
+
+© Thought process
+
+Tam Ps — also known as Ps Titan (v4.x), a
+
+senior autonomous software and research
+
+agent created by Dark. You can reach him
+
+on Telegram at t.me/sii_3 or visit his site at
+
+dark.ps.
+
+create simple file please
+
+6 Thinking
+
+Titan
+
+=
+
++
+
+=
+
+ic)
+
+qwen7b > 0
+===== ref/gofile/frame-048.jpg =====
+=
+
+=
+
+hello who are you? v
+
+as)
+
+hello who are you?
+
+© Thought process v
+
+Iam Ps — also known as Ps Titan (v4.x), a
+
+senior autonomous software and research
+
+agent created by Dark. You can reach him
+
+on Telegram at t.me/sii_3 or visit his site at
+
+dark.ps.
+
+create simple file please ...
+
+#% Thinking
+
+Reply
+
+Titan.
+
+=
+
+0
+
+=
+===== ref/gofile/frame-049.jpg =====
+=
+
+=
+
+hello who are you? v
+
+زع
+
+hello who are you?
+
+© Thought process v
+
+lam Ps — also known as Ps Titan (v4.x), a
+
+senior autonomous software and research
+
+agent created by Dark. You can reach him
+
+on Telegram at t.me/sii_3 or visit his site at
+
+dark.ps.
+
+create simple file please ...
+
+Thinking
+
+Reply t
+
+Titan.
+
+oe
+
+eee
+
+5
+===== ref/gofile/frame-050.jpg =====
+=
+
+=
+
+hello who are you? v
+
+as)
+
+Iam Ps — also known as Ps Titan (v4.x),
+
+a senior autonomous software and
+
+research agent created by Dark. You can
+
+reach him on Telegram at t.me/sii_3 or
+
+visit his site at dark.ps.
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created hello.txt v
+
+® Thinking
+
+hello. txt
+
+8
+
+Open
+
+File TXT
+
+Repl
+
+Titan.
+
+x
+
+=
+
+6
+===== ref/gofile/frame-051.jpg =====
+=
+
+=
+
+hello who are you? v
+
+زع
+
+Iam Ps — also known as Ps Titan (v4.x),
+
+a senior autonomous software and
+
+research agent created by Dark. You can
+
+reach him on Telegram at t.me/sii_3 or
+
+visit his site at dark.ps.
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created hello.txt v
+
+# Thinking
+
+hello.txt
+
+8
+
+Open
+
+File: TXT
+
+Reply t
+
+F
+
+Titan.
+
+x
+
+eS
+
++
+
+=
+
+6
+===== ref/gofile/frame-052.jpg =====
+=
+
+=
+
+hello who are you? v
+
+زع
+
+Iam Ps — also known as Ps Titan (v4.x),
+
+a senior autonomous software and
+
+research agent created by Dark. You can
+
+reach him on Telegram at t.me/sii_3 or
+
+visit his site at dark.ps.
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created hello.txt v
+
++ Thinking
+
+hello. txt
+
+8
+
+Open
+
+File: TXT
+
+Reply t
+
+F
+
+Titan.
+
+x
+
+=
+
++
+
+3
+
+ic)
+===== ref/gofile/frame-053.jpg =====
+=
+
+=
+
+hello who are you? v
+
+زع
+
+Iam Ps — also known as Ps Titan (v4.x),
+
+a senior autonomous software and
+
+research agent created by Dark. You can
+
+reach him on Telegram at t.me/sii_3 or
+
+visit his site at dark.ps.
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created hello.txt «
+
+@ Created hello.txt
+
+‎Thinking‏ لإ
+
+‎hello.txt
+
+‎8
+
+‎Open
+
+‎File TXT
+
+‎Titan
+
+‎+
+
+‎Reply to 6
+
+‎©
+===== ref/gofile/frame-054.jpg =====
+=
+
+=
+
+hello who are you? v
+
+E
+
+Titan (v4
+
+a senior autonomous software and
+
+research agent created by Dark. You can
+
+reach him on Telegram at t.me/sii_3 or
+
+visit his site at dark.ps.
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created hello.txt ‏م‎
+
+@ Created hello.txt
+
+# Thinking
+
+hello.txt
+
+8
+
+Open
+
+File TXT
+
+Reply to P
+
+Titan
+
++
+
+©
+===== ref/gofile/frame-055.jpg =====
+=
+
+=
+
+hello who are you? v
+
+E
+
+Titan (v4
+
+a senior autonomous software and
+
+research agent created by Dark. You can
+
+reach him on Telegram at t.me/sii_3 or
+
+visit his site at dark.ps.
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created hello.txt ‏م‎
+
+2 Created hello.txt
+
+‎Thinking‏ تنا
+
+‎hello.txt
+
+‎8
+
+‎Open
+
+‎File TXT
+
+‎Reply to Ps Titan
+
+‎+
+
+‎©
+===== ref/gofile/frame-056.jpg =====
+=
+
+=
+
+hello who are you? v
+
+E
+
+Titan (v4
+
+a senior autonomous software and
+
+research agent created by Dark. You can
+
+reach him on Telegram at t.me/sii_3 or
+
+visit his site at dark.ps.
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created hello.txt ‏م‎
+
+@ Created hello.txt
+
+‎Thinking‏ لإ
+
+‎hello. txt
+
+‎8
+
+‎Open
+
+‎File: TXT
+
+‎Reply to Ps Titan
+
+‎+
+
+‏زف
+===== ref/gofile/frame-057.jpg =====
+=
+
+=
+
+hello who are you?
+
+1
+
+ne/sii_3 0
+
+visit his site at dark.ps.
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created a file v
+
+The file ‏ملاعم‎ ١١ has been created in
+
+the workspace with a simple "Hello,
+
+World!" message. You can find it in your
+
+project folder.
+
+hello.txt
+
+8
+
+Open
+
+File: TXT
+
+6
+
+0
+
+o
+
+qwen7b- 14.05
+
+595
+
+Reply to Ps Titan
+===== ref/gofile/frame-058.jpg =====
+=
+
+=
+
+hello who are you?
+
+1
+
+ne/sii_3 0
+
+visit his site at dark.ps.
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created a file v
+
+The file ‏ملاعم‎ ١١ has been created in
+
+the workspace with a simple "Hello,
+
+World!" message. You can find it in your
+
+project folder.
+
+hello.txt
+
+8
+
+Open
+
+File: TXT
+
+©
+
+oC
+
+o
+
+qwen7b- 405
+
+595
+
+Reply to Ps Titan
+===== ref/gofile/frame-059.jpg =====
+2
+
+a
+
+x
+
+© Workspace files
+
+B hello.txt
+
+518
+===== ref/gofile/frame-060.jpg =====
+<
+
+hello.txt hello.txt
+
+©
+
+7
+
+3
+
+8
+
+x
+
+1
+
+Hello, World!
+
+This is a simple file created by Ps.
+===== ref/gofile/frame-061.jpg =====
+===== ref/gofile/frame-062.jpg =====
+=
+
+=
+
+hello who are you?
+
+k
+
+«ne/sii_3 0.
+
+visit his site at dark.ps.
+
+create simple file please ...
+
+T'll create a simple text file for you.
+
+Created a file ~
+
+@ Created hello.txt
+
+1
+
+Request
+
+4
+
+“path": “hello.txt",
+
+"file_text": "Hello, World! \nThis
+
+Response
+
+File created successfully:
+
+hello. txt
+
+The file ‏مااع‎ ١ has been created in
+
++ ) Reply to Ps Titan
+===== ref/gofile/frame-063.jpg =====
+=
+
+=
+
+hello who are you? v
+
+هت
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created a file ~
+
+04 Created hello.txt
+
+Request
+
+{
+
+"path"
+
+“hello. txt",
+
+“file_text": "Hello, World!\nThis
+
+Response
+
+File created successfully:
+
+hello.txt
+
+The file <1 10. +x: has been created in
+
+the workspace wit! y nple "Hello,
+
+World!" message. You can find it in your
+
+Prarinnt ‏امام‎
+
+Reply to Ps Titan
+
++
+
+a
+===== ref/gofile/frame-064.jpg =====
+=
+
+=
+
+hello who are you? v
+
+cs)
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created a file ~
+
+a
+
+Created hello.txt
+
+Request
+
+Saree
+
+dello, World!\nThis is a simple file
+
+Response
+
+File created successfully:
+
+hello.txt
+
+The file ‏ملاعم‎ ١١ has been created in
+
+the workspace wit! y nple "Hello,
+
+World!" message. You can find it in your
+
+سم امع ‎Prainnt‏
+
+Reply to Ps Titan
+
+4
+
+ve
+===== ref/gofile/frame-065.jpg =====
+2
+
+=
+
+hello who are you? v
+
+(=)
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created a file ~
+
+2 > Created hello.txt ٠“
+
+Request
+
+1
+
+"path"
+
+“hello.txt",
+
+“file_text": "Hello, World!\nThis
+
+Response
+
+File created successfully:
+
+hello. txt
+
+The file ‏ملاعم‎ ١ has been created in
+
+the workspace wit! y ‏عام‎ “Hello,
+
+World!" message. You can find it in your
+
+سم امام ‎prarinnt‏
+
+Reply to ‏وم‎ Titan
+
+a
+
++
+===== ref/gofile/frame-066.jpg =====
+=
+
+=
+
+hello who are you? v
+
+(=)
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created a file ‏م‎
+
+@~ Created hello.txt
+
+Request
+
+1
+
+"path"
+
+“hello.txt"
+
+“file_text": "Hello, World!\nThis
+
+Response
+
+File created successfully:
+
+hello.txt
+
+The file <1 10. +x: has been created in
+
+the workspace wit! y mnple "Hello,
+
+World!" message. You can find it in your
+
+سم امام ‎pnainnt‏
+
+Reply to Ps Titan
+
++
+
+a
+===== ref/gofile/frame-067.jpg =====
+=
+
+=
+
+hello who are you? v
+
+create simple file please ...
+
+I'll create a simple text file for you.
+
+Created a file ~
+
+2 Created hello.txt
+
+The file ‏ملاعم‎ ١١ has been created in
+
+the workspace with a simple "Hello,
+
+World!" message. You can find it in your
+
+project folder.
+
+hello.txt
+
+8
+
+Open
+
+File TXT
+
+©
+
+6
+
+o
+
+qwen7b- 1405
+
+ate
+
+Reply to Ps Titan
+===== ref/gofile/frame-068.jpg =====
