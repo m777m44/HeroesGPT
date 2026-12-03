@@ -1,0 +1,86 @@
+name: Probe vision providers
+
+on:
+  push:
+    branches:
+      - "arena/**"
+    paths:
+      - ".github/workflows/vision-probe.yml"
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 1
+
+      - name: Probe image-URL understanding
+        run: |
+          python3 - <<'PY'
+          import json, time, urllib.request, urllib.error
+
+          image_url = 'https://raw.githubusercontent.com/m777m44/HeroesGPT/14f7e1b0b35b6ee2e0bc662a55f62af07f7455c0/ref/gofile/frame-001.jpg'
+          prompt = (
+              'Describe this Android app screenshot precisely for a developer recreating it. '
+              'List visible text, layout, components, estimated hex colors, typography, spacing, '
+              'icons and navigation. Do not invent anything.'
+          )
+          results = ['# Vision probe', '']
+          for model in ['openai', 'openai-large', 'gemini', 'gemini-large']:
+              body = {
+                  'model': model,
+                  'temperature': 0.1,
+                  'max_tokens': 1000,
+                  'messages': [{'role': 'user', 'content': [
+                      {'type': 'text', 'text': prompt},
+                      {'type': 'image_url', 'image_url': {'url': image_url}}
+                  ]}]
+              }
+              req = urllib.request.Request(
+                  'https://text.pollinations.ai/openai/chat/completions?referrer=heroesgpt',
+                  data=json.dumps(body).encode(),
+                  headers={
+                      'Content-Type': 'application/json',
+                      'User-Agent': 'HeroesGPT/8.4 (Android)',
+                      'Referer': 'https://github.com/m777m44/HeroesGPT'
+                  }, method='POST')
+              results.append('## ' + model)
+              try:
+                  with urllib.request.urlopen(req, timeout=180) as resp:
+                      raw = resp.read().decode()
+                  try:
+                      data = json.loads(raw)
+                      text = data.get('choices', [{}])[0].get('message', {}).get('content', '')
+                  except Exception:
+                      text = raw
+                  results.append(text or raw[:3000])
+                  if text:
+                      break
+              except urllib.error.HTTPError as e:
+                  results.append(f'HTTP {e.code}: ' + e.read().decode(errors='replace')[:1500])
+              except Exception as e:
+                  results.append(repr(e))
+              results.append('')
+              time.sleep(3)
+          with open('ref/vision-probe.md', 'w') as f:
+              f.write('\n'.join(results))
+          PY
+          cat ref/vision-probe.md
+
+      - name: Save probe result
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f ref/vision-probe.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'ci: save vision probe result [skip ci]'
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
