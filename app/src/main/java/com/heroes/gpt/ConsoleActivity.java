@@ -43,7 +43,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * HEROESGPT — واجهة موحّدة بتصميم مرجعي داكن.
+ * Ps Titan — واجهة موحّدة بتصميم مرجعي داكن.
  * محادثة + برمجة + بناء تطبيقات + فريق داخلي، مع درج جانبي
  * ونوافذ المرفقات والنماذج والأدوات والملفات.
  */
@@ -114,6 +114,7 @@ public class ConsoleActivity extends Activity {
     private final Set<Integer> collapsedMessages = new HashSet<>();
     private final Set<String> selectedSkills = new LinkedHashSet<>();
     private final List<String> workspaceFiles = new ArrayList<>();
+    private final Map<String, String> workspaceContents = new HashMap<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private ConsoleAdapter adapter;
@@ -152,7 +153,7 @@ public class ConsoleActivity extends Activity {
     }
 
     private void setup() {
-        agent = Hero.make("⚡", "HEROESGPT", "");
+        agent = Hero.make("⚡", "Ps Titan", "");
         agent.id = "heroesgpt";
         String savedProvider = Stores.setting(this, "selected_provider");
         agent.providerId = savedProvider.isEmpty() ? "auto" : savedProvider;
@@ -185,26 +186,13 @@ public class ConsoleActivity extends Activity {
         ((TextView) findViewById(R.id.con_greeting)).setText(greeting);
 
         findViewById(R.id.con_menu).setOnClickListener(v -> openDrawer());
+        findViewById(R.id.con_new_chat).setOnClickListener(v -> clearChat());
         scrim.setOnClickListener(v -> closeDrawer());
         findViewById(R.id.side_close).setOnClickListener(v -> closeDrawer());
-        findViewById(R.id.con_workspace).setOnClickListener(v -> showWorkspaceSheet());
 
-        findViewById(R.id.side_new_chat).setOnClickListener(v -> {
-            closeDrawer();
-            clearChat();
-        });
         findViewById(R.id.side_chats).setOnClickListener(v -> openAndClose(RecordsActivity.class));
         findViewById(R.id.side_archived).setOnClickListener(v -> openAndClose(RecordsActivity.class));
         findViewById(R.id.side_projects).setOnClickListener(v -> openAndClose(ProjectsActivity.class));
-        findViewById(R.id.side_providers).setOnClickListener(v -> openAndClose(ProvidersActivity.class));
-        findViewById(R.id.side_github).setOnClickListener(v -> openAndClose(GithubActivity.class));
-        findViewById(R.id.side_search).setOnClickListener(v -> openAndClose(SearchActivity.class));
-        findViewById(R.id.side_records).setOnClickListener(v -> openAndClose(RecordsActivity.class));
-        findViewById(R.id.side_settings).setOnClickListener(v -> {
-            closeDrawer();
-            showSettings();
-        });
-        findViewById(R.id.side_update).setOnClickListener(v -> openAndClose(UpdateActivity.class));
 
         findViewById(R.id.con_code).setOnClickListener(v -> useSuggestion("Build an app: "));
         findViewById(R.id.con_terminal).setOnClickListener(v -> useSuggestion("Write a script: "));
@@ -243,7 +231,7 @@ public class ConsoleActivity extends Activity {
         scrim.animate().alpha(1f).setDuration(180).start();
         sidebar.setVisibility(View.VISIBLE);
         float width = sidebar.getWidth() > 0 ? sidebar.getWidth()
-                : 300 * getResources().getDisplayMetrics().density;
+                : 260 * getResources().getDisplayMetrics().density;
         sidebar.setTranslationX(-width);
         sidebar.animate().translationX(0).setDuration(220).start();
     }
@@ -256,7 +244,7 @@ public class ConsoleActivity extends Activity {
             scrim.setAlpha(1f);
         }).start();
         float width = sidebar.getWidth() > 0 ? sidebar.getWidth()
-                : 300 * getResources().getDisplayMetrics().density;
+                : 260 * getResources().getDisplayMetrics().density;
         sidebar.animate().translationX(-width).setDuration(200).withEndAction(() -> {
             sidebar.setVisibility(View.GONE);
             sidebar.setTranslationX(0);
@@ -277,7 +265,10 @@ public class ConsoleActivity extends Activity {
         findViewById(R.id.con_home).setVisibility(View.VISIBLE);
         findViewById(R.id.con_suggestions).setVisibility(View.VISIBLE);
         findViewById(R.id.con_list).setVisibility(View.GONE);
-        ((TextView) findViewById(R.id.con_title)).setText("HEROESGPT");
+        findViewById(R.id.con_title).setVisibility(View.GONE);
+        findViewById(R.id.con_title_chevron).setVisibility(View.GONE);
+        findViewById(R.id.con_title_pill).getLayoutParams().width =
+                ViewGroup.LayoutParams.WRAP_CONTENT;
         ((EditText) findViewById(R.id.con_input)).setHint("How can I help you today?");
     }
 
@@ -287,8 +278,12 @@ public class ConsoleActivity extends Activity {
         findViewById(R.id.con_home).setVisibility(View.GONE);
         findViewById(R.id.con_suggestions).setVisibility(View.GONE);
         findViewById(R.id.con_list).setVisibility(View.VISIBLE);
+        findViewById(R.id.con_title).setVisibility(View.VISIBLE);
+        findViewById(R.id.con_title_chevron).setVisibility(View.VISIBLE);
+        findViewById(R.id.con_title_pill).getLayoutParams().width =
+                ViewGroup.LayoutParams.WRAP_CONTENT;
         ((TextView) findViewById(R.id.con_title)).setText("New chat");
-        ((EditText) findViewById(R.id.con_input)).setHint("Reply to HEROESGPT");
+        ((EditText) findViewById(R.id.con_input)).setHint("Reply to Ps Titan");
     }
 
     private void refreshRecents() {
@@ -310,13 +305,14 @@ public class ConsoleActivity extends Activity {
             Stores.SavedChat chat = chats.get(i);
             TextView row = new TextView(this);
             row.setText(chat.title == null || chat.title.trim().isEmpty() ? "Untitled chat" : chat.title);
-            row.setTextColor(getColor(R.color.text_dim));
+            row.setTextColor(getColor(i == 0 ? R.color.text : R.color.text_dim));
             row.setTextSize(13);
             row.setSingleLine(true);
             row.setEllipsize(android.text.TextUtils.TruncateAt.END);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(14), dp(10), dp(14), dp(10));
-            row.setBackgroundResource(android.R.drawable.list_selector_background);
+            row.setPadding(dp(12), dp(11), dp(12), dp(11));
+            row.setBackgroundResource(i == 0 ? R.drawable.bg_recent_selected
+                    : android.R.drawable.list_selector_background);
             row.setOnClickListener(v -> {
                 messages.clear();
                 collapsedMessages.clear();
@@ -350,6 +346,23 @@ public class ConsoleActivity extends Activity {
             if (activeSheet == dialog) activeSheet = null;
         });
         activeSheet = dialog;
+        return dialog;
+    }
+
+    private Dialog makeTopSheet(View content) {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(content);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            lp.gravity = Gravity.TOP;
+            lp.dimAmount = 0.55f;
+            w.setAttributes(lp);
+        }
         return dialog;
     }
 
@@ -442,7 +455,7 @@ public class ConsoleActivity extends Activity {
         Provider auto = new Provider();
         auto.id = "auto";
         auto.name = "Automatic provider routing";
-        auto.model = "HEROESGPT Auto";
+        auto.model = "Auto";
         items.add(auto);
         items.addAll(Stores.providers(this));
 
@@ -483,7 +496,7 @@ public class ConsoleActivity extends Activity {
     private void updateModelLabel() {
         TextView label = findViewById(R.id.con_model);
         if ("auto".equals(agent.providerId)) {
-            label.setText("HEROESGPT Auto");
+            label.setText("glm-4.7-flash");
             return;
         }
         for (Provider p : Stores.providers(this)) {
@@ -494,7 +507,7 @@ public class ConsoleActivity extends Activity {
             }
         }
         agent.providerId = "auto";
-        label.setText("HEROESGPT Auto");
+        label.setText("glm-4.7-flash");
     }
 
     private void showToolsSheet() {
@@ -573,7 +586,7 @@ public class ConsoleActivity extends Activity {
 
     private void showWorkspaceSheet() {
         View view = LayoutInflater.from(this).inflate(R.layout.sheet_workspace, null);
-        Dialog dialog = makeSheet(view);
+        Dialog dialog = makeTopSheet(view);
         view.findViewById(R.id.workspace_close).setOnClickListener(v -> dialog.dismiss());
 
         ListView list = view.findViewById(R.id.workspace_list);
@@ -600,9 +613,12 @@ public class ConsoleActivity extends Activity {
                     return row;
                 }
             });
-            list.setOnItemClickListener((parent, view1, position, id) ->
-                    showGeneratedFile(workspaceFiles.get(position),
-                            "Workspace file\n\n" + workspaceFiles.get(position)));
+            list.setOnItemClickListener((parent, view1, position, id) -> {
+                String name = workspaceFiles.get(position);
+                String content = workspaceContents.containsKey(name)
+                        ? workspaceContents.get(name) : "Workspace file\n\n" + name;
+                showGeneratedFile(name, content);
+            });
         }
         dialog.show();
     }
@@ -672,7 +688,7 @@ public class ConsoleActivity extends Activity {
         }
         StringBuilder sb = new StringBuilder();
         for (String[] m : messages) {
-            sb.append(m[0].equals("user") ? "You:\n" : "HEROESGPT:\n")
+            sb.append(m[0].equals("user") ? "You:\n" : "Ps Titan:\n")
               .append(m[1]).append("\n\n");
         }
         String first = messages.get(0)[1];
@@ -720,6 +736,10 @@ public class ConsoleActivity extends Activity {
         showChat();
         lastUserText = text;
         messages.add(new String[]{"user", text});
+        if (messages.size() == 1) {
+            String title = text.length() > 30 ? text.substring(0, 30) + "…" : text;
+            ((TextView) findViewById(R.id.con_title)).setText(title);
+        }
         adapter.notifyDataSetChanged();
         scrollChat();
 
@@ -764,7 +784,7 @@ public class ConsoleActivity extends Activity {
                 && position == messages.size() - 1;
         if (canRegen) opts.add(getString(R.string.con_regen));
         new AlertDialog.Builder(this)
-                .setTitle(isAi ? "HEROESGPT" : "Your message")
+                .setTitle(isAi ? "Ps Titan" : "Your message")
                 .setItems(opts.toArray(new String[0]), (d, w) -> {
                     if (opts.get(w).equals(getString(R.string.con_regen))) {
                         regenerate();
@@ -835,13 +855,16 @@ public class ConsoleActivity extends Activity {
             } else {
                 updateAi(ph, "⚠️ " + getString(R.string.chat_error, String.valueOf(lastErr)));
             }
+            if (ph >= 0 && ph < messages.size() && messages.get(ph).length > 2) {
+                messages.get(ph)[2] = currentModelLabel() + " · " + elapsed(startedAt);
+            }
             ui.post(() -> { endThinking(); adapter.notifyDataSetChanged(); scrollChat(); });
         }).start();
     }
 
     private String systemFor() {
         StringBuilder sb = new StringBuilder();
-        sb.append("أنت HEROESGPT ⚡ — وكيل ذكاء اصطناعي متطور يعمل داخل تطبيق HeroesGPT في وضع \"هيروس الكل\": ")
+        sb.append("أنت Ps Titan ⚡ — وكيل ذكاء اصطناعي متطور يعمل داخل تطبيق Ps Titan في وضع \"هيروس الكل\": ")
           .append("واجهة واحدة تجمع الدردشة والبرمجة وبناء التطبيقات. ")
           .append("تردد بلغة المستخدم نفسها (العربية غالبًا)، بإجابات دقيقة ومنظمة واحترافية بدون حشو. ")
           .append("عند كتابة كود، ضعه داخل كتل ``` بشكل صحيح مع تحديد اللغة.")
@@ -866,14 +889,14 @@ public class ConsoleActivity extends Activity {
     private String buildChatContext(String latest) {
         StringBuilder sb = new StringBuilder("المحادثة حتى الآن:\n\n");
         for (String[] m : messages) {
-            if (m[0].equals("ai") && m[1].startsWith("⚡ HEROESGPT • ")) continue;
-            sb.append(m[0].equals("user") ? "المستخدم: " : "HEROESGPT: ")
+            if (m[0].equals("ai") && m[1].startsWith("⚡ Ps Titan • ")) continue;
+            sb.append(m[0].equals("user") ? "المستخدم: " : "Ps Titan: ")
               .append(m[1].length() > 2000 ? m[1].substring(0, 2000) + "…" : m[1])
               .append("\n\n");
             if (sb.length() > 12000) break;
         }
         sb.append("المستخدم: ").append(latest)
-          .append("\n\nردّ على آخر رسالة للمستخدم ردًّا مباشرًا كـ HEROESGPT.");
+          .append("\n\nردّ على آخر رسالة للمستخدم ردًّا مباشرًا كـ Ps Titan.");
         return sb.toString();
     }
 
@@ -881,7 +904,7 @@ public class ConsoleActivity extends Activity {
 
     private void runInternalTeam(String goal) {
         beginThinking();
-        final int ph = addAi("HEROESGPT • الفريق الداخلي يعمل…");
+        final int ph = addAi("Thinking…");
         new Thread(() -> {
             final List<Hero> heroes = Stores.heroes(this);
             Hero planner = heroes.size() > 0 ? heroes.get(0) : Hero.make("🧠", "المخطط", "");
@@ -913,14 +936,14 @@ public class ConsoleActivity extends Activity {
 
     private String stepAgent(int ph, Hero h, String rolePrompt,
                              String goal, StringBuilder ctx, String modeStyle, String stageLabel) {
-        ui.post(() -> updateAi(ph, "HEROESGPT • الفريق الداخلي: " + stageLabel + " يعمل…"));
+        ui.post(() -> updateAi(ph, "Thinking…"));
         StringBuilder prompt = new StringBuilder();
         prompt.append("مهمة المستخدم:\n").append(goal).append("\n\n");
         if (ctx.length() < CTX_TOTAL_BUDGET) {
             prompt.append("سياق العمل:\n").append(ctx).append("\n");
         }
         prompt.append("\nدورك: ").append(rolePrompt)
-              .append("\nأنت الآن ").append(h.name).append(" في فريق HEROESGPT الداخلي. أنجز دورك بأعلى جودة وبنفس لغة المستخدم.")
+              .append("\nأنت الآن ").append(h.name).append(" في فريق Ps Titan الداخلي. أنجز دورك بأعلى جودة وبنفس لغة المستخدم.")
               .append(modeStyle);
 
         String out = null;
@@ -973,7 +996,7 @@ public class ConsoleActivity extends Activity {
     }
 
     private int addAi(String text) {
-        messages.add(new String[]{"ai", text});
+        messages.add(new String[]{"ai", text, ""});
         ui.post(() -> { adapter.notifyDataSetChanged(); scrollChat(); });
         return messages.size() - 1;
     }
@@ -983,6 +1006,28 @@ public class ConsoleActivity extends Activity {
             messages.get(idx)[1] = text;
             ui.post(() -> { adapter.notifyDataSetChanged(); scrollChat(); });
         }
+    }
+
+    private void setAiMeta(int idx, String meta) {
+        if (idx >= 0 && idx < messages.size() && messages.get(idx).length > 2) {
+            messages.get(idx)[2] = meta;
+            ui.post(() -> adapter.notifyDataSetChanged());
+        }
+    }
+
+    private String currentModelLabel() {
+        if ("auto".equals(agent.providerId)) return "glm-4.7-flash";
+        for (Provider p : Stores.providers(this)) {
+            if (p.id.equals(agent.providerId)) {
+                return p.model == null || p.model.trim().isEmpty() ? p.name : p.model;
+            }
+        }
+        return "Auto";
+    }
+
+    private static String elapsed(long startedAt) {
+        double seconds = (System.currentTimeMillis() - startedAt) / 1000.0;
+        return String.format(Locale.US, "%.1fs", seconds);
     }
 
     private void scrollChat() {
@@ -1008,8 +1053,8 @@ public class ConsoleActivity extends Activity {
 
     private static String displayAiText(String text) {
         if (text == null) return "";
-        return text.replace("⚡ HEROESGPT • يفكّر…", "Thinking…")
-                .replace("⚡ HEROESGPT • ⏳ يكتب الآن…\n\n", "");
+        return text.replace("⚡ Ps Titan • يفكّر…", "Thinking…")
+                .replace("⚡ Ps Titan • ⏳ يكتب الآن…\n\n", "");
     }
 
     private class ConsoleAdapter extends BaseAdapter {
@@ -1054,6 +1099,7 @@ public class ConsoleActivity extends Activity {
                 ((TextView) row.findViewById(R.id.msg_file_name)).setText(fileName);
                 ((TextView) row.findViewById(R.id.msg_file_type)).setText(fileType(fileName));
                 if (!workspaceFiles.contains(fileName)) workspaceFiles.add(fileName);
+                workspaceContents.put(fileName, m[1]);
                 row.findViewById(R.id.msg_file_open).setOnClickListener(v ->
                         showGeneratedFile(fileName, m[1]));
             } else {

@@ -10,39 +10,68 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Minimal top bar -->
+        <!-- Reference-style floating title capsule -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="64dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp">
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
 
-            <ImageButton
-                android:id="@+id/con_menu"
-                style="@style/RefIconButton"
-                android:contentDescription="Menu"
-                android:src="@drawable/ic_menu" />
+            <LinearLayout
+                android:id="@+id/con_title_pill"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_icon_button"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/con_title"
+                <ImageButton
+                    android:id="@+id/con_menu"
+                    style="@style/RefIconButton"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="Menu"
+                    android:src="@drawable/ic_menu" />
+
+                <TextView
+                    android:id="@+id/con_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center_vertical"
+                    android:maxWidth="190dp"
+                    android:maxLines="1"
+                    android:paddingEnd="4dp"
+                    android:textColor="@color/text"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/con_title_chevron"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginEnd="11dp"
+                    android:src="@drawable/ic_chevron_down"
+                    android:tint="@color/text_faint"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <Space
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:maxLines="1"
-                android:text="HEROESGPT"
-                android:textColor="@color/text"
-                android:textSize="16sp" />
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <ImageButton
-                android:id="@+id/con_workspace"
+                android:id="@+id/con_new_chat"
                 style="@style/RefIconButton"
-                android:contentDescription="Workspace files"
-                android:src="@drawable/ic_folder" />
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_icon_button"
+                android:contentDescription="New chat"
+                android:src="@drawable/ic_edit" />
         </LinearLayout>
 
         <FrameLayout
@@ -66,7 +95,7 @@
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:text="&lt;/&gt;"
-                    android:textColor="@color/accent2"
+                    android:textColor="@color/text"
                     android:textSize="19sp"
                     android:textStyle="bold" />
 
@@ -98,7 +127,7 @@
                 android:divider="@android:color/transparent"
                 android:dividerHeight="4dp"
                 android:paddingStart="12dp"
-                android:paddingTop="8dp"
+                android:paddingTop="18dp"
                 android:paddingEnd="12dp"
                 android:paddingBottom="12dp"
                 android:scrollbars="none"
@@ -168,9 +197,9 @@
             android:background="@drawable/bg_reference_composer"
             android:orientation="vertical"
             android:paddingStart="8dp"
-            android:paddingTop="6dp"
+            android:paddingTop="4dp"
             android:paddingEnd="8dp"
-            android:paddingBottom="8dp">
+            android:paddingBottom="4dp">
 
             <EditText
                 android:id="@+id/con_input"
@@ -180,13 +209,13 @@
                 android:gravity="top"
                 android:hint="How can I help you today?"
                 android:inputType="textMultiLine|textCapSentences"
-                android:maxHeight="140dp"
+                android:maxHeight="120dp"
                 android:maxLines="5"
-                android:minHeight="48dp"
+                android:minHeight="38dp"
                 android:paddingStart="8dp"
-                android:paddingTop="10dp"
+                android:paddingTop="4dp"
                 android:paddingEnd="8dp"
-                android:paddingBottom="6dp"
+                android:paddingBottom="4dp"
                 android:textColor="@color/text"
                 android:textColorHint="@color/text_faint"
                 android:textSize="15sp" />
@@ -228,7 +257,7 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="6dp"
                     android:paddingBottom="8dp"
-                    android:text="HEROESGPT Auto"
+                    android:text="glm-4.7-flash"
                     android:textColor="@color/text_faint"
                     android:textSize="12sp" />
 
@@ -259,7 +288,7 @@
                     android:contentDescription="Send"
                     android:padding="9dp"
                     android:src="@drawable/ic_arrow_up"
-                    android:tint="#FFFFFFFF" />
+                    android:tint="#FF141414" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -274,7 +303,7 @@
 
     <include
         layout="@layout/view_sidebar"
-        android:layout_width="300dp"
+        android:layout_width="260dp"
         android:layout_height="match_parent"
         android:layout_gravity="left" />
 </FrameLayout>

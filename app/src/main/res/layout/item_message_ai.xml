@@ -94,4 +94,14 @@
             android:textColor="@color/text"
             android:textSize="12sp" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/msg_meta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="6dp"
+        android:paddingTop="8dp"
+        android:textColor="@color/text_faint"
+        android:textSize="11sp"
+        android:visibility="gone" />
 </LinearLayout>

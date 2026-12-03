@@ -32,7 +32,7 @@
     <ListView
         android:id="@+id/models_list"
         android:layout_width="match_parent"
-        android:layout_height="340dp"
+        android:layout_height="240dp"
         android:layout_marginTop="12dp"
         android:clipToPadding="false"
         android:divider="@android:color/transparent"

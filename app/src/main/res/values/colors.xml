@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Ps Titan reference-inspired neutral dark palette -->
+    <!-- Ps Titan reference palette -->
     <color name="bg">#141414</color>
     <color name="surface">#1E1E1E</color>
     <color name="surface2">#242424</color>
     <color name="surface3">#2C2C2C</color>
-    <color name="drawer">#101010</color>
-    <color name="user_bubble">#2A2A2A</color>
-    <color name="text">#E7E5E1</color>
-    <color name="text_dim">#97948F</color>
-    <color name="text_faint">#686560</color>
-    <color name="gold">#D97757</color>
-    <color name="accent">#D97757</color>
-    <color name="accent2">#E69A7E</color>
-    <color name="accent_dark">#A94F35</color>
+    <color name="drawer">#181818</color>
+    <color name="user_bubble">#131313</color>
+    <color name="text">#F4F2EE</color>
+    <color name="text_dim">#A3A09A</color>
+    <color name="text_faint">#716E69</color>
+    <color name="gold">#C07A58</color>
+    <color name="accent">#B46A4E</color>
+    <color name="accent2">#CE8B6B</color>
+    <color name="accent_dark">#844531</color>
     <color name="devil_purple">#9D4EDD</color>
-    <color name="ember">#D97757</color>
+    <color name="ember">#B46A4E</color>
     <color name="ok">#5BB97A</color>
     <color name="danger">#E1645D</color>
-    <color name="border">#353535</color>
+    <color name="border">#343434</color>
     <color name="border_soft">#2B2B2B</color>
-    <color name="live_glow">#33D97757</color>
-    <color name="scrim">#99000000</color>
+    <color name="live_glow">#33B46A4E</color>
+    <color name="scrim">#40000000</color>
 </resources>
