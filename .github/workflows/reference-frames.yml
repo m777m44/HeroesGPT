@@ -12,7 +12,14 @@ jobs:
   extract:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 1
+
       - name: Install ffmpeg and yt-dlp
         run: |
           sudo apt-get update -qq
@@ -101,3 +108,17 @@ jobs:
           path: ref/
           if-no-files-found: warn
           retention-days: 3
+
+      - name: Save extracted frames to this branch
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          find ref -type f ! -name 'source.*' -print0 | git add -f --pathspec-from-file=- --pathspec-file-nul
+          if ! git diff --cached --quiet; then
+            git commit -m 'ci: save extracted reference frames [skip ci]'
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo 'No extracted frames to commit.'
+          fi
