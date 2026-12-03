@@ -85,8 +85,11 @@ jobs:
             sleep 1
             adb shell input tap 540 2070
             adb shell input text 'hello%swho%sare%syou'
-            adb shell input tap 980 2175
-            sleep 10
+            sleep 2
+            adb shell uiautomator dump /sdcard/window.xml
+            adb pull /sdcard/window.xml window-typing.xml
+            adb shell input tap 980 1400
+            sleep 12
             adb exec-out screencap -p > screen-chat.png
             adb shell uiautomator dump /sdcard/window.xml
             adb pull /sdcard/window.xml window-chat.xml
