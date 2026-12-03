@@ -1,0 +1,71 @@
+name: UI screenshot
+
+on:
+  push:
+    branches: [ "arena/**" ]
+    paths: [ ".github/workflows/ui-screenshot.yml" ]
+
+jobs:
+  screenshot:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle assembleDebug --no-daemon
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Capture UI
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.heroes.gpt/.ConsoleActivity
+            sleep 10
+            adb exec-out screencap -p > screen-home.png
+            adb shell uiautomator dump /sdcard/window.xml
+            adb pull /sdcard/window.xml window-home.xml
+            adb shell input tap 120 120
+            sleep 2
+            adb exec-out screencap -p > screen-drawer.png
+            adb shell uiautomator dump /sdcard/window.xml
+            adb pull /sdcard/window.xml window-drawer.xml
+
+      - name: Save UI artifacts
+        if: always()
+        run: |
+          git config user.name "CI Screenshot"
+          git config user.email "ci@example.com"
+          git add -f screen-home.png screen-drawer.png window-home.xml window-drawer.xml 2>/dev/null || true
+          git commit -m "ci: save UI captures [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME}
