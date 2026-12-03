@@ -9,6 +9,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.View;
 import android.view.ViewGroup;
+import android.util.AttributeSet;
 import android.view.animation.DecelerateInterpolator;
 
 /**
@@ -35,6 +36,8 @@ public class ConfettiView extends View {
     };
 
     public ConfettiView(Context c) { super(c); }
+
+    public ConfettiView(Context c, AttributeSet a) { super(c, a); }
 
     public void burst(float cx, float cy, int count) {
         java.util.Random rnd = new java.util.Random();

@@ -383,4 +383,18 @@
     <string name="mem_clear_ok">مسح</string>
     <string name="mem_cleared">تم مسح السجل</string>
     <string name="mem_open_link">↗ فتح الرابط</string>
+    <string name="gh_drawer_tagline">مركز GitHub الذكي</string>
+    <string name="gh_drawer_sec_upload">— عمليات الرفع —</string>
+    <string name="gh_drawer_sec_tools">— أدوات —</string>
+    <string name="gh_drawer_sec_account">— الحساب —</string>
+    <string name="gh_toggle_list">☰ عرض قائمة / شبكة</string>
+    <string name="gh_sort_stars">النجوم</string>
+    <string name="gh_sort_name">الاسم</string>
+    <string name="gh_sort_updated">الأحدث</string>
+    <string name="gh_sort_applied">الترتيب: %1$s</string>
+    <string name="upd_hero_title">تحديث جديد متاح!</string>
+    <string name="upd_hero_sub">طوّرنا الأبطال لك — ثبّت أحدث إصدار الآن</string>
+    <string name="upd_current">إصدارك الحالي</string>
+    <string name="upd_new">الإصدار الجديد</string>
+    <string name="upd_notes">✨ ما الجديد في هذا الإصدار</string>
 </resources>

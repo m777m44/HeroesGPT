@@ -18,6 +18,9 @@ public class UpdateActivity extends Activity {
     private ProgressBar bar;
     private Button installBtn;
     private Button checkBtn;
+    private TextView oldVer;
+    private TextView newVer;
+    private TextView notes;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,6 +30,12 @@ public class UpdateActivity extends Activity {
         bar = findViewById(R.id.update_bar);
         installBtn = findViewById(R.id.install_btn);
         checkBtn = findViewById(R.id.check_btn);
+        oldVer = findViewById(R.id.update_old_ver);
+        newVer = findViewById(R.id.update_new_ver);
+        notes = findViewById(R.id.update_notes);
+        oldVer.setText(Updater.currentVersionName(this));
+        newVer.setText("—");
+        notes.setText("");
         checkBtn.setOnClickListener(v -> check());
         installBtn.setOnClickListener(v -> download());
         status.setText(getString(R.string.current_version_fmt, Updater.currentVersionName(this)));
@@ -41,10 +50,14 @@ public class UpdateActivity extends Activity {
                 Updater.Info info = Updater.check();
                 int cur = Updater.currentVersionCode(this);
                 ui.post(() -> {
+                    notes.setText(info.notes == null ? "" : info.notes);
                     if (info.versionCode > cur) {
-                        status.setText(getString(R.string.update_available, info.versionName, info.notes));
+                        newVer.setText(info.versionName);
+                        status.setText(getString(R.string.update_available, info.versionName, ""));
                         installBtn.setVisibility(View.VISIBLE);
+                        ConfettiView.celebrate(UpdateActivity.this, 80);
                     } else {
+                        newVer.setText(info.versionName);
                         status.setText(R.string.up_to_date);
                         installBtn.setVisibility(View.GONE);
                     }
@@ -71,6 +84,7 @@ public class UpdateActivity extends Activity {
                 ui.post(() -> {
                     bar.setProgress(100);
                     status.setText(R.string.download_done);
+                    ConfettiView.celebrate(UpdateActivity.this, 160);
                     showInstallDialog();
                 });
             } catch (Exception e) {

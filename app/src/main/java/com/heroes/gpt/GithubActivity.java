@@ -54,6 +54,7 @@ public class GithubActivity extends Activity {
     private List<Github.Entry> pendingEntries;
     private String pendingPrefix = "HeroesGPT/uploads";
     private boolean grid = false;
+    private int sortMode = 0; // 0=الأحدث، 1=النجوم، 2=الاسم
     private volatile boolean lastRefreshFailed = false;
     private ConnectivityManager.NetworkCallback netCallback;
     private boolean netRegistered = false;
@@ -73,6 +74,37 @@ public class GithubActivity extends Activity {
         xpBar = findViewById(R.id.gh_xp_bar);
         tokenInput = findViewById(R.id.gh_token_input);
         searchInput = findViewById(R.id.gh_search);
+
+        // v8.4 — الشريط الجانبي الأيسر: كل الأزرار داخل درج منزلق
+        final android.view.View drawer = findViewById(R.id.gh_drawer);
+        final android.view.View scrim = findViewById(R.id.gh_scrim);
+        drawer.post(() -> drawer.setTranslationX(-drawer.getWidth()));
+        findViewById(R.id.gh_menu_btn).setOnClickListener(v -> {
+            scrim.setVisibility(View.VISIBLE);
+            drawer.animate().translationX(0f).setDuration(220).start();
+        });
+        android.view.View.OnClickListener hideDrawer = v -> {
+            drawer.animate().translationX(-drawer.getWidth()).setDuration(200)
+                    .withEndAction(() -> scrim.setVisibility(View.GONE)).start();
+        };
+        scrim.setOnClickListener(hideDrawer);
+        findViewById(R.id.gh_close_drawer).setOnClickListener(hideDrawer);
+        findViewById(R.id.gh_toggle_btn2).setOnClickListener(v -> {
+            grid = !grid;
+            Stores.setSetting(this, "gh_grid", grid ? "1" : "");
+            renderRepos();
+            hideDrawer.onClick(v);
+        });
+        findViewById(R.id.gh_sort_btn).setOnClickListener(v -> {
+            sortMode = (sortMode + 1) % 3;
+            String label = sortMode == 1 ? getString(R.string.gh_sort_stars)
+                    : sortMode == 2 ? getString(R.string.gh_sort_name)
+                    : getString(R.string.gh_sort_updated);
+            Toast.makeText(this, getString(R.string.gh_sort_applied, label), Toast.LENGTH_SHORT).show();
+            renderRepos();
+        });
+        TextView drawerVer = findViewById(R.id.gh_drawer_version);
+        drawerVer.setText("HeroesGPT v" + Updater.currentVersionName(this) + " • " + getString(R.string.gh_drawer_tagline));
 
         findViewById(R.id.gh_login_btn).setOnClickListener(v -> login());
         findViewById(R.id.gh_open_config).setOnClickListener(v ->
@@ -276,6 +308,11 @@ public class GithubActivity extends Activity {
                 shown.add(r);
             }
         }
+        if (sortMode == 1) {
+            java.util.Collections.sort(shown, (a, b) -> Long.compare(b.stars, a.stars));
+        } else if (sortMode == 2) {
+            java.util.Collections.sort(shown, (a, b) -> a.fullName.compareToIgnoreCase(b.fullName));
+        }
         if (shown.isEmpty()) {
             TextView none = new TextView(this);
             none.setText(R.string.search_no_results);
@@ -314,6 +351,18 @@ public class GithubActivity extends Activity {
                 reposBox.addView(row);
             }
         }
+    }
+
+    @Override
+    public void onBackPressed() {
+        android.view.View drawer = findViewById(R.id.gh_drawer);
+        android.view.View scrim = findViewById(R.id.gh_scrim);
+        if (scrim.getVisibility() == View.VISIBLE) {
+            drawer.animate().translationX(-drawer.getWidth()).setDuration(200)
+                    .withEndAction(() -> scrim.setVisibility(View.GONE)).start();
+            return;
+        }
+        super.onBackPressed();
     }
 
     private View repoCard(final Github.Repo r) {

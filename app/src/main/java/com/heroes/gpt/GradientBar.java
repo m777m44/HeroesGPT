@@ -3,6 +3,7 @@ package com.heroes.gpt;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.util.AttributeSet;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
@@ -24,7 +25,12 @@ public class GradientBar extends View {
     private final ValueAnimator animator;
 
     public GradientBar(Context c) {
-        super(c);
+        this(c, null);
+    }
+
+    // v8.4 — إصلاح انهيار InflateException: constructor XML إلزامي لأي View يُستخدم في layouts
+    public GradientBar(Context c, AttributeSet attrs) {
+        super(c, attrs);
         animator = ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(4200L);
         animator.setRepeatCount(ValueAnimator.INFINITE);
@@ -33,6 +39,10 @@ public class GradientBar extends View {
             phase = (Float) a.getAnimatedValue();
             try { invalidate(); } catch (Exception ignored) { }
         });
+    }
+
+    public GradientBar(Context c, AttributeSet attrs, int defStyle) {
+        this(c, attrs);
     }
 
     @Override
