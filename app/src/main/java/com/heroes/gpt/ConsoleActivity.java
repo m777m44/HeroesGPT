@@ -113,7 +113,7 @@ public class ConsoleActivity extends Activity {
     };
 
     private final List<String[]> messages = new ArrayList<>(); // {role: user|ai, text}
-    private final Set<Integer> collapsedMessages = new HashSet<>();
+    private final Set<Integer> expandedThoughts = new HashSet<>();
     private final Set<String> selectedSkills = new LinkedHashSet<>();
     private final List<String> workspaceFiles = new ArrayList<>();
     private final Map<String, String> workspaceContents = new HashMap<>();
@@ -324,7 +324,7 @@ public class ConsoleActivity extends Activity {
                     : android.R.drawable.list_selector_background);
             row.setOnClickListener(v -> {
                 messages.clear();
-                collapsedMessages.clear();
+                expandedThoughts.clear();
                 messages.add(new String[]{"ai", chat.text == null ? "" : chat.text});
                 showChat();
                 adapter.notifyDataSetChanged();
@@ -716,7 +716,7 @@ public class ConsoleActivity extends Activity {
             return;
         }
         messages.clear();
-        collapsedMessages.clear();
+        expandedThoughts.clear();
         lastUserText = null;
         lastWasTeam = false;
         pendingAttachment = null;
@@ -898,7 +898,11 @@ public class ConsoleActivity extends Activity {
 
     private String buildChatContext(String latest) {
         StringBuilder sb = new StringBuilder("المحادثة حتى الآن:\n\n");
-        for (String[] m : messages) {
+        int end = messages.size();
+        if (end > 0 && messages.get(end - 1)[0].equals("user")
+                && messages.get(end - 1)[1].equals(latest)) end--;
+        for (int i = 0; i < end; i++) {
+            String[] m = messages.get(i);
             if (m[0].equals("ai") && m[1].startsWith("⚡ Ps Titan • ")) continue;
             sb.append(m[0].equals("user") ? "المستخدم: " : "Ps Titan: ")
               .append(m[1].length() > 2000 ? m[1].substring(0, 2000) + "…" : m[1])
@@ -1094,21 +1098,22 @@ public class ConsoleActivity extends Activity {
             TextView thought = row.findViewById(R.id.msg_thought);
             TextView body = row.findViewById(R.id.msg_ai);
             TextView meta = row.findViewById(R.id.msg_meta);
+            TextView reasoning = row.findViewById(R.id.msg_reasoning);
             body.setText(displayAiText(m[1]));
             String metaText = m.length > 2 && m[2] != null ? m[2] : "";
             meta.setText(metaText);
             meta.setVisibility(metaText.isEmpty() ? View.GONE : View.VISIBLE);
-            boolean collapsed = collapsedMessages.contains(position);
-            body.setVisibility(collapsed ? View.GONE : View.VISIBLE);
+            reasoning.setVisibility(expandedThoughts.contains(position) ? View.VISIBLE : View.GONE);
+            body.setVisibility(View.VISIBLE);
             thought.setOnClickListener(v -> {
-                if (collapsedMessages.contains(position)) collapsedMessages.remove(position);
-                else collapsedMessages.add(position);
+                if (expandedThoughts.contains(position)) expandedThoughts.remove(position);
+                else expandedThoughts.add(position);
                 notifyDataSetChanged();
             });
 
             String fileName = detectFileName(m[1]);
             View fileCard = row.findViewById(R.id.msg_file_card);
-            if (fileName != null && !collapsed) {
+            if (fileName != null) {
                 fileCard.setVisibility(View.VISIBLE);
                 ((TextView) row.findViewById(R.id.msg_file_name)).setText(fileName);
                 ((TextView) row.findViewById(R.id.msg_file_type)).setText(fileType(fileName));

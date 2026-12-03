@@ -25,6 +25,19 @@
         android:textSize="12sp" />
 
     <TextView
+        android:id="@+id/msg_reasoning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:lineSpacingExtra="4dp"
+        android:paddingStart="6dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="8dp"
+        android:text="Reasoning is not available for this response."
+        android:textColor="@color/text_faint"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/msg_ai"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
