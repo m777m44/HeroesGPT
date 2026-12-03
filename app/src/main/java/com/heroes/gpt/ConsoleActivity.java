@@ -2,30 +2,50 @@ package com.heroes.gpt;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.BaseAdapter;
-import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * "هيروس الكل" — الواجهة الموحدة v8.0
- * زر واحد لكل شيء: دردشة + برمجة + بناء تطبيقات + فريق الأبطال (يعمل داخليًا وخفيةً).
- * شريط الأدوات: هيروس الكل (رئيسي) • المفاتيح • GitHub • بحث • إعدادات • التحديث.
- * مؤشر التفكير 💭 يعمل أثناء كل عملية توليد، مع إيقاف وإعادة توليد ونسخ.
+ * HEROESGPT — واجهة موحّدة بتصميم مرجعي داكن.
+ * محادثة + برمجة + بناء تطبيقات + فريق داخلي، مع درج جانبي
+ * ونوافذ المرفقات والنماذج والأدوات والملفات.
  */
 public class ConsoleActivity extends Activity {
 
@@ -33,13 +53,80 @@ public class ConsoleActivity extends Activity {
     private static final int CTX_TOTAL_BUDGET = 14000;
     private static final int LIVE_TAIL = 2500;
 
+    private static final int REQ_CAMERA = 71;
+    private static final int REQ_PHOTOS = 72;
+    private static final int REQ_FILES = 73;
+
+    private static final Pattern FILE_PATTERN = Pattern.compile(
+            "(?i)\\b([A-Za-z0-9_\\- ]{1,48}\\.(?:txt|md|java|kt|py|js|ts|html|css|xml|json|cpp|c|sh|gradle))\\b");
+
+    private static final String[] SKILL_NAMES = {
+            "accessibility", "agent-architecture", "agent-benchmarks",
+            "agent-capability-discovery", "agent-context", "agent-evals",
+            "agent-events", "agent-execution", "agent-fallback",
+            "agent-human-loop", "agent-loop", "agent-memory",
+            "agent-multimodal", "agent-observability", "agent-planning",
+            "agent-resume", "agent-routing", "agent-safety",
+            "agent-skills", "agent-streaming", "agent-task-write",
+            "browser-auth", "browser-automation", "browser-debug",
+            "browser-dom", "browser-downloads", "browser-forms",
+            "browser-js", "browser-network", "browser-research",
+            "browser-screenshots", "software-development", "web-development"
+    };
+
+    private static final String[] SKILL_DESCS = {
+            "Apply WCAG-oriented semantics and keyboard accessibility.",
+            "AI agent architecture. Use when the task involves agents.",
+            "Agent benchmarking. Use when measuring agent quality.",
+            "Discover tools and capabilities available to an agent.",
+            "Context engineering. Use when the task needs context design.",
+            "Agent evaluation. Use when the task involves evals.",
+            "Agent event protocol. Use for structured agent events.",
+            "Agent execution patterns and safe task completion.",
+            "Fallback strategies for resilient agent workflows.",
+            "Human-in-the-loop approval and collaboration patterns.",
+            "Agent loop design and iterative execution.",
+            "Memory architecture for short and long-term agent state.",
+            "Multimodal prompts, images and cross-modal reasoning.",
+            "Observability, traces and debugging for agent runs.",
+            "Planning and decomposing complex tasks.",
+            "Resume long-running agent work safely.",
+            "Route work between models and specialized agents.",
+            "Safety controls, guardrails and policy checks.",
+            "Build and use reusable agent skills.",
+            "Stream responses and tool events to the interface.",
+            "Task writing and clear agent instructions.",
+            "Browser authentication workflows.",
+            "Operate a real browser when available.",
+            "Diagnose browser automation failures.",
+            "DOM inspection and element reasoning.",
+            "Browser downloads and file handling.",
+            "Browser form automation.",
+            "Browser JavaScript execution.",
+            "Browser network debugging.",
+            "Browser research workflows.",
+            "Browser screenshot inspection.",
+            "Software development and complete code delivery.",
+            "Web development, UI implementation and testing."
+    };
+
     private final List<String[]> messages = new ArrayList<>(); // {role: user|ai, text}
+    private final Set<Integer> collapsedMessages = new HashSet<>();
+    private final Set<String> selectedSkills = new LinkedHashSet<>();
+    private final List<String> workspaceFiles = new ArrayList<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
+
     private ConsoleAdapter adapter;
     private Hero agent;
     private boolean busy = false;
+    private boolean chatStarted = false;
+    private boolean drawerOpen = false;
     private String lastUserText = null;
     private boolean lastWasTeam = false;
+    private String pendingAttachment = null;
+    private View sidebar;
+    private View scrim;
+    private Dialog activeSheet;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,10 +145,24 @@ public class ConsoleActivity extends Activity {
         KeyConfig.refreshFromGithubAsync(this);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshRecents();
+    }
+
     private void setup() {
         agent = Hero.make("⚡", "HEROESGPT", "");
-        agent.providerId = "auto";
         agent.id = "heroesgpt";
+        String savedProvider = Stores.setting(this, "selected_provider");
+        agent.providerId = savedProvider.isEmpty() ? "auto" : savedProvider;
+
+        String savedSkills = Stores.setting(this, "selected_skills");
+        if (!savedSkills.isEmpty()) {
+            for (String s : savedSkills.split(",")) {
+                if (!s.trim().isEmpty()) selectedSkills.add(s.trim());
+            }
+        }
 
         adapter = new ConsoleAdapter();
         ListView lv = findViewById(R.id.con_list);
@@ -74,32 +175,469 @@ public class ConsoleActivity extends Activity {
             return false;
         });
 
-        TextView t = findViewById(R.id.con_title);
-        t.setShadowLayer(22, 0, 0, 0x99D77757);
+        sidebar = findViewById(R.id.con_sidebar);
+        scrim = findViewById(R.id.con_scrim);
+        sidebar.setVisibility(View.GONE);
+        scrim.setVisibility(View.GONE);
 
-        messages.add(new String[]{"ai", getString(R.string.console_welcome)});
-        adapter.notifyDataSetChanged();
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        String greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+        ((TextView) findViewById(R.id.con_greeting)).setText(greeting);
 
-        // شريط الأدوات الموحد — هيروس الكل رئيسي، لا مكتبة ولا فريق ولا أوضاع
-        findViewById(R.id.con_heroes).setOnClickListener(v ->
-                Toast.makeText(this, R.string.heroes_active, Toast.LENGTH_SHORT).show());
-        findViewById(R.id.con_keys).setOnClickListener(v ->
-                startActivity(new Intent(this, ProvidersActivity.class)));
-        findViewById(R.id.con_github).setOnClickListener(v ->
-                startActivity(new Intent(this, GithubActivity.class)));
-        findViewById(R.id.con_search).setOnClickListener(v ->
-                startActivity(new Intent(this, SearchActivity.class)));
-        findViewById(R.id.con_records).setOnClickListener(v ->
-                startActivity(new Intent(this, RecordsActivity.class)));
-        findViewById(R.id.con_settings).setOnClickListener(v -> showSettings());
-        findViewById(R.id.con_update).setOnClickListener(v ->
-                startActivity(new Intent(this, UpdateActivity.class)));
+        findViewById(R.id.con_menu).setOnClickListener(v -> openDrawer());
+        scrim.setOnClickListener(v -> closeDrawer());
+        findViewById(R.id.side_close).setOnClickListener(v -> closeDrawer());
+        findViewById(R.id.con_workspace).setOnClickListener(v -> showWorkspaceSheet());
 
+        findViewById(R.id.side_new_chat).setOnClickListener(v -> {
+            closeDrawer();
+            clearChat();
+        });
+        findViewById(R.id.side_chats).setOnClickListener(v -> openAndClose(RecordsActivity.class));
+        findViewById(R.id.side_archived).setOnClickListener(v -> openAndClose(RecordsActivity.class));
+        findViewById(R.id.side_projects).setOnClickListener(v -> openAndClose(ProjectsActivity.class));
+        findViewById(R.id.side_providers).setOnClickListener(v -> openAndClose(ProvidersActivity.class));
+        findViewById(R.id.side_github).setOnClickListener(v -> openAndClose(GithubActivity.class));
+        findViewById(R.id.side_search).setOnClickListener(v -> openAndClose(SearchActivity.class));
+        findViewById(R.id.side_records).setOnClickListener(v -> openAndClose(RecordsActivity.class));
+        findViewById(R.id.side_settings).setOnClickListener(v -> {
+            closeDrawer();
+            showSettings();
+        });
+        findViewById(R.id.side_update).setOnClickListener(v -> openAndClose(UpdateActivity.class));
+
+        findViewById(R.id.con_code).setOnClickListener(v -> useSuggestion("Build an app: "));
+        findViewById(R.id.con_terminal).setOnClickListener(v -> useSuggestion("Write a script: "));
+        findViewById(R.id.con_research).setOnClickListener(v -> useSuggestion("Research: "));
+
+        findViewById(R.id.con_attach).setOnClickListener(v -> showAttachSheet());
+        findViewById(R.id.con_tools).setOnClickListener(v -> showToolsSheet());
+        findViewById(R.id.con_model).setOnClickListener(v -> showModelSheet());
         findViewById(R.id.con_send).setOnClickListener(v -> onSend());
         findViewById(R.id.con_stop).setOnClickListener(v -> onStopClicked());
+
+        updateModelLabel();
+        refreshRecents();
+        showHome();
     }
 
-    // ===== الإعدادات: وضع التفكير + حفظ الجلسة + مسح المحادثة =====
+    private void openAndClose(Class<? extends Activity> target) {
+        closeDrawer();
+        startActivity(new Intent(this, target));
+    }
+
+    private void useSuggestion(String prefix) {
+        EditText input = findViewById(R.id.con_input);
+        input.setText(prefix);
+        input.setSelection(input.getText().length());
+        input.requestFocus();
+    }
+
+    // ===== Navigation / drawer =====
+
+    private void openDrawer() {
+        refreshRecents();
+        drawerOpen = true;
+        scrim.setVisibility(View.VISIBLE);
+        scrim.setAlpha(0f);
+        scrim.animate().alpha(1f).setDuration(180).start();
+        sidebar.setVisibility(View.VISIBLE);
+        float width = sidebar.getWidth() > 0 ? sidebar.getWidth()
+                : 300 * getResources().getDisplayMetrics().density;
+        sidebar.setTranslationX(-width);
+        sidebar.animate().translationX(0).setDuration(220).start();
+    }
+
+    private void closeDrawer() {
+        if (!drawerOpen && sidebar.getVisibility() != View.VISIBLE) return;
+        drawerOpen = false;
+        scrim.animate().alpha(0f).setDuration(160).withEndAction(() -> {
+            scrim.setVisibility(View.GONE);
+            scrim.setAlpha(1f);
+        }).start();
+        float width = sidebar.getWidth() > 0 ? sidebar.getWidth()
+                : 300 * getResources().getDisplayMetrics().density;
+        sidebar.animate().translationX(-width).setDuration(200).withEndAction(() -> {
+            sidebar.setVisibility(View.GONE);
+            sidebar.setTranslationX(0);
+        }).start();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (drawerOpen) {
+            closeDrawer();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private void showHome() {
+        chatStarted = false;
+        findViewById(R.id.con_home).setVisibility(View.VISIBLE);
+        findViewById(R.id.con_suggestions).setVisibility(View.VISIBLE);
+        findViewById(R.id.con_list).setVisibility(View.GONE);
+        ((TextView) findViewById(R.id.con_title)).setText("HEROESGPT");
+        ((EditText) findViewById(R.id.con_input)).setHint("How can I help you today?");
+    }
+
+    private void showChat() {
+        if (chatStarted) return;
+        chatStarted = true;
+        findViewById(R.id.con_home).setVisibility(View.GONE);
+        findViewById(R.id.con_suggestions).setVisibility(View.GONE);
+        findViewById(R.id.con_list).setVisibility(View.VISIBLE);
+        ((TextView) findViewById(R.id.con_title)).setText("New chat");
+        ((EditText) findViewById(R.id.con_input)).setHint("Reply to HEROESGPT");
+    }
+
+    private void refreshRecents() {
+        LinearLayout box = findViewById(R.id.side_recents);
+        if (box == null) return;
+        box.removeAllViews();
+        List<Stores.SavedChat> chats = Stores.chats(this);
+        if (chats.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("No recent chats");
+            empty.setTextColor(getColor(R.color.text_faint));
+            empty.setTextSize(12);
+            empty.setPadding(dp(14), dp(8), dp(14), dp(8));
+            box.addView(empty);
+            return;
+        }
+        int count = Math.min(chats.size(), 6);
+        for (int i = 0; i < count; i++) {
+            Stores.SavedChat chat = chats.get(i);
+            TextView row = new TextView(this);
+            row.setText(chat.title == null || chat.title.trim().isEmpty() ? "Untitled chat" : chat.title);
+            row.setTextColor(getColor(R.color.text_dim));
+            row.setTextSize(13);
+            row.setSingleLine(true);
+            row.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(14), dp(10), dp(14), dp(10));
+            row.setBackgroundResource(android.R.drawable.list_selector_background);
+            row.setOnClickListener(v -> {
+                messages.clear();
+                collapsedMessages.clear();
+                messages.add(new String[]{"ai", chat.text == null ? "" : chat.text});
+                showChat();
+                adapter.notifyDataSetChanged();
+                closeDrawer();
+            });
+            box.addView(row);
+        }
+    }
+
+    // ===== Bottom sheets =====
+
+    private Dialog makeSheet(View content) {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(content);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+            lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            lp.gravity = Gravity.BOTTOM;
+            lp.dimAmount = 0.62f;
+            w.setAttributes(lp);
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+        dialog.setOnDismissListener(d -> {
+            if (activeSheet == dialog) activeSheet = null;
+        });
+        activeSheet = dialog;
+        return dialog;
+    }
+
+    private void showAttachSheet() {
+        View view = LayoutInflater.from(this).inflate(R.layout.sheet_attach, null);
+        Dialog dialog = makeSheet(view);
+        view.findViewById(R.id.attach_close).setOnClickListener(v -> dialog.dismiss());
+        view.findViewById(R.id.attach_camera).setOnClickListener(v -> {
+            dialog.dismiss();
+            launchForResult(new Intent(MediaStore.ACTION_IMAGE_CAPTURE), REQ_CAMERA);
+        });
+        view.findViewById(R.id.attach_photos).setOnClickListener(v -> {
+            dialog.dismiss();
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("image/*");
+            launchForResult(i, REQ_PHOTOS);
+        });
+        view.findViewById(R.id.attach_files).setOnClickListener(v -> {
+            dialog.dismiss();
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.setType("*/*");
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            launchForResult(i, REQ_FILES);
+        });
+        view.findViewById(R.id.attach_workspace).setOnClickListener(v -> {
+            dialog.dismiss();
+            Toast.makeText(this, "Default workspace selected", Toast.LENGTH_SHORT).show();
+        });
+        view.findViewById(R.id.attach_new_project).setOnClickListener(v -> {
+            dialog.dismiss();
+            startActivity(new Intent(this, ProjectsActivity.class));
+        });
+        dialog.show();
+    }
+
+    private void launchForResult(Intent intent, int requestCode) {
+        try {
+            startActivityForResult(intent, requestCode);
+        } catch (Exception e) {
+            Toast.makeText(this, "No app can handle this action", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK) return;
+        if (requestCode == REQ_CAMERA) {
+            setPendingAttachment("Camera photo.jpg");
+            return;
+        }
+        if ((requestCode == REQ_PHOTOS || requestCode == REQ_FILES) && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            String name = queryDisplayName(uri);
+            if (name == null || name.trim().isEmpty()) name = "Attachment";
+            setPendingAttachment(name);
+        }
+    }
+
+    private String queryDisplayName(Uri uri) {
+        Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(uri, null, null, null, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) return cursor.getString(index);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        return null;
+    }
+
+    private void setPendingAttachment(String name) {
+        pendingAttachment = name;
+        if (!workspaceFiles.contains(name)) workspaceFiles.add(name);
+        TextView preview = findViewById(R.id.con_attachment_preview);
+        preview.setText("Attachment: " + name);
+        preview.setVisibility(View.VISIBLE);
+        Toast.makeText(this, "Attached " + name, Toast.LENGTH_SHORT).show();
+    }
+
+    private void showModelSheet() {
+        View view = LayoutInflater.from(this).inflate(R.layout.sheet_models, null);
+        Dialog dialog = makeSheet(view);
+        view.findViewById(R.id.models_close).setOnClickListener(v -> dialog.dismiss());
+
+        List<Provider> items = new ArrayList<>();
+        Provider auto = new Provider();
+        auto.id = "auto";
+        auto.name = "Automatic provider routing";
+        auto.model = "HEROESGPT Auto";
+        items.add(auto);
+        items.addAll(Stores.providers(this));
+
+        ListView list = view.findViewById(R.id.models_list);
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return items.size(); }
+            @Override public Object getItem(int position) { return items.get(position); }
+            @Override public long getItemId(int position) { return position; }
+
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                View row = convertView;
+                if (row == null) row = LayoutInflater.from(ConsoleActivity.this)
+                        .inflate(R.layout.item_model, parent, false);
+                Provider p = items.get(position);
+                ((TextView) row.findViewById(R.id.model_name)).setText(
+                        p.model == null || p.model.trim().isEmpty() ? p.name : p.model);
+                String subtitle = p.id.equals("auto") ? "Automatic provider routing" : p.name;
+                if (!p.id.equals("auto") && !p.noKeyNeeded && (p.key == null || p.key.trim().isEmpty())) {
+                    subtitle += " • API key required";
+                }
+                ((TextView) row.findViewById(R.id.model_provider)).setText(subtitle);
+                row.findViewById(R.id.model_check).setVisibility(
+                        p.id.equals(agent.providerId) ? View.VISIBLE : View.INVISIBLE);
+                return row;
+            }
+        });
+        list.setOnItemClickListener((parent, view1, position, id) -> {
+            Provider selected = items.get(position);
+            agent.providerId = selected.id;
+            Stores.setSetting(this, "selected_provider", selected.id);
+            updateModelLabel();
+            dialog.dismiss();
+        });
+        dialog.show();
+    }
+
+    private void updateModelLabel() {
+        TextView label = findViewById(R.id.con_model);
+        if ("auto".equals(agent.providerId)) {
+            label.setText("HEROESGPT Auto");
+            return;
+        }
+        for (Provider p : Stores.providers(this)) {
+            if (p.id.equals(agent.providerId)) {
+                String model = p.model == null || p.model.trim().isEmpty() ? p.name : p.model;
+                label.setText(model);
+                return;
+            }
+        }
+        agent.providerId = "auto";
+        label.setText("HEROESGPT Auto");
+    }
+
+    private void showToolsSheet() {
+        View view = LayoutInflater.from(this).inflate(R.layout.sheet_tools, null);
+        Dialog dialog = makeSheet(view);
+        view.findViewById(R.id.tools_close).setOnClickListener(v -> dialog.dismiss());
+
+        Switch auto = view.findViewById(R.id.tools_auto);
+        auto.setChecked("1".equals(Stores.setting(this, "auto_approve")));
+        auto.setOnCheckedChangeListener((button, checked) ->
+                Stores.setSetting(this, "auto_approve", checked ? "1" : "0"));
+
+        TextView count = view.findViewById(R.id.tools_count);
+        List<Integer> filtered = new ArrayList<>();
+        for (int i = 0; i < SKILL_NAMES.length; i++) filtered.add(i);
+
+        Runnable updateCount = () -> count.setText(selectedSkills.isEmpty()
+                ? "Skills for this chat" : "Skills for this chat (" + selectedSkills.size() + ")");
+        updateCount.run();
+
+        ListView list = view.findViewById(R.id.tools_list);
+        BaseAdapter skillAdapter = new BaseAdapter() {
+            @Override public int getCount() { return filtered.size(); }
+            @Override public Object getItem(int position) { return filtered.get(position); }
+            @Override public long getItemId(int position) { return position; }
+
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                View row = convertView;
+                if (row == null) row = LayoutInflater.from(ConsoleActivity.this)
+                        .inflate(R.layout.item_skill, parent, false);
+                int index = filtered.get(position);
+                String name = SKILL_NAMES[index];
+                ((TextView) row.findViewById(R.id.skill_name)).setText(name);
+                ((TextView) row.findViewById(R.id.skill_desc)).setText(SKILL_DESCS[index]);
+                row.findViewById(R.id.skill_check).setVisibility(
+                        selectedSkills.contains(name) ? View.VISIBLE : View.INVISIBLE);
+                return row;
+            }
+        };
+        list.setAdapter(skillAdapter);
+        list.setOnItemClickListener((parent, view1, position, id) -> {
+            String name = SKILL_NAMES[filtered.get(position)];
+            if (selectedSkills.contains(name)) selectedSkills.remove(name);
+            else selectedSkills.add(name);
+            Stores.setSetting(this, "selected_skills", joinSkills());
+            updateCount.run();
+            skillAdapter.notifyDataSetChanged();
+        });
+
+        EditText search = view.findViewById(R.id.tools_search);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable s) {
+                String q = s.toString().trim().toLowerCase(Locale.US);
+                filtered.clear();
+                for (int i = 0; i < SKILL_NAMES.length; i++) {
+                    if (q.isEmpty() || SKILL_NAMES[i].toLowerCase(Locale.US).contains(q)
+                            || SKILL_DESCS[i].toLowerCase(Locale.US).contains(q)) filtered.add(i);
+                }
+                skillAdapter.notifyDataSetChanged();
+            }
+        });
+        dialog.show();
+    }
+
+    private String joinSkills() {
+        StringBuilder sb = new StringBuilder();
+        for (String skill : selectedSkills) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(skill);
+        }
+        return sb.toString();
+    }
+
+    private void showWorkspaceSheet() {
+        View view = LayoutInflater.from(this).inflate(R.layout.sheet_workspace, null);
+        Dialog dialog = makeSheet(view);
+        view.findViewById(R.id.workspace_close).setOnClickListener(v -> dialog.dismiss());
+
+        ListView list = view.findViewById(R.id.workspace_list);
+        TextView empty = view.findViewById(R.id.workspace_empty);
+        if (workspaceFiles.isEmpty()) {
+            list.setVisibility(View.GONE);
+            empty.setVisibility(View.VISIBLE);
+        } else {
+            list.setVisibility(View.VISIBLE);
+            empty.setVisibility(View.GONE);
+            list.setAdapter(new BaseAdapter() {
+                @Override public int getCount() { return workspaceFiles.size(); }
+                @Override public Object getItem(int position) { return workspaceFiles.get(position); }
+                @Override public long getItemId(int position) { return position; }
+
+                @Override
+                public View getView(int position, View convertView, ViewGroup parent) {
+                    View row = convertView;
+                    if (row == null) row = LayoutInflater.from(ConsoleActivity.this)
+                            .inflate(R.layout.item_workspace_file, parent, false);
+                    String name = workspaceFiles.get(position);
+                    ((TextView) row.findViewById(R.id.workspace_file_name)).setText(name);
+                    ((TextView) row.findViewById(R.id.workspace_file_type)).setText(fileType(name));
+                    return row;
+                }
+            });
+            list.setOnItemClickListener((parent, view1, position, id) ->
+                    showGeneratedFile(workspaceFiles.get(position),
+                            "Workspace file\n\n" + workspaceFiles.get(position)));
+        }
+        dialog.show();
+    }
+
+    private void showGeneratedFile(String name, String content) {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        View view = LayoutInflater.from(this).inflate(R.layout.dialog_generated_file, null);
+        dialog.setContentView(view);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.94f),
+                    WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        ((TextView) view.findViewById(R.id.file_dialog_name)).setText(name);
+        ((TextView) view.findViewById(R.id.file_dialog_type)).setText(fileType(name));
+        ((TextView) view.findViewById(R.id.file_dialog_content)).setText(content);
+        view.findViewById(R.id.file_dialog_copy).setOnClickListener(v -> {
+            Utils.copy(this, content);
+            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
+        });
+        view.findViewById(R.id.file_dialog_close).setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+    }
+
+    private static String fileType(String name) {
+        int dot = name.lastIndexOf('.');
+        String ext = dot >= 0 && dot < name.length() - 1
+                ? name.substring(dot + 1).toUpperCase(Locale.US) : "FILE";
+        return "File: " + ext;
+    }
+
+    // ===== Settings / sessions =====
+
     private void showSettings() {
         String[] items = {
                 getString(R.string.mode_fast),
@@ -128,16 +666,22 @@ public class ConsoleActivity extends Activity {
     }
 
     private void saveSession() {
+        if (messages.isEmpty()) {
+            Toast.makeText(this, "No messages to save", Toast.LENGTH_SHORT).show();
+            return;
+        }
         StringBuilder sb = new StringBuilder();
         for (String[] m : messages) {
-            sb.append(m[0].equals("user") ? "🧑 أنت:\n" : "⚡ HEROESGPT:\n")
+            sb.append(m[0].equals("user") ? "You:\n" : "HEROESGPT:\n")
               .append(m[1]).append("\n\n");
         }
-        Stores.saveChat(this, "جلسة " + new java.text.SimpleDateFormat("MM-dd HH:mm",
-                java.util.Locale.US).format(new java.util.Date()), sb.toString());
+        String first = messages.get(0)[1];
+        String title = first.length() > 34 ? first.substring(0, 34) + "…" : first;
+        Stores.saveChat(this, title, sb.toString());
         MemoryLog.log(this, "chat", "💬",
                 "حفظ جلسة محادثة (" + messages.size() + " رسالة)",
                 sb.length() > 120 ? sb.substring(0, 120) + "…" : sb.toString(), "");
+        refreshRecents();
         Toast.makeText(this, R.string.saved_ok, Toast.LENGTH_SHORT).show();
     }
 
@@ -147,13 +691,18 @@ public class ConsoleActivity extends Activity {
             return;
         }
         messages.clear();
-        messages.add(new String[]{"ai", getString(R.string.console_welcome)});
+        collapsedMessages.clear();
         lastUserText = null;
         lastWasTeam = false;
+        pendingAttachment = null;
+        TextView preview = findViewById(R.id.con_attachment_preview);
+        if (preview != null) preview.setVisibility(View.GONE);
         adapter.notifyDataSetChanged();
+        showHome();
     }
 
-    // ===== إرسال — زر واحد "هيروس الكل" يقرر داخليًا: دردشة مباشرة أم عمل فريق داخلي =====
+    // ===== Sending / generation =====
+
     private void onSend() {
         if (busy) {
             Toast.makeText(this, R.string.console_busy, Toast.LENGTH_SHORT).show();
@@ -161,12 +710,18 @@ public class ConsoleActivity extends Activity {
         }
         EditText input = findViewById(R.id.con_input);
         String text = input.getText().toString().trim();
-        if (text.isEmpty()) return;
+        if (text.isEmpty() && pendingAttachment == null) return;
+        if (text.isEmpty()) text = "Review the attached file.";
+        if (pendingAttachment != null) text += "\n\n[Attachment: " + pendingAttachment + "]";
         input.setText("");
+        pendingAttachment = null;
+        findViewById(R.id.con_attachment_preview).setVisibility(View.GONE);
 
+        showChat();
         lastUserText = text;
         messages.add(new String[]{"user", text});
         adapter.notifyDataSetChanged();
+        scrollChat();
 
         if (looksLikeTask(text)) {
             lastWasTeam = true;
@@ -179,7 +734,7 @@ public class ConsoleActivity extends Activity {
 
     /** كشف المهام البرمجية/البناء — عندئذٍ يعمل فريق الأبطال داخليًا وخفيةً. */
     private static boolean looksLikeTask(String text) {
-        String t = text.toLowerCase();
+        String t = text.toLowerCase(Locale.US);
         String[] keys = {"ابني", "ابنِ", "أنشئ", "انشئ", "اصنع", "صمم", "برمج", "اكتب تطبيق",
                 "اكتب سكربت", "أنشئ تطبيق", "انشئ تطبيق", "build", "create", "develop",
                 "make an app", "write an app", "write a script", "تطبيق ", "موقع ", "سكربت"};
@@ -190,9 +745,9 @@ public class ConsoleActivity extends Activity {
     private void setBusy(boolean b) {
         busy = b;
         findViewById(R.id.con_stop).setVisibility(b ? View.VISIBLE : View.GONE);
-        Button send = findViewById(R.id.con_send);
+        View send = findViewById(R.id.con_send);
         send.setEnabled(!b);
-        send.setAlpha(b ? 0.5f : 1f);
+        send.setAlpha(b ? 0.45f : 1f);
     }
 
     private void onStopClicked() {
@@ -209,7 +764,7 @@ public class ConsoleActivity extends Activity {
                 && position == messages.size() - 1;
         if (canRegen) opts.add(getString(R.string.con_regen));
         new AlertDialog.Builder(this)
-                .setTitle(isAi ? "⚡ HEROESGPT" : "🧑 رسالتك")
+                .setTitle(isAi ? "HEROESGPT" : "Your message")
                 .setItems(opts.toArray(new String[0]), (d, w) -> {
                     if (opts.get(w).equals(getString(R.string.con_regen))) {
                         regenerate();
@@ -224,7 +779,6 @@ public class ConsoleActivity extends Activity {
 
     private void regenerate() {
         if (busy || lastUserText == null) return;
-        // أزل آخر رسالة ذكاء اصطناعي ثم أعد العمل
         if (!messages.isEmpty() && messages.get(messages.size() - 1)[0].equals("ai")) {
             messages.remove(messages.size() - 1);
             adapter.notifyDataSetChanged();
@@ -250,10 +804,11 @@ public class ConsoleActivity extends Activity {
         return String.valueOf(e.getMessage()).contains("GENERATION_STOPPED");
     }
 
-    // ===== دردشة/برمجة مباشرة — HEROESGPT مع تدوير المزوّدين وبث حي =====
+    // ===== Direct chat =====
+
     private void runDirect(String text) {
         beginThinking();
-        final int ph = addAi("⚡ HEROESGPT • يفكّر…");
+        final int ph = addAi("Thinking…");
         new Thread(() -> {
             String sys = systemFor();
             String ctx = buildChatContext(text);
@@ -265,10 +820,7 @@ public class ConsoleActivity extends Activity {
                     out = Api.chatLive(p, sys, ctx, (header, partial) -> {
                         String tail = partial == null ? "" : partial;
                         if (tail.length() > LIVE_TAIL) tail = "…\n" + tail.substring(tail.length() - LIVE_TAIL);
-                        String shown = tail.isEmpty()
-                                ? "⚡ HEROESGPT • يفكّر…"
-                                : "⚡ HEROESGPT • ⏳ يكتب الآن…\n\n" + tail;
-                        updateAi(ph, shown);
+                        updateAi(ph, tail);
                     });
                 } catch (Exception e) {
                     if (isStopped(e)) break;
@@ -283,7 +835,7 @@ public class ConsoleActivity extends Activity {
             } else {
                 updateAi(ph, "⚠️ " + getString(R.string.chat_error, String.valueOf(lastErr)));
             }
-            ui.post(() -> { endThinking(); adapter.notifyDataSetChanged(); });
+            ui.post(() -> { endThinking(); adapter.notifyDataSetChanged(); scrollChat(); });
         }).start();
     }
 
@@ -294,6 +846,9 @@ public class ConsoleActivity extends Activity {
           .append("تردد بلغة المستخدم نفسها (العربية غالبًا)، بإجابات دقيقة ومنظمة واحترافية بدون حشو. ")
           .append("عند كتابة كود، ضعه داخل كتل ``` بشكل صحيح مع تحديد اللغة.")
           .append(" إذا كان الطلب برمجيًا فاكتب كودًا كاملًا جاهزًا للتشغيل؛ وإذا كان طلب بناء تطبيق فقدم خطة وملفات كاملة مع تعليمات التشغيل.");
+        if (!selectedSkills.isEmpty()) {
+            sb.append("\n\nEnabled skills for this chat: ").append(joinSkills()).append(".");
+        }
         sb.append(styleFor(Orchestrator.currentMode(this)));
         return sb.toString();
     }
@@ -311,7 +866,7 @@ public class ConsoleActivity extends Activity {
     private String buildChatContext(String latest) {
         StringBuilder sb = new StringBuilder("المحادثة حتى الآن:\n\n");
         for (String[] m : messages) {
-            if (m[0].equals("ai") && m[1].startsWith("⚡ HEROESGPT • ")) continue; // بث غير مكتمل
+            if (m[0].equals("ai") && m[1].startsWith("⚡ HEROESGPT • ")) continue;
             sb.append(m[0].equals("user") ? "المستخدم: " : "HEROESGPT: ")
               .append(m[1].length() > 2000 ? m[1].substring(0, 2000) + "…" : m[1])
               .append("\n\n");
@@ -322,7 +877,8 @@ public class ConsoleActivity extends Activity {
         return sb.toString();
     }
 
-    // ===== الفريق الداخلي (خفي) — مخطط ← باني ← مراجع، يُستخدم للمهام البرمجية =====
+    // ===== Internal team =====
+
     private void runInternalTeam(String goal) {
         beginThinking();
         final int ph = addAi("HEROESGPT • الفريق الداخلي يعمل…");
@@ -334,30 +890,28 @@ public class ConsoleActivity extends Activity {
             final String modeStyle = styleFor(Orchestrator.currentMode(this));
 
             StringBuilder ctx = new StringBuilder("مهمة المستخدم:\n").append(goal).append("\n\n");
-            String plan = null, build = null, review = null;
-
-            plan = stepAgent(ph, planner, "🧠 المخطط", "خطط المهمة بدقة: المتطلبات، البنية، الملفات، خطوات التنفيذ. كن مختصرًا ومحترفًا.",
+            String plan = stepAgent(ph, planner, "خطط المهمة بدقة: المتطلبات، البنية، الملفات، خطوات التنفيذ. كن مختصرًا ومحترفًا.",
                     goal, ctx, modeStyle, "المخطط");
             if (plan != null && ctx.length() < CTX_TOTAL_BUDGET) {
                 ctx.append("--- الخطة ---\n").append(trim(plan)).append("\n\n");
             }
             if (Api.CANCEL.get()) { finishTeam(ph, null, plan, null); return; }
 
-            build = stepAgent(ph, builder, "🛠 الباني", "نفّذ الخطة: اكتب كل الملفات/الكود كاملًا جاهزًا للتشغيل داخل كتل ``` مع تحديد مسار كل ملف.",
+            String build = stepAgent(ph, builder, "نفّذ الخطة: اكتب كل الملفات/الكود كاملًا جاهزًا للتشغيل داخل كتل ``` مع تحديد مسار كل ملف.",
                     goal, ctx, modeStyle, "الباني");
             if (build != null && ctx.length() < CTX_TOTAL_BUDGET) {
                 ctx.append("--- التنفيذ ---\n").append(trim(build)).append("\n\n");
             }
             if (Api.CANCEL.get()) { finishTeam(ph, null, plan, build); return; }
 
-            review = stepAgent(ph, reviewer, "🎓 المراجع", "راجع التنفيذ: أخطاء، تحسينات، ملاحظات نهائية قصيرة. إن كان سليمًا قل ذلك.",
+            String review = stepAgent(ph, reviewer, "راجع التنفيذ: أخطاء، تحسينات، ملاحظات نهائية قصيرة. إن كان سليمًا قل ذلك.",
                     goal, ctx, modeStyle, "المراجع");
 
             finishTeam(ph, review, plan, build);
         }).start();
     }
 
-    private String stepAgent(int ph, Hero h, String fallbackName, String rolePrompt,
+    private String stepAgent(int ph, Hero h, String rolePrompt,
                              String goal, StringBuilder ctx, String modeStyle, String stageLabel) {
         ui.post(() -> updateAi(ph, "HEROESGPT • الفريق الداخلي: " + stageLabel + " يعمل…"));
         StringBuilder prompt = new StringBuilder();
@@ -410,6 +964,7 @@ public class ConsoleActivity extends Activity {
             updateAi(ph, out);
             endThinking();
             adapter.notifyDataSetChanged();
+            scrollChat();
         });
     }
 
@@ -419,41 +974,92 @@ public class ConsoleActivity extends Activity {
 
     private int addAi(String text) {
         messages.add(new String[]{"ai", text});
-        ui.post(() -> adapter.notifyDataSetChanged());
+        ui.post(() -> { adapter.notifyDataSetChanged(); scrollChat(); });
         return messages.size() - 1;
     }
 
     private void updateAi(int idx, String text) {
         if (idx >= 0 && idx < messages.size()) {
             messages.get(idx)[1] = text;
-            ui.post(() -> adapter.notifyDataSetChanged());
+            ui.post(() -> { adapter.notifyDataSetChanged(); scrollChat(); });
         }
     }
 
+    private void scrollChat() {
+        if (!chatStarted) return;
+        ListView list = findViewById(R.id.con_list);
+        if (list != null && adapter != null && adapter.getCount() > 0) {
+            list.setSelection(adapter.getCount() - 1);
+        }
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    // ===== Message rendering =====
+
+    private static String detectFileName(String text) {
+        if (text == null) return null;
+        Matcher matcher = FILE_PATTERN.matcher(text);
+        if (matcher.find()) return matcher.group(1).trim();
+        return null;
+    }
+
+    private static String displayAiText(String text) {
+        if (text == null) return "";
+        return text.replace("⚡ HEROESGPT • يفكّر…", "Thinking…")
+                .replace("⚡ HEROESGPT • ⏳ يكتب الآن…\n\n", "");
+    }
+
     private class ConsoleAdapter extends BaseAdapter {
-        @Override
-        public int getCount() { return messages.size(); }
-
-        @Override
-        public Object getItem(int position) { return messages.get(position); }
-
-        @Override
-        public long getItemId(int position) { return position; }
+        @Override public int getCount() { return messages.size(); }
+        @Override public Object getItem(int position) { return messages.get(position); }
+        @Override public long getItemId(int position) { return position; }
+        @Override public int getViewTypeCount() { return 2; }
+        @Override public int getItemViewType(int position) {
+            return messages.get(position)[0].equals("user") ? 0 : 1;
+        }
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             String[] m = messages.get(position);
             boolean user = m[0].equals("user");
-            TextView tv = convertView instanceof TextView
-                    ? (TextView) convertView : new TextView(ConsoleActivity.this);
-            int pad = (int) (getResources().getDisplayMetrics().density * 12);
-            tv.setPadding(pad, pad, pad, pad);
-            tv.setTextSize(14);
-            tv.setTextColor(getColor(user ? R.color.text : R.color.accent));
-            tv.setBackgroundResource(user ? R.drawable.bg_card : R.drawable.bg_chip);
-            tv.setTextIsSelectable(true);
-            tv.setText(user ? "🧑 أنت:\n" + m[1] : m[1]);
-            return tv;
+            if (user) {
+                View row = convertView;
+                if (row == null) row = LayoutInflater.from(ConsoleActivity.this)
+                        .inflate(R.layout.item_message_user, parent, false);
+                ((TextView) row.findViewById(R.id.msg_user)).setText(m[1]);
+                return row;
+            }
+
+            View row = convertView;
+            if (row == null) row = LayoutInflater.from(ConsoleActivity.this)
+                    .inflate(R.layout.item_message_ai, parent, false);
+            TextView thought = row.findViewById(R.id.msg_thought);
+            TextView body = row.findViewById(R.id.msg_ai);
+            body.setText(displayAiText(m[1]));
+            boolean collapsed = collapsedMessages.contains(position);
+            body.setVisibility(collapsed ? View.GONE : View.VISIBLE);
+            thought.setOnClickListener(v -> {
+                if (collapsedMessages.contains(position)) collapsedMessages.remove(position);
+                else collapsedMessages.add(position);
+                notifyDataSetChanged();
+            });
+
+            String fileName = detectFileName(m[1]);
+            View fileCard = row.findViewById(R.id.msg_file_card);
+            if (fileName != null && !collapsed) {
+                fileCard.setVisibility(View.VISIBLE);
+                ((TextView) row.findViewById(R.id.msg_file_name)).setText(fileName);
+                ((TextView) row.findViewById(R.id.msg_file_type)).setText(fileType(fileName));
+                if (!workspaceFiles.contains(fileName)) workspaceFiles.add(fileName);
+                row.findViewById(R.id.msg_file_open).setOnClickListener(v ->
+                        showGeneratedFile(fileName, m[1]));
+            } else {
+                fileCard.setVisibility(View.GONE);
+            }
+            return row;
         }
     }
 }

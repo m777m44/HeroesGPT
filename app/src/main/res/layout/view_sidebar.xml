@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/con_sidebar"
+    android:layout_width="300dp"
+    android:layout_height="match_parent"
+    android:layout_gravity="left"
+    android:background="@color/drawer"
+    android:elevation="18dp"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="10dp">
+
+        <TextView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_avatar"
+            android:gravity="center"
+            android:text="H"
+            android:textColor="@color/accent2"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="11dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="HEROESGPT"
+                android:textColor="@color/text"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="AI agent workspace"
+                android:textColor="@color/text_faint"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/side_close"
+            style="@style/RefIconButton"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:contentDescription="Close"
+            android:src="@drawable/ic_close" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="12dp">
+
+            <TextView
+                android:id="@+id/side_new_chat"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/bg_sidebar_selected"
+                android:drawableStart="@drawable/ic_add"
+                android:drawablePadding="13dp"
+                android:drawableTint="@color/accent2"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="New chat"
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/side_chats"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_chat"
+                android:drawablePadding="13dp"
+                android:drawableTint="@color/text_dim"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="Chats"
+                android:textColor="@color/text_dim"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/side_projects"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_grid"
+                android:drawablePadding="13dp"
+                android:drawableTint="@color/text_dim"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="Projects"
+                android:textColor="@color/text_dim"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/side_archived"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_archive"
+                android:drawablePadding="13dp"
+                android:drawableTint="@color/text_dim"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="Archived"
+                android:textColor="@color/text_dim"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="14dp"
+                android:paddingTop="22dp"
+                android:paddingBottom="8dp"
+                android:text="Recents"
+                android:textColor="@color/text_faint"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/side_recents"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
+                android:background="@color/border_soft" />
+
+            <TextView
+                android:id="@+id/side_providers"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_tune"
+                android:drawablePadding="13dp"
+                android:drawableTint="@color/text_faint"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:text="Providers &amp; keys"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/side_github"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_code"
+                android:drawablePadding="13dp"
+                android:drawableTint="@color/text_faint"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:text="GitHub"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/side_search"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_search"
+                android:drawablePadding="13dp"
+                android:drawableTint="@color/text_faint"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:text="Search"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/side_records"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_history"
+                android:drawablePadding="13dp"
+                android:drawableTint="@color/text_faint"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:text="Records"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/side_settings"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_tune"
+                android:drawablePadding="13dp"
+                android:drawableTint="@color/text_faint"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:text="Settings"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/side_update"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_update"
+                android:drawablePadding="13dp"
+                android:drawableTint="@color/text_faint"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:text="Check for updates"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp">
+
+        <TextView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_avatar"
+            android:gravity="center"
+            android:text="H"
+            android:textColor="@color/accent2"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="HEROESGPT"
+                android:textColor="@color/text"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Local workspace"
+                android:textColor="@color/text_faint"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_chevron_right"
+            android:tint="@color/text_faint" />
+    </LinearLayout>
+</LinearLayout>

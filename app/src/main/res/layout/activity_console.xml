@@ -1,157 +1,280 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/con_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:orientation="vertical">
+    android:background="@color/bg">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/bg_devil_aura"
-        android:orientation="vertical"
-        android:paddingTop="14dp"
-        android:paddingBottom="10dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/con_title"
+        <!-- Minimal top bar -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:shadowColor="#99D77757"
-            android:shadowDx="0"
-            android:shadowDy="0"
-            android:shadowRadius="22"
-            android:text="HEROESGPT ⚡"
-            android:textColor="@color/accent"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:layout_height="56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
 
-        <TextView
-            android:id="@+id/con_subtitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:gravity="center"
-            android:text="@string/console_subtitle"
-            android:textColor="@color/text_dim"
-            android:textSize="12sp" />
+            <ImageButton
+                android:id="@+id/con_menu"
+                style="@style/RefIconButton"
+                android:contentDescription="Menu"
+                android:src="@drawable/ic_menu" />
 
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
+            <TextView
+                android:id="@+id/con_title"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp">
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="HEROESGPT"
+                android:textColor="@color/text"
+                android:textSize="16sp" />
+
+            <ImageButton
+                android:id="@+id/con_workspace"
+                style="@style/RefIconButton"
+                android:contentDescription="Workspace files"
+                android:src="@drawable/ic_folder" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <!-- Welcome state -->
+            <LinearLayout
+                android:id="@+id/con_home"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingBottom="48dp">
 
                 <TextView
-                    android:id="@+id/con_heroes"
-                    style="@style/ChipStyle"
-                    android:background="@drawable/bg_pill_on"
-                    android:text="@string/heroes_all"
-                    android:textColor="@color/accent"
+                    android:layout_width="58dp"
+                    android:layout_height="58dp"
+                    android:background="@drawable/bg_logo_tile"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:text="&lt;/&gt;"
+                    android:textColor="@color/accent2"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/con_keys"
-                    style="@style/ChipStyle"
-                    android:text="@string/tool_keys" />
+                    android:id="@+id/con_greeting"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
+                    android:fontFamily="sans-serif"
+                    android:text="Good afternoon"
+                    android:textColor="@color/text"
+                    android:textSize="28sp" />
 
                 <TextView
-                    android:id="@+id/con_github"
-                    style="@style/ChipStyle"
-                    android:text="@string/tool_github" />
-
-                <TextView
-                    android:id="@+id/con_search"
-                    style="@style/ChipStyle"
-                    android:text="@string/tool_search" />
-
-                <TextView
-                    android:id="@+id/con_records"
-                    style="@style/ChipStyle"
-                    android:text="@string/records_title" />
-
-                <TextView
-                    android:id="@+id/con_settings"
-                    style="@style/ChipStyle"
-                    android:text="@string/tool_settings" />
-
-                <TextView
-                    android:id="@+id/con_update"
-                    style="@style/ChipStyle"
-                    android:text="@string/tool_update" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="How can I help you today?"
+                    android:textColor="@color/text_dim"
+                    android:textSize="14sp" />
             </LinearLayout>
-        </HorizontalScrollView>
+
+            <!-- Conversation state -->
+            <ListView
+                android:id="@+id/con_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:divider="@android:color/transparent"
+                android:dividerHeight="4dp"
+                android:paddingStart="12dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="12dp"
+                android:scrollbars="none"
+                android:stackFromBottom="true"
+                android:transcriptMode="alwaysScroll"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <com.heroes.gpt.ThinkingView
+            android:id="@+id/con_thinking"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/con_attachment_preview"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_chip"
+            android:paddingStart="12dp"
+            android:paddingTop="7dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="7dp"
+            android:textColor="@color/accent2"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <!-- Reference-style suggestion chips -->
+        <LinearLayout
+            android:id="@+id/con_suggestions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="10dp">
+
+            <TextView
+                android:id="@+id/con_code"
+                style="@style/RefSuggestion"
+                android:drawableStart="@drawable/ic_code"
+                android:text="Code" />
+
+            <TextView
+                android:id="@+id/con_terminal"
+                style="@style/RefSuggestion"
+                android:drawableStart="@drawable/ic_terminal"
+                android:text="Terminal" />
+
+            <TextView
+                android:id="@+id/con_research"
+                style="@style/RefSuggestion"
+                android:drawableStart="@drawable/ic_search"
+                android:text="Research" />
+        </LinearLayout>
+
+        <!-- Composer -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_reference_composer"
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="8dp">
+
+            <EditText
+                android:id="@+id/con_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@android:color/transparent"
+                android:gravity="top"
+                android:hint="How can I help you today?"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxHeight="140dp"
+                android:maxLines="5"
+                android:minHeight="48dp"
+                android:paddingStart="8dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="6dp"
+                android:textColor="@color/text"
+                android:textColorHint="@color/text_faint"
+                android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/con_attach"
+                    style="@style/RefIconButton"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:contentDescription="Add to chat"
+                    android:src="@drawable/ic_add" />
+
+                <ImageButton
+                    android:id="@+id/con_tools"
+                    style="@style/RefIconButton"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:contentDescription="Tools and skills"
+                    android:src="@drawable/ic_tune" />
+
+                <TextView
+                    android:id="@+id/con_model"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:drawableEnd="@drawable/ic_chevron_down"
+                    android:drawablePadding="3dp"
+                    android:drawableTint="@color/text_faint"
+                    android:gravity="center_vertical"
+                    android:maxWidth="180dp"
+                    android:paddingStart="6dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="8dp"
+                    android:text="HEROESGPT Auto"
+                    android:textColor="@color/text_faint"
+                    android:textSize="12sp" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/con_stop"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_icon_button"
+                    android:gravity="center"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:text="Stop"
+                    android:textColor="@color/danger"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <ImageButton
+                    android:id="@+id/con_send"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_send_button"
+                    android:contentDescription="Send"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_arrow_up"
+                    android:tint="#FFFFFFFF" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
-    <ListView
-        android:id="@+id/con_list"
+    <!-- Drawer scrim -->
+    <View
+        android:id="@+id/con_scrim"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:divider="@android:color/transparent"
-        android:dividerHeight="8dp"
-        android:padding="12dp"
-        android:scrollbars="none"
-        android:stackFromBottom="true"
-        android:transcriptMode="alwaysScroll" />
-
-    <com.heroes.gpt.ThinkingView
-        android:id="@+id/con_thinking"
-        android:layout_width="wrap_content"
-        android:layout_height="72dp"
-        android:layout_gravity="center_horizontal"
+        android:layout_height="match_parent"
+        android:background="@color/scrim"
         android:visibility="gone" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="10dp">
-
-        <EditText
-            android:id="@+id/con_input"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@drawable/bg_card"
-            android:hint="@string/console_hint"
-            android:inputType="textMultiLine|textCapSentences"
-            android:maxLines="5"
-            android:padding="14dp"
-            android:textColor="@color/text"
-            android:textColorHint="@color/text_dim" />
-
-        <Button
-            android:id="@+id/con_send"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_glow_button"
-            android:paddingStart="18dp"
-            android:paddingEnd="18dp"
-            android:text="@string/console_send"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/con_stop"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_card"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:text="@string/con_stop"
-            android:textColor="@color/danger"
-            android:visibility="gone" />
-    </LinearLayout>
-</LinearLayout>
+    <include
+        layout="@layout/view_sidebar"
+        android:layout_width="300dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="left" />
+</FrameLayout>
