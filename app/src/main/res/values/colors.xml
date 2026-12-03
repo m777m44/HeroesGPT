@@ -1,18 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Claude Code-inspired palette v8.0 (on Shadow Devil dark base) -->
-    <color name="bg">#07070B</color>
-    <color name="surface">#121218</color>
-    <color name="surface2">#1B1B22</color>
-    <color name="text">#EDEBE6</color>
-    <color name="text_dim">#999999</color>
-    <color name="gold">#D77757</color>
-    <color name="accent">#D77757</color>
-    <color name="accent2">#E8A88C</color>
+    <!-- Ps Titan reference palette -->
+    <color name="bg">#141414</color>
+    <color name="surface">#1E1E1E</color>
+    <color name="surface2">#242424</color>
+    <color name="surface3">#2C2C2C</color>
+    <color name="drawer">#181818</color>
+    <color name="user_bubble">#131313</color>
+    <color name="text">#F4F2EE</color>
+    <color name="text_dim">#A3A09A</color>
+    <color name="text_faint">#716E69</color>
+    <color name="gold">#C07A58</color>
+    <color name="accent">#B46A4E</color>
+    <color name="accent2">#CE8B6B</color>
+    <color name="accent_dark">#844531</color>
     <color name="devil_purple">#9D4EDD</color>
-    <color name="ember">#FF6B35</color>
-    <color name="ok">#3DDC84</color>
-    <color name="danger">#FF5252</color>
-    <color name="border">#44888888</color>
-    <color name="live_glow">#33D77757</color>
+    <color name="ember">#B46A4E</color>
+    <color name="ok">#5BB97A</color>
+    <color name="danger">#E1645D</color>
+    <color name="border">#343434</color>
+    <color name="border_soft">#2B2B2B</color>
+    <color name="live_glow">#33B46A4E</color>
+    <color name="scrim">#40000000</color>
 </resources>
