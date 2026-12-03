@@ -66,6 +66,8 @@ jobs:
         run: |
           git config user.name "CI Screenshot"
           git config user.email "ci@example.com"
-          git add -f screen-home.png screen-drawer.png window-home.xml window-drawer.xml 2>/dev/null || true
+          ls -la > ui-capture-files.log 2>&1 || true
+          git add -f screen-home.png screen-drawer.png window-home.xml window-drawer.xml ui-capture-files.log 2>/dev/null || true
           git commit -m "ci: save UI captures [skip ci]" || true
+          git pull --rebase origin ${GITHUB_REF_NAME} || true
           git push origin HEAD:${GITHUB_REF_NAME}
