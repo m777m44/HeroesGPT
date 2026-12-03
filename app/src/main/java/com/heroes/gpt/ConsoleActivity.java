@@ -124,6 +124,7 @@ public class ConsoleActivity extends Activity {
     private boolean busy = false;
     private boolean chatStarted = false;
     private boolean drawerOpen = false;
+    private boolean webEnabled = false;
     private String lastUserText = null;
     private boolean lastWasTeam = false;
     private String pendingAttachment = null;
@@ -202,6 +203,12 @@ public class ConsoleActivity extends Activity {
 
         findViewById(R.id.con_attach).setOnClickListener(v -> showAttachSheet());
         findViewById(R.id.con_tools).setOnClickListener(v -> showToolsSheet());
+        findViewById(R.id.con_web).setOnClickListener(v -> {
+            webEnabled = !webEnabled;
+            v.setAlpha(webEnabled ? 1f : 0.55f);
+            Toast.makeText(this, webEnabled ? "Web access enabled" : "Web access disabled",
+                    Toast.LENGTH_SHORT).show();
+        });
         findViewById(R.id.con_model).setOnClickListener(v -> showModelSheet());
         findViewById(R.id.con_send).setOnClickListener(v -> onSend());
         findViewById(R.id.con_stop).setOnClickListener(v -> onStopClicked());
@@ -651,7 +658,7 @@ public class ConsoleActivity extends Activity {
         int dot = name.lastIndexOf('.');
         String ext = dot >= 0 && dot < name.length() - 1
                 ? name.substring(dot + 1).toUpperCase(Locale.US) : "FILE";
-        return "File: " + ext;
+        return "File  ›  " + ext;
     }
 
     // ===== Settings / sessions =====
