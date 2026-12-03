@@ -18,7 +18,8 @@ public class LockActivity extends Activity {
         String pin = Stores.setting(this, "pin");
         EditText input = findViewById(R.id.lock_pin);
         String attempt = input.getText().toString().trim();
-        if (attempt.equals(pin)) {
+        if (!pin.isEmpty() && attempt.equals(pin)) {
+            setResult(RESULT_OK);
             finish();
         } else {
             Toast.makeText(this, R.string.lock_wrong, Toast.LENGTH_LONG).show();
