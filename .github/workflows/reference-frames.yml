@@ -1,0 +1,103 @@
+name: Extract reference video frames
+
+on:
+  push:
+    branches:
+      - "arena/**"
+    paths:
+      - ".github/workflows/reference-frames.yml"
+  workflow_dispatch:
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install ffmpeg and yt-dlp
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install --user -q -U yt-dlp pillow
+
+      - name: Download Catbox reference
+        continue-on-error: true
+        run: |
+          mkdir -p ref/catbox
+          curl -L --fail --retry 4 --retry-delay 3 --connect-timeout 30 \
+            -A 'Mozilla/5.0' \
+            'https://files.catbox.moe/09hh70.mp4' \
+            -o ref/catbox/source.mp4
+          ls -lh ref/catbox/source.mp4
+
+      - name: Download Gofile reference
+        continue-on-error: true
+        run: |
+          mkdir -p ref/gofile
+          python3 -m yt_dlp --no-playlist --retries 5 --fragment-retries 5 \
+            -o 'ref/gofile/source.%(ext)s' \
+            'https://gofile.io/d/3li1Ps2T'
+          ls -lh ref/gofile
+
+      - name: Extract frames and contact sheets
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, json, math, os, subprocess
+          from PIL import Image, ImageDraw
+
+          for source in sorted(glob.glob('ref/*/source.*')):
+              folder = os.path.dirname(source)
+              name = os.path.basename(folder)
+              print('Processing', name, source)
+              probe = subprocess.run([
+                  'ffprobe', '-v', 'error', '-select_streams', 'v:0',
+                  '-show_entries', 'stream=width,height,r_frame_rate,duration',
+                  '-show_entries', 'format=duration,size', '-of', 'json', source
+              ], check=True, capture_output=True, text=True)
+              meta = json.loads(probe.stdout)
+              with open(os.path.join(folder, 'metadata.json'), 'w') as f:
+                  json.dump(meta, f, indent=2)
+              duration = 0.0
+              try:
+                  duration = float(meta.get('format', {}).get('duration') or
+                                   meta['streams'][0].get('duration') or 0)
+              except Exception:
+                  pass
+              # One frame per second, capped at 100 frames, with a small timestamp label.
+              frame_pattern = os.path.join(folder, 'frame-%03d.jpg')
+              subprocess.run([
+                  'ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', source,
+                  '-vf', 'fps=1,scale=450:-2:flags=lanczos', '-q:v', '3',
+                  '-frames:v', '100', frame_pattern
+              ], check=True)
+              frames = []
+              for i, path in enumerate(sorted(glob.glob(os.path.join(folder, 'frame-*.jpg'))), 1):
+                  im = Image.open(path).convert('RGB')
+                  canvas = Image.new('RGB', (im.width, im.height + 26), '#111116')
+                  canvas.paste(im, (0, 26))
+                  d = ImageDraw.Draw(canvas)
+                  d.text((8, 6), f'{name}  t={i-1:03d}s', fill='#ffffff')
+                  frames.append(canvas)
+              # 12 frames per sheet keeps every UI detail readable.
+              for start in range(0, len(frames), 12):
+                  batch = frames[start:start + 12]
+                  cols = 3
+                  rows = math.ceil(len(batch) / cols)
+                  w = max(x.width for x in batch)
+                  h = max(x.height for x in batch)
+                  sheet = Image.new('RGB', (cols * w, rows * h), '#07070b')
+                  for j, im in enumerate(batch):
+                      sheet.paste(im, ((j % cols) * w, (j // cols) * h))
+                  sheet.save(os.path.join(folder, f'sheet-{start // 12 + 1:02d}.jpg'), quality=90)
+              print(name, 'duration', duration, 'frames', len(frames))
+          PY
+          find ref -maxdepth 2 -type f -printf '%p %k KB\n' | sort
+
+      - name: Upload reference frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-frames
+          path: ref/
+          if-no-files-found: warn
+          retention-days: 3
