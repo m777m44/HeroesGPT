@@ -110,6 +110,18 @@ jobs:
                       sheet.paste(im, ((j % cols) * w, (j // cols) * h))
                   sheet.save(os.path.join(folder, f'sheet-{start // 12 + 1:02d}.jpg'), quality=90)
               print(name, 'duration', duration, 'frames', len(frames))
+
+          # Lossless full-resolution captures of each distinct UI state.
+          if os.path.exists('ref/gofile/source.mp4'):
+              full = 'ref/gofile/full'
+              os.makedirs(full, exist_ok=True)
+              selected = [1, 4, 9, 12, 14, 27, 28, 31, 37, 43, 47, 50, 57, 59, 60, 62, 63, 68]
+              for n in selected:
+                  subprocess.run([
+                      'ffmpeg', '-hide_banner', '-loglevel', 'error', '-y',
+                      '-ss', str(n - 1), '-i', 'ref/gofile/source.mp4',
+                      '-frames:v', '1', os.path.join(full, f'frame-{n:03d}.png')
+                  ], check=True)
           PY
           find ref -maxdepth 2 -type f -printf '%p %k KB\n' | sort
 
@@ -123,6 +135,10 @@ jobs:
               tesseract "$f" stdout -l eng+ara --psm 11 2>/dev/null || true
             done
           } | tee ref/ocr.txt
+          for f in ref/gofile/full/*.png; do
+            [ -f "$f" ] || continue
+            tesseract "$f" "${f%.png}" -l eng --psm 11 tsv 2>/dev/null || true
+          done
 
       - name: Describe UI frames with Pollinations vision
         if: always()
