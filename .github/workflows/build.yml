@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, master, "arena/**" ]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -30,17 +30,7 @@ jobs:
       - name: Build debug APK
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          set -o pipefail
-          gradle assembleDebug --no-daemon 2>&1 | tee build-output.log
-
-      - name: Save build log
-        if: always()
-        run: |
-          git config user.name "CI Log"
-          git config user.email "ci@example.com"
-          git add -f build-output.log
-          git commit -m "ci: save build log [skip ci]" || true
-          git push origin HEAD:${GITHUB_REF_NAME}
+          gradle assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
