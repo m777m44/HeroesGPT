@@ -124,75 +124,68 @@ jobs:
             done
           } | tee ref/ocr.txt
 
-      - name: Describe UI frames with the configured vision provider
+      - name: Describe UI frames with Pollinations vision
         if: always()
         continue-on-error: true
         run: |
-          python3 - <<'PY'
+          python3 - <<'PY2'
           import base64, glob, json, os, time, urllib.request, urllib.error
 
-          key_path = 'app/src/main/assets/keys_heroes.json'
-          try:
-              key = json.load(open(key_path)).get('apinex', '').strip()
-          except Exception:
-              key = ''
-          output = ['# UI frame descriptions', '']
-          if not key:
-              output.append('No APInex key is configured.')
-          else:
-              prompt = (
-                  'Analyze this Android screen-recording frame so a developer can recreate the UI exactly. '
-                  'Report: screen purpose; all visible text verbatim (preserve Arabic); layout hierarchy and '
-                  'relative positions; estimated hex colors; typography and font weights; cards, inputs, buttons, '
-                  'icons, navigation, corner radii and spacing. Mention keyboard/system UI separately. '
-                  'Be concise, factual, and do not invent hidden functionality.'
-              )
-              folders = sorted(glob.glob('ref/gofile')) or sorted(glob.glob('ref/catbox'))
-              models = ['free/kimi-k3', 'free/gpt-6-luna']
-              for folder in folders:
-                  paths = sorted(glob.glob(os.path.join(folder, 'frame-*.jpg')))
-                  if not paths:
-                      continue
-                  # Evenly sample at most 8 frames from the app-design recording.
-                  if len(paths) > 8:
-                      indexes = sorted(set(round(i * (len(paths) - 1) / 7) for i in range(8)))
-                      paths = [paths[i] for i in indexes]
-                  for path in paths:
-                      with open(path, 'rb') as f:
-                          uri = 'data:image/jpeg;base64,' + base64.b64encode(f.read()).decode()
-                      output.append('## ' + path)
-                      for model in models:
-                          body = {
-                              'model': model,
-                              'temperature': 0.1,
-                              'max_tokens': 850,
-                              'messages': [{'role': 'user', 'content': [
-                                  {'type': 'text', 'text': prompt},
-                                  {'type': 'image_url', 'image_url': {'url': uri}}
-                              ]}]
-                          }
-                          req = urllib.request.Request(
-                              'https://api.apinex.bond/v1/chat/completions',
-                              data=json.dumps(body).encode(),
-                              headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key},
-                              method='POST')
-                          try:
-                              with urllib.request.urlopen(req, timeout=150) as resp:
-                                  data = json.loads(resp.read().decode())
-                              text = data.get('choices', [{}])[0].get('message', {}).get('content', '')
-                              output.append('Model: ' + model)
-                              output.append(text or json.dumps(data)[:2000])
-                              break
-                          except urllib.error.HTTPError as e:
-                              detail = e.read().decode(errors='replace')[:1500]
-                              output.append(f'{model} failed: HTTP {e.code}: {detail}')
-                          except Exception as e:
-                              output.append(f'{model} failed: ' + repr(e))
-                      output.append('')
-                      time.sleep(1)
+          prompt = (
+              'Analyze this Android screen-recording frame so a developer can recreate the UI exactly. '
+              'Report: screen purpose; all visible text verbatim; layout hierarchy and relative positions; '
+              'estimated hex colors for background, surfaces, text and accents; typography and font weights; '
+              'cards, inputs, buttons, icons, navigation, corner radii and spacing. Mention keyboard/system UI '
+              'separately. Be concise, factual, and do not invent hidden functionality.'
+          )
+          output = ['# UI frame descriptions (Pollinations)', '']
+          paths = sorted(glob.glob('ref/gofile/frame-*.jpg'))
+          if len(paths) > 8:
+              indexes = sorted(set(round(i * (len(paths) - 1) / 7) for i in range(8)))
+              paths = [paths[i] for i in indexes]
+          for path in paths:
+              with open(path, 'rb') as f:
+                  uri = 'data:image/jpeg;base64,' + base64.b64encode(f.read()).decode()
+              output.append('## ' + path)
+              for model in ['openai', 'openai-large']:
+                  body = {
+                      'model': model,
+                      'temperature': 0.1,
+                      'max_tokens': 900,
+                      'messages': [{'role': 'user', 'content': [
+                          {'type': 'text', 'text': prompt},
+                          {'type': 'image_url', 'image_url': {'url': uri}}
+                      ]}]
+                  }
+                  req = urllib.request.Request(
+                      'https://text.pollinations.ai/openai/chat/completions?referrer=heroesgpt',
+                      data=json.dumps(body).encode(),
+                      headers={
+                          'Content-Type': 'application/json',
+                          'User-Agent': 'HeroesGPT/8.4 (Android)',
+                          'Referer': 'https://github.com/m777m44/HeroesGPT'
+                      }, method='POST')
+                  try:
+                      with urllib.request.urlopen(req, timeout=180) as resp:
+                          raw = resp.read().decode()
+                      try:
+                          data = json.loads(raw)
+                          text = data.get('choices', [{}])[0].get('message', {}).get('content', '')
+                      except Exception:
+                          text = raw
+                      output.append('Model: ' + model)
+                      output.append(text or raw[:2000])
+                      break
+                  except urllib.error.HTTPError as e:
+                      detail = e.read().decode(errors='replace')[:1200]
+                      output.append(f'{model} failed: HTTP {e.code}: {detail}')
+                  except Exception as e:
+                      output.append(f'{model} failed: ' + repr(e))
+              output.append('')
+              time.sleep(2)
           with open('ref/vision.md', 'w') as f:
               f.write('\n'.join(output))
-          PY
+          PY2
           wc -c ref/vision.md
 
       - name: Upload reference frames
