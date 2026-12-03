@@ -1093,7 +1093,11 @@ public class ConsoleActivity extends Activity {
                     .inflate(R.layout.item_message_ai, parent, false);
             TextView thought = row.findViewById(R.id.msg_thought);
             TextView body = row.findViewById(R.id.msg_ai);
+            TextView meta = row.findViewById(R.id.msg_meta);
             body.setText(displayAiText(m[1]));
+            String metaText = m.length > 2 && m[2] != null ? m[2] : "";
+            meta.setText(metaText);
+            meta.setVisibility(metaText.isEmpty() ? View.GONE : View.VISIBLE);
             boolean collapsed = collapsedMessages.contains(position);
             body.setVisibility(collapsed ? View.GONE : View.VISIBLE);
             thought.setOnClickListener(v -> {
@@ -1110,8 +1114,7 @@ public class ConsoleActivity extends Activity {
                 ((TextView) row.findViewById(R.id.msg_file_type)).setText(fileType(fileName));
                 if (!workspaceFiles.contains(fileName)) workspaceFiles.add(fileName);
                 workspaceContents.put(fileName, m[1]);
-                row.findViewById(R.id.msg_file_open).setOnClickListener(v ->
-                        showGeneratedFile(fileName, m[1]));
+                row.findViewById(R.id.msg_file_open).setOnClickListener(v -> showWorkspaceSheet());
             } else {
                 fileCard.setVisibility(View.GONE);
             }
