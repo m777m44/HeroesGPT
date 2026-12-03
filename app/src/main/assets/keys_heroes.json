@@ -1,0 +1,8 @@
+{
+  "_comment": "مفاتيح هيروس الشخصية — مدمجة داخل التطبيق بناءً على طلب المالك. ملاحظة: أي مفتاح داخل APK قابل للاستخراج تقنيًا، يُنصح بتدوير المفتاح دوريًا من apinex.bond/keys. قيم qwen_* اختيارية لتحديث جلسة Qwen الضيف بدون إعادة بناء APK إذا انتهت صلاحيتها (qwen_device, qwen_cookie, qwen_wua, qwen_waf).",
+  "apinex": "sk-apx765ca84d59b0685fda0551ad1472824b68864e018377057",
+  "qwen_device": "",
+  "qwen_cookie": "",
+  "qwen_wua": "",
+  "qwen_waf": ""
+}

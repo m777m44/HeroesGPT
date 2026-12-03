@@ -109,7 +109,12 @@ public class Api {
 
     private static String chatOnce(Provider p, String system, String userContent,
                                    boolean stream, Live live) throws Exception {
-        if ("simple".equalsIgnoreCase(p.kind == null ? "" : p.kind)) {
+        String kind = p.kind == null ? "" : p.kind;
+        if ("qwen_guest".equalsIgnoreCase(kind)) {
+            android.content.Context c = App.context();
+            return QwenGuest.chat(c, p, system, userContent, live);
+        }
+        if ("simple".equalsIgnoreCase(kind)) {
             return simpleChat(p, system, userContent, live);
         }
         String base = p.base.trim();
@@ -224,6 +229,9 @@ public class Api {
         if (content.isEmpty()) content = choice.optString("text", "");
         return content;
     }
+
+    /** فجوة البث للواجهة الحية (مللي ثانية) — متاح للعملاء الآخرين مثل QwenGuest. */
+    public static final long EMIT_GAP_MS_PUBLIC = 110L;
 
     private static final long EMIT_GAP_MS = 110L;
 

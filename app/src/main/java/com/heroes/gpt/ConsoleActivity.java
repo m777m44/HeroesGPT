@@ -54,6 +54,7 @@ public class ConsoleActivity extends Activity {
             return;
         }
         KeyVault.autoRestoreIfEmpty(this);
+        Stores.ensureRecommendedFreeProviders(this);
         KeyConfig.refreshFromGithubAsync(this);
     }
 

@@ -1,3 +1,23 @@
+## v8.1 — ملف «keys heroes» + سورس Qwen بدون حساب + مصادر بلا مفاتيح 🆓
+
+### الجديد
+- 🗝 **ملف `keys heroes`** (`assets/keys_heroes.json`): مفاتيحك الشخصية مدمجة داخل التطبيق بناءً على طلبك. مفتاح **APInex** (`https://apinex.bond/keys`) يُحقن تلقائيًا عند بدء التطبيق كـ 4 مزوّدات: Kimi K3 (مجاني)، GPT-6 Luna (مجاني)، HY4 (سياق 1M)، Claude Sonnet 5.5 — قاعدة `https://api.apinex.bond/v1` متوافقة مع OpenAI. أولوية القراءة: الإعدادات المحلية ← `keys_heroes.json` ← `keys.json` ← التحديث من GitHub.
+- 🤖 **سورس Qwen الضيف كامل — بدون حساب وبدون مفتاح** (`QwenGuest.java`): التدفق نفسه كدامك — `POST /api/v2/chats/new` لإنشاء محادثة ضيف، ثم `POST /api/v2/chat/completions?chat_id=` ببث SSE مع مراحل (تفكير مختصر ثم الإجابة). يدعم نموذجين: **qwen3.7-plus** و**qwen3.8-max**، مع إعادة استخدام المحادثة نفسها للدردشة متعددة الأدوار داخلها، وإلغاء فوري، وتبديل تلقائي لمصدر آخر عند الرفض.
+- ⚙️ **هيدرات Qwen قابلة للتحديث بدون إعادة بناء**: إذا انتهت صلاحية جلسة الضيف (رموز WAF/كوكيز مرتبطة بجلسة التطبيق الرسمي) حدِّث القيم في `keys.json` بالمفتاح: `qwen_device`, `qwen_cookie`, `qwen_wua`, `qwen_waf`.
+- 🆓 **4 مصادر إضافية مجانية بلا مفاتيح وبدون تسجيل دخول** (مُختبرة مباشرة قبل الدمج):
+  | المصدر | النموذج | القاعدة |
+  |---|---|---|
+  | BlockRun | nvidia/gpt-oss-120b | `https://blockrun.ai/api/v1` |
+  | OVH Kepler | gpt-oss-120b | `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` |
+  | FreeAI Keyless | free-ai (35B) | `https://api.freeapikeyllm.com/v1` |
+  | LLM7.io | gemini-3.8-flash + 90 نموذجًا (رمز مجاني من llm7.io) | `https://api.llm7.io/v1` |
+- 📸 **رفع صور + ملفات مع Qwen؟** الواجهة الحالية للضيف تُرسل نصًا فقط (t2t). الرد: **نعم ممكن لاحقًا** عبر `chat_type: t2i/t2t` مع feature_config خاصة ورفع multipart — قيد الدراسة في إصدار قادم.
+
+### الاختبار (حقيقي، قبل الدمج)
+- Qwen guest: إنشاء محادثة ✓ + بث إجابة "Hi there!" على qwen3.7-plus ✓ + "OK" على qwen3.8-max ✓
+- BlockRun ✓ / OVH ✓ / FreeAI ✓ (ردت "OK") / LLM7 قائمة 91 نموذجًا ✓ (المحادثة تحتاج رمزًا مجانيًا من الموقع)
+- ملحوظة: تقليص الهيدرات (بدون كوكيز/WAF) → `Unauthorized` — القيم المدمجة ضرورية حاليًا.
+
 ## v8.0 — هيروس الكل (Claude Code Edition) 🚀
 
 **زر واحد لكل شيء** — الدردشة والبرمجة وبناء التطبيقات وفريق الأبطال في واجهة موحدة.

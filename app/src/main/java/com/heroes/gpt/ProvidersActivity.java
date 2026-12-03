@@ -194,6 +194,7 @@ public class ProvidersActivity extends Activity {
             String target = null;
             if (t.startsWith("sk-or-v1")) target = findProviderBase("openrouter.ai");
             else if (t.startsWith("sk-bl")) target = findProviderBase("bazaarlink.ai");
+            else if (t.startsWith("sk-apx")) target = findProviderBase("api.apinex.bond");
             else if (t.startsWith("sk_") || t.startsWith("sk-")) target = findProviderBase("pollinations.ai");
             else if (t.startsWith("AQ.")) target = findProviderBase("generativelanguage");
             else if (t.startsWith("AIzaSy")) target = findProviderBase("generativelanguage");

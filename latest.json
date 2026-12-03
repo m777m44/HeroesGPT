@@ -1,7 +1,7 @@
 {
-  "versionCode": 25,
-  "versionName": "8.0",
+  "versionCode": 26,
+  "versionName": "8.1",
   "apk": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT.apk",
-  "url": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT-v8.0.apk",
-  "notes": "v8.0 — هيروس الكل: زر واحد موحّد للدردشة والبرمجة وبناء التطبيقات، وأزرار الفريق والمكتبة أُزيلت من الواجهة (الفريق يعمل داخليًا وخفيةً: مخطط ← باني ← مراجع). 🤔 مؤشر تفكير احترافي بدوران 360° وطَفو جيبي بنعومة 60fps يظهر في كل عمليات التوليد والبحث. 🎨 تصميم Claude Code (خلفية #07070B، لهجة #D77757). 🔍 بحث موحد عبر 9 محركات (Brave، Serper، Tavily، Google CSE، Bing، DuckDuckGo، SearXNG، Exa، Perplexity) مع محرك \"الكل\" ونسخ وفتح خارجي. 🔑 إدارة مفاتيح مركزية عبر keys.json مع تحديث تلقائي من GitHub وعرض حالة كل مفتاح مموّهًا. 📎 رفع ملفات ومجلدات كاملة إلى GitHub عبر SAF (كل الأنواع، بما فيها Drive/OneDrive) مع حفظ الصلاحية. ⏹ زر إيقاف فوري للتوليد + إعادة التوليد + نسخ أي رسالة + حفظ الجلسات. 🚀 سير عمل GitHub Actions يبني APK موقّع وينشره في Releases عند كل tag (v*)."
+  "url": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT-v8.1.apk",
+  "notes": "v8.1 — ملف «keys heroes»: مفاتيحك الشخصية مدمجة داخل التطبيق (APInex) وتُحقن تلقائيًا كـ4 مزودات (Kimi K3، GPT-6 Luna، HY4 بسياق 1M، Claude Sonnet 5.5) وتحدَّث من GitHub تلقائيًا. 🆓 سورس Qwen بدون حساب وبدون مفتاح: إنشاء محادثة ضيف كاملة + دردشة متعددة الأدوار داخلها (qwen3.7-plus و qwen3.8-max) ببث حي. 🆓 4 مصادر إضافية مجانية بلا مفاتيح وبدون تسجيل: BlockRun GPT-OSS-120B، OVH GPT-OSS-120B، FreeAI Keyless 35B، LLM7.io (91 نموذجًا). 🔁 فشل أي مصدر → تبديل تلقائي لمصدر مجاني آخر."
 }

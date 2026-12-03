@@ -33,9 +33,27 @@ public class KeyConfig {
     public static JSONObject load(Context c) {
         if (cache != null) return cache;
         JSONObject o = readLocal(c);
-        if (o == null) o = readAsset(c);
+        if (o == null) o = readAssets(c);
         cache = o == null ? new JSONObject() : o;
         return cache;
+    }
+
+    /* keys_heroes.json (personal owner keys) merged ON TOP of keys.json - keys_heroes wins. */
+    private static JSONObject readAssets(Context c) {
+        JSONObject o = readAsset(c, "keys.json");
+        JSONObject heroes = readAsset(c, "keys_heroes.json");
+        if (heroes != null) {
+            try {
+                if (o == null) o = new JSONObject();
+                Iterator<String> it = heroes.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    String v = heroes.optString(k, "").trim();
+                    if (!v.isEmpty()) o.put(k, v);
+                }
+            } catch (Exception ignored) { }
+        }
+        return o;
     }
 
     /** يجلب قيمة مفتاح من الإعدادات المحلية (مصدر أول) ثم keys.json (مصدر ثانٍ). */
@@ -104,7 +122,7 @@ public class KeyConfig {
                 JSONObject remote = new JSONObject(raw);
                 JSONObject merged = new JSONObject();
                 JSONObject base = readLocal(c);
-                if (base == null) base = readAsset(c);
+                if (base == null) base = readAssets(c);
                 if (base != null) {
                     Iterator<String> it = base.keys();
                     while (it.hasNext()) {
@@ -148,9 +166,9 @@ public class KeyConfig {
         }
     }
 
-    private static JSONObject readAsset(Context c) {
+    private static JSONObject readAsset(Context c, String name) {
         try {
-            InputStream in = c.getAssets().open("keys.json");
+            InputStream in = c.getAssets().open(name);
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];
             int n;

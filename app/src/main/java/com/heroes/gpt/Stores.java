@@ -133,6 +133,45 @@ public class Stores {
                         "https://apigpt6.vercel.app"));
                 changed = true;
             }
+            String apinexKey = KeyConfig.key(c, "apinex");
+            if (!apinexKey.isEmpty() && !hasBase(ps, "api.apinex.bond")) {
+                ps.add(Provider.make("APInex \u2014 Kimi K3 (\u0645\u062c\u0627\u0646\u064a)", "https://api.apinex.bond/v1", "free/kimi-k3", apinexKey, false, "https://apinex.bond/keys"));
+                ps.add(Provider.make("APInex \u2014 GPT-6 Luna (\u0645\u062c\u0627\u0646\u064a)", "https://api.apinex.bond/v1", "free/gpt-6-luna", apinexKey, false, "https://apinex.bond/keys"));
+                ps.add(Provider.make("APInex \u2014 HY4 (1M \u0633\u064a\u0627\u0642)", "https://api.apinex.bond/v1", "free/hy4", apinexKey, false, "https://apinex.bond/keys"));
+                ps.add(Provider.make("APInex \u2014 Claude Sonnet 5.5", "https://api.apinex.bond/v1", "claude-sonnet-5.5", apinexKey, false, "https://apinex.bond/keys"));
+                changed = true;
+            }
+            if (!hasBase(ps, "chat.qwen.ai")) {
+                Provider q1 = Provider.make("Qwen 3.7 Plus \u2014 \u0645\u062c\u0627\u0646\u064a \u0628\u0644\u0627 \u062d\u0633\u0627\u0628 \u0648\u0628\u0644\u0627 \u0645\u0641\u062a\u0627\u062d",
+                        "https://chat.qwen.ai/api/v2", "qwen3.7-plus", "", true);
+                q1.kind = "qwen_guest";
+                Provider q2 = Provider.make("Qwen 3.8 Max \u2014 \u0645\u062c\u0627\u0646\u064a \u0628\u0644\u0627 \u062d\u0633\u0627\u0628 \u0648\u0628\u0644\u0627 \u0645\u0641\u062a\u0627\u062d",
+                        "https://chat.qwen.ai/api/v2", "qwen3.8-max", "", true);
+                q2.kind = "qwen_guest";
+                ps.add(q1);
+                ps.add(q2);
+                changed = true;
+            }
+            if (!hasBase(ps, "blockrun.ai")) {
+                ps.add(Provider.make("BlockRun \u2014 GPT-OSS-120B \u0645\u062c\u0627\u0646\u064a \u0628\u0644\u0627 \u0645\u0641\u062a\u0627\u062d",
+                        "https://blockrun.ai/api/v1", "nvidia/gpt-oss-120b", "", true));
+                changed = true;
+            }
+            if (!hasBase(ps, "kepler.ai.cloud.ovh.net")) {
+                ps.add(Provider.make("OVH \u2014 GPT-OSS-120B \u0645\u062c\u0627\u0646\u064a \u0628\u0644\u0627 \u0645\u0641\u062a\u0627\u062d",
+                        "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", "gpt-oss-120b", "", true));
+                changed = true;
+            }
+            if (!hasBase(ps, "api.freeapikeyllm.com")) {
+                ps.add(Provider.make("FreeAI Keyless \u2014 35B \u0645\u062c\u0627\u0646\u064a \u0628\u0644\u0627 \u0645\u0641\u062a\u0627\u062d",
+                        "https://api.freeapikeyllm.com/v1", "free-ai", "free", false));
+                changed = true;
+            }
+            if (!hasBase(ps, "api.llm7.io")) {
+                ps.add(Provider.make("LLM7.io \u2014 91 \u0646\u0645\u0648\u0630\u062c\u064b\u0627 (\u0631\u0645\u0632 \u0645\u062c\u0627\u0646\u064a \u0645\u0646 \u0627\u0644\u0645\u0648\u0642\u0639)",
+                        "https://api.llm7.io/v1", "gemini-3.8-flash", "", false, "https://llm7.io"));
+                changed = true;
+            }
             if (!hasBase(ps, "api.groq.com")) {
                 ps.add(Provider.make("Groq — مجاني فائق السرعة", "https://api.groq.com/openai/v1",
                         "llama-3.3-70b-versatile", "", false, "https://console.groq.com/keys"));
