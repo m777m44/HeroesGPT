@@ -34,10 +34,12 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -828,6 +830,7 @@ public class ConsoleActivity extends Activity {
 
     private void runDirect(String text) {
         beginThinking();
+        final long startedAt = System.currentTimeMillis();
         final int ph = addAi("Thinking…");
         new Thread(() -> {
             String sys = systemFor();
