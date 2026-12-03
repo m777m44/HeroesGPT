@@ -319,6 +319,7 @@ public class Github {
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
         req(token, c);
+        c.setInstanceFollowRedirects(true);
         int code = c.getResponseCode();
         String body = readStream(code >= 400 ? c.getErrorStream() : c.getInputStream());
         c.disconnect();
@@ -408,6 +409,71 @@ public class Github {
         b.put("ref", ref);
         send("POST", "/repos/" + repo + "/actions/workflows/" + workflow + "/dispatches",
                 token, b.toString(), 204);
+    }
+
+    // ===== v8.3 — مركز GitHub المطور: نجمة / Fork / فرع جديد / قائمة مستودعات كاملة =====
+
+    /** كل المستودعات (ترقيم صفحات 100/صفحة — كما في GitHubClient.listRepos) */
+    public static List<Repo> myReposAll(String token) throws Exception {
+        List<Repo> out = new ArrayList<>();
+        int page = 1;
+        while (page <= 10) {
+            HttpEntity e = getRaw("/user/repos?affiliation=owner,collaborator,organization_member&sort=updated&per_page=100&page=" + page, token);
+            if (e.code >= 400) throw new HttpException(e.code, friendly(e.code, e.body));
+            if (e.body.trim().isEmpty()) break;
+            JSONArray a = new JSONArray(e.body);
+            int added = 0;
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                Repo r = new Repo();
+                r.fullName = o.optString("full_name", "");
+                r.description = o.optString("description", "");
+                r.isPrivate = o.optBoolean("private", false);
+                r.stars = o.optLong("stargazers_count", 0);
+                if (!r.fullName.isEmpty()) { out.add(r); added++; }
+            }
+            if (added < 100) break;
+            page++;
+        }
+        return out;
+    }
+
+    /** هل المستودع مُنجَم من هذا الحساب؟ (204 = نعم) */
+    public static boolean isStarred(String token, String repo) {
+        try {
+            HttpEntity e = getRaw("/user/starred/" + repo, token);
+            return e.code == 204;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    /** وضع/إزالة النجمة */
+    public static void setStar(String token, String repo, boolean star) throws Exception {
+        HttpEntity e = httpEntity(star ? "PUT" : "DELETE", "/user/starred/" + repo, token, "{}");
+        if (e.code >= 400) throw new HttpException(e.code, friendly(e.code, e.body));
+    }
+
+    /** إنشاء Fork — يعيد اسم المستودع الجديد */
+    public static String fork(String token, String repo) throws Exception {
+        String body = send("POST", "/repos/" + repo + "/forks", token, "{}", 202);
+        try { return new JSONObject(body).optString("full_name", repo); }
+        catch (Exception e) { return repo; }
+    }
+
+    /** إنشاء فرع جديد من فرع موجود (ref → sha → refs) كما في GitHubClient.createBranch */
+    public static void createBranch(String token, String repo, String newBranch, String fromBranch)
+            throws Exception {
+        HttpEntity ref = getRaw("/repos/" + repo + "/git/ref/heads/" + encode(fromBranch), token);
+        if (ref.code >= 400) throw new HttpException(ref.code, friendly(ref.code, ref.body));
+        JSONObject ro = new JSONObject(ref.body.isEmpty() ? "{}" : ref.body);
+        String sha = ro.optJSONObject("object") == null ? "" : ro.getJSONObject("object").optString("sha", "");
+        if (sha.isEmpty()) throw new Exception("تعذّر قراءة sha للفرع " + fromBranch);
+        JSONObject b = new JSONObject();
+        b.put("ref", "refs/heads/" + newBranch);
+        b.put("sha", sha);
+        HttpEntity e = httpEntity("POST", "/repos/" + repo + "/git/refs", token, b.toString());
+        if (e.code >= 400) throw new HttpException(e.code, friendly(e.code, e.body));
     }
 
     private static String encode(String path) {

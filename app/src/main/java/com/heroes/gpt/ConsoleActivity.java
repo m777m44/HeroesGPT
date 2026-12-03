@@ -135,6 +135,9 @@ public class ConsoleActivity extends Activity {
         }
         Stores.saveChat(this, "جلسة " + new java.text.SimpleDateFormat("MM-dd HH:mm",
                 java.util.Locale.US).format(new java.util.Date()), sb.toString());
+        MemoryLog.log(this, "chat", "💬",
+                "حفظ جلسة محادثة (" + messages.size() + " رسالة)",
+                sb.length() > 120 ? sb.substring(0, 120) + "…" : sb.toString(), "");
         Toast.makeText(this, R.string.saved_ok, Toast.LENGTH_SHORT).show();
     }
 

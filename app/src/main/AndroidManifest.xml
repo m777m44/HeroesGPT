@@ -49,6 +49,8 @@
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".RecordsActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".MemoryLogActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <provider
             android:name=".ApkProvider"

@@ -148,6 +148,8 @@ public class SearchActivity extends Activity {
                 if (got != null && !got.isEmpty()) {
                     results.addAll(got);
                     refreshStatus();
+                    MemoryLog.log(SearchActivity.this, "search", "🔍",
+                            "بحث \"" + query + "\" — " + got.size() + " نتيجة", eng, "");
                 } else if (got != null) {
                     Toast.makeText(this, R.string.search_no_results, Toast.LENGTH_SHORT).show();
                 } else {

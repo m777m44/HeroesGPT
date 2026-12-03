@@ -323,4 +323,64 @@
     <string name="records_export">📤 تصدير / مشاركة</string>
     <string name="records_delete">🗑 حذف السجل</string>
     <string name="records_deleted">🗑 حُذف السجل</string>
+
+    <!-- v8.3 — مركز GitHub بتصميم Vibe -->
+    <string name="gh_hub_title">🐙 مركز GitHub</string>
+    <string name="gh_hub_sub">مستودعاتك • رفع • نجوم • فروع • إنجازات — يتذكر كل شيء</string>
+    <string name="gh_mem_btn">🧠 السجل المذكّر</string>
+    <string name="gh_ach_btn">🏆 الإنجازات</string>
+    <string name="gh_toggle">▦</string>
+    <string name="gh_refresh">🔄 تحديث</string>
+    <string name="gh_search_hint">ابحث في مستودعاتك…</string>
+    <string name="gh_repos_title">مستودعاتك</string>
+    <string name="gh_no_desc">بدون وصف</string>
+    <string name="gh_repos_failed">تعذّر تحميل المستودعات — %1$s</string>
+    <string name="gh_xp_line">%1$s • المستوى %2$d — %3$d/%4$d XP</string>
+    <string name="gh_stats_line">📤 %1$d رفع • 📦 %2$d ملف • 🔥 %3$d أيام متتالية • 🏆 %4$d/12 إنجاز</string>
+    <string name="gh_days_streak">أيام متتالية</string>
+    <string name="gh_set_current">📌 تعيين كمستودع حالي</string>
+    <string name="gh_star">⭐ نجمة</string>
+    <string name="gh_unstar">☆ إزالة النجمة</string>
+    <string name="gh_fork">🍴 إنشاء Fork</string>
+    <string name="gh_new_branch">🌿 فرع جديد</string>
+    <string name="gh_upload_here">📤 رفع ملفات هنا</string>
+    <string name="gh_starring">⭐ جارٍ وضع النجمة…</string>
+    <string name="gh_unstarring">☆ جارٍ إزالة النجمة…</string>
+    <string name="gh_starred_ok">تم وضع النجمة ⭐</string>
+    <string name="gh_unstarred_ok">أُزيلت النجمة</string>
+    <string name="gh_forking">🍴 جارٍ إنشاء Fork…</string>
+    <string name="gh_forked_ok">تم إنشاء Fork: %1$s</string>
+    <string name="gh_new_branch_title">فرع جديد — %1$s</string>
+    <string name="gh_branch_name_hint">اسم الفرع الجديد (مثال: feature-x)</string>
+    <string name="gh_branch_from_hint">من فرع (الافتراضي: main)</string>
+    <string name="gh_need_branch_names">اكتب اسم الفرع والفرع المصدر</string>
+    <string name="gh_branching">🌿 جارٍ إنشاء الفرع…</string>
+    <string name="gh_branch_ok">تم إنشاء الفرع: %1$s</string>
+    <string name="gh_create">إنشاء</string>
+    <string name="gh_reading">⏳ جارٍ قراءة الملفات…</string>
+    <string name="gh_no_text_files">لا ملفات نصية قابلة للرفع%1$s</string>
+    <string name="gh_commit_title">رسالة الكومِت — %1$d ملف</string>
+    <string name="gh_continue">متابعة</string>
+    <string name="gh_scanning">🔍 فحص الأسرار قبل الرفع…</string>
+    <string name="gh_scan_title">⚠️ تحذير أمني قبل الرفع</string>
+    <string name="gh_scan_warn_intro">وُجدت ملفات قد تحتوي بيانات حساسة أو مفاتيح سرّية:</string>
+    <string name="gh_upload_anyway">رفع على أي حال</string>
+    <string name="gh_level_up">🎉 ترقية! وصلت للمستوى %1$d</string>
+    <string name="gh_ach_title">🏆 الإنجازات</string>
+    <string name="gh_ach_head">%1$s — المستوى %2$d</string>
+    <string name="gh_ach_list_title">الإنجازات (%1$d من %2$d)</string>
+    <string name="gh_heatmap_title">🔥 نشاط آخر 14 أسبوعًا</string>
+
+    <!-- v8.3 — السجل المذكّر -->
+    <string name="mem_title">🧠 السجل المذكّر</string>
+    <string name="mem_search_hint">ابحث في السجل…</string>
+    <string name="mem_empty">لا يوجد شيء في السجل بعد — كل ما تفعله سيُذكر هنا</string>
+    <string name="mem_stats_line">📤 %1$d رفع ناجح • 📦 %2$d ملف • ✅ نسبة نجاح %3$d%%</string>
+    <string name="mem_share">↗</string>
+    <string name="mem_clear">🗑</string>
+    <string name="mem_clear_title">مسح السجل المذكّر؟</string>
+    <string name="mem_clear_msg">سيُمحى كل ما تذكّره التطبيق نهائيًا.</string>
+    <string name="mem_clear_ok">مسح</string>
+    <string name="mem_cleared">تم مسح السجل</string>
+    <string name="mem_open_link">↗ فتح الرابط</string>
 </resources>
