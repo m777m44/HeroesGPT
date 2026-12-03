@@ -56,7 +56,9 @@ jobs:
           from PIL import Image, ImageDraw
 
           # The Gofile client keeps the original filename; normalise it.
-          for path in glob.glob('ref/gofile/*'):
+          for path in glob.glob('ref/gofile/**/*', recursive=True):
+              if not os.path.isfile(path):
+                  continue
               ext = os.path.splitext(path)[1].lower()
               if ext in ('.mp4', '.mov', '.mkv', '.webm', '.m4v'):
                   target = 'ref/gofile/source' + ext
@@ -145,42 +147,47 @@ jobs:
                   'icons, navigation, corner radii and spacing. Mention keyboard/system UI separately. '
                   'Be concise, factual, and do not invent hidden functionality.'
               )
-              for folder in sorted(glob.glob('ref/*')):
+              folders = sorted(glob.glob('ref/gofile')) or sorted(glob.glob('ref/catbox'))
+              models = ['free/kimi-k3', 'free/gpt-6-luna']
+              for folder in folders:
                   paths = sorted(glob.glob(os.path.join(folder, 'frame-*.jpg')))
                   if not paths:
                       continue
-                  # Evenly sample at most 6 frames per recording.
-                  if len(paths) > 6:
-                      indexes = sorted(set(round(i * (len(paths) - 1) / 5) for i in range(6)))
+                  # Evenly sample at most 8 frames from the app-design recording.
+                  if len(paths) > 8:
+                      indexes = sorted(set(round(i * (len(paths) - 1) / 7) for i in range(8)))
                       paths = [paths[i] for i in indexes]
                   for path in paths:
                       with open(path, 'rb') as f:
                           uri = 'data:image/jpeg;base64,' + base64.b64encode(f.read()).decode()
-                      body = {
-                          'model': 'claude-sonnet-5.5',
-                          'temperature': 0.1,
-                          'max_tokens': 850,
-                          'messages': [{'role': 'user', 'content': [
-                              {'type': 'text', 'text': prompt},
-                              {'type': 'image_url', 'image_url': {'url': uri}}
-                          ]}]
-                      }
-                      req = urllib.request.Request(
-                          'https://api.apinex.bond/v1/chat/completions',
-                          data=json.dumps(body).encode(),
-                          headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key},
-                          method='POST')
                       output.append('## ' + path)
-                      try:
-                          with urllib.request.urlopen(req, timeout=150) as resp:
-                              data = json.loads(resp.read().decode())
-                          text = data.get('choices', [{}])[0].get('message', {}).get('content', '')
-                          output.append(text or json.dumps(data)[:2000])
-                      except urllib.error.HTTPError as e:
-                          detail = e.read().decode(errors='replace')[:1500]
-                          output.append(f'Vision request failed: HTTP {e.code}: {detail}')
-                      except Exception as e:
-                          output.append('Vision request failed: ' + repr(e))
+                      for model in models:
+                          body = {
+                              'model': model,
+                              'temperature': 0.1,
+                              'max_tokens': 850,
+                              'messages': [{'role': 'user', 'content': [
+                                  {'type': 'text', 'text': prompt},
+                                  {'type': 'image_url', 'image_url': {'url': uri}}
+                              ]}]
+                          }
+                          req = urllib.request.Request(
+                              'https://api.apinex.bond/v1/chat/completions',
+                              data=json.dumps(body).encode(),
+                              headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key},
+                              method='POST')
+                          try:
+                              with urllib.request.urlopen(req, timeout=150) as resp:
+                                  data = json.loads(resp.read().decode())
+                              text = data.get('choices', [{}])[0].get('message', {}).get('content', '')
+                              output.append('Model: ' + model)
+                              output.append(text or json.dumps(data)[:2000])
+                              break
+                          except urllib.error.HTTPError as e:
+                              detail = e.read().decode(errors='replace')[:1500]
+                              output.append(f'{model} failed: HTTP {e.code}: {detail}')
+                          except Exception as e:
+                              output.append(f'{model} failed: ' + repr(e))
                       output.append('')
                       time.sleep(1)
           with open('ref/vision.md', 'w') as f:
@@ -202,6 +209,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -u -- ref
           find ref -type f ! -name 'source.*' -print0 | git add -f --pathspec-from-file=- --pathspec-file-nul
           if ! git diff --cached --quiet; then
             git commit -m 'ci: save extracted reference frames [skip ci]'
