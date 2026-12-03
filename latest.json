@@ -1,7 +1,7 @@
 {
-  "versionCode": 26,
-  "versionName": "8.1",
+  "versionCode": 27,
+  "versionName": "8.2",
   "apk": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT.apk",
-  "url": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT-v8.1.apk",
-  "notes": "v8.1 — ملف «keys heroes»: مفاتيحك الشخصية مدمجة داخل التطبيق (APInex) وتُحقن تلقائيًا كـ4 مزودات (Kimi K3، GPT-6 Luna، HY4 بسياق 1M، Claude Sonnet 5.5) وتحدَّث من GitHub تلقائيًا. 🆓 سورس Qwen بدون حساب وبدون مفتاح: إنشاء محادثة ضيف كاملة + دردشة متعددة الأدوار داخلها (qwen3.7-plus و qwen3.8-max) ببث حي. 🆓 4 مصادر إضافية مجانية بلا مفاتيح وبدون تسجيل: BlockRun GPT-OSS-120B، OVH GPT-OSS-120B، FreeAI Keyless 35B، LLM7.io (91 نموذجًا). 🔁 فشل أي مصدر → تبديل تلقائي لمصدر مجاني آخر."
+  "url": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT-v8.2.apk",
+  "notes": "v8.2 — 🗂 السجلات: شاشة جديدة لكل الجلسات المحفوظة (شريط بحث + زر محادثة جديدة + تبويب مثبت 📌 + قائمة سجلات) مع تثبيت وفتح ونسخ وتصدير ومشاركة وحذف — زر «السجلات» في شريط هيروس الكل. ✨ مؤشر تفكير جديد بدون إيموجي: حافظة صغيرة بشريط مضيء يتحرك داخلها بحركة سلسة 60fps مع كلمة Thinking — نفس ستايل أفضل التطبيقات، يعمل في الدردشة والبحث وأعمال الفريق."
 }

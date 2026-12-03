@@ -1,54 +1,65 @@
 package com.heroes.gpt;
 
-import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.OvershootInterpolator;
 
 /**
- * مؤشر التفكير الاحترافي 💭
- * دوران 360° هادئ + حركة طفو جيبية (أعلى/أسفل) بمعدل 60fps،
- * مع ظهور واختفاء متدرجين ناعمين (fade in/out).
+ * مؤشر التفكير الاحترافي v2 — بدون أي إيموجي.
+ * أيقونة صغيرة: حافظة (clipboard) بشريط مضيء يتحرك داخلها بحركة سلسة مستمرة،
+ * وبجانبها كلمة "Thinking" — بظهور واختفاء متدرج ناعم 60fps.
  */
 public class ThinkingView extends View {
 
-    private static final long ROTATE_MS = 4200;   // دورة دوران هادئة
-    private static final long FLOAT_MS = 2600;    // دورة الطفو الجيبي
-    private static final long FADE_MS = 260;      // مدة الظهور/الاختفاء
+    private static final long SWEEP_MS = 1800;   // دورة انزلاق الشريط
+    private static final long FADE_MS = 260;     // مدة الظهور/الاختفاء
 
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private float rotationDeg = 0f;
-    private float floatOffset = 0f;
+    private static final int ACCENT = 0xFFD77757;
+    private static final int ACCENT2 = 0xFFE8A88C;
+    private static final int TEXT_MAIN = 0xFFEDEBE6;
+
+    private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint clip = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    private float sweep = 0f;        // 0..1 موضع الشريط
     private float alphaScale = 0f;   // 0..1
-    private String glyph = "💭";
-    private float textSizeSp = 34f;
 
-    private ObjectAnimator rotateAnim;
-    private ValueAnimator floatAnim;
+    private ValueAnimator sweepAnim;
     private ObjectAnimator fadeAnim;
     private boolean running = false;
+
+    private final RectF board = new RectF();
+    private final RectF barRect = new RectF();
+    private final RectF clipRect = new RectF();
 
     public ThinkingView(Context c) { this(c, null); }
 
     public ThinkingView(Context c, AttributeSet a) {
         super(c, a);
-        paint.setTextSize(textSizeSp * getResources().getDisplayMetrics().density);
-        paint.setTextAlign(Paint.Align.CENTER);
-        paint.setColor(Color.WHITE);
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setColor(ACCENT);
+        line.setStyle(Paint.Style.STROKE);
+        line.setColor(0x44999999);
+        bar.setStyle(Paint.Style.FILL);
+        bar.setColor(ACCENT2);
+        clip.setStyle(Paint.Style.FILL);
+        clip.setColor(ACCENT);
+        text.setColor(TEXT_MAIN);
         setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
-    public void setGlyph(String g) {
-        glyph = g == null || g.isEmpty() ? "💭" : g;
-        invalidate();
-    }
+    /** متوافقة مع الاستدعاءات القديمة — التصميم الجديد لا يستخدم رموزًا. */
+    public void setGlyph(String g) { invalidate(); }
 
     /** يبدأ العرض مع fade-in ناعم — آمن للاستدعاء المتكرر. */
     public void start() {
@@ -56,20 +67,12 @@ public class ThinkingView extends View {
         running = true;
         setVisibility(VISIBLE);
 
-        rotateAnim = ObjectAnimator.ofFloat(this, "rotationDeg", 0f, 360f);
-        rotateAnim.setDuration(ROTATE_MS);
-        rotateAnim.setRepeatCount(ValueAnimator.INFINITE);
-        rotateAnim.setInterpolator(new LinearInterpolator());
-
-        floatAnim = ValueAnimator.ofFloat(0f, 1f);
-        floatAnim.setDuration(FLOAT_MS);
-        floatAnim.setRepeatCount(ValueAnimator.INFINITE);
-        floatAnim.setRepeatMode(ValueAnimator.REVERSE);
-        floatAnim.setInterpolator(new LinearInterpolator());
-        floatAnim.addUpdateListener(a -> {
-            float t = (float) a.getAnimatedValue();
-            // موجة جيبية ناعمة: ±35% من نصف الارتفاع
-            floatOffset = (float) Math.sin(t * Math.PI) * getHeight() * 0.28f;
+        sweepAnim = ValueAnimator.ofFloat(0f, 1f);
+        sweepAnim.setDuration(SWEEP_MS);
+        sweepAnim.setRepeatCount(ValueAnimator.INFINITE);
+        sweepAnim.setInterpolator(new LinearInterpolator());
+        sweepAnim.addUpdateListener(a -> {
+            sweep = (float) a.getAnimatedValue();
             invalidate();
         });
 
@@ -77,8 +80,7 @@ public class ThinkingView extends View {
         fadeAnim.setDuration(FADE_MS);
         fadeAnim.setInterpolator(new OvershootInterpolator(0.6f));
 
-        rotateAnim.start();
-        floatAnim.start();
+        sweepAnim.start();
         fadeAnim.start();
     }
 
@@ -86,8 +88,7 @@ public class ThinkingView extends View {
     public void stop() {
         if (!running) { setVisibility(GONE); return; }
         running = false;
-        if (rotateAnim != null) rotateAnim.cancel();
-        if (floatAnim != null) floatAnim.cancel();
+        if (sweepAnim != null) sweepAnim.cancel();
         ObjectAnimator out = ObjectAnimator.ofFloat(this, "alphaScale", alphaScale, 0f);
         out.setDuration(FADE_MS);
         out.addListener(new android.animation.AnimatorListenerAdapter() {
@@ -101,39 +102,93 @@ public class ThinkingView extends View {
 
     public boolean isRunning() { return running; }
 
-    /** يستدعيه نظام الرسم لضبط الحجم النصي حسب الحجم الفعلي للعرض. */
+    /** يستدعيه نظام الرسم لضبط الأحجام حسب الحجم الفعلي للعرض. */
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
-        paint.setTextSize(Math.min(h, w) * 0.62f);
+        float icon = h * 0.52f;                     // ارتفاع الحافظة
+        text.setTextSize(Math.max(icon * 0.42f, h * 0.22f));
+        stroke.setStrokeWidth(Math.max(2f, icon * 0.055f));
+        line.setStrokeWidth(Math.max(2f, icon * 0.05f));
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (alphaScale <= 0.01f) return;
-        float cx = getWidth() / 2f;
-        float cy = getHeight() / 2f;
-        paint.setAlpha((int) (255 * alphaScale));
-        canvas.save();
-        canvas.translate(cx, cy + floatOffset);
-        canvas.rotate(rotationDeg);
-        canvas.drawText(glyph, 0, paint.getTextSize() / 3f, paint);
-        canvas.restore();
+        int a = (int) (255 * alphaScale);
+
+        float w = getWidth(), h = getHeight();
+        String label = "Thinking";
+        float tw = text.measureText(label);
+        float iconH = h * 0.52f;
+        float iconW = iconH * 0.78f;
+        float gap = iconH * 0.22f;
+        float groupW = iconW + gap + tw;
+
+        float x0 = (w - groupW) / 2f;
+        float cy = h / 2f;
+
+        // ===== الحافظة =====
+        float bx = x0, by = cy - iconH / 2f;
+        board.set(bx, by, bx + iconW, by + iconH);
+        stroke.setAlpha(a);
+        float r = iconW * 0.18f;
+        canvas.drawRoundRect(board, r, r, stroke);
+
+        // مشبك الحافظة العلوي
+        float clipW = iconW * 0.34f, clipH = iconH * 0.14f;
+        clipRect.set(bx + (iconW - clipW) / 2f, by - clipH * 0.45f,
+                bx + (iconW + clipW) / 2f, by + clipH * 0.45f);
+        clip.setAlpha(a);
+        canvas.drawRoundRect(clipRect, clipH * 0.4f, clipH * 0.4f, clip);
+
+        // ===== أسطر النص الخافتة داخل الحافظة =====
+        float padX = iconW * 0.16f;
+        float innerW = iconW - padX * 2f;
+        float lineY0 = by + iconH * 0.34f;
+        float lineGap = iconH * 0.20f;
+        line.setAlpha((int) (a * 0.55f));
+        for (int i = 0; i < 3; i++) {
+            float ly = lineY0 + i * lineGap;
+            if (ly > by + iconH - padX * 0.8f) break;
+            float lw = innerW * (i == 2 ? 0.62f : 0.92f);
+            canvas.drawLine(bx + padX, ly, bx + padX + lw, ly, line);
+        }
+
+        // ===== الشريط المضيء المنزلق (حركة سلسة مستمرة) =====
+        // يتكرر عبر الأسطر الثلاثة: كل دورة ينزل أفقيًا ويهبط سطرًا
+        float phase = sweep * 3f;
+        int row = (int) phase % 3;
+        float frac = phase - (float) Math.floor(phase);
+        float ly = lineY0 + row * lineGap;
+        if (ly <= by + iconH - padX * 0.8f) {
+            float lw = innerW * (row == 2 ? 0.62f : 0.92f);
+            float barW = lw * 0.42f;
+            float bx0 = bx + padX + (lw - barW) * frac;
+            // شريط متلاشٍ الحواف (تدرّج أفقي ناعم)
+            float fadeEdge = 0.25f;
+            float edge = Math.min(Math.min(frac / fadeEdge, (1f - frac) / fadeEdge), 1f);
+            bar.setAlpha((int) (a * (0.35f + 0.65f * edge)));
+            barRect.set(bx0, ly - iconH * 0.045f, bx0 + barW, ly + iconH * 0.045f);
+            canvas.drawRoundRect(barRect, iconH * 0.045f, iconH * 0.045f, bar);
+        }
+
+        // ===== كلمة Thinking =====
+        text.setAlpha(a);
+        float tx = bx + iconW + gap;
+        float ty = cy - (text.ascent() + text.descent()) / 2f;
+        canvas.drawText(label, tx, ty, text);
     }
+
+    // ===== مستخدمة بواسطة ObjectAnimator =====
+    public float getAlphaScale() { return alphaScale; }
+    public void setAlphaScale(float v) { alphaScale = v; invalidate(); }
 
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
-        if (rotateAnim != null) rotateAnim.cancel();
-        if (floatAnim != null) floatAnim.cancel();
+        if (sweepAnim != null) sweepAnim.cancel();
         if (fadeAnim != null) fadeAnim.cancel();
-        running = false;
     }
-
-    // ===== used by ObjectAnimator =====
-    public float getRotationDeg() { return rotationDeg; }
-    public void setRotationDeg(float v) { rotationDeg = v; invalidate(); }
-    public float getAlphaScale() { return alphaScale; }
-    public void setAlphaScale(float v) { alphaScale = v; invalidate(); }
 }

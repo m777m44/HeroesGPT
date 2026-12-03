@@ -74,6 +74,11 @@
                     android:text="@string/tool_search" />
 
                 <TextView
+                    android:id="@+id/con_records"
+                    style="@style/ChipStyle"
+                    android:text="@string/records_title" />
+
+                <TextView
                     android:id="@+id/con_settings"
                     style="@style/ChipStyle"
                     android:text="@string/tool_settings" />

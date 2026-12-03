@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical">
+
+    <!-- الرأس -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="6dp">
+
+        <TextView
+            android:id="@+id/rec_back"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:padding="6dp"
+            android:text="←"
+            android:textColor="@color/text_dim"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/rec_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="@string/records_title"
+            android:textColor="@color/text"
+            android:textSize="21sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/rec_new"
+            style="@style/ChipStyle"
+            android:background="@drawable/bg_pill_on"
+            android:text="@string/records_new_chat"
+            android:textColor="#FF07070B"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- شريط البحث -->
+    <EditText
+        android:id="@+id/rec_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_search_field"
+        android:hint="@string/records_search_hint"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:maxLines="1"
+        android:padding="12dp"
+        android:textColor="@color/text"
+        android:textColorHint="@color/text_dim"
+        android:textSize="14sp" />
+
+    <!-- تبويبات: الكل / مثبت -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/rec_tab_all"
+            style="@style/ChipStyle"
+            android:background="@drawable/bg_pill_on"
+            android:text="@string/records_tab_all"
+            android:textColor="#FF07070B"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/rec_tab_pinned"
+            style="@style/ChipStyle"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_pill_off"
+            android:text="@string/records_tab_pinned"
+            android:textColor="@color/text_dim" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/rec_section"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="18dp"
+        android:layout_marginTop="14dp"
+        android:text="@string/records_section"
+        android:textColor="@color/text_dim"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <ListView
+        android:id="@+id/rec_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:divider="@color/border"
+        android:dividerHeight="1dp"
+        android:paddingBottom="16dp"
+        android:scrollbars="none" />
+
+    <TextView
+        android:id="@+id/rec_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="32dp"
+        android:text="@string/records_empty"
+        android:textColor="@color/text_dim"
+        android:textSize="15sp"
+        android:visibility="gone" />
+</LinearLayout>

@@ -89,6 +89,8 @@ public class ConsoleActivity extends Activity {
                 startActivity(new Intent(this, GithubActivity.class)));
         findViewById(R.id.con_search).setOnClickListener(v ->
                 startActivity(new Intent(this, SearchActivity.class)));
+        findViewById(R.id.con_records).setOnClickListener(v ->
+                startActivity(new Intent(this, RecordsActivity.class)));
         findViewById(R.id.con_settings).setOnClickListener(v -> showSettings());
         findViewById(R.id.con_update).setOnClickListener(v ->
                 startActivity(new Intent(this, UpdateActivity.class)));
@@ -232,7 +234,6 @@ public class ConsoleActivity extends Activity {
         Api.CANCEL.set(false);
         setBusy(true);
         ThinkingView th = findViewById(R.id.con_thinking);
-        th.setGlyph("🤔");
         th.start();
     }
 
@@ -249,7 +250,7 @@ public class ConsoleActivity extends Activity {
     // ===== دردشة/برمجة مباشرة — HEROESGPT مع تدوير المزوّدين وبث حي =====
     private void runDirect(String text) {
         beginThinking();
-        final int ph = addAi("⚡ HEROESGPT • 🤔 يفكّر…");
+        final int ph = addAi("⚡ HEROESGPT • يفكّر…");
         new Thread(() -> {
             String sys = systemFor();
             String ctx = buildChatContext(text);
@@ -262,7 +263,7 @@ public class ConsoleActivity extends Activity {
                         String tail = partial == null ? "" : partial;
                         if (tail.length() > LIVE_TAIL) tail = "…\n" + tail.substring(tail.length() - LIVE_TAIL);
                         String shown = tail.isEmpty()
-                                ? "⚡ HEROESGPT • 🤔 يفكّر…"
+                                ? "⚡ HEROESGPT • يفكّر…"
                                 : "⚡ HEROESGPT • ⏳ يكتب الآن…\n\n" + tail;
                         updateAi(ph, shown);
                     });
@@ -321,7 +322,7 @@ public class ConsoleActivity extends Activity {
     // ===== الفريق الداخلي (خفي) — مخطط ← باني ← مراجع، يُستخدم للمهام البرمجية =====
     private void runInternalTeam(String goal) {
         beginThinking();
-        final int ph = addAi("🤔 HEROESGPT • الفريق الداخلي يعمل…");
+        final int ph = addAi("HEROESGPT • الفريق الداخلي يعمل…");
         new Thread(() -> {
             final List<Hero> heroes = Stores.heroes(this);
             Hero planner = heroes.size() > 0 ? heroes.get(0) : Hero.make("🧠", "المخطط", "");
@@ -355,7 +356,7 @@ public class ConsoleActivity extends Activity {
 
     private String stepAgent(int ph, Hero h, String fallbackName, String rolePrompt,
                              String goal, StringBuilder ctx, String modeStyle, String stageLabel) {
-        ui.post(() -> updateAi(ph, "🤔 HEROESGPT • الفريق الداخلي: " + stageLabel + " يعمل…"));
+        ui.post(() -> updateAi(ph, "HEROESGPT • الفريق الداخلي: " + stageLabel + " يعمل…"));
         StringBuilder prompt = new StringBuilder();
         prompt.append("مهمة المستخدم:\n").append(goal).append("\n\n");
         if (ctx.length() < CTX_TOTAL_BUDGET) {

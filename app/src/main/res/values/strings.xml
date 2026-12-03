@@ -300,7 +300,7 @@
     <string name="search_title">🔍 البحث الموحد</string>
     <string name="web_search_hint">ابحث في الويب…</string>
     <string name="search_go">ابحث</string>
-    <string name="search_running">💭 جارٍ البحث في المحركات…</string>
+    <string name="search_running">جارٍ البحث في المحركات…</string>
     <string name="search_no_results">لا نتائج — جرّب محركًا آخر أو كلمات مختلفة</string>
     <string name="search_copy">📋 نسخ</string>
     <string name="search_open">↗ فتح</string>
@@ -309,4 +309,18 @@
     <string name="search_no_browser">لا يوجد متصفح على الجهاز</string>
     <string name="gh_upload_files">📎 رفع ملفات من الجهاز (SAF)</string>
     <string name="gh_upload_folder">📁 رفع مجلد كامل (SAF)</string>
+    <string name="records_title">🗂 السجلات</string>
+    <string name="records_new_chat">＋ محادثة جديدة</string>
+    <string name="records_search_hint">🔍 ابحث في السجلات…</string>
+    <string name="records_tab_all">الكل</string>
+    <string name="records_tab_pinned">📌 مثبت</string>
+    <string name="records_section">السجلات المحفوظة</string>
+    <string name="records_empty">لا سجلات بعد — احفظ جلسة من ⚙️ الإعدادات ← 💾 حفظ الجلسة</string>
+    <string name="records_pin">📌 تثبيت</string>
+    <string name="records_unpin">📍 إلغاء التثبيت</string>
+    <string name="records_pinned_done">تم تثبيت السجل</string>
+    <string name="records_unpinned_done">تم إلغاء التثبيت</string>
+    <string name="records_export">📤 تصدير / مشاركة</string>
+    <string name="records_delete">🗑 حذف السجل</string>
+    <string name="records_deleted">🗑 حُذف السجل</string>
 </resources>

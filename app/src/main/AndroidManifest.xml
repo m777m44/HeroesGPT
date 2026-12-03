@@ -47,6 +47,8 @@
             android:hardwareAccelerated="true" />
         <activity android:name=".SearchActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".RecordsActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <provider
             android:name=".ApkProvider"

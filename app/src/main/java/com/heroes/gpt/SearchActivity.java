@@ -126,8 +126,7 @@ public class SearchActivity extends Activity {
         busy = true;
         results.clear();
         adapter.notifyDataSetChanged();
-        thinking.setGlyph("💭");
-        thinking.start();
+                thinking.start();
         runningView.setVisibility(View.VISIBLE);
         refreshStatus();
         final String query = q;
