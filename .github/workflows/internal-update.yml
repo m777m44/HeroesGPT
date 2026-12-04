@@ -1,0 +1,45 @@
+name: Build internal update
+
+on:
+  push:
+    branches: [ "arena/43df17b4-heroesgpt" ]
+    paths: [ ".github/workflows/internal-update.yml" ]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build signed release APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle clean assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk apk/HeroesGPT-v8.5.apk
+          cp app/build/outputs/apk/release/app-release.apk apk/HeroesGPT.apk
+          ls -lh apk/HeroesGPT-v8.5.apk
+
+      - name: Commit update package
+        run: |
+          git config user.name "Internal Update"
+          git config user.email "ci@example.com"
+          git add apk/HeroesGPT-v8.5.apk apk/HeroesGPT.apk
+          git commit -m "release: publish v8.5 internal update [skip ci]"
+          git pull --rebase origin ${GITHUB_REF_NAME}
+          git push origin HEAD:${GITHUB_REF_NAME}
