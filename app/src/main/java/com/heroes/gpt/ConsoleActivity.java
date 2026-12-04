@@ -153,6 +153,42 @@ public class ConsoleActivity extends Activity {
         KeyVault.autoRestoreIfEmpty(this);
         Stores.ensureRecommendedFreeProviders(this);
         KeyConfig.refreshFromGithubAsync(this);
+        checkForInternalUpdate();
+        showVersionNotesOnce();
+    }
+
+    private void checkForInternalUpdate() {
+        new Thread(() -> {
+            try {
+                Updater.Info info = Updater.check();
+                if (info.versionCode <= Updater.currentVersionCode(this)) return;
+                ui.post(() -> {
+                    if (isFinishing()) return;
+                    new AlertDialog.Builder(this)
+                            .setTitle("Internal update · v" + info.versionName)
+                            .setMessage(info.notes == null || info.notes.isEmpty()
+                                    ? "A new Agent Heroes build is ready." : info.notes)
+                            .setPositiveButton("Update", (d, w) ->
+                                    startActivity(new Intent(this, UpdateActivity.class)))
+                            .setNegativeButton("Later", null)
+                            .show();
+                });
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
+    private void showVersionNotesOnce() {
+        String current = Updater.currentVersionName(this);
+        String seen = Stores.setting(this, "last_version_seen");
+        Stores.setSetting(this, "last_version_seen", current);
+        if (seen.isEmpty() || seen.equals(current)) return;
+        new AlertDialog.Builder(this)
+                .setTitle("Updated to v" + current)
+                .setMessage("Agent Heroes is ready: a 10-agent team, separate Chat and Programming,"
+                        + " permanent manageable history, keyless Puter connection,"
+                        + " and up to 300 attachments with 1 GB inspection.")
+                .setPositiveButton("Explore", null)
+                .show();
     }
 
     @Override
@@ -238,6 +274,7 @@ public class ConsoleActivity extends Activity {
         });
         findViewById(R.id.side_services).setOnClickListener(v -> openAndClose(ServicesActivity.class));
         findViewById(R.id.side_puter).setOnClickListener(v -> openAndClose(PuterActivity.class));
+        findViewById(R.id.side_updates).setOnClickListener(v -> openAndClose(UpdateActivity.class));
 
         findViewById(R.id.con_code).setOnClickListener(v -> useSuggestion("Build an app: "));
         findViewById(R.id.con_terminal).setOnClickListener(v -> useSuggestion("Write a script: "));

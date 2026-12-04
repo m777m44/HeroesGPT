@@ -109,31 +109,67 @@ public class PuterActivity extends Activity {
     }
 
     private String html() {
-        return "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
-                + "<script src='https://js.puter.com/v2/'></script>"
-                + "<style>html,body{margin:0;background:#242424;color:#A3A09A;font-family:sans-serif}"
-                + "body{display:flex;align-items:center;justify-content:center;height:100vh;font-size:13px}"
-                + "b{color:#F4F2EE}</style></head><body><div><b>Puter secure runtime</b><br>"
-                + "Official SDK · user-authenticated · no app API key</div>"
-                + "<script>"
-                + "function enc(v){try{return btoa(unescape(encodeURIComponent(v)))}catch(e){return btoa(v)}}"
-                + "function plain(r){if(r==null)return '';if(typeof r==='string')return r;"
-                + "if(r.text)return String(r.text);if(r.message&&r.message.content){"
-                + "var c=r.message.content;if(Array.isArray(c))return c.map(function(x){return x.text||''}).join('\\n');"
-                + "return String(c)}try{return JSON.stringify(r)}catch(e){return String(r)}}"
-                + "window.HeroesPuter={"
-                + "init:function(){try{HeroesAndroid.onStatus(enc('Ready'))}"
-                + "catch(e){};this.refresh()"},"
-                + "refresh:function(){try{if(puter.auth.isSignedIn()){var u=puter.auth.getUser();"
-                + "Promise.resolve(u).then(function(x){HeroesAndroid.onUser(enc(x&&x.username?x.username:'Puter user'))})"
-                + "}else HeroesAndroid.onUser(enc(''))}catch(e){HeroesAndroid.onStatus(enc('Sign in to Puter'))}},"
-                + "signIn:function(){puter.auth.signIn().then(function(){HeroesPuter.refresh()}).catch(function(e){HeroesAndroid.onStatus(enc('Sign-in cancelled'))})},"
-                + "signOut:function(){Promise.resolve(puter.auth.signOut()).then(function(){HeroesPuter.refresh()}).catch(function(e){HeroesPuter.refresh()})},"
-                + "ask:function(id,prompt,model){HeroesAndroid.onBusy(true);"
-                + "puter.ai.chat(prompt,{model:model}).then(function(r){HeroesAndroid.onResult(id,enc(plain(r)))})"
-                + ".catch(function(e){HeroesAndroid.onError(id,enc(e&&e.message?e.message:String(e)))})}"
-                + "};window.addEventListener('load',function(){HeroesPuter.init()});"
-                + "</script></body></html>";
+        return """
+                <!doctype html>
+                <html><head>
+                <meta name='viewport' content='width=device-width,initial-scale=1'>
+                <script src='https://js.puter.com/v2/'></script>
+                <style>
+                html,body{margin:0;background:#242424;color:#A3A09A;font-family:sans-serif}
+                body{display:flex;align-items:center;justify-content:center;height:100vh;font-size:13px}
+                b{color:#F4F2EE}
+                </style></head><body>
+                <div><b>Puter secure runtime</b><br>Official SDK · user-authenticated · no app API key</div>
+                <script>
+                function enc(v){try{return btoa(unescape(encodeURIComponent(v)))}catch(e){return btoa(v)}}
+                function plain(r){
+                  if(r==null)return '';
+                  if(typeof r==='string')return r;
+                  if(r.text)return String(r.text);
+                  if(r.message&&r.message.content){
+                    var c=r.message.content;
+                    if(Array.isArray(c))return c.map(function(x){return x.text||''}).join('\n');
+                    return String(c);
+                  }
+                  try{return JSON.stringify(r)}catch(e){return String(r)}
+                }
+                window.HeroesPuter={
+                  init:function(){
+                    try{HeroesAndroid.onStatus(enc('Ready'))}catch(e){}
+                    this.refresh();
+                  },
+                  refresh:function(){
+                    try{
+                      if(puter.auth.isSignedIn()){
+                        var u=puter.auth.getUser();
+                        Promise.resolve(u).then(function(x){
+                          HeroesAndroid.onUser(enc(x&&x.username?x.username:'Puter user'));
+                        });
+                      }else{
+                        HeroesAndroid.onUser(enc(''));
+                      }
+                    }catch(e){HeroesAndroid.onStatus(enc('Sign in to Puter'))}
+                  },
+                  signIn:function(){
+                    puter.auth.signIn().then(function(){HeroesPuter.refresh()})
+                    .catch(function(e){HeroesAndroid.onStatus(enc('Sign-in cancelled'))});
+                  },
+                  signOut:function(){
+                    Promise.resolve(puter.auth.signOut()).then(function(){HeroesPuter.refresh()})
+                    .catch(function(e){HeroesPuter.refresh()});
+                  },
+                  ask:function(id,prompt,model){
+                    HeroesAndroid.onBusy(true);
+                    puter.ai.chat(prompt,{model:model}).then(function(r){
+                      HeroesAndroid.onResult(id,enc(plain(r)));
+                    }).catch(function(e){
+                      HeroesAndroid.onError(id,enc(e&&e.message?e.message:String(e)));
+                    });
+                  }
+                };
+                window.addEventListener('load',function(){HeroesPuter.init()});
+                </script></body></html>
+                """;
     }
 
     private void eval(String js) {

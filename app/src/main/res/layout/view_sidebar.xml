@@ -233,6 +233,21 @@
                 android:background="@color/border_soft" />
 
             <TextView
+                android:id="@+id/side_updates"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_update"
+                android:drawablePadding="14dp"
+                android:drawableTint="@color/text_dim"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="10dp"
+                android:text="Software update"
+                android:textColor="@color/text_dim"
+                android:textSize="13sp" />
+
+            <TextView
                 android:id="@+id/side_services"
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
