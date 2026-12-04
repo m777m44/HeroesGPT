@@ -34,7 +34,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run emulator smoke test
-        timeout-minutes: 18
+        timeout-minutes: 25
         run: |
           set +e
           mkdir -p .ci-screens
@@ -42,7 +42,7 @@ jobs:
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n heroes --package 'system-images;android-30;default;x86_64' --device 'pixel' > .ci-screens/avd.log 2>&1
           nohup "$ANDROID_HOME/emulator/emulator" -avd heroes -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > .ci-screens/emulator.log 2>&1 &
           adb wait-for-device
-          timeout 600 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+          timeout 900 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
           adb shell getprop sys.boot_completed > .ci-screens/boot.txt 2>&1
           adb install -r app/build/outputs/apk/debug/app-debug.apk > .ci-screens/install.txt 2>&1
           adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .ci-screens/start.txt 2>&1
@@ -78,6 +78,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .ci-screens || true
+          git add -f .ci-screens || true
+          git status --short > /tmp/smoke-git-status.txt || true
           git commit -m "test: emulator smoke artifacts [skip ci]" || true
-          git push origin HEAD:${GITHUB_REF_NAME} || true
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin HEAD:"${GITHUB_REF_NAME}" || true
