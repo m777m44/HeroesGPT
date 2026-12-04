@@ -148,7 +148,7 @@ public class Api {
         conn.setRequestProperty("Content-Type", "application/json");
         conn.setRequestProperty("User-Agent", "HeroesGPT/6.0 (Android)");
         if (isPollinations) conn.setRequestProperty("Referer", "https://github.com/m777m44/HeroesGPT");
-        if (!p.noKeyNeeded && p.key != null && !p.key.trim().isEmpty()) {
+        if (p.key != null && !p.key.trim().isEmpty()) {
             conn.setRequestProperty("Authorization", "Bearer " + p.key.trim());
         }
 

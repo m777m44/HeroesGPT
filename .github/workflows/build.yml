@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 'arena/**' ]
   workflow_dispatch:
 
 jobs:
@@ -30,7 +30,19 @@ jobs:
       - name: Build debug APK
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          gradle assembleDebug --no-daemon
+          set -o pipefail
+          gradle assembleDebug --no-daemon 2>&1 | tee /tmp/gradle-build.log
+
+      - name: Report build failure
+        if: failure()
+        run: |
+          mkdir -p .ci-logs
+          cp /tmp/gradle-build.log .ci-logs/build-${GITHUB_SHA}.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .ci-logs
+          git commit -m "ci: capture build failure [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME} || true
 
       - uses: actions/upload-artifact@v4
         with:

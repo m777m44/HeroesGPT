@@ -68,7 +68,7 @@ public class Provider {
     public static Provider freeDefault() {
         return Provider.make("Pollinations — مجاني بلا مفتاح",
                 "https://text.pollinations.ai/openai",
-                "openai",
+                "gpt-oss-20b",
                 "",
                 true);
     }

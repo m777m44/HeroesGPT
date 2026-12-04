@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
  */
 public final class SecurityScan {
 
-    private static final long MAX_TEXT_SCAN = 512L * 1024;
+    private static final long MAX_TEXT_SCAN = AppLimits.MAX_INSPECT_FILE_BYTES;
 
     private static final String[] SENSITIVE_NAMES = {
             ".env", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519",

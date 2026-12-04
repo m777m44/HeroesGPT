@@ -1,0 +1,205 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateDebugResValues
+> Task :app:javaPreCompileDebug
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugManifest
+> Task :app:mergeDebugShaders
+> Task :app:processDebugManifestForPackage
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:processDebugResources
+> Task :app:mergeDebugAssets
+
+> Task :app:compileDebugJavaWithJavac FAILED
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:126: error: ';' expected
+                + "catch(e){};this.refresh()"},"
+                                             ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:126: error: illegal start of type
+                + "catch(e){};this.refresh()"},"
+                                              ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:126: error: unclosed string literal
+                + "catch(e){};this.refresh()"},"
+                                               ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:139: error: class, interface, enum, or record expected
+    private void eval(String js) {
+            ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:141: error: class, interface, enum, or record expected
+    }
+    ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:146: error: class, interface, enum, or record expected
+            return;
+            ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:147: error: class, interface, enum, or record expected
+        }
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:149: error: class, interface, enum, or record expected
+        String prompt = input.getText().toString().trim();
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:150: error: class, interface, enum, or record expected
+        if (prompt.isEmpty()) return;
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:151: error: class, interface, enum, or record expected
+        if (!signedIn) {
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:153: error: class, interface, enum, or record expected
+            eval("window.HeroesPuter.signIn()");
+            ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:154: error: class, interface, enum, or record expected
+            return;
+            ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:155: error: class, interface, enum, or record expected
+        }
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:157: error: class, interface, enum, or record expected
+        int id = ++requestSeq;
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:158: error: class, interface, enum, or record expected
+        output.setText("Thinking with " + model + "…");
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:159: error: class, interface, enum, or record expected
+        eval("window.HeroesPuter.ask(" + id + "," + JSONObject.quote(prompt) + ","
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:161: error: class, interface, enum, or record expected
+    }
+    ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:166: error: class, interface, enum, or record expected
+        } catch (Exception e) {
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:168: error: class, interface, enum, or record expected
+        }
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:260: error: class, interface, enum, or record expected
+    public void onBackPressed() {
+           ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:262: error: class, interface, enum, or record expected
+        else super.onBackPressed();
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:263: error: class, interface, enum, or record expected
+    }
+    ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:266: error: class, interface, enum, or record expected
+    protected void onDestroy() {
+              ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:269: error: class, interface, enum, or record expected
+            web.destroy();
+            ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:270: error: class, interface, enum, or record expected
+        }
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:272: error: class, interface, enum, or record expected
+    }
+    ^
+26 errors
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796395258892.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/HeroesGPT/HeroesGPT/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugJavaWithJavac' (registered by plugin 'com.android.internal.application').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:126: error: ';' expected
+                  + "catch(e){};this.refresh()"},"
+                                               ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:126: error: illegal start of type
+                  + "catch(e){};this.refresh()"},"
+                                                ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:126: error: unclosed string literal
+                  + "catch(e){};this.refresh()"},"
+                                                 ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:139: error: class, interface, enum, or record expected
+      private void eval(String js) {
+              ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:141: error: class, interface, enum, or record expected
+      }
+      ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:146: error: class, interface, enum, or record expected
+              return;
+              ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:147: error: class, interface, enum, or record expected
+          }
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:149: error: class, interface, enum, or record expected
+          String prompt = input.getText().toString().trim();
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:150: error: class, interface, enum, or record expected
+          if (prompt.isEmpty()) return;
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:151: error: class, interface, enum, or record expected
+          if (!signedIn) {
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:153: error: class, interface, enum, or record expected
+              eval("window.HeroesPuter.signIn()");
+              ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:154: error: class, interface, enum, or record expected
+              return;
+              ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:155: error: class, interface, enum, or record expected
+          }
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:157: error: class, interface, enum, or record expected
+          int id = ++requestSeq;
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:158: error: class, interface, enum, or record expected
+          output.setText("Thinking with " + model + "…");
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:159: error: class, interface, enum, or record expected
+          eval("window.HeroesPuter.ask(" + id + "," + JSONObject.quote(prompt) + ","
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:161: error: class, interface, enum, or record expected
+      }
+      ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:166: error: class, interface, enum, or record expected
+          } catch (Exception e) {
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:168: error: class, interface, enum, or record expected
+          }
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:260: error: class, interface, enum, or record expected
+      public void onBackPressed() {
+             ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:262: error: class, interface, enum, or record expected
+          else super.onBackPressed();
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:263: error: class, interface, enum, or record expected
+      }
+      ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:266: error: class, interface, enum, or record expected
+      protected void onDestroy() {
+                ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:269: error: class, interface, enum, or record expected
+              web.destroy();
+              ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:270: error: class, interface, enum, or record expected
+          }
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/PuterActivity.java:272: error: class, interface, enum, or record expected
+      }
+      ^
+  26 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 17s
+17 actionable tasks: 17 executed

@@ -32,6 +32,9 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -127,7 +130,9 @@ public class ConsoleActivity extends Activity {
     private boolean webEnabled = false;
     private String lastUserText = null;
     private boolean lastWasTeam = false;
-    private String pendingAttachment = null;
+    private final List<Attachment> pendingAttachments = new ArrayList<>();
+    private String currentChatId = null;
+    private String section = "chat";
     private View sidebar;
     private View scrim;
     private Dialog activeSheet;
@@ -139,6 +144,7 @@ public class ConsoleActivity extends Activity {
         try {
             setContentView(R.layout.activity_console);
             setup();
+            handleIncoming(getIntent());
             CrashCatcher.reportIfCrashed(this);
         } catch (Throwable t) {
             CrashCatcher.showErrorScreen(this, t);
@@ -147,12 +153,67 @@ public class ConsoleActivity extends Activity {
         KeyVault.autoRestoreIfEmpty(this);
         Stores.ensureRecommendedFreeProviders(this);
         KeyConfig.refreshFromGithubAsync(this);
+        checkForInternalUpdate();
+        showVersionNotesOnce();
+    }
+
+    private void checkForInternalUpdate() {
+        new Thread(() -> {
+            try {
+                Updater.Info info = Updater.check();
+                if (info.versionCode <= Updater.currentVersionCode(this)) return;
+                ui.post(() -> {
+                    if (isFinishing()) return;
+                    new AlertDialog.Builder(this)
+                            .setTitle("Internal update · v" + info.versionName)
+                            .setMessage(info.notes == null || info.notes.isEmpty()
+                                    ? "A new Agent Heroes build is ready." : info.notes)
+                            .setPositiveButton("Update", (d, w) ->
+                                    startActivity(new Intent(this, UpdateActivity.class)))
+                            .setNegativeButton("Later", null)
+                            .show();
+                });
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
+    private void showVersionNotesOnce() {
+        String current = Updater.currentVersionName(this);
+        String seen = Stores.setting(this, "last_version_seen");
+        Stores.setSetting(this, "last_version_seen", current);
+        if (seen.isEmpty() || seen.equals(current)) return;
+        new AlertDialog.Builder(this)
+                .setTitle("Updated to v" + current)
+                .setMessage("Agent Heroes is ready: a 10-agent team, separate Chat and Programming,"
+                        + " permanent manageable history, keyless Puter connection,"
+                        + " and up to 300 attachments with 1 GB inspection.")
+                .setPositiveButton("Explore", null)
+                .show();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         refreshRecents();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncoming(intent);
+    }
+
+    private void handleIncoming(Intent intent) {
+        if (intent == null) return;
+        String chatId = intent.getStringExtra("chat_id");
+        String targetSection = intent.getStringExtra("section");
+        if (targetSection != null && !targetSection.isEmpty() && !targetSection.equals(section)) {
+            section = targetSection;
+            clearChat();
+            updateSectionUi();
+        }
+        if (chatId != null && !chatId.isEmpty()) openSavedChat(chatId);
     }
 
     private void setup() {
@@ -194,8 +255,26 @@ public class ConsoleActivity extends Activity {
         findViewById(R.id.side_close).setOnClickListener(v -> closeDrawer());
 
         findViewById(R.id.side_chats).setOnClickListener(v -> openAndClose(RecordsActivity.class));
-        findViewById(R.id.side_archived).setOnClickListener(v -> openAndClose(RecordsActivity.class));
+        findViewById(R.id.side_archived).setOnClickListener(v -> {
+            closeDrawer();
+            Intent i = new Intent(this, RecordsActivity.class);
+            i.putExtra("archived", true);
+            startActivity(i);
+        });
         findViewById(R.id.side_projects).setOnClickListener(v -> openAndClose(ProjectsActivity.class));
+        findViewById(R.id.side_chat).setOnClickListener(v -> switchSection("chat"));
+        findViewById(R.id.side_code).setOnClickListener(v -> switchSection("code"));
+        findViewById(R.id.side_new_chat).setOnClickListener(v -> {
+            closeDrawer();
+            clearChat();
+        });
+        findViewById(R.id.side_new_heroes).setOnClickListener(v -> {
+            closeDrawer();
+            startActivity(new Intent(this, AgentHeroesActivity.class));
+        });
+        findViewById(R.id.side_services).setOnClickListener(v -> openAndClose(ServicesActivity.class));
+        findViewById(R.id.side_puter).setOnClickListener(v -> openAndClose(PuterActivity.class));
+        findViewById(R.id.side_updates).setOnClickListener(v -> openAndClose(UpdateActivity.class));
 
         findViewById(R.id.con_code).setOnClickListener(v -> useSuggestion("Build an app: "));
         findViewById(R.id.con_terminal).setOnClickListener(v -> useSuggestion("Write a script: "));
@@ -240,7 +319,7 @@ public class ConsoleActivity extends Activity {
         scrim.animate().alpha(1f).setDuration(180).start();
         sidebar.setVisibility(View.VISIBLE);
         float width = sidebar.getWidth() > 0 ? sidebar.getWidth()
-                : 260 * getResources().getDisplayMetrics().density;
+                : 280 * getResources().getDisplayMetrics().density;
         sidebar.setTranslationX(-width);
         sidebar.animate().translationX(0).setDuration(220).start();
     }
@@ -253,7 +332,7 @@ public class ConsoleActivity extends Activity {
             scrim.setAlpha(1f);
         }).start();
         float width = sidebar.getWidth() > 0 ? sidebar.getWidth()
-                : 260 * getResources().getDisplayMetrics().density;
+                : 280 * getResources().getDisplayMetrics().density;
         sidebar.animate().translationX(-width).setDuration(200).withEndAction(() -> {
             sidebar.setVisibility(View.GONE);
             sidebar.setTranslationX(0);
@@ -278,7 +357,44 @@ public class ConsoleActivity extends Activity {
         findViewById(R.id.con_title_chevron).setVisibility(View.GONE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
-        ((EditText) findViewById(R.id.con_input)).setHint("How can I help you today?");
+        EditText input = findViewById(R.id.con_input);
+        input.setHint(section.equals("code")
+                ? "Describe an app or script to build…" : "How can I help you today?");
+        updateSectionUi();
+    }
+
+    private void switchSection(String target) {
+        if (busy) {
+            Toast.makeText(this, R.string.console_busy, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!target.equals(section)) {
+            section = target;
+            clearChat();
+        }
+        updateSectionUi();
+        closeDrawer();
+    }
+
+    private void updateSectionUi() {
+        TextView chat = findViewById(R.id.side_chat);
+        TextView code = findViewById(R.id.side_code);
+        boolean codeMode = section.equals("code");
+        chat.setBackgroundResource(codeMode ? android.R.drawable.list_selector_background
+                : R.drawable.bg_sidebar_selected);
+        code.setBackgroundResource(codeMode ? R.drawable.bg_sidebar_selected
+                : android.R.drawable.list_selector_background);
+        chat.setTextColor(getColor(codeMode ? R.color.text_dim : R.color.text));
+        code.setTextColor(getColor(codeMode ? R.color.text : R.color.text_dim));
+        if (!chatStarted) {
+            ((TextView) findViewById(R.id.con_greeting)).setText(
+                    codeMode ? "Programming" : "Good " + dayPart());
+        }
+    }
+
+    private String dayPart() {
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        return hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
     }
 
     private void showChat() {
@@ -291,47 +407,214 @@ public class ConsoleActivity extends Activity {
         findViewById(R.id.con_title_chevron).setVisibility(View.VISIBLE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
-        ((TextView) findViewById(R.id.con_title)).setText("New chat");
-        ((EditText) findViewById(R.id.con_input)).setHint("Reply to Ps Titan");
+        ((TextView) findViewById(R.id.con_title)).setText(
+                section.equals("code") ? "New build" : "New chat");
+        ((EditText) findViewById(R.id.con_input)).setHint(
+                section.equals("code") ? "Reply to the programming team" : "Reply to Ps Titan");
     }
 
     private void refreshRecents() {
         LinearLayout box = findViewById(R.id.side_recents);
         if (box == null) return;
         box.removeAllViews();
-        List<Stores.SavedChat> chats = Stores.chats(this);
+        List<Stores.SavedChat> chats = Stores.activeChats(this);
+        TextView count = findViewById(R.id.side_recents_count);
+        if (count != null) count.setText(chats.size() + " saved");
         if (chats.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("No recent chats");
+            empty.setText("No saved chats yet — every conversation is kept automatically.");
             empty.setTextColor(getColor(R.color.text_faint));
-            empty.setTextSize(12);
-            empty.setPadding(dp(14), dp(8), dp(14), dp(8));
+            empty.setTextSize(11);
+            empty.setLineSpacing(2, 1.1f);
+            empty.setPadding(dp(12), dp(10), dp(12), dp(10));
             box.addView(empty);
             return;
         }
-        int count = Math.min(chats.size(), 6);
-        for (int i = 0; i < count; i++) {
+        int limit = Math.min(chats.size(), 12);
+        for (int i = 0; i < limit; i++) {
             Stores.SavedChat chat = chats.get(i);
-            TextView row = new TextView(this);
-            row.setText(chat.title == null || chat.title.trim().isEmpty() ? "Untitled chat" : chat.title);
-            row.setTextColor(getColor(i == 0 ? R.color.text : R.color.text_dim));
-            row.setTextSize(13);
-            row.setSingleLine(true);
-            row.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(12), dp(11), dp(12), dp(11));
+            row.setPadding(dp(4), dp(3), dp(4), dp(3));
             row.setBackgroundResource(i == 0 ? R.drawable.bg_recent_selected
                     : android.R.drawable.list_selector_background);
-            row.setOnClickListener(v -> {
-                messages.clear();
-                expandedThoughts.clear();
-                messages.add(new String[]{"ai", chat.text == null ? "" : chat.text});
-                showChat();
-                adapter.notifyDataSetChanged();
-                closeDrawer();
+
+            LinearLayout textBox = new LinearLayout(this);
+            textBox.setOrientation(LinearLayout.VERTICAL);
+            textBox.setPadding(dp(8), dp(7), dp(4), dp(7));
+            LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            row.addView(textBox, textLp);
+
+            TextView title = new TextView(this);
+            String prefix = "agents".equals(chat.mode) ? "🦸 " : "code".equals(chat.mode) ? "⌨ " : "💬 ";
+            title.setText(prefix + (chat.title == null || chat.title.trim().isEmpty()
+                    ? "Untitled chat" : chat.title));
+            title.setTextColor(getColor(i == 0 ? R.color.text : R.color.text_dim));
+            title.setTextSize(12);
+            title.setSingleLine(true);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            textBox.addView(title);
+
+            TextView meta = new TextView(this);
+            meta.setText("agents".equals(chat.mode) ? "Agent Heroes team"
+                    : "code".equals(chat.mode) ? "Programming session" : "Chat session");
+            meta.setTextColor(getColor(R.color.text_faint));
+            meta.setTextSize(10);
+            meta.setPadding(0, dp(2), 0, 0);
+            textBox.addView(meta);
+
+            TextView menu = new TextView(this);
+            menu.setText("⋮");
+            menu.setTextSize(20);
+            menu.setTextColor(getColor(R.color.text_dim));
+            menu.setGravity(Gravity.CENTER);
+            menu.setPadding(dp(10), dp(8), dp(8), dp(8));
+            menu.setBackgroundResource(android.R.drawable.list_selector_background);
+            menu.setContentDescription("History actions");
+            menu.setOnClickListener(v -> showHistoryMenu(chat));
+            row.addView(menu);
+
+            textBox.setOnClickListener(v -> {
+                if ("agents".equals(chat.mode)) {
+                    closeDrawer();
+                    Intent intent = new Intent(this, AgentHeroesActivity.class);
+                    intent.putExtra("chat_id", chat.id);
+                    startActivity(intent);
+                } else {
+                    openSavedChat(chat.id);
+                    closeDrawer();
+                }
             });
+            row.setAlpha(0f);
+            row.setTranslationX(-10f);
+            row.animate().alpha(1f).translationX(0f).setDuration(200)
+                    .setStartDelay(Math.min(i, 8) * 25L).start();
             box.addView(row);
         }
+    }
+
+    private void showHistoryMenu(Stores.SavedChat chat) {
+        String[] actions = {"Archive", "Rename", "Delete"};
+        new AlertDialog.Builder(this)
+                .setTitle(chat.title == null || chat.title.trim().isEmpty() ? "Untitled chat" : chat.title)
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) {
+                        Stores.setChatArchived(this, chat.id, true);
+                        Toast.makeText(this, "Archived — kept permanently", Toast.LENGTH_SHORT).show();
+                        refreshRecents();
+                    } else if (which == 1) {
+                        showRenameDialog(chat);
+                    } else {
+                        confirmDelete(chat);
+                    }
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private void showRenameDialog(Stores.SavedChat chat) {
+        EditText input = new EditText(this);
+        input.setText(chat.title);
+        input.setSelection(input.getText().length());
+        input.setSingleLine(true);
+        input.setTextColor(getColor(R.color.text));
+        input.setHint("Conversation name");
+        int pad = dp(20);
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setPadding(pad, dp(8), pad, 0);
+        wrap.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        new AlertDialog.Builder(this)
+                .setTitle("Rename")
+                .setView(wrap)
+                .setPositiveButton("Save", (d, w) -> {
+                    String name = input.getText().toString().trim();
+                    if (name.isEmpty()) name = "Untitled chat";
+                    Stores.renameChat(this, chat.id, name);
+                    refreshRecents();
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private void confirmDelete(Stores.SavedChat chat) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete permanently?")
+                .setMessage("This removes the conversation only because you explicitly chose Delete.")
+                .setPositiveButton("Delete", (d, w) -> {
+                    Stores.deleteChat(this, chat.id);
+                    if (chat.id.equals(currentChatId)) clearChat();
+                    refreshRecents();
+                    Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private void openSavedChat(String id) {
+        Stores.SavedChat chat = Stores.loadChat(this, id);
+        if (chat == null) return;
+        if ("agents".equals(chat.mode)) {
+            Intent intent = new Intent(this, AgentHeroesActivity.class);
+            intent.putExtra("chat_id", id);
+            startActivity(intent);
+            return;
+        }
+        currentChatId = chat.id;
+        section = "code".equals(chat.mode) ? "code" : "chat";
+        messages.clear();
+        expandedThoughts.clear();
+        boolean restored = false;
+        if (chat.messages != null && !chat.messages.isEmpty()) {
+            try {
+                JSONArray arr = new JSONArray(chat.messages);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.getJSONObject(i);
+                    String role = o.optString("role", "ai");
+                    String text = o.optString("text", "");
+                    messages.add(new String[]{role.equals("user") ? "user" : "ai", text, ""});
+                }
+                restored = arr.length() > 0;
+            } catch (Exception ignored) { }
+        }
+        if (!restored && chat.text != null && !chat.text.isEmpty()) {
+            messages.add(new String[]{"ai", chat.text, ""});
+        }
+        showChat();
+        ((TextView) findViewById(R.id.con_title)).setText(
+                chat.title == null || chat.title.trim().isEmpty() ? "Saved chat" : chat.title);
+        updateSectionUi();
+        adapter.notifyDataSetChanged();
+        scrollChat();
+    }
+
+    private void persistConversation() {
+        if (messages.isEmpty()) return;
+        StringBuilder transcript = new StringBuilder();
+        String title = null;
+        for (String[] m : messages) {
+            if (m[0].equals("user") && title == null) {
+                String first = m[1] == null ? "" : m[1];
+                title = first.length() > 34 ? first.substring(0, 34) + "…" : first;
+            }
+            transcript.append(m[0].equals("user") ? "You:\n" : "Ps Titan:\n")
+                    .append(m[1]).append("\n\n");
+        }
+        if (title == null || title.trim().isEmpty()) title = "Untitled chat";
+        JSONArray arr = new JSONArray();
+        try {
+            for (String[] m : messages) {
+                JSONObject o = new JSONObject();
+                o.put("role", m[0]);
+                o.put("text", m[1]);
+                arr.put(o);
+            }
+        } catch (Exception ignored) { }
+        Stores.SavedChat sc = Stores.upsertChat(this, currentChatId, title,
+                transcript.toString(), section, arr.toString());
+        currentChatId = sc.id;
+        refreshRecents();
     }
 
     // ===== Bottom sheets =====
@@ -418,17 +701,23 @@ public class ConsoleActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK) return;
+        if (resultCode != RESULT_OK || data == null) return;
         if (requestCode == REQ_CAMERA) {
-            setPendingAttachment("Camera photo.jpg");
+            addNamedAttachment("Camera photo.jpg");
             return;
         }
-        if ((requestCode == REQ_PHOTOS || requestCode == REQ_FILES) && data != null && data.getData() != null) {
-            Uri uri = data.getData();
-            String name = queryDisplayName(uri);
-            if (name == null || name.trim().isEmpty()) name = "Attachment";
-            setPendingAttachment(name);
+        if (requestCode != REQ_PHOTOS && requestCode != REQ_FILES) return;
+        List<Uri> uris = new ArrayList<>();
+        if (data.getData() != null) uris.add(data.getData());
+        ClipData clip = data.getClipData();
+        if (clip != null) {
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri u = clip.getItemAt(i).getUri();
+                if (u != null && !uris.contains(u)) uris.add(u);
+            }
         }
+        if (uris.isEmpty()) return;
+        addAttachments(uris);
     }
 
     private String queryDisplayName(Uri uri) {
@@ -446,13 +735,112 @@ public class ConsoleActivity extends Activity {
         return null;
     }
 
-    private void setPendingAttachment(String name) {
-        pendingAttachment = name;
+    private void addNamedAttachment(String name) {
+        if (pendingAttachments.size() >= AppLimits.MAX_RECEIVED_FILES) {
+            Toast.makeText(this, "Maximum is " + AppLimits.MAX_RECEIVED_FILES + " files", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Attachment a = new Attachment();
+        a.name = name;
+        a.uri = "";
+        pendingAttachments.add(a);
         if (!workspaceFiles.contains(name)) workspaceFiles.add(name);
+        updateAttachmentPreview();
+    }
+
+    private void addAttachments(List<Uri> uris) {
+        int slots = AppLimits.MAX_RECEIVED_FILES - pendingAttachments.size();
+        int accepted = 0, tooLarge = 0, skipped = 0;
+        for (Uri uri : uris) {
+            if (accepted >= slots) { skipped++; continue; }
+            Attachment a = AttachmentInspector.describe(this, uri);
+            if (a.size > AppLimits.MAX_INSPECT_FILE_BYTES) {
+                tooLarge++;
+                continue;
+            }
+            try {
+                getContentResolver().takePersistableUriPermission(uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception ignored) { }
+            pendingAttachments.add(a);
+            if (!workspaceFiles.contains(a.name)) workspaceFiles.add(a.name);
+            accepted++;
+        }
+        updateAttachmentPreview();
+        StringBuilder msg = new StringBuilder();
+        if (accepted > 0) msg.append("Attached ").append(accepted).append(" file(s)");
+        if (tooLarge > 0) msg.append(msg.length() > 0 ? " · " : "")
+                .append(tooLarge).append(" over 1 GB rejected");
+        if (skipped > 0) msg.append(msg.length() > 0 ? " · " : "")
+                .append(skipped).append(" skipped (300 max)");
+        if (msg.length() > 0) Toast.makeText(this, msg.toString(), Toast.LENGTH_LONG).show();
+    }
+
+    private void updateAttachmentPreview() {
         TextView preview = findViewById(R.id.con_attachment_preview);
-        preview.setText("Attachment: " + name);
+        if (pendingAttachments.isEmpty()) {
+            preview.setVisibility(View.GONE);
+            preview.setOnClickListener(null);
+            return;
+        }
+        String label = pendingAttachments.size() == 1
+                ? "📎 " + pendingAttachments.get(0).label() + " · tap to inspect"
+                : "📎 " + pendingAttachments.size() + " attachments · tap to inspect (max 300)";
+        preview.setText(label);
         preview.setVisibility(View.VISIBLE);
-        Toast.makeText(this, "Attached " + name, Toast.LENGTH_SHORT).show();
+        preview.setOnClickListener(v -> showAttachmentsDialog());
+    }
+
+    private void showAttachmentsDialog() {
+        final List<String> labels = new ArrayList<>();
+        for (Attachment a : pendingAttachments) labels.add(a.label());
+        ListView list = new ListView(this);
+        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(
+                this, android.R.layout.simple_list_item_1, labels);
+        list.setAdapter(adapter);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Attachments · " + pendingAttachments.size() + "/" + AppLimits.MAX_RECEIVED_FILES)
+                .setView(list)
+                .setPositiveButton(R.string.close, null)
+                .setNeutralButton("Clear all", (d, w) -> {
+                    pendingAttachments.clear();
+                    updateAttachmentPreview();
+                })
+                .show();
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            if (position >= 0 && position < pendingAttachments.size()) {
+                inspectAttachment(pendingAttachments.get(position));
+            }
+        });
+    }
+
+    private void inspectAttachment(Attachment attachment) {
+        AlertDialog progress = new AlertDialog.Builder(this)
+                .setTitle(attachment.name)
+                .setMessage("Scanning locally (up to 1 GB)…")
+                .setPositiveButton(R.string.close, null)
+                .show();
+        new Thread(() -> {
+            AttachmentInspector.Info info = AttachmentInspector.inspect(this, attachment);
+            ui.post(() -> {
+                if (isFinishing()) return;
+                StringBuilder msg = new StringBuilder();
+                msg.append("Name: ").append(info.name).append("\n");
+                msg.append("Size: ").append(AppLimits.humanSize(info.size)).append("\n");
+                msg.append("Type: ").append(info.mime == null || info.mime.isEmpty()
+                        ? "unknown" : info.mime).append("\n");
+                msg.append("Read for inspection: ").append(AppLimits.humanSize(info.bytesRead)).append("\n");
+                msg.append("Content: ").append(info.binary ? "binary" : "text");
+                if (!info.error.isEmpty()) msg.append("\n\n⚠️ ").append(info.error);
+                if (!info.sample.isEmpty()) {
+                    String sample = info.sample.length() > 1600
+                            ? info.sample.substring(0, 1600) + "…" : info.sample;
+                    msg.append("\n\n--- Preview ---\n").append(sample);
+                }
+                progress.setTitle(info.tooLarge ? "File exceeds 1 GB" : attachment.name);
+                progress.setMessage(msg.toString());
+            });
+        }).start();
     }
 
     private void showModelSheet() {
@@ -700,13 +1088,10 @@ public class ConsoleActivity extends Activity {
             sb.append(m[0].equals("user") ? "You:\n" : "Ps Titan:\n")
               .append(m[1]).append("\n\n");
         }
-        String first = messages.get(0)[1];
-        String title = first.length() > 34 ? first.substring(0, 34) + "…" : first;
-        Stores.saveChat(this, title, sb.toString());
+        persistConversation();
         MemoryLog.log(this, "chat", "💬",
                 "حفظ جلسة محادثة (" + messages.size() + " رسالة)",
                 sb.length() > 120 ? sb.substring(0, 120) + "…" : sb.toString(), "");
-        refreshRecents();
         Toast.makeText(this, R.string.saved_ok, Toast.LENGTH_SHORT).show();
     }
 
@@ -719,9 +1104,13 @@ public class ConsoleActivity extends Activity {
         expandedThoughts.clear();
         lastUserText = null;
         lastWasTeam = false;
-        pendingAttachment = null;
+        currentChatId = null;
+        pendingAttachments.clear();
         TextView preview = findViewById(R.id.con_attachment_preview);
-        if (preview != null) preview.setVisibility(View.GONE);
+        if (preview != null) {
+            preview.setVisibility(View.GONE);
+            preview.setOnClickListener(null);
+        }
         adapter.notifyDataSetChanged();
         showHome();
     }
@@ -735,11 +1124,24 @@ public class ConsoleActivity extends Activity {
         }
         EditText input = findViewById(R.id.con_input);
         String text = input.getText().toString().trim();
-        if (text.isEmpty() && pendingAttachment == null) return;
-        if (text.isEmpty()) text = "Review the attached file.";
-        if (pendingAttachment != null) text += "\n\n[Attachment: " + pendingAttachment + "]";
+        if (text.isEmpty() && pendingAttachments.isEmpty()) return;
+        if (text.isEmpty()) text = pendingAttachments.size() > 1
+                ? "Review the attached files." : "Review the attached file.";
+        if (!pendingAttachments.isEmpty()) {
+            StringBuilder names = new StringBuilder();
+            int show = Math.min(pendingAttachments.size(), 20);
+            for (int i = 0; i < show; i++) {
+                if (i > 0) names.append(", ");
+                names.append(pendingAttachments.get(i).name);
+            }
+            if (pendingAttachments.size() > show) {
+                names.append(" … +").append(pendingAttachments.size() - show).append(" more");
+            }
+            text += "\n\n[Attachments: " + pendingAttachments.size()
+                    + " file(s), max 1 GB each]\n" + names;
+        }
         input.setText("");
-        pendingAttachment = null;
+        pendingAttachments.clear();
         findViewById(R.id.con_attachment_preview).setVisibility(View.GONE);
 
         showChat();
@@ -752,7 +1154,7 @@ public class ConsoleActivity extends Activity {
         adapter.notifyDataSetChanged();
         scrollChat();
 
-        if (looksLikeTask(text)) {
+        if (looksLikeTask(text) || (section.equals("code") && text.length() > 18)) {
             lastWasTeam = true;
             runInternalTeam(text);
         } else {
@@ -868,17 +1270,26 @@ public class ConsoleActivity extends Activity {
             if (ph >= 0 && ph < messages.size() && messages.get(ph).length > 2) {
                 messages.get(ph)[2] = currentModelLabel() + " · " + elapsed(startedAt);
             }
-            ui.post(() -> { endThinking(); adapter.notifyDataSetChanged(); scrollChat(); });
+            ui.post(() -> {
+                endThinking();
+                adapter.notifyDataSetChanged();
+                scrollChat();
+                persistConversation();
+            });
         }).start();
     }
 
     private String systemFor() {
         StringBuilder sb = new StringBuilder();
-        sb.append("أنت Ps Titan ⚡ — وكيل ذكاء اصطناعي متطور يعمل داخل تطبيق Ps Titan في وضع \"هيروس الكل\": ")
-          .append("واجهة واحدة تجمع الدردشة والبرمجة وبناء التطبيقات. ")
-          .append("تردد بلغة المستخدم نفسها (العربية غالبًا)، بإجابات دقيقة ومنظمة واحترافية بدون حشو. ")
-          .append("عند كتابة كود، ضعه داخل كتل ``` بشكل صحيح مع تحديد اللغة.")
-          .append(" إذا كان الطلب برمجيًا فاكتب كودًا كاملًا جاهزًا للتشغيل؛ وإذا كان طلب بناء تطبيق فقدم خطة وملفات كاملة مع تعليمات التشغيل.");
+        if (section.equals("code")) {
+            sb.append("أنت Ps Titan ⚡ في قسم Programming المستقل — فريق برمجة وبناء تطبيقات متكامل. ")
+              .append("حوّل الفكرة إلى بنية ملفات وكود كامل قابل للتشغيل، مع التصميم والاختبار وخطوات النشر. ")
+              .append("ردّ بلغة المستخدم، واستخدم كتل ``` مع مسار كل ملف، ولا تترك placeholders.");
+        } else {
+            sb.append("أنت Ps Titan ⚡ — وكيل ذكاء اصطناعي متطور يعمل داخل تطبيق Ps Titan في قسم Chat المستقل. ")
+              .append("تردد بلغة المستخدم نفسها (العربية غالبًا)، بإجابات دقيقة ومنظمة واحترافية بدون حشو. ")
+              .append("عند كتابة كود، ضعه داخل كتل ``` بشكل صحيح مع تحديد اللغة.");
+        }
         if (!selectedSkills.isEmpty()) {
             sb.append("\n\nEnabled skills for this chat: ").append(joinSkills()).append(".");
         }
@@ -1002,6 +1413,7 @@ public class ConsoleActivity extends Activity {
             endThinking();
             adapter.notifyDataSetChanged();
             scrollChat();
+            persistConversation();
         });
     }
 

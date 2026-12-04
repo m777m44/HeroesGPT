@@ -616,6 +616,11 @@ public class GithubActivity extends Activity {
             if (data.getData() != null) uris.add(data.getData());
         }
         if (uris.isEmpty()) return;
+        if (uris.size() > AppLimits.MAX_RECEIVED_FILES) {
+            Toast.makeText(this, "Maximum is " + AppLimits.MAX_RECEIVED_FILES
+                    + " files; extra files were ignored", Toast.LENGTH_LONG).show();
+            uris = new java.util.ArrayList<>(uris.subList(0, AppLimits.MAX_RECEIVED_FILES));
+        }
         for (android.net.Uri u : uris) {
             try {
                 final int takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -636,6 +641,10 @@ public class GithubActivity extends Activity {
                 try {
                     String name = queryName(u);
                     if (name == null || name.isEmpty()) name = "file_" + files.size();
+                    if (querySize(u) > AppLimits.MAX_INSPECT_FILE_BYTES) {
+                        skipped.append(name).append(" (>1 GB) ");
+                        continue;
+                    }
                     byte[] bytes = readAll(u);
                     if (bytes == null || bytes.length == 0) { skipped.append(name).append("، "); continue; }
                     Github.Entry e = new Github.Entry();
@@ -1239,6 +1248,21 @@ public class GithubActivity extends Activity {
         while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
         in.close();
         return bo.toByteArray();
+    }
+
+    private long querySize(android.net.Uri u) {
+        android.database.Cursor c = null;
+        try {
+            c = getContentResolver().query(u, null, null, null, null);
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(android.provider.OpenableColumns.SIZE);
+                if (idx >= 0 && !c.isNull(idx)) return c.getLong(idx);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        return -1;
     }
 
     private String queryName(android.net.Uri u) {
