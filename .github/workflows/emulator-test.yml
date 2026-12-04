@@ -34,45 +34,45 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run emulator smoke test
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          target: default
-          arch: x86_64
-          profile: pixel_5
-          disable-animations: true
-          script: |
-            set +e
-            mkdir -p .ci-screens
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
-            sleep 8
-            adb exec-out screencap -p > .ci-screens/01-home.png
-            adb shell uiautomator dump /sdcard/ui.xml
-            adb pull /sdcard/ui.xml .ci-screens/01-home.xml
-            adb shell input tap 65 100
-            sleep 2
-            adb exec-out screencap -p > .ci-screens/02-sidebar.png
-            adb shell uiautomator dump /sdcard/ui2.xml
-            adb pull /sdcard/ui2.xml .ci-screens/02-sidebar.xml
-            adb shell input tap 280 300
-            sleep 3
-            adb exec-out screencap -p > .ci-screens/03-agent-heroes.png
-            adb shell uiautomator dump /sdcard/ui3.xml
-            adb pull /sdcard/ui3.xml .ci-screens/03-agent-heroes.xml
-            adb shell input keyevent KEYCODE_BACK
-            sleep 1
-            adb shell input keyevent KEYCODE_BACK
-            sleep 1
-            adb shell am start -W -n com.heroes.gpt/.ServicesActivity
-            sleep 3
-            adb exec-out screencap -p > .ci-screens/04-services.png
-            adb shell am start -W -n com.heroes.gpt/.PuterActivity
-            sleep 8
-            adb exec-out screencap -p > .ci-screens/05-puter.png
-            adb logcat -d > .ci-screens/logcat.txt
-            adb shell pidof com.heroes.gpt > .ci-screens/pid.txt
-            exit 0
+        timeout-minutes: 18
+        run: |
+          set +e
+          mkdir -p .ci-screens
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-30;default;x86_64" > .ci-screens/sdkmanager.log 2>&1
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n heroes --package 'system-images;android-30;default;x86_64' --device 'pixel' > .ci-screens/avd.log 2>&1
+          nohup "$ANDROID_HOME/emulator/emulator" -avd heroes -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > .ci-screens/emulator.log 2>&1 &
+          adb wait-for-device
+          timeout 600 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+          adb shell getprop sys.boot_completed > .ci-screens/boot.txt 2>&1
+          adb install -r app/build/outputs/apk/debug/app-debug.apk > .ci-screens/install.txt 2>&1
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .ci-screens/start.txt 2>&1
+          sleep 8
+          adb exec-out screencap -p > .ci-screens/01-home.png
+          adb shell uiautomator dump /sdcard/ui.xml
+          adb pull /sdcard/ui.xml .ci-screens/01-home.xml
+          adb shell input tap 65 100
+          sleep 2
+          adb exec-out screencap -p > .ci-screens/02-sidebar.png
+          adb shell uiautomator dump /sdcard/ui2.xml
+          adb pull /sdcard/ui2.xml .ci-screens/02-sidebar.xml
+          adb shell input tap 280 300
+          sleep 3
+          adb exec-out screencap -p > .ci-screens/03-agent-heroes.png
+          adb shell uiautomator dump /sdcard/ui3.xml
+          adb pull /sdcard/ui3.xml .ci-screens/03-agent-heroes.xml
+          adb shell input keyevent KEYCODE_BACK
+          sleep 1
+          adb shell input keyevent KEYCODE_BACK
+          sleep 1
+          adb shell am start -W -n com.heroes.gpt/.ServicesActivity
+          sleep 3
+          adb exec-out screencap -p > .ci-screens/04-services.png
+          adb shell am start -W -n com.heroes.gpt/.PuterActivity
+          sleep 8
+          adb exec-out screencap -p > .ci-screens/05-puter.png
+          adb logcat -d > .ci-screens/logcat.txt
+          adb shell pidof com.heroes.gpt > .ci-screens/pid.txt
+          exit 0
       - name: Commit smoke artifacts
         if: always()
         run: |
