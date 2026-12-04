@@ -1,0 +1,82 @@
+name: Emulator Smoke Test
+
+on:
+  push:
+    branches: [ 'arena/**' ]
+    paths:
+      - 'app/**'
+      - '.github/workflows/emulator-test.yml'
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle assembleDebug --no-daemon
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run emulator smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: |
+            set +e
+            mkdir -p .ci-screens
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
+            sleep 8
+            adb exec-out screencap -p > .ci-screens/01-home.png
+            adb shell uiautomator dump /sdcard/ui.xml
+            adb pull /sdcard/ui.xml .ci-screens/01-home.xml
+            adb shell input tap 65 100
+            sleep 2
+            adb exec-out screencap -p > .ci-screens/02-sidebar.png
+            adb shell uiautomator dump /sdcard/ui2.xml
+            adb pull /sdcard/ui2.xml .ci-screens/02-sidebar.xml
+            adb shell input tap 280 300
+            sleep 3
+            adb exec-out screencap -p > .ci-screens/03-agent-heroes.png
+            adb shell uiautomator dump /sdcard/ui3.xml
+            adb pull /sdcard/ui3.xml .ci-screens/03-agent-heroes.xml
+            adb shell input keyevent KEYCODE_BACK
+            sleep 1
+            adb shell input keyevent KEYCODE_BACK
+            sleep 1
+            adb shell am start -W -n com.heroes.gpt/.ServicesActivity
+            sleep 3
+            adb exec-out screencap -p > .ci-screens/04-services.png
+            adb shell am start -W -n com.heroes.gpt/.PuterActivity
+            sleep 8
+            adb exec-out screencap -p > .ci-screens/05-puter.png
+            adb logcat -d > .ci-screens/logcat.txt
+            adb shell pidof com.heroes.gpt > .ci-screens/pid.txt
+      - name: Commit smoke artifacts
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .ci-screens || true
+          git commit -m "test: emulator smoke artifacts [skip ci]" || true
+          git push origin HEAD:${GITHUB_REF_NAME} || true
