@@ -27,8 +27,21 @@ jobs:
       - name: Build signed release
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          gradle clean assembleRelease --no-daemon
+          set -o pipefail
+          gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/release-build.log
           ls -la app/build/outputs/apk/release/
+
+      - name: Capture release failure
+        if: failure()
+        run: |
+          mkdir -p .ci-logs
+          cp /tmp/release-build.log .ci-logs/release-${GITHUB_SHA}.log || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .ci-logs
+          git commit -m "ci: capture release failure [skip ci]" || true
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin HEAD:"${GITHUB_REF_NAME}" || true
       - name: Store signed APK on branch
         run: |
           VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle)
