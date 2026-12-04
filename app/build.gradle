@@ -23,8 +23,8 @@ android {
         applicationId "com.heroes.gpt"
         minSdk 24
         targetSdk 34
-        versionCode 31
-        versionName "9.0"
+        versionCode 32
+        versionName "9.1"
     }
 
     buildTypes {

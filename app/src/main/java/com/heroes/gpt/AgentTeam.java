@@ -95,9 +95,7 @@ public class AgentTeam {
         if ("qwen_guest".equalsIgnoreCase(p.kind) && base.contains("chat.qwen.ai")) return true;
         if (base.contains("text.pollinations.ai")) return true;
         if (base.contains("api.llm7.io")) return true;
-        if (base.contains("oai.endpoints.kepler.ai.cloud.ovh.net") && p.noKeyNeeded) return true;
-        String key = p.key == null ? "" : p.key.trim();
-        return base.contains("api.freeapikeyllm.com") && "free".equalsIgnoreCase(key);
+        return base.contains("oai.endpoints.kepler.ai.cloud.ovh.net") && p.noKeyNeeded;
     }
 
     public static void run(final Context c, final String goal, final Listener listener) {
