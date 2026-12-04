@@ -38,11 +38,18 @@ jobs:
         run: |
           set +e
           mkdir -p .ci-screens
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          ls -l /dev/kvm > .ci-screens/kvm.txt 2>&1
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-30;default;x86_64" > .ci-screens/sdkmanager.log 2>&1
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n heroes --package 'system-images;android-30;default;x86_64' --device 'pixel' > .ci-screens/avd.log 2>&1
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" list device > .ci-screens/devices.txt 2>&1
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n heroes --package 'system-images;android-30;default;x86_64' > .ci-screens/avd.log 2>&1
+          "$ANDROID_HOME/emulator/emulator" -list-avds > .ci-screens/avd-list.txt 2>&1
           nohup "$ANDROID_HOME/emulator/emulator" -avd heroes -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > .ci-screens/emulator.log 2>&1 &
           adb wait-for-device
-          timeout 900 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
           adb shell getprop sys.boot_completed > .ci-screens/boot.txt 2>&1
           adb install -r app/build/outputs/apk/debug/app-debug.apk > .ci-screens/install.txt 2>&1
           adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .ci-screens/start.txt 2>&1
@@ -50,16 +57,32 @@ jobs:
           adb exec-out screencap -p > .ci-screens/01-home.png
           adb shell uiautomator dump /sdcard/ui.xml
           adb pull /sdcard/ui.xml .ci-screens/01-home.xml
-          adb shell input tap 65 100
+          adb shell uiautomator dump /sdcard/ui.xml
+          adb pull /sdcard/ui.xml .ci-screens/01-home.xml
+          XY=$(python3 .github/scripts/ui_tap.py .ci-screens/01-home.xml "Menu")
+          if [ -n "$XY" ]; then adb shell input tap $XY; else adb shell input tap 40 70; fi
           sleep 2
           adb exec-out screencap -p > .ci-screens/02-sidebar.png
           adb shell uiautomator dump /sdcard/ui2.xml
           adb pull /sdcard/ui2.xml .ci-screens/02-sidebar.xml
-          adb shell input tap 280 300
+          XY=$(python3 .github/scripts/ui_tap.py .ci-screens/02-sidebar.xml "New · Agent Heroes")
+          if [ -z "$XY" ]; then XY=$(python3 .github/scripts/ui_tap.py .ci-screens/02-sidebar.xml "Agent Heroes"); fi
+          if [ -n "$XY" ]; then adb shell input tap $XY; else adb shell input tap 180 180; fi
           sleep 3
           adb exec-out screencap -p > .ci-screens/03-agent-heroes.png
           adb shell uiautomator dump /sdcard/ui3.xml
           adb pull /sdcard/ui3.xml .ci-screens/03-agent-heroes.xml
+          XY=$(python3 .github/scripts/ui_tap.py .ci-screens/03-agent-heroes.xml "Describe the app")
+          if [ -n "$XY" ]; then adb shell input tap $XY; fi
+          adb shell input text 'build%sa%ssimple%scounter%sapp'
+          adb shell input keyevent KEYCODE_BACK
+          sleep 1
+          XY=$(python3 .github/scripts/ui_tap.py .ci-screens/03-agent-heroes.xml "Assemble")
+          if [ -n "$XY" ]; then adb shell input tap $XY; fi
+          sleep 75
+          adb exec-out screencap -p > .ci-screens/03b-team-running.png
+          adb shell uiautomator dump /sdcard/ui3b.xml
+          adb pull /sdcard/ui3b.xml .ci-screens/03b-team-running.xml
           adb shell input keyevent KEYCODE_BACK
           sleep 1
           adb shell input keyevent KEYCODE_BACK
