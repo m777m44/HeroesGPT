@@ -78,7 +78,7 @@ public class Api {
     }
 
     private static volatile long lastFreePollAt = 0L;
-    private static final long FREE_GAP_MS = 46000L;
+    private static final long FREE_GAP_MS = 16000L;
 
     private static void waitFreeSlot() {
         long since = System.currentTimeMillis() - lastFreePollAt;

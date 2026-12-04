@@ -86,11 +86,18 @@ jobs:
           sleep 1
           XY=$(python3 .github/scripts/ui_tap.py .ci-screens/03-agent-heroes.xml "Assemble")
           if [ -n "$XY" ]; then adb shell input tap $XY; fi
-          sleep 75
+          sleep 60
           adb exec-out screencap -p > .ci-screens/03b-team-running.png
           adb shell uiautomator dump /sdcard/ui3b.xml
           adb pull /sdcard/ui3b.xml .ci-screens/03b-team-running.xml
-          sleep 525
+          DONE=0
+          for i in $(seq 1 20); do
+            sleep 30
+            adb shell uiautomator dump /sdcard/poll.xml > /dev/null 2>&1
+            adb pull /sdcard/poll.xml .ci-screens/poll.xml > /dev/null 2>&1
+            if grep -q "saved to history" .ci-screens/poll.xml; then DONE=1; break; fi
+          done
+          echo "team_done=$DONE" > .ci-screens/team-status.txt
           adb exec-out screencap -p > .ci-screens/03c-team-finished.png
           adb shell uiautomator dump /sdcard/ui3c.xml
           adb pull /sdcard/ui3c.xml .ci-screens/03c-team-finished.xml
@@ -98,15 +105,13 @@ jobs:
           sleep 1
           adb shell input keyevent KEYCODE_BACK
           sleep 1
-          tap_text "Menu" || adb shell input tap 40 70
-          sleep 1
-          tap_text "Chat"
-          sleep 1
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .ci-screens/start-console.txt 2>&1
+          sleep 2
           tap_text "How can I help" || true
           adb shell input text 'Hello%sAgent%sHeroes'
           sleep 1
           tap_text "Send" || true
-          sleep 35
+          sleep 40
           tap_text "Menu" || adb shell input tap 40 70
           sleep 2
           adb exec-out screencap -p > .ci-screens/06-history.png
@@ -119,6 +124,12 @@ jobs:
           adb pull /sdcard/ui6b.xml .ci-screens/06b-history-menu.xml
           adb shell input keyevent KEYCODE_BACK
           sleep 1
+          adb shell input keyevent KEYCODE_BACK
+          sleep 1
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > /dev/null 2>&1
+          sleep 2
+          tap_text "Menu" || adb shell input tap 40 70
+          sleep 1
           adb shell input swipe 200 700 200 200
           sleep 1
           tap_text "Accounts & AI services" || true
@@ -128,6 +139,8 @@ jobs:
           adb pull /sdcard/ui4.xml .ci-screens/04-services.xml
           adb shell input keyevent KEYCODE_BACK
           sleep 1
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > /dev/null 2>&1
+          sleep 2
           tap_text "Menu" || adb shell input tap 40 70
           sleep 1
           adb shell input swipe 200 700 200 200
