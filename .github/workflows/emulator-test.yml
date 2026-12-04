@@ -38,6 +38,13 @@ jobs:
         run: |
           set +e
           mkdir -p .ci-screens
+          tap_text() {
+            adb shell uiautomator dump /sdcard/tap.xml > /dev/null 2>&1
+            adb pull /sdcard/tap.xml .ci-screens/tap.xml > /dev/null 2>&1
+            XY=$(python3 .github/scripts/ui_tap.py .ci-screens/tap.xml "$1")
+            if [ -n "$XY" ]; then adb shell input tap $XY; return 0; fi
+            return 1
+          }
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
@@ -83,16 +90,53 @@ jobs:
           adb exec-out screencap -p > .ci-screens/03b-team-running.png
           adb shell uiautomator dump /sdcard/ui3b.xml
           adb pull /sdcard/ui3b.xml .ci-screens/03b-team-running.xml
+          sleep 525
+          adb exec-out screencap -p > .ci-screens/03c-team-finished.png
+          adb shell uiautomator dump /sdcard/ui3c.xml
+          adb pull /sdcard/ui3c.xml .ci-screens/03c-team-finished.xml
           adb shell input keyevent KEYCODE_BACK
           sleep 1
           adb shell input keyevent KEYCODE_BACK
           sleep 1
-          adb shell am start -W -n com.heroes.gpt/.ServicesActivity
+          tap_text "Menu" || adb shell input tap 40 70
+          sleep 1
+          tap_text "Chat"
+          sleep 1
+          tap_text "How can I help" || true
+          adb shell input text 'Hello%sAgent%sHeroes'
+          sleep 1
+          tap_text "Send" || true
+          sleep 35
+          tap_text "Menu" || adb shell input tap 40 70
+          sleep 2
+          adb exec-out screencap -p > .ci-screens/06-history.png
+          adb shell uiautomator dump /sdcard/ui6.xml
+          adb pull /sdcard/ui6.xml .ci-screens/06-history.xml
+          tap_text "⋮" || true
+          sleep 1
+          adb exec-out screencap -p > .ci-screens/06b-history-menu.png
+          adb shell uiautomator dump /sdcard/ui6b.xml
+          adb pull /sdcard/ui6b.xml .ci-screens/06b-history-menu.xml
+          adb shell input keyevent KEYCODE_BACK
+          sleep 1
+          adb shell input swipe 200 700 200 200
+          sleep 1
+          tap_text "Accounts & AI services" || true
           sleep 3
           adb exec-out screencap -p > .ci-screens/04-services.png
-          adb shell am start -W -n com.heroes.gpt/.PuterActivity
-          sleep 8
+          adb shell uiautomator dump /sdcard/ui4.xml
+          adb pull /sdcard/ui4.xml .ci-screens/04-services.xml
+          adb shell input keyevent KEYCODE_BACK
+          sleep 1
+          tap_text "Menu" || adb shell input tap 40 70
+          sleep 1
+          adb shell input swipe 200 700 200 200
+          sleep 1
+          tap_text "Puter Keyless AI" || true
+          sleep 10
           adb exec-out screencap -p > .ci-screens/05-puter.png
+          adb shell uiautomator dump /sdcard/ui5.xml
+          adb pull /sdcard/ui5.xml .ci-screens/05-puter.xml
           adb logcat -d > .ci-screens/logcat.txt
           adb shell pidof com.heroes.gpt > .ci-screens/pid.txt
           exit 0
