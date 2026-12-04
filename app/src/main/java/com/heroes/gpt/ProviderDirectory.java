@@ -1,0 +1,94 @@
+package com.heroes.gpt;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * دليل صادق للخدمات: لا ندّعي API مجانيًا حيث لا يوجد.
+ * native = يستخدم داخل التطبيق دون مفتاح، puter = عبر Puter.js الرسمي بعد تسجيل
+ * دخول المستخدم، web = فتح الموقع الرسمي فقط (لا API عامًا بلا مفتاح).
+ */
+public final class ProviderDirectory {
+
+    public static final String NATIVE = "native";
+    public static final String PUTER = "puter";
+    public static final String WEB = "web";
+
+    public static class Entry {
+        public String name;
+        public String badge;
+        public String detail;
+        public String url;
+        public String action;
+        public boolean usable;
+
+        public Entry(String name, String badge, String detail, String url,
+                     String action, boolean usable) {
+            this.name = name;
+            this.badge = badge;
+            this.detail = detail;
+            this.url = url;
+            this.action = action;
+            this.usable = usable;
+        }
+    }
+
+    private ProviderDirectory() { }
+
+    public static List<Entry> all() {
+        List<Entry> out = new ArrayList<>();
+        out.add(new Entry("Qwen — ضيف رسمي",
+                "مدمج · بلا حساب أو مفتاح",
+                "يعمل داخل Agent Heroes والمحادثة عبر وضع الضيف الرسمي في chat.qwen.ai."
+                        + " تسجيل الدخول المجاني اختياري لرفع الحدود، ويتم في موقع Qwen الرسمي.",
+                "https://chat.qwen.ai", NATIVE, true));
+        out.add(new Entry("Pollinations — Anonymous",
+                "مدمج · بلا مفتاح",
+                "واجهة OpenAI-compatible مجهولة لنموذج GPT-OSS. لا رصيد مدفوع ولا تسجيل."
+                        + " قد تخضع لحدود معدل بسيطة.",
+                "https://pollinations.ai", NATIVE, true));
+        out.add(new Entry("LLM7.io — Anonymous",
+                "مدمج · بلا حساب",
+                "بوابة مجانية تقبل الرمز الموثّق «unused» دون تسجيل."
+                        + " تُستخدم تلقائيًا عند فشل الخدمات الأخرى.",
+                "https://llm7.io", NATIVE, true));
+        out.add(new Entry("GPT · GLM · Gemini · Claude عبر Puter",
+                "اتصال رسمي · حساب المستخدم",
+                "Puter.js يتيح نماذج GPT وGLM وQwen وGemini وغيرها دون أي API key"
+                        + " داخل التطبيق. يسجّل المستخدم دخوله إلى Puter رسميًا ويستخدم رصيده المجاني."
+                        + " لا نطلب كلمة المرور ولا نخزّنها.",
+                "https://puter.com", PUTER, true));
+        out.add(new Entry("GLM — Z.ai",
+                "موقع رسمي · لا API بلا مفتاح",
+                "محادثة Z.ai مجانية، لكن API الأصلي يحتاج مفتاحًا. لذلك لا ندّعي"
+                        + " ربط API مباشر؛ استخدم GLM عبر Puter أعلاه أو افتح الموقع الرسمي.",
+                "https://chat.z.ai", WEB, true));
+        out.add(new Entry("Arena AI",
+                "موقع فقط · API مدفوع",
+                "الموقع مجاني للمقارنة، لكن لا يوفّر API رسميًا مجانيًا بلا مفتاح؛"
+                        + " واجهة Arena API تتطلب مفتاحًا ورصيدًا."
+                        + " لذلك الربط هنا يفتح الخدمة الرسمية دون التفاف على القيود.",
+                "https://arena.ai", WEB, true));
+        out.add(new Entry("Vibe AI / VibeFree",
+                "موقع وتطبيق · لا API عام",
+                "خدمة مجانية مدعومة بالإعلانات ولا تطلب مفتاح API من المستخدم،"
+                        + " لكن لا يوجد API عام موثّق للدمج المباشر."
+                        + " افتح الخدمة الرسمية لاستخدامها.",
+                "https://vibefree.dev", WEB, true));
+        out.add(new Entry("MonkeyCode",
+                "حساب مجاني · لا API بلا مفتاح",
+                "الخطة الأساسية مجانية وتعمل عبر OAuth/الموقع."
+                        + " لا يوجد API عام رسمي بلا مصادقة يمكن للتطبيق استخدامه مباشرة،"
+                        + " لذا لا ننتحل جلسة أو نستخرج رموزًا."
+                        + " افتح المنصة الرسمية وسجّل الدخول هناك.",
+                "https://monkeycode-ai.net", WEB, true));
+        out.add(new Entry("FLLM",
+                "غير مدمج",
+                "لم نجد خدمة رسمية موثوقة باسم FLLM توفّر API مجانيًا بلا مفتاح"
+                        + " يمكن التحقق منه."
+                        + " لن نضيف رابطًا وهميًا أو وسيطًا مجهولًا"
+                        + " تحت هذا الاسم.",
+                "", WEB, false));
+        return out;
+    }
+}

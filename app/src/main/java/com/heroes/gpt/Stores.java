@@ -168,8 +168,25 @@ public class Stores {
                 changed = true;
             }
             if (!hasBase(ps, "api.llm7.io")) {
-                ps.add(Provider.make("LLM7.io \u2014 91 \u0646\u0645\u0648\u0630\u062c\u064b\u0627 (\u0631\u0645\u0632 \u0645\u062c\u0627\u0646\u064a \u0645\u0646 \u0627\u0644\u0645\u0648\u0642\u0639)",
-                        "https://api.llm7.io/v1", "gemini-3.8-flash", "", false, "https://llm7.io"));
+                Provider llm7 = Provider.make("LLM7.io — مجهول ومجاني بلا حساب",
+                        "https://api.llm7.io/v1", "gpt-4.1-nano-2025-04-14", "unused", true, "https://llm7.io");
+                ps.add(llm7);
+                changed = true;
+            } else {
+                for (Provider p : ps) {
+                    if (p.base != null && p.base.contains("api.llm7.io")) {
+                        if (!p.noKeyNeeded || p.key == null || p.key.trim().isEmpty()
+                                || p.key.trim().equals("free")) {
+                            p.noKeyNeeded = true;
+                            if (p.key == null || p.key.trim().isEmpty()) p.key = "unused";
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            if (!hasBase(ps, "gpt-oss-20b")) {
+                ps.add(Provider.make("Pollinations GPT-OSS — مجهول بلا مفتاح",
+                        "https://text.pollinations.ai/openai", "gpt-oss-20b", "", true));
                 changed = true;
             }
             if (!hasBase(ps, "api.groq.com")) {
@@ -328,6 +345,10 @@ public class Stores {
         public String title;
         public String text;
         public long createdAt;
+        public long updatedAt;
+        public String mode = "chat";
+        public boolean archived = false;
+        public String messages = "";
         public String preview = "";
     }
 
@@ -373,20 +394,78 @@ public class Stores {
     private static File chatsDir(Context c) {
         File d = new File(baseDir(c), "chats");
         if (!d.exists()) d.mkdirs();
-        return d;
+        return new File(d, "chats");
     }
 
-    public static void saveChat(Context c, String title, String text) {
+    public static String newChatId() {
+        return System.currentTimeMillis() + "_" + (int) (Math.random() * 9999);
+    }
+
+    public static SavedChat loadChat(Context c, String id) {
         try {
-            File f = new File(chatsDir(c), System.currentTimeMillis() + ".json");
+            File f = new File(chatsDir(c), id + ".json");
+            if (!f.exists()) return null;
+            JSONObject o = new JSONObject(read(f));
+            return chatFromJson(o, f);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static SavedChat saveChat(Context c, String title, String text) {
+        return upsertChat(c, null, title, text, "chat");
+    }
+
+    public static SavedChat upsertChat(Context c, String id, String title, String text, String mode) {
+        return upsertChat(c, id, title, text, mode, null);
+    }
+
+    public static SavedChat upsertChat(Context c, String id, String title, String text,
+                                       String mode, String messagesJson) {
+        SavedChat sc = id == null || id.isEmpty() ? null : loadChat(c, id);
+        if (sc == null) {
+            sc = new SavedChat();
+            sc.id = id == null || id.isEmpty() ? newChatId() : id;
+            sc.createdAt = System.currentTimeMillis();
+            sc.archived = false;
+        }
+        sc.title = title == null ? "" : title;
+        sc.text = text == null ? "" : text;
+        sc.mode = mode == null || mode.isEmpty() ? "chat" : mode;
+        if (messagesJson != null) sc.messages = messagesJson;
+        sc.updatedAt = System.currentTimeMillis();
+        writeChat(c, sc);
+        return sc;
+    }
+
+    public static void renameChat(Context c, String id, String title) {
+        SavedChat sc = loadChat(c, id);
+        if (sc == null) return;
+        sc.title = title == null ? "" : title;
+        sc.updatedAt = System.currentTimeMillis();
+        writeChat(c, sc);
+    }
+
+    public static void setChatArchived(Context c, String id, boolean archived) {
+        SavedChat sc = loadChat(c, id);
+        if (sc == null) return;
+        sc.archived = archived;
+        sc.updatedAt = System.currentTimeMillis();
+        writeChat(c, sc);
+    }
+
+    private static void writeChat(Context c, SavedChat sc) {
+        try {
             JSONObject o = new JSONObject();
-            o.put("id", f.getName().replace(".json", ""));
-            o.put("title", title);
-            o.put("text", text);
-            o.put("createdAt", System.currentTimeMillis());
-            FileOutputStream out = new FileOutputStream(f);
-            out.write(o.toString().getBytes(StandardCharsets.UTF_8));
-            out.close();
+            o.put("id", sc.id);
+            o.put("title", sc.title);
+            o.put("text", sc.text);
+            o.put("createdAt", sc.createdAt);
+            o.put("updatedAt", sc.updatedAt);
+            o.put("mode", sc.mode == null ? "chat" : sc.mode);
+            o.put("archived", sc.archived);
+            o.put("messages", sc.messages == null ? "" : sc.messages);
+            write(new File(chatsDir(c), sc.id + ".json"), o.toString());
         } catch (Exception ignored) {
         }
     }
@@ -397,25 +476,42 @@ public class Stores {
         if (files != null) {
             for (File f : files) {
                 try {
-                    FileInputStream in = new FileInputStream(f);
-                    byte[] buf = new byte[(int) f.length()];
-                    int n = in.read(buf);
-                    in.close();
-                    JSONObject o = new JSONObject(new String(buf, 0, Math.max(n, 0), StandardCharsets.UTF_8));
-                    SavedChat sc = new SavedChat();
-                    sc.id = o.optString("id", f.getName().replace(".json", ""));
-                    sc.title = o.optString("title", "");
-                    sc.text = o.optString("text", "");
-                    sc.createdAt = o.optLong("createdAt", 0);
-                    if (sc.text.length() > 140) sc.preview = sc.text.substring(0, 140) + "…";
-                    else sc.preview = sc.text;
-                    out.add(sc);
+                    SavedChat sc = chatFromJson(new JSONObject(read(f)), f);
+                    if (sc != null) out.add(sc);
                 } catch (Exception ignored) {
                 }
             }
         }
-        java.util.Collections.sort(out, (a, b) -> Long.compare(b.createdAt, a.createdAt));
+        java.util.Collections.sort(out, (a, b) -> Long.compare(
+                b.updatedAt > 0 ? b.updatedAt : b.createdAt,
+                a.updatedAt > 0 ? a.updatedAt : a.createdAt));
         return out;
+    }
+
+    public static List<SavedChat> activeChats(Context c) {
+        List<SavedChat> out = new ArrayList<>();
+        for (SavedChat sc : chats(c)) if (!sc.archived) out.add(sc);
+        return out;
+    }
+
+    public static List<SavedChat> archivedChats(Context c) {
+        List<SavedChat> out = new ArrayList<>();
+        for (SavedChat sc : chats(c)) if (sc.archived) out.add(sc);
+        return out;
+    }
+
+    private static SavedChat chatFromJson(JSONObject o, File f) {
+        SavedChat sc = new SavedChat();
+        sc.id = o.optString("id", f.getName().replace(".json", ""));
+        sc.title = o.optString("title", "");
+        sc.text = o.optString("text", "");
+        sc.createdAt = o.optLong("createdAt", 0);
+        sc.updatedAt = o.optLong("updatedAt", sc.createdAt);
+        sc.mode = o.optString("mode", "chat");
+        sc.archived = o.optBoolean("archived", false);
+        sc.messages = o.optString("messages", "");
+        sc.preview = sc.text.length() > 140 ? sc.text.substring(0, 140) + "…" : sc.text;
+        return sc;
     }
 
     public static void deleteChat(Context c, String id) {

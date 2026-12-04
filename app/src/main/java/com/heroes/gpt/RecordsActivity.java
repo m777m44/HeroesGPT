@@ -30,6 +30,7 @@ public class RecordsActivity extends Activity {
     private RecordsAdapter adapter;
     private String query = "";
     private boolean onlyPinned = false;
+    private boolean onlyArchived = false;
     private TextView tabAll, tabPinned, empty;
     private final SimpleDateFormat df =
             new SimpleDateFormat("d MMM yyyy • HH:mm", new Locale("ar"));
@@ -48,6 +49,8 @@ public class RecordsActivity extends Activity {
 
         TextView title = findViewById(R.id.rec_title);
         title.setShadowLayer(22, 0, 0, 0x99D77757);
+        onlyArchived = getIntent().getBooleanExtra("archived", false);
+        if (onlyArchived) title.setText("Archived");
 
         findViewById(R.id.rec_back).setOnClickListener(v -> finish());
         findViewById(R.id.rec_new).setOnClickListener(v -> finish()); // محادثة جديدة = عودة للكونسول
@@ -95,6 +98,7 @@ public class RecordsActivity extends Activity {
         shown.clear();
         List<Stores.SavedChat> all = Stores.chats(this);
         for (Stores.SavedChat sc : all) {
+            if (onlyArchived != sc.archived) continue;
             if (onlyPinned && !isPinned(sc)) continue;
             if (!query.isEmpty()
                     && !sc.title.toLowerCase().contains(query.toLowerCase())
@@ -113,17 +117,16 @@ public class RecordsActivity extends Activity {
 
     private void openRecord(int pos) {
         final Stores.SavedChat sc = shown.get(pos);
-        TextView tv = new TextView(this);
-        tv.setText(sc.text);
-        tv.setTextIsSelectable(true);
-        tv.setPadding(48, 40, 48, 24);
-        tv.setTextSize(14f);
-        tv.setTextColor(0xFFEDEBE6);
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(sc.title)
-                .setView(tv)
-                .setPositiveButton(R.string.close, null)
-                .show();
+        if ("agents".equals(sc.mode)) {
+            android.content.Intent i = new android.content.Intent(this, AgentHeroesActivity.class);
+            i.putExtra("chat_id", sc.id);
+            startActivity(i);
+            return;
+        }
+        android.content.Intent i = new android.content.Intent(this, ConsoleActivity.class);
+        i.putExtra("chat_id", sc.id);
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        startActivity(i);
     }
 
     private void recordActions(int pos) {
@@ -133,6 +136,8 @@ public class RecordsActivity extends Activity {
         opts.add(pinned ? getString(R.string.records_unpin) : getString(R.string.records_pin));
         opts.add(getString(R.string.search_copy));
         opts.add(getString(R.string.records_export));
+        opts.add("Rename");
+        opts.add(sc.archived ? "Unarchive" : "Archive");
         opts.add(getString(R.string.records_delete));
         new android.app.AlertDialog.Builder(this)
                 .setTitle(sc.title)
@@ -155,6 +160,31 @@ public class RecordsActivity extends Activity {
                         i.putExtra(Intent.EXTRA_SUBJECT, sc.title);
                         i.putExtra(Intent.EXTRA_TEXT, sc.text);
                         startActivity(Intent.createChooser(i, getString(R.string.records_export)));
+                    } else if (c.equals("Rename")) {
+                        EditText input = new EditText(this);
+                        input.setText(sc.title);
+                        input.setSelection(input.getText().length());
+                        input.setSingleLine(true);
+                        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+                        android.widget.LinearLayout wrap = new android.widget.LinearLayout(this);
+                        wrap.setPadding(pad, pad / 2, pad, 0);
+                        wrap.addView(input);
+                        new android.app.AlertDialog.Builder(this)
+                                .setTitle("Rename")
+                                .setView(wrap)
+                                .setPositiveButton("Save", (d2, w2) -> {
+                                    String name = input.getText().toString().trim();
+                                    if (name.isEmpty()) name = "Untitled chat";
+                                    Stores.renameChat(this, sc.id, name);
+                                    reload();
+                                })
+                                .setNegativeButton(R.string.close, null)
+                                .show();
+                    } else if (c.equals("Archive") || c.equals("Unarchive")) {
+                        Stores.setChatArchived(this, sc.id, c.equals("Archive"));
+                        Toast.makeText(this, c.equals("Archive")
+                                ? "Archived — kept permanently" : "Restored to history", Toast.LENGTH_SHORT).show();
+                        reload();
                     } else {
                         Stores.deleteChat(this, sc.id);
                         Toast.makeText(this, R.string.records_deleted, Toast.LENGTH_SHORT).show();
