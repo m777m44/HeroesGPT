@@ -1,1 +1,7 @@
-/home/runner/work/_temp/8071e960-99e1-4a43-ad20-4a90e70fef9d.sh: line 10: adb: command not found
+Starting: Intent { cmp=com.heroes.gpt/.ConsoleActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.heroes.gpt/.ConsoleActivity
+TotalTime: 986
+WaitTime: 987
+Complete
