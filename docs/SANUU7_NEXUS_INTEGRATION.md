@@ -42,7 +42,7 @@ falsely presented as already embedded native inference engines.
 
 ## Validation artifacts
 
-` .nexus-smoke/checks.txt` (path intentionally under `.nexus-smoke/`) records
+`.nexus-smoke/checks.txt` records
 emulator checks for NEXUS home, live model catalog, a real model response,
 one-click activation, Harness Hub and archived-source opening. `.ci-screens/`
 holds the continuing Agent Heroes/Chat/Programming/Puter/history smoke
