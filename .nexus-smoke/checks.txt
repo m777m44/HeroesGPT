@@ -3,5 +3,6 @@ models_screen=0
 kilo_model=0
 harness_screen=0
 vault_files=1
-archive_source=0
+archive_source=1
+source_title=1
 crash_lines=0
