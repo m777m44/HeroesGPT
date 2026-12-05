@@ -13,7 +13,8 @@ app, what is exposed as source, and what remains research metadata.
   the selected model in the separate Chat/Programming experience.
 * **Harness Hub** — nine upstream repositories, capability modules linked to
   the AndroidHarness repowiki, runnable research/code/security/team workflows,
-  and source-backed local GGUF model recipes.
+  source-backed local GGUF model recipes, and runnable AndroidHarness source
+  demos (rich-text HTML and editor JavaScript) read from the compressed vault.
 * **Sanuu7 Source Vault** — the complete repository snapshots are stored in a
 single XZ-compressed tar inside the APK. Files are read directly from that
   archive, with path, size, save, copy and source preview; Python files can be
@@ -44,6 +45,8 @@ falsely presented as already embedded native inference engines.
 
 `.nexus-smoke/checks.txt` records
 emulator checks for NEXUS home, live model catalog, a real model response,
-one-click activation, Harness Hub and archived-source opening. `.ci-screens/`
+one-click activation, Harness Hub, archived-source opening, and running the
+original AndroidHarness rich-text HTML from `sanu7-bundle.tar.xz` in the
+in-app preview. `.ci-screens/`
 holds the continuing Agent Heroes/Chat/Programming/Puter/history smoke
 artifacts. Cloud workflow logs are the source of truth for APK signing.
