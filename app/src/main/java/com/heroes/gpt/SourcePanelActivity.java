@@ -53,6 +53,9 @@ public class SourcePanelActivity extends Activity {
         TextView head = findViewById(R.id.sp_header);
         head.setText(title);
         buildPanel();
+        // A vault file should open directly in the source viewer; only show
+        // the intermediate one-row picker for multi-file run outputs.
+        if (entries.size() == 1) openFullscreen(0);
     }
 
     private void buildPanel() {
