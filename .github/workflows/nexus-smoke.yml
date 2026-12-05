@@ -42,6 +42,8 @@ jobs:
         run: |
           set +e
           mkdir -p .nexus-smoke
+          exec > >(tee -a .nexus-smoke/session.log) 2>&1
+          set -x
           tap_text() {
             adb shell uiautomator dump /sdcard/tap.xml > /dev/null 2>&1
             adb pull /sdcard/tap.xml .nexus-smoke/tap.xml > /dev/null 2>&1
@@ -98,9 +100,32 @@ jobs:
           shot 05-source
           grep -q "An AI coding agent" .nexus-smoke/05-source.xml; echo "archive_source=$?" >> .nexus-smoke/checks.txt
           grep -q "README.md" .nexus-smoke/05-source.xml; echo "source_title=$?" >> .nexus-smoke/checks.txt
+          # Open a runnable AndroidHarness HTML source directly from the XZ
+          # archive (there is no unpacked asset fallback for Sanuu7 files).
+          adb shell am start -W -n com.heroes.gpt/.SourcePanelActivity \
+            --es mode repoasset \
+            --es asset_path "repos/Sanuu7_AndroidHarness/app/src/main/assets/richtext/index.html" \
+            --es title "index.html" > .nexus-smoke/start-source-run.txt 2>&1
+          sleep 8
+          shot 06-archive-runnable-source
+          grep -q "index.html" .nexus-smoke/06-archive-runnable-source.xml
+          echo "runnable_archive_source=$?" >> .nexus-smoke/checks.txt
+          tap_text "▶"; sleep 8
+          shot 07-archive-html-running
+          grep -q "تم عرض الصفحة" .nexus-smoke/07-archive-html-running.xml
+          echo "archive_html_runtime=$?" >> .nexus-smoke/checks.txt
           adb logcat -d > .nexus-smoke/logcat.txt 2>&1
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .nexus-smoke/logcat.txt)" >> .nexus-smoke/checks.txt
           cat .nexus-smoke/checks.txt
+          failures=0
+          while IFS='=' read -r name value; do
+            if [ "$value" != "0" ]; then
+              echo "REGRESSION: $name=$value"
+              failures=$((failures + 1))
+            fi
+          done < .nexus-smoke/checks.txt
+          echo "smoke_failures=$failures"
+          if [ "$failures" -ne 0 ]; then exit 1; fi
           exit 0
       - name: Commit smoke artifacts
         if: always()
