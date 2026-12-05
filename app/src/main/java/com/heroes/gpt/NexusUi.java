@@ -61,7 +61,8 @@ public final class NexusUi {
 
     public static void ripple(View v, int content, int radius, Context c) {
         GradientDrawable mask = rounded(Color.WHITE, radius, c);
-        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x334DD5FF), content, mask));
+        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x334DD5FF),
+                rounded(content, radius, c), mask));
     }
 
     public static TextView text(Context c, String value, float size, int color, boolean bold) {
