@@ -1,7 +1,7 @@
 {
-  "versionCode": 31,
-  "versionName": "9.0",
+  "versionCode": 33,
+  "versionName": "9.2",
   "apk": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT.apk",
-  "url": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT-v9.0.apk",
-  "notes": "v9.0 — 🦸 Agent Heroes: فريق من 10 وكلاء بأسماء وتخصصات مختلفة (متطلبات، تحليل، تخطيط، تصميم، برمجة، اختبار، إصلاح، نشر، توثيق، قيادة) يفكرون ضمن أدوارهم ويسلّمون العمل تلقائيًا حتى التسليم النهائي. أقسام مستقلة للمحادثة Chat والبرمجة Programming، سجل دائم يُحفظ تلقائيًا مع قائمة ⋮ للأرشفة والحذف وإعادة التسمية، ومدخل New لتشغيل الفريق كاملًا. ربط قانوني بلا API keys: Qwen guest وPollinations وLLM7 مدمجون مع تبديل تلقائي، وPuter.js الرسمي GPT/GLM/Qwen/Gemini بعد تسجيل دخول المستخدم، ودليل صريح لـ Arena AI وVibe AI وMonkeyCode وFLLM دون ادّعاء وصول غير حقيقي. مرفقات حتى 300 ملف وفحص محلي حتى 1 GB للملف. واجهة داكنة متحركة، فحص تحديث داخلي تلقائي، وتحسينات ثبات وأداء."
+  "url": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT-v9.2.apk",
+  "notes": "v9.2 — تحسين Agent Heroes: اختيار أسرع للمصدر المجاني مع تبديل تلقائي عند الفشل، تقليل زمن Pollinations وفق الحد الرسمي، تسليمات أقصر وأكثر تركيزًا بين الوكلاء، وإيقاف وميض بطاقات الفريق أثناء البث. تفعيل التحديد المتعدد للمرفقات حتى 300 ملف مع فحص 1 GB للملف. تشمل v9.x فريق 10 وكلاء، Chat/Programming منفصلين، سجلًا دائمًا مع Archive/Rename/Delete، Puter keyless GPT/GLM/Qwen/Gemini، دليلًا صادقًا للمزودين، وتحديثًا داخليًا تلقائيًا."
 }

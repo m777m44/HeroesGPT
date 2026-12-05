@@ -59,7 +59,7 @@ public class ServicesActivity extends Activity {
                             startActivity(new Intent(ServicesActivity.this, PuterActivity.class)));
                 } else {
                     action.setText(ProviderDirectory.NATIVE.equals(e.action)
-                            ? "مدمج · فتح الموقع الرسمي" : "فتح الموقع الرسمي");
+                            ? "مدمج · تسجيل الدخول الرسمي" : "فتح الموقع الرسمي");
                     action.setAlpha(1f);
                     action.setOnClickListener(v -> openOfficial(e.url));
                 }

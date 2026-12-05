@@ -95,9 +95,7 @@ public class AgentTeam {
         if ("qwen_guest".equalsIgnoreCase(p.kind) && base.contains("chat.qwen.ai")) return true;
         if (base.contains("text.pollinations.ai")) return true;
         if (base.contains("api.llm7.io")) return true;
-        if (base.contains("oai.endpoints.kepler.ai.cloud.ovh.net") && p.noKeyNeeded) return true;
-        String key = p.key == null ? "" : p.key.trim();
-        return base.contains("api.freeapikeyllm.com") && "free".equalsIgnoreCase(key);
+        return base.contains("oai.endpoints.kepler.ai.cloud.ovh.net") && p.noKeyNeeded;
     }
 
     public static void run(final Context c, final String goal, final Listener listener) {
@@ -118,7 +116,8 @@ public class AgentTeam {
                         + "\n\nأنت " + agent.name + " — " + agent.role + " في فريق " + TEAM_NAME + "."
                         + "\nالتخصص: " + agent.role + "."
                         + (handoff.length() == 0 ? "" : "\n\nأعمال الفريق السابقة:\n" + handoff)
-                        + "\n\nأنجز دورك الآن بجودة عالية، ثم سلّم الناتج للوكيل التالي."
+                        + "\n\nأنجز دورك الآن بجودة عالية وبإيجاز مركز (نحو 500–800 كلمة ما لم يتطلب الكود غير ذلك)،"
+                        + " ثم سلّم الناتج للوكيل التالي."
                         + " استخدم لغة المستخدم، ولا تدّعي تنفيذ أدوات غير متاحة.";
 
                 String output = null;
@@ -126,7 +125,7 @@ public class AgentTeam {
                 int attempts = Math.max(3, providers.size());
                 for (int attempt = 0; attempt < attempts && output == null; attempt++) {
                     if (Api.CANCEL.get()) break;
-                    Provider provider = providers.get((i + attempt) % providers.size());
+                    Provider provider = providers.get(attempt % providers.size());
                     try {
                         output = Api.chatLive(provider, agent.system, prompt, (header, partial) -> {
                             String tail = partial == null ? "" : partial;
@@ -144,9 +143,11 @@ public class AgentTeam {
                 final boolean ok = output != null && !output.trim().isEmpty();
                 if (ok) {
                     completed++;
-                    String block = "\n\n--- " + agent.emoji + " " + agent.name + " (" + agent.role + ") ---\n" + output;
+                    String handoffOut = output.length() > 4500
+                            ? output.substring(0, 4500) + "\n[…تم اختصار التسليم]" : output;
+                    String block = "\n\n--- " + agent.emoji + " " + agent.name + " (" + agent.role + ") ---\n" + handoffOut;
                     handoff.append(block);
-                    if (handoff.length() > 18000) handoff.delete(0, handoff.length() - 18000);
+                    if (handoff.length() > 16000) handoff.delete(0, handoff.length() - 16000);
                     finalText = output;
                     String finalOut = output;
                     UI.post(() -> listener.onAgentDone(index, agent, finalOut, true));

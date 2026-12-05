@@ -670,12 +670,14 @@ public class ConsoleActivity extends Activity {
             dialog.dismiss();
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
             i.setType("image/*");
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             launchForResult(i, REQ_PHOTOS);
         });
         view.findViewById(R.id.attach_files).setOnClickListener(v -> {
             dialog.dismiss();
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.setType("*/*");
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             launchForResult(i, REQ_FILES);
         });
