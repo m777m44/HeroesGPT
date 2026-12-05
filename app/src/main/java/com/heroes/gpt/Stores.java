@@ -394,7 +394,10 @@ public class Stores {
     private static File chatsDir(Context c) {
         File d = new File(baseDir(c), "chats");
         if (!d.exists()) d.mkdirs();
-        return new File(d, "chats");
+        // Keep the original persistent-history path. Returning a nested
+        // "chats/chats" directory that is never created silently discarded
+        // every automatic save (the FileOutputStream exception was swallowed).
+        return d;
     }
 
     public static String newChatId() {
