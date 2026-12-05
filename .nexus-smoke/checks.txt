@@ -5,6 +5,6 @@ live_model_test=0
 model_activation=0
 harness_screen=0
 vault_files=0
-archive_source=1
+archive_source=0
 source_title=0
 crash_lines=0
