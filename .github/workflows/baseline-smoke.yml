@@ -40,7 +40,8 @@ jobs:
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n baseline --package 'system-images;android-30;default;x86_64' > /dev/null 2>&1
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-30;default;x86_64" > .baseline-smoke/sdkmanager.log 2>&1
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n baseline --package 'system-images;android-30;default;x86_64' > .baseline-smoke/avd.log 2>&1
           nohup "$ANDROID_HOME/emulator/emulator" -avd baseline -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > .baseline-smoke/emulator.log 2>&1 &
           adb wait-for-device
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
