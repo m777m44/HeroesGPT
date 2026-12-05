@@ -1,0 +1,89 @@
+name: NEXUS UI Smoke
+
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle assembleDebug --no-daemon
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise NEXUS, Harness Hub and archived source
+        timeout-minutes: 18
+        run: |
+          set +e
+          mkdir -p .nexus-smoke
+          tap_text() {
+            adb shell uiautomator dump /sdcard/tap.xml > /dev/null 2>&1
+            adb pull /sdcard/tap.xml .nexus-smoke/tap.xml > /dev/null 2>&1
+            XY=$(python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml "$1")
+            if [ -n "$XY" ]; then adb shell input tap $XY; return 0; fi
+            return 1
+          }
+          shot() {
+            adb exec-out screencap -p > ".nexus-smoke/$1.png"
+            adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+            adb pull /sdcard/ui.xml ".nexus-smoke/$1.xml" > /dev/null 2>&1
+          }
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-30;default;x86_64" > /dev/null 2>&1
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n nexus --package 'system-images;android-30;default;x86_64' > /dev/null 2>&1
+          nohup "$ANDROID_HOME/emulator/emulator" -avd nexus -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > .nexus-smoke/emulator.log 2>&1 &
+          adb wait-for-device
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+          adb install -r app/build/outputs/apk/debug/app-debug.apk > .nexus-smoke/install.txt 2>&1
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .nexus-smoke/start.txt 2>&1
+          sleep 8
+          shot 01-home
+          grep -q "NEXUS MODELS" .nexus-smoke/01-home.xml; echo "home_nexus=$?" > .nexus-smoke/checks.txt
+          tap_text "NEXUS MODELS"; sleep 12
+          shot 02-models
+          grep -q "NEXUS // MODELS" .nexus-smoke/02-models.xml; echo "models_screen=$?" >> .nexus-smoke/checks.txt
+          grep -q "kilo-auto/free" .nexus-smoke/02-models.xml; echo "kilo_model=$?" >> .nexus-smoke/checks.txt
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+          tap_text "HARNESS HUB"; sleep 5
+          shot 03-harness
+          grep -q "NEXUS // HARNESS" .nexus-smoke/03-harness.xml; echo "harness_screen=$?" >> .nexus-smoke/checks.txt
+          adb shell input swipe 500 1500 500 500; sleep 1
+          tap_text "AndroidHarness"; sleep 4
+          shot 04-vault
+          grep -q "README.md" .nexus-smoke/04-vault.xml; echo "vault_files=$?" >> .nexus-smoke/checks.txt
+          tap_text "README.md"; sleep 6
+          shot 05-source
+          grep -q "AndroidHarness" .nexus-smoke/05-source.xml; echo "archive_source=$?" >> .nexus-smoke/checks.txt
+          adb logcat -d > .nexus-smoke/logcat.txt 2>&1
+          echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .nexus-smoke/logcat.txt)" >> .nexus-smoke/checks.txt
+          cat .nexus-smoke/checks.txt
+          exit 0
+      - name: Commit smoke artifacts
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f .nexus-smoke || true
+          git commit -m "test: NEXUS emulator smoke artifacts [skip ci]" || true
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin HEAD:"${GITHUB_REF_NAME}" || true
