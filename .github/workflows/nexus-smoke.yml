@@ -85,7 +85,13 @@ jobs:
           adb shell input swipe 500 1500 500 500; sleep 1
           tap_text "AndroidHarness"; sleep 4
           shot 04-vault
-          for i in $(seq 1 8); do adb shell input swipe 160 570 160 180 400; sleep 1; done; sleep 2
+          for i in $(seq 1 10); do
+            adb shell uiautomator dump /sdcard/target.xml > /dev/null 2>&1
+            adb pull /sdcard/target.xml .nexus-smoke/target.xml > /dev/null 2>&1
+            if grep -q "README.md" .nexus-smoke/target.xml; then break; fi
+            adb shell input swipe 160 570 160 180 400
+            sleep 1
+          done
           shot 04b-vault-files
           grep -q "README.md" .nexus-smoke/04b-vault-files.xml; echo "vault_files=$?" >> .nexus-smoke/checks.txt
           tap_text "README.md"; sleep 6
