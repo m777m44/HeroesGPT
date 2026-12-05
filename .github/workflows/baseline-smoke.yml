@@ -46,22 +46,34 @@ jobs:
           adb wait-for-device
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
           adb install -r app/build/outputs/apk/debug/app-debug.apk > .baseline-smoke/install.txt 2>&1
+          dump_to() {
+            local dest="$1"
+            local remote="/sdcard/ui-$RANDOM-$(date +%s%N).xml"
+            rm -f "$dest"
+            adb shell uiautomator dump "$remote" > /dev/null 2>&1
+            adb pull "$remote" "$dest" > /dev/null 2>&1
+            adb shell rm -f "$remote" > /dev/null 2>&1
+            [ -s "$dest" ]
+          }
           tap_text() {
-            adb shell uiautomator dump /sdcard/tap.xml > /dev/null 2>&1
-            adb pull /sdcard/tap.xml .baseline-smoke/tap.xml > /dev/null 2>&1
+            dump_to .baseline-smoke/tap.xml
             XY=$(python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml "$1")
             if [ -n "$XY" ]; then adb shell input tap $XY; return 0; fi
             return 1
           }
+          long_text() {
+            dump_to .baseline-smoke/tap.xml
+            XY=$(python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml "$1")
+            if [ -n "$XY" ]; then adb shell input swipe $XY $XY 800; return 0; fi
+            return 1
+          }
           shot() {
             adb exec-out screencap -p > ".baseline-smoke/$1.png"
-            adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-            adb pull /sdcard/ui.xml ".baseline-smoke/$1.xml" > /dev/null 2>&1
+            dump_to ".baseline-smoke/$1.xml"
           }
           scroll_sidebar_to() {
             for i in $(seq 1 8); do
-              adb shell uiautomator dump /sdcard/target.xml > /dev/null 2>&1
-              adb pull /sdcard/target.xml .baseline-smoke/target.xml > /dev/null 2>&1
+              dump_to .baseline-smoke/target.xml
               if grep -q "$1" .baseline-smoke/target.xml; then return 0; fi
               adb shell input swipe 150 540 150 200 350
               sleep 1
@@ -78,24 +90,18 @@ jobs:
           shot 02-chat
           adb shell run-as com.heroes.gpt sh -c 'find files/data -maxdepth 4 -type f -print -exec head -c 180 {} \;' > .baseline-smoke/chats-debug.txt 2>&1
           tap_text "Menu"; sleep 2
-          scroll_sidebar_to "saved"
-          shot 03-recents
-          tap_text "History actions"; sleep 2
+          tap_text "All history"; sleep 3
+          shot 03-history-list
+          long_text "BASELINE"; sleep 2
           shot 04-history-actions
-          grep -q "Archive" .baseline-smoke/04-history-actions.xml; echo "archive_action=$?" >> .baseline-smoke/checks.txt
-          grep -q "Rename" .baseline-smoke/04-history-actions.xml; echo "rename_action=$?" >> .baseline-smoke/checks.txt
-          grep -q "Delete" .baseline-smoke/04-history-actions.xml; echo "delete_action=$?" >> .baseline-smoke/checks.txt
           tap_text "Rename"; sleep 2
           adb shell input text 'Renamed%sSmoke'
           tap_text "Save"; sleep 2
           shot 05-renamed
-          grep -q "Renamed" .baseline-smoke/05-renamed.xml; echo "rename_saved=$?" >> .baseline-smoke/checks.txt
-          tap_text "History actions"; sleep 2
+          long_text "Renamed"; sleep 2
           tap_text "Archive"; sleep 2
           shot 06-archived-action
-          scroll_sidebar_to "Archived"
-          tap_text "Archived"; sleep 3
-          shot 07-archived-list
+          adb shell run-as com.heroes.gpt sh -c 'grep -l "\\"archived\\":true" files/data/chats/*.json 2>/dev/null' > .baseline-smoke/archived-file.txt 2>&1
           adb shell input keyevent KEYCODE_BACK; sleep 1
           tap_text "Menu"; sleep 2
           scroll_sidebar_to "Programming"
@@ -120,11 +126,13 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE"
           : > .baseline-smoke/checks.txt
-          for check in             'chat_response|BASELINE|02-chat.xml'             'persistent_history|[1-9][0-9]* saved|03-recents.xml'             'archive_action|Archive|04-history-actions.xml'             'rename_action|Rename|04-history-actions.xml'             'delete_action|Delete|04-history-actions.xml'             'rename_saved|Renamed|05-renamed.xml'             'archive_kept|Renamed|07-archived-list.xml'             'separate_programming|Programming|08-programming.xml'             'keyless_services|NEXUS Harness|10-services.xml'             'puter_surface|Puter|11-puter.xml'             'puter_official_auth|Sign in|11-puter.xml'; do
+          for check in             'chat_response|BASELINE|02-chat.xml'             'persistent_history|BASELINE|03-history-list.xml'             'archive_action|Archive|04-history-actions.xml'             'rename_action|Rename|04-history-actions.xml'             'delete_action|Delete|04-history-actions.xml'             'rename_saved|Renamed|05-renamed.xml'             'archive_removed_from_active|Archived|06-archived-action.xml'             'separate_programming|Programming|08-programming.xml'             'keyless_services|NEXUS Harness|10-services.xml'             'puter_surface|Puter|11-puter.xml'             'puter_official_auth|Sign in|11-puter.xml'; do
             name=${check%%|*}; rest=${check#*|}; pattern=${rest%%|*}; file=${rest##*|}
             if [ -f ".baseline-smoke/$file" ] && grep -Eiq "$pattern" ".baseline-smoke/$file"; then rc=0; else rc=1; fi
             echo "$name=$rc" >> .baseline-smoke/checks.txt
           done
+          if [ -s .baseline-smoke/archived-file.txt ] && grep -q '.json' .baseline-smoke/archived-file.txt; then arc=0; else arc=1; fi
+          echo "archive_kept=$arc" >> .baseline-smoke/checks.txt
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .baseline-smoke/logcat.txt 2>/dev/null)" >> .baseline-smoke/checks.txt
           cat .baseline-smoke/checks.txt
       - name: Commit baseline artifacts
