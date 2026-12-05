@@ -30,6 +30,11 @@ jobs:
           set -o pipefail
           gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/release-build.log
           ls -la app/build/outputs/apk/release/
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs \
+            app/build/outputs/apk/release/app-release.apk
+          APK_SIZE=$(stat -c %s app/build/outputs/apk/release/app-release.apk)
+          echo "Signed APK size: $APK_SIZE bytes"
+          test "$APK_SIZE" -le 104857600
 
       - name: Capture release failure
         if: failure()
