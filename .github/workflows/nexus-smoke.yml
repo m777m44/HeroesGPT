@@ -28,10 +28,15 @@ jobs:
           gradle assembleDebug --no-daemon
       - name: Enable KVM
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules/99-kvm4all.rules
-          sudo udevadm control --reload-rules || true
-          sudo udevadm trigger --name-match=kvm || true
-          ls -l /dev/kvm || true
+          mkdir -p .nexus-smoke
+          exec > .nexus-smoke/kvm-setup.log 2>&1
+          set -x
+          sudo -n true
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          exit 0
       - name: Exercise NEXUS, Harness Hub and archived source
         timeout-minutes: 18
         run: |
