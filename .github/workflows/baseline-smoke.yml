@@ -101,7 +101,7 @@ jobs:
           long_text "Renamed"; sleep 2
           tap_text "Archive"; sleep 2
           shot 06-archived-action
-          adb shell run-as com.heroes.gpt sh -c 'grep -l "\\"archived\\":true" files/data/chats/*.json 2>/dev/null' > .baseline-smoke/archived-file.txt 2>&1
+          adb shell run-as com.heroes.gpt sh -c "grep -l '\"archived\":true' files/data/chats/*.json 2>/dev/null" > .baseline-smoke/archived-file.txt 2>&1
           adb shell input keyevent KEYCODE_BACK; sleep 1
           tap_text "Menu"; sleep 2
           scroll_sidebar_to "Programming"
