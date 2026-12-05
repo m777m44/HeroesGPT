@@ -186,6 +186,18 @@ public class HarnessActivity extends Activity {
         addLocalModel(content, "SmolLM2 360M", "271 MB · 2 GB RAM · compact chat", "https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF");
         addLocalModel(content, "SmolLM2 1.7B", "1.06 GB · 4 GB RAM · compact chat", "https://huggingface.co/bartowski/SmolLM2-1.7B-Instruct-GGUF");
 
+        content.addView(NexusUi.section(this, "RUNNABLE SOURCE · ANDROIDHARNESS"));
+        addRunnableSource(content,
+                "Harness rich-text renderer",
+                "Open the original HTML from the compressed Sanuu7 archive, then tap ▶ to run it in the secure in-app preview.",
+                "Sanuu7_AndroidHarness/app/src/main/assets/richtext/index.html",
+                "index.html");
+        addRunnableSource(content,
+                "Harness editor host",
+                "Inspect the original JavaScript bridge used by the AndroidHarness editor tools.",
+                "Sanuu7_AndroidHarness/app/src/main/assets/editor-tools/host.js",
+                "host.js");
+
         content.addView(NexusUi.section(this, "INTEGRATION INTEGRITY"));
         LinearLayout integrity = NexusUi.card(this);
         integrity.addView(NexusUi.text(this, "LEGAL · KEYLESS · VERIFIABLE", 11,
@@ -208,6 +220,34 @@ public class HarnessActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         lp.setMarginEnd(NexusUi.dp(this, 6));
         row.addView(b, lp);
+    }
+
+
+    private void addRunnableSource(LinearLayout parent, String name, String desc,
+                                   String archivePath, String title) {
+        LinearLayout card = NexusUi.card(this);
+        NexusUi.margins(card, this, 0, 0, 0, 8);
+        parent.addView(card, NexusUi.matchWrap(this));
+        LinearLayout row = NexusUi.row(this);
+        card.addView(row, NexusUi.matchWrap(this));
+        TextView icon = NexusUi.text(this, "▶", 20, NexusUi.MINT, true);
+        icon.setGravity(Gravity.CENTER);
+        row.addView(icon, new LinearLayout.LayoutParams(NexusUi.dp(this, 42),
+                NexusUi.dp(this, 42)));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(NexusUi.dp(this, 5), 0, 0, 0);
+        row.addView(box, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        box.addView(NexusUi.text(this, name, 14, NexusUi.TEXT, true));
+        TextView d = NexusUi.text(this, desc, 11.5f, NexusUi.MUTED, false);
+        d.setPadding(0, NexusUi.dp(this, 3), 0, 0);
+        box.addView(d);
+        TextView open = NexusUi.text(this, "OPEN & RUN  ↗", 9.5f, NexusUi.MINT, true);
+        open.setLetterSpacing(0.07f);
+        open.setPadding(0, NexusUi.dp(this, 11), 0, 0);
+        card.addView(open);
+        card.setOnClickListener(v -> openSource(archivePath, title));
     }
 
     private void addRepository(LinearLayout parent, String name, String desc, String source) {

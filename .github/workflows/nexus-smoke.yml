@@ -56,6 +56,16 @@ jobs:
             adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
             adb pull /sdcard/ui.xml ".nexus-smoke/$1.xml" > /dev/null 2>&1
           }
+          scroll_to_text() {
+            for i in $(seq 1 18); do
+              adb shell uiautomator dump /sdcard/target.xml > /dev/null 2>&1
+              adb pull /sdcard/target.xml .nexus-smoke/target.xml > /dev/null 2>&1
+              if grep -q "$1" .nexus-smoke/target.xml; then return 0; fi
+              adb shell input swipe 160 560 160 420 500
+              sleep 1
+            done
+            return 1
+          }
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
@@ -84,9 +94,27 @@ jobs:
           tap_text "HARNESS HUB"; sleep 5
           shot 03-harness
           grep -q "NEXUS // HARNESS" .nexus-smoke/03-harness.xml; echo "harness_screen=$?" >> .nexus-smoke/checks.txt
-          adb shell input swipe 500 1500 500 500; sleep 1
+          # Open a runnable AndroidHarness HTML source from the in-app card.
+          # There is no unpacked asset fallback for Sanuu7 files, so this reads
+          # the original file directly from sanu7-bundle.tar.xz.
+          scroll_to_text "Harness rich-text renderer"
+          shot 04-source-demo
+          grep -q "Harness rich-text renderer" .nexus-smoke/04-source-demo.xml
+          echo "runnable_source_card=$?" >> .nexus-smoke/checks.txt
+          tap_text "Harness rich-text renderer"; sleep 8
+          shot 05-archive-runnable-source
+          grep -q "index.html" .nexus-smoke/05-archive-runnable-source.xml
+          echo "runnable_archive_source=$?" >> .nexus-smoke/checks.txt
+          tap_text "▶"; sleep 8
+          shot 06-archive-html-running
+          grep -q "تم عرض الصفحة" .nexus-smoke/06-archive-html-running.xml
+          echo "archive_html_runtime=$?" >> .nexus-smoke/checks.txt
+          # Return to the launcher activity and verify the repository browser.
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .nexus-smoke/restart-console.txt 2>&1
+          sleep 3
+          tap_text "HARNESS HUB"; sleep 5
           tap_text "AndroidHarness"; sleep 4
-          shot 04-vault
+          shot 07-vault
           for i in $(seq 1 16); do
             adb shell uiautomator dump /sdcard/target.xml > /dev/null 2>&1
             adb pull /sdcard/target.xml .nexus-smoke/target.xml > /dev/null 2>&1
@@ -94,26 +122,12 @@ jobs:
             adb shell input swipe 160 560 160 420 500
             sleep 1
           done
-          shot 04b-vault-files
-          grep -q "README.md" .nexus-smoke/04b-vault-files.xml; echo "vault_files=$?" >> .nexus-smoke/checks.txt
+          shot 08-vault-files
+          grep -q "README.md" .nexus-smoke/08-vault-files.xml; echo "vault_files=$?" >> .nexus-smoke/checks.txt
           tap_text "README.md"; sleep 6
-          shot 05-source
-          grep -q "An AI coding agent" .nexus-smoke/05-source.xml; echo "archive_source=$?" >> .nexus-smoke/checks.txt
-          grep -q "README.md" .nexus-smoke/05-source.xml; echo "source_title=$?" >> .nexus-smoke/checks.txt
-          # Open a runnable AndroidHarness HTML source directly from the XZ
-          # archive (there is no unpacked asset fallback for Sanuu7 files).
-          adb shell run-as com.heroes.gpt am start -W -n com.heroes.gpt/.SourcePanelActivity \
-            --es mode repoasset \
-            --es asset_path "repos/Sanuu7_AndroidHarness/app/src/main/assets/richtext/index.html" \
-            --es title "index.html" > .nexus-smoke/start-source-run.txt 2>&1
-          sleep 8
-          shot 06-archive-runnable-source
-          grep -q "index.html" .nexus-smoke/06-archive-runnable-source.xml
-          echo "runnable_archive_source=$?" >> .nexus-smoke/checks.txt
-          tap_text "▶"; sleep 8
-          shot 07-archive-html-running
-          grep -q "تم عرض الصفحة" .nexus-smoke/07-archive-html-running.xml
-          echo "archive_html_runtime=$?" >> .nexus-smoke/checks.txt
+          shot 09-source
+          grep -q "An AI coding agent" .nexus-smoke/09-source.xml; echo "archive_source=$?" >> .nexus-smoke/checks.txt
+          grep -q "README.md" .nexus-smoke/09-source.xml; echo "source_title=$?" >> .nexus-smoke/checks.txt
           adb logcat -d > .nexus-smoke/logcat.txt 2>&1
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .nexus-smoke/logcat.txt)" >> .nexus-smoke/checks.txt
           cat .nexus-smoke/checks.txt
