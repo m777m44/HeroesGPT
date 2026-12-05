@@ -90,6 +90,14 @@ jobs:
           shot 02-chat
           adb shell run-as com.heroes.gpt sh -c 'find files/data -maxdepth 4 -type f -print -exec head -c 180 {} \;' > .baseline-smoke/chats-debug.txt 2>&1
           tap_text "Menu"; sleep 2
+          scroll_sidebar_to "History actions"
+          shot 02b-sidebar-recents
+          tap_text "History actions"; sleep 2
+          shot 02c-sidebar-actions
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          tap_text "Menu"; sleep 2
+          tap_text "Menu"; sleep 2
           tap_text "All history"; sleep 3
           shot 03-history-list
           long_text "BASELINE"; sleep 2
