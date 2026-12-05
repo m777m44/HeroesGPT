@@ -1,0 +1,7 @@
+home_nexus=0
+models_screen=0
+kilo_model=0
+harness_screen=0
+vault_files=1
+archive_source=0
+crash_lines=0
