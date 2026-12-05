@@ -1,0 +1,12 @@
+chat_response=0
+persistent_history=1
+archive_action=1
+rename_action=1
+delete_action=1
+rename_saved=0
+archive_kept=0
+separate_programming=1
+keyless_services=0
+puter_surface=0
+puter_official_auth=0
+crash_lines=0
