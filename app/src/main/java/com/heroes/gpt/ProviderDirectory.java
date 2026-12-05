@@ -37,6 +37,13 @@ public final class ProviderDirectory {
 
     public static List<Entry> all() {
         List<Entry> out = new ArrayList<>();
+        out.add(new Entry("NEXUS Harness — Kilo Anonymous",
+                "مدمج · بلا حساب أو مفتاح",
+                "كتالوج NEXUS يجلب نماذج Kilo المجانية المعلنة ويدعم الأدوات"
+                        + " مع موجّه kilo-auto/free المستوحى من AndroidHarness."
+                        + " حدود تقريبية 200 طلب/ساعة لكل IP وقد تتغير availability."
+                        + " يمكن اختبار كل نموذج قبل تفعيله.",
+                "https://kilo.ai", NATIVE, true));
         out.add(new Entry("Qwen — ضيف رسمي",
                 "مدمج · بلا حساب أو مفتاح",
                 "يعمل داخل Agent Heroes والمحادثة عبر وضع الضيف الرسمي في chat.qwen.ai."

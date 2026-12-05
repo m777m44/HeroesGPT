@@ -107,7 +107,14 @@ public class SourcePanelActivity extends Activity {
         TextView body = findViewById(R.id.sp_full_body);
         EditText name = findViewById(R.id.sp_name_input);
         path.setText(e.path);
-        body.setText(e.content);
+        String content = e.content == null ? "" : e.content;
+        if (content.length() > 350000) {
+            body.setText(content.substring(0, 350000)
+                    + "\n\n… Preview limited to 350,000 characters. "
+                    + "The complete source remains in the bundled archive and can be saved.");
+        } else {
+            body.setText(content);
+        }
         String suggested = SourceFiles.suggestName(e.path, detectLangFromPath(e.path), e.content);
         name.setText(suggested);
 

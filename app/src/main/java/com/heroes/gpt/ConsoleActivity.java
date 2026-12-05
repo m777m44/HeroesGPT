@@ -216,6 +216,9 @@ public class ConsoleActivity extends Activity {
             updateSectionUi();
         }
         if (chatId != null && !chatId.isEmpty()) openSavedChat(chatId);
+        String selectedProvider = Stores.setting(this, "selected_provider");
+        if (!selectedProvider.isEmpty()) agent.providerId = selectedProvider;
+        updateModelLabel();
         String prefill = intent.getStringExtra("prefill");
         if (prefill != null && !prefill.trim().isEmpty()) {
             showHome();
@@ -1479,7 +1482,7 @@ public class ConsoleActivity extends Activity {
     }
 
     private String currentModelLabel() {
-        if ("auto".equals(agent.providerId)) return "glm-4.7-flash";
+        if ("auto".equals(agent.providerId)) return "NEXUS AUTO";
         for (Provider p : Stores.providers(this)) {
             if (p.id.equals(agent.providerId)) {
                 return p.model == null || p.model.trim().isEmpty() ? p.name : p.model;

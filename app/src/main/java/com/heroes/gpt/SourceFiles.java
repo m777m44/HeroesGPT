@@ -4,6 +4,10 @@ import android.content.Context;
 
 import org.json.JSONObject;
 
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
+
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -117,17 +121,18 @@ public class SourceFiles {
             // القراءة مباشرة من bundle دون فكّها إلى ذاكرة/تخزين إضافي.
             if (path != null && path.startsWith("repos/")) {
                 String wanted = path.substring("repos/".length());
-                java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(
-                        c.getAssets().open("repos/sanu7-bundle.zip"));
-                java.util.zip.ZipEntry entry;
-                while ((entry = zip.getNextEntry()) != null) {
+                TarArchiveInputStream tar = new TarArchiveInputStream(
+                        new XZCompressorInputStream(
+                                c.getAssets().open("repos/sanu7-bundle.tar.xz")));
+                TarArchiveEntry entry;
+                while ((entry = tar.getNextTarEntry()) != null) {
                     if (wanted.equals(entry.getName())) {
-                        in = zip;
+                        in = tar;
                         break;
                     }
                 }
                 if (in == null) {
-                    zip.close();
+                    tar.close();
                     throw missing;
                 }
             } else {
