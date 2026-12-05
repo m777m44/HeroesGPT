@@ -97,7 +97,6 @@ jobs:
           adb shell input keyevent KEYCODE_BACK; sleep 1
           adb shell input keyevent KEYCODE_BACK; sleep 1
           tap_text "Menu"; sleep 2
-          tap_text "Menu"; sleep 2
           tap_text "All history"; sleep 3
           shot 03-history-list
           long_text "BASELINE"; sleep 2
