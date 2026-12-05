@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-// NEXUS direct source viewer release marker
+// NEXUS direct source viewer + persistent history release marker
 android {
     namespace 'com.heroes.gpt'
     compileSdk 34
