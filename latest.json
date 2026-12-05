@@ -1,7 +1,7 @@
 {
-  "versionCode": 33,
-  "versionName": "9.2",
+  "versionCode": 40,
+  "versionName": "10.0",
   "apk": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT.apk",
-  "url": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT-v9.2.apk",
-  "notes": "v9.2 — تحسين Agent Heroes: اختيار أسرع للمصدر المجاني مع تبديل تلقائي عند الفشل، تقليل زمن Pollinations وفق الحد الرسمي، تسليمات أقصر وأكثر تركيزًا بين الوكلاء، وإيقاف وميض بطاقات الفريق أثناء البث. تفعيل التحديد المتعدد للمرفقات حتى 300 ملف مع فحص 1 GB للملف. تشمل v9.x فريق 10 وكلاء، Chat/Programming منفصلين، سجلًا دائمًا مع Archive/Rename/Delete، Puter keyless GPT/GLM/Qwen/Gemini، دليلًا صادقًا للمزودين، وتحديثًا داخليًا تلقائيًا."
+  "url": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT-v10.0.apk",
+  "notes": "HEROESGPT v10.0 · NEXUS — دمج Sanuu7/AndroidHarness: تسعة مستودعات كاملة داخل Source Vault، كتالوج نماذج NEXUS حي من Kilo وPollinations مع اختبار وتفعيل بنقرة، Harness Hub بمسارات بحث ومراجعة وأمن ووكلاء، هوية بصرية جديدة داكنة بـcyan/violet، وأيقونة واسم HEROESGPT. يبقى فريق Agent Heroes بعشرة وكلاء، Chat/Programming المنفصلان، السجل الدائم Archive/Rename/Delete، Puter الرسمي بلا API key، 300 مرفق و1 GB فحص للملف."
 }
