@@ -82,7 +82,8 @@ jobs:
           grep -q "README.md" .nexus-smoke/04-vault.xml; echo "vault_files=$?" >> .nexus-smoke/checks.txt
           tap_text "README.md"; sleep 6
           shot 05-source
-          grep -q "AndroidHarness" .nexus-smoke/05-source.xml; echo "archive_source=$?" >> .nexus-smoke/checks.txt
+          grep -q "An AI coding agent" .nexus-smoke/05-source.xml; echo "archive_source=$?" >> .nexus-smoke/checks.txt
+          grep -q "README.md" .nexus-smoke/05-source.xml; echo "source_title=$?" >> .nexus-smoke/checks.txt
           adb logcat -d > .nexus-smoke/logcat.txt 2>&1
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .nexus-smoke/logcat.txt)" >> .nexus-smoke/checks.txt
           cat .nexus-smoke/checks.txt
