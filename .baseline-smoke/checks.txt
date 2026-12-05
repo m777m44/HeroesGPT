@@ -11,6 +11,6 @@ separate_programming=0
 keyless_services=0
 puter_surface=0
 puter_official_auth=0
-archive_kept=1
+archive_kept=0
 archive_removed_from_active=0
 crash_lines=0
