@@ -76,10 +76,10 @@ jobs:
           tap_text "Send"
           sleep 45
           shot 02-chat
-          grep -q "BASELINE" .baseline-smoke/02-chat.xml; echo "chat_response=$?" >> .baseline-smoke/checks.txt
+          adb shell run-as com.heroes.gpt sh -c 'find files/data -maxdepth 4 -type f -print -exec head -c 180 {} \;' > .baseline-smoke/chats-debug.txt 2>&1
           tap_text "Menu"; sleep 2
+          scroll_sidebar_to "saved"
           shot 03-recents
-          grep -Eq "[1-9][0-9]* saved" .baseline-smoke/03-recents.xml; echo "persistent_history=$?" >> .baseline-smoke/checks.txt
           tap_text "History actions"; sleep 2
           shot 04-history-actions
           grep -q "Archive" .baseline-smoke/04-history-actions.xml; echo "archive_action=$?" >> .baseline-smoke/checks.txt
@@ -93,14 +93,14 @@ jobs:
           tap_text "History actions"; sleep 2
           tap_text "Archive"; sleep 2
           shot 06-archived-action
+          scroll_sidebar_to "Archived"
           tap_text "Archived"; sleep 3
           shot 07-archived-list
-          grep -q "Renamed" .baseline-smoke/07-archived-list.xml; echo "archive_kept=$?" >> .baseline-smoke/checks.txt
           adb shell input keyevent KEYCODE_BACK; sleep 1
           tap_text "Menu"; sleep 2
+          scroll_sidebar_to "Programming"
           tap_text "Programming"; sleep 2
           shot 08-programming
-          grep -q "Programming" .baseline-smoke/08-programming.xml; echo "separate_programming=$?" >> .baseline-smoke/checks.txt
           tap_text "Menu"; sleep 2
           tap_text "Chat"; sleep 2
           shot 09-chat-section
@@ -108,18 +108,25 @@ jobs:
           scroll_sidebar_to "AI services"
           tap_text "Accounts & AI services"; sleep 4
           shot 10-services
-          grep -q "NEXUS Harness" .baseline-smoke/10-services.xml; echo "keyless_services=$?" >> .baseline-smoke/checks.txt
           adb shell input keyevent KEYCODE_BACK; sleep 1
           tap_text "Menu"; sleep 2
           scroll_sidebar_to "Puter Keyless AI"
           tap_text "Puter Keyless AI"; sleep 10
           shot 11-puter
-          grep -qi "puter" .baseline-smoke/11-puter.xml; echo "puter_surface=$?" >> .baseline-smoke/checks.txt
-          grep -q "Sign in" .baseline-smoke/11-puter.xml; echo "puter_official_auth=$?" >> .baseline-smoke/checks.txt
           adb logcat -d > .baseline-smoke/logcat.txt 2>&1
-          echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .baseline-smoke/logcat.txt)" >> .baseline-smoke/checks.txt
-          cat .baseline-smoke/checks.txt
           exit 0
+      - name: Audit captured screens
+        if: always()
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          : > .baseline-smoke/checks.txt
+          for check in             'chat_response|BASELINE|02-chat.xml'             'persistent_history|[1-9][0-9]* saved|03-recents.xml'             'archive_action|Archive|04-history-actions.xml'             'rename_action|Rename|04-history-actions.xml'             'delete_action|Delete|04-history-actions.xml'             'rename_saved|Renamed|05-renamed.xml'             'archive_kept|Renamed|07-archived-list.xml'             'separate_programming|Programming|08-programming.xml'             'keyless_services|NEXUS Harness|10-services.xml'             'puter_surface|Puter|11-puter.xml'             'puter_official_auth|Sign in|11-puter.xml'; do
+            name=${check%%|*}; rest=${check#*|}; pattern=${rest%%|*}; file=${rest##*|}
+            if [ -f ".baseline-smoke/$file" ] && grep -Eiq "$pattern" ".baseline-smoke/$file"; then rc=0; else rc=1; fi
+            echo "$name=$rc" >> .baseline-smoke/checks.txt
+          done
+          echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .baseline-smoke/logcat.txt 2>/dev/null)" >> .baseline-smoke/checks.txt
+          cat .baseline-smoke/checks.txt
       - name: Commit baseline artifacts
         if: always()
         run: |
