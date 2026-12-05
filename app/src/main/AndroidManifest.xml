@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
@@ -20,6 +21,21 @@
         <activity
             android:name=".HarnessActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".OmegaActivity"
+            android:exported="false" />
+        <activity
+            android:name=".OmegaToolsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".OmegaToolRunnerActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".OmegaAgentActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ConsoleActivity"

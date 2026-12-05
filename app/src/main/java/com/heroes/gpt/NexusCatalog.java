@@ -32,8 +32,8 @@ public final class NexusCatalog {
     public static final String POLLINATIONS_BASE = "https://text.pollinations.ai/openai";
     public static final String LLM7_BASE = "https://api.llm7.io/v1";
     public static final String OVH_BASE = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1";
-    private static final String CACHE = "nexus_models_v10";
-    private static final String CACHE_AT = "nexus_models_at_v10";
+    private static final String CACHE = "nexus_models_v10_omega";
+    private static final String CACHE_AT = "nexus_models_at_v10_omega";
 
     public interface RefreshListener {
         void onProgress(String message);
@@ -120,6 +120,32 @@ public final class NexusCatalog {
         out.add(puter("qwen/qwen3-coder", "Qwen3 Coder · Puter رسمي", true, false));
         out.add(puter("google/gemini-3.5-flash-lite", "Gemini · Puter رسمي", true, true));
         out.add(puter("anthropic/claude-sonnet-5-5", "Claude · Puter رسمي", true, true));
+
+        // Offline/local Ollama route. These are real Ollama model tags; the user
+        // runs Ollama in Termux or on a reachable host and pulls the model once.
+        String ollama = "http://127.0.0.1:11434/v1";
+        out.add(m("llama3.2:3b", "Ollama · on-device", ollama,
+                "محلي عبر Ollama · يحتاج سحب النموذج مرة واحدة ثم يعمل دون إنترنت", false, false, true, 131072));
+        out.add(m("qwen2.5-coder:7b", "Ollama · on-device", ollama,
+                "نموذج برمجي محلي · يعمل دون إنترنت بعد pull", true, false, true, 131072));
+        out.add(m("qwen3:4b", "Ollama · on-device", ollama,
+                "Qwen محلي خفيف مع thinking", true, false, true, 40960));
+        out.add(m("deepseek-r1:8b", "Ollama · on-device", ollama,
+                "استدلال محلي عبر Ollama", true, false, true, 131072));
+        out.add(m("mistral:7b", "Ollama · on-device", ollama,
+                "Mistral محلي للأجهزة المتوسطة", false, false, true, 32768));
+        out.add(m("gemma3:4b", "Ollama · on-device", ollama,
+                "Gemma محلي نصي ورؤية عند دعم runtime", true, true, true, 131072));
+        out.add(m("phi4-mini:3.8b", "Ollama · on-device", ollama,
+                "Phi محلي صغير للاستدلال", true, false, true, 131072));
+        out.add(m("smollm2:1.7b", "Ollama · on-device", ollama,
+                "نموذج محلي منخفض الذاكرة", false, false, true, 8192));
+        out.add(m("codellama:7b", "Ollama · on-device", ollama,
+                "مساعد برمجة محلي", false, false, true, 16384));
+        out.add(m("llava:7b", "Ollama · on-device", ollama,
+                "رؤية محلية عبر Ollama", false, true, false, 4096));
+        out.add(m("starcoder2:7b", "Ollama · on-device", ollama,
+                "إكمال وتوليد كود محلي", false, false, false, 16384));
         return dedupe(out);
     }
 

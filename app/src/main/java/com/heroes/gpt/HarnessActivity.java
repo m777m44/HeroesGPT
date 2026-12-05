@@ -116,6 +116,29 @@ public class HarnessActivity extends Activity {
         addAction(actions2, "PUTER AI", NexusUi.GOLD, v ->
                 startActivity(new Intent(this, PuterActivity.class)));
 
+        LinearLayout actions3 = NexusUi.row(this);
+        actions3.setPadding(0, NexusUi.dp(this, 8), 0, 0);
+        content.addView(actions3, NexusUi.matchWrap(this));
+        addAction(actions3, "PROJECT OMEGA", NexusUi.CYAN, v ->
+                startActivity(new Intent(this, OmegaActivity.class)));
+        addAction(actions3, "AGENT CORE", NexusUi.VIOLET, v ->
+                startActivity(new Intent(this, OmegaAgentActivity.class)));
+
+        content.addView(NexusUi.section(this, "PROJECT OMEGA · NINE INTEGRATED SYSTEMS"));
+        TextView omegaIntro = NexusUi.text(this,
+                "AndroidHarness remains the central runtime. Echo, RCLI, The harness, Rover, WeKnora, FinRobot, cursor-security-automation and phantom-lang are connected to the same executable tool fabric, source vault, voice and model routing.",
+                12, NexusUi.MUTED, false);
+        omegaIntro.setPadding(0, 0, 0, NexusUi.dp(this, 12));
+        content.addView(omegaIntro);
+        addOmegaRepo(content, "Echo", "hari8421_Echo", "Documents, durable memory and cited local Q&A.");
+        addOmegaRepo(content, "RCLI", "RunanywhereAI_RCLI", "Model routing, endpoint profiles and CLI intent parsing.");
+        addOmegaRepo(content, "The harness", "EvolvingLMMs-Lab_the-harness", "Environment runs, events and replay.");
+        addOmegaRepo(content, "Rover", "endorhq_rover", "Persistent engineering task orchestration.");
+        addOmegaRepo(content, "WeKnora", "Tencent_WeKnora", "RAG, cited retrieval, hybrid search and graphs.");
+        addOmegaRepo(content, "FinRobot", "AI4Finance-Foundation_FinRobot", "Deterministic valuation, risk and portfolio analytics.");
+        addOmegaRepo(content, "cursor-security-automation", "mcpeak_cursor-security-automation", "Findings, routing and SARIF export.");
+        addOmegaRepo(content, "phantom-lang", "alok-108_phantom", "Trojan Source, provenance and instruction validation.");
+
         content.addView(NexusUi.section(this, "REPOSITORY VAULT · 9 SOURCES"));
         addRepository(content, "AndroidHarness", "Flagship agent runtime · 75 documented systems",
                 "Sanuu7/AndroidHarness");
@@ -208,6 +231,48 @@ public class HarnessActivity extends Activity {
         integrityBody.setPadding(0, NexusUi.dp(this, 10), 0, 0);
         integrity.addView(integrityBody);
         content.addView(integrity, NexusUi.matchWrap(this));
+    }
+
+    private void addOmegaRepo(LinearLayout parent, String name, String project, String desc) {
+        LinearLayout card = NexusUi.card(this);
+        NexusUi.margins(card, this, 0, 0, 0, 8);
+        parent.addView(card, NexusUi.matchWrap(this));
+        LinearLayout row = NexusUi.row(this);
+        card.addView(row, NexusUi.matchWrap(this));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        row.addView(box, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        box.addView(NexusUi.text(this, name, 14, NexusUi.TEXT, true));
+        TextView d = NexusUi.text(this, desc, 11.5f, NexusUi.MUTED, false);
+        d.setPadding(0, NexusUi.dp(this, 3), 0, 0);
+        box.addView(d);
+        TextView open = NexusUi.text(this, "TOOLS + SOURCE  →", 9.5f, NexusUi.CYAN, true);
+        open.setPadding(0, NexusUi.dp(this, 10), 0, 0);
+        card.addView(open);
+        card.setOnClickListener(v -> {
+            Intent i = new Intent(this, OmegaToolsActivity.class);
+            i.putExtra("repo", name);
+            startActivity(i);
+        });
+        card.setOnLongClickListener(v -> {
+            Intent i = new Intent(this, RepoLibraryActivity.class);
+            i.putExtra("repo_source", sourceForProject(project));
+            i.putExtra("repo_title", name + " Source");
+            startActivity(i);
+            return true;
+        });
+    }
+
+    private String sourceForProject(String project) {
+        try {
+            org.json.JSONArray projects = SourceFiles.repoProjects(this);
+            for (int i = 0; i < projects.length(); i++) {
+                org.json.JSONObject p = projects.optJSONObject(i);
+                if (p != null && project.equals(p.optString("name"))) return p.optString("source", "");
+            }
+        } catch (Exception ignored) { }
+        return "";
     }
 
     private void addAction(LinearLayout row, String label, int color, View.OnClickListener click) {
