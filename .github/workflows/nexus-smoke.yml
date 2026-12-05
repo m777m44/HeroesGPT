@@ -85,7 +85,7 @@ jobs:
           adb shell input swipe 500 1500 500 500; sleep 1
           tap_text "AndroidHarness"; sleep 4
           shot 04-vault
-          adb shell input swipe 500 1400 500 300; sleep 1
+          adb shell input swipe 160 520 160 220 500; sleep 1
           shot 04b-vault-files
           grep -q "README.md" .nexus-smoke/04b-vault-files.xml; echo "vault_files=$?" >> .nexus-smoke/checks.txt
           tap_text "README.md"; sleep 6
