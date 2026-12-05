@@ -1,6 +1,8 @@
 home_nexus=0
 models_screen=0
 kilo_model=0
+live_model_test=0
+model_activation=0
 harness_screen=0
 vault_files=1
 archive_source=1
