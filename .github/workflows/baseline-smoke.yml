@@ -92,6 +92,15 @@ jobs:
           tap_text "Send"
           sleep 45
           shot 02-chat
+          # The final streamed UI update and the automatic history write are
+          # separate main-thread posts; wait for the durable JSON before the
+          # sidebar is opened instead of racing the save.
+          for i in $(seq 1 20); do
+            adb shell run-as com.heroes.gpt ls files/data/chats > .baseline-smoke/chats-list.txt 2>&1
+            if grep -q '\.json' .baseline-smoke/chats-list.txt; then break; fi
+            sleep 1
+          done
+          sleep 2
           adb shell run-as com.heroes.gpt sh -c 'find files/data -maxdepth 4 -type f -print -exec head -c 180 {} \;' > .baseline-smoke/chats-debug.txt 2>&1
           tap_text "Menu"; sleep 2
           scroll_sidebar_to "History actions"
@@ -115,7 +124,12 @@ jobs:
           long_text "Renamed"; sleep 2
           tap_text "Archive"; sleep 2
           shot 06-archived-action
-          adb shell run-as com.heroes.gpt sh -c 'for f in files/data/chats/*.json; do echo "FILE:$f"; cat "$f"; done' > .baseline-smoke/archived-data.json 2>&1
+          : > .baseline-smoke/archived-data.json
+          for f in $(cat .baseline-smoke/chats-list.txt); do
+            echo "FILE:$f" >> .baseline-smoke/archived-data.json
+            adb shell run-as com.heroes.gpt cat "files/data/chats/$f" >> .baseline-smoke/archived-data.json 2>&1
+            echo >> .baseline-smoke/archived-data.json
+          done
           adb shell input keyevent KEYCODE_BACK; sleep 1
           tap_text "Menu"; sleep 2
           scroll_sidebar_to "Programming"
