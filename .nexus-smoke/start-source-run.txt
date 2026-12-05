@@ -1,11 +1,9 @@
 Starting: Intent { cmp=com.heroes.gpt/.SourcePanelActivity (has extras) }
 
 Exception occurred while executing 'start':
-java.lang.SecurityException: Permission Denial: starting Intent { flg=0x10000000 cmp=com.heroes.gpt/.SourcePanelActivity (has extras) } from null (pid=3016, uid=2000) not exported from uid 10130
-	at com.android.server.wm.ActivityStackSupervisor.checkStartAnyActivityPermission(ActivityStackSupervisor.java:1032)
-	at com.android.server.wm.ActivityStarter.executeRequest(ActivityStarter.java:999)
-	at com.android.server.wm.ActivityStarter.execute(ActivityStarter.java:669)
-	at com.android.server.wm.ActivityTaskManagerService.startActivityAndWait(ActivityTaskManagerService.java:1338)
+java.lang.SecurityException: Permission Denial: package=com.android.shell does not belong to uid=10130
+	at com.android.server.wm.ActivityTaskManagerService.assertPackageMatchesCallingUid(ActivityTaskManagerService.java:2598)
+	at com.android.server.wm.ActivityTaskManagerService.startActivityAndWait(ActivityTaskManagerService.java:1319)
 	at com.android.server.am.ActivityManagerService.startActivityAndWait(ActivityManagerService.java:3687)
 	at com.android.server.am.ActivityManagerShellCommand.runStartActivity(ActivityManagerShellCommand.java:539)
 	at com.android.server.am.ActivityManagerShellCommand.onCommand(ActivityManagerShellCommand.java:186)
