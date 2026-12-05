@@ -1,0 +1,282 @@
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n nexus --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd nexus -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 8
++ shot 01-home
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/01-home.xml
++ grep -q 'NEXUS MODELS' .nexus-smoke/01-home.xml
++ echo home_nexus=0
++ tap_text 'NEXUS MODELS'
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml 'NEXUS MODELS'
++ XY='105 358'
++ '[' -n '105 358' ']'
++ adb shell input tap 105 358
++ return 0
++ sleep 12
++ shot 02-models
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/02-models.xml
++ grep -q 'NEXUS // MODELS' .nexus-smoke/02-models.xml
++ echo models_screen=0
++ grep -q kilo-auto/free .nexus-smoke/02-models.xml
++ echo kilo_model=0
++ tap_text 'TEST CONNECTION'
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml 'TEST CONNECTION'
++ XY='160 506'
++ '[' -n '160 506' ']'
++ adb shell input tap 160 506
++ return 0
++ sleep 45
++ shot 02b-model-test
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/02b-model-test.xml
++ grep -q NEXUS_OK .nexus-smoke/02b-model-test.xml
++ echo live_model_test=0
++ adb shell input keyevent KEYCODE_BACK
++ sleep 1
++ tap_text USE
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml USE
++ XY='266 412'
++ '[' -n '266 412' ']'
++ adb shell input tap 266 412
++ return 0
++ sleep 3
++ shot 02c-model-active
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/02c-model-active.xml
++ grep -q kilo-auto/free .nexus-smoke/02c-model-active.xml
++ echo model_activation=0
++ tap_text 'HARNESS HUB'
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml 'HARNESS HUB'
++ XY='218 358'
++ '[' -n '218 358' ']'
++ adb shell input tap 218 358
++ return 0
++ sleep 5
++ shot 03-harness
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/03-harness.xml
++ grep -q 'NEXUS // HARNESS' .nexus-smoke/03-harness.xml
++ echo harness_screen=0
++ adb shell input swipe 500 1500 500 500
++ sleep 1
++ tap_text AndroidHarness
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml AndroidHarness
++ XY='165 576'
++ '[' -n '165 576' ']'
++ adb shell input tap 165 576
++ return 0
++ sleep 4
++ shot 04-vault
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/04-vault.xml
+++ seq 1 10
++ for i in $(seq 1 10)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q README.md .nexus-smoke/target.xml
++ adb shell input swipe 160 570 160 180 400
++ sleep 1
++ for i in $(seq 1 10)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q README.md .nexus-smoke/target.xml
++ adb shell input swipe 160 570 160 180 400
++ sleep 1
++ for i in $(seq 1 10)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q README.md .nexus-smoke/target.xml
++ adb shell input swipe 160 570 160 180 400
++ sleep 1
++ for i in $(seq 1 10)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q README.md .nexus-smoke/target.xml
++ adb shell input swipe 160 570 160 180 400
++ sleep 1
++ for i in $(seq 1 10)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q README.md .nexus-smoke/target.xml
++ adb shell input swipe 160 570 160 180 400
++ sleep 1
++ for i in $(seq 1 10)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q README.md .nexus-smoke/target.xml
++ adb shell input swipe 160 570 160 180 400
++ sleep 1
++ for i in $(seq 1 10)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q README.md .nexus-smoke/target.xml
++ adb shell input swipe 160 570 160 180 400
++ sleep 1
++ for i in $(seq 1 10)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q README.md .nexus-smoke/target.xml
++ adb shell input swipe 160 570 160 180 400
++ sleep 1
++ for i in $(seq 1 10)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q README.md .nexus-smoke/target.xml
++ adb shell input swipe 160 570 160 180 400
++ sleep 1
++ for i in $(seq 1 10)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q README.md .nexus-smoke/target.xml
++ adb shell input swipe 160 570 160 180 400
++ sleep 1
++ shot 04b-vault-files
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/04b-vault-files.xml
++ grep -q README.md .nexus-smoke/04b-vault-files.xml
++ echo vault_files=1
++ tap_text README.md
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml README.md
++ XY=
++ '[' -n '' ']'
++ return 1
++ sleep 6
++ shot 05-source
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/05-source.xml
++ grep -q 'An AI coding agent' .nexus-smoke/05-source.xml
++ echo archive_source=1
++ grep -q README.md .nexus-smoke/05-source.xml
++ echo source_title=1
++ adb shell am start -W -n com.heroes.gpt/.SourcePanelActivity --es mode repoasset --es asset_path repos/Sanuu7_AndroidHarness/app/src/main/assets/richtext/index.html --es title index.html
++ sleep 8
++ shot 06-archive-runnable-source
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/06-archive-runnable-source.xml
++ grep -q index.html .nexus-smoke/06-archive-runnable-source.xml
++ echo runnable_archive_source=1
++ tap_text ▶
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml ▶
++ XY=
++ '[' -n '' ']'
++ return 1
++ sleep 8
++ shot 07-archive-html-running
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/07-archive-html-running.xml
++ grep -q 'تم عرض الصفحة' .nexus-smoke/07-archive-html-running.xml
++ echo archive_html_runtime=1
++ adb logcat -d
+++ grep -c 'FATAL EXCEPTION' .nexus-smoke/logcat.txt
++ echo crash_lines=0
++ cat .nexus-smoke/checks.txt
+home_nexus=0
+models_screen=0
+kilo_model=0
+live_model_test=0
+model_activation=0
+harness_screen=0
+vault_files=1
+archive_source=1
+source_title=1
+runnable_archive_source=1
+archive_html_runtime=1
+crash_lines=0
++ failures=0
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 1 '!=' 0 ']'
++ echo 'REGRESSION: vault_files=1'
+REGRESSION: vault_files=1
++ failures=1
++ IFS==
++ read -r name value
++ '[' 1 '!=' 0 ']'
++ echo 'REGRESSION: archive_source=1'
+REGRESSION: archive_source=1
++ failures=2
++ IFS==
++ read -r name value
++ '[' 1 '!=' 0 ']'
++ echo 'REGRESSION: source_title=1'
+REGRESSION: source_title=1
++ failures=3
++ IFS==
++ read -r name value
++ '[' 1 '!=' 0 ']'
++ echo 'REGRESSION: runnable_archive_source=1'
+REGRESSION: runnable_archive_source=1
++ failures=4
++ IFS==
++ read -r name value
++ '[' 1 '!=' 0 ']'
++ echo 'REGRESSION: archive_html_runtime=1'
+REGRESSION: archive_html_runtime=1
++ failures=5
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ echo smoke_failures=5
+smoke_failures=5
++ '[' 5 -ne 0 ']'
++ exit 1
