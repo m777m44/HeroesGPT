@@ -77,6 +77,13 @@ public class AgentHeroesActivity extends Activity implements AgentTeam.Listener 
         });
         String loadId = getIntent().getStringExtra("chat_id");
         if (loadId != null && !loadId.isEmpty()) loadSaved(loadId);
+        String prefill = getIntent().getStringExtra("prefill");
+        if (prefill != null && !prefill.trim().isEmpty()) {
+            goalInput.setText(prefill);
+            goalInput.setSelection(goalInput.getText().length());
+            Toast.makeText(this, "Harness brief loaded into Agent Heroes",
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void buildRoster() {

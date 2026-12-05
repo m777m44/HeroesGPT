@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Ps Titan</string>
+    <string name="app_name">HEROESGPT</string>
     <string name="tagline">فريقُ أبطالِ الذكاء الاصطناعي</string>
     <string name="goal_hint">اكتب فكرتك… مهمة، مشروع، أو سؤال. الفريق يتولى الباقي.</string>
     <string name="launch">⚡ انطلق يا أبطال</string>

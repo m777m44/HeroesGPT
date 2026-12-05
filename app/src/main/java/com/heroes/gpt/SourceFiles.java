@@ -109,7 +109,31 @@ public class SourceFiles {
     }
 
     public static String readAsset(Context c, String path) throws Exception {
-        InputStream in = c.getAssets().open(path);
+        InputStream in = null;
+        try {
+            in = c.getAssets().open(path);
+        } catch (Exception missing) {
+            // حزم Sanuu7/AndroidHarness مضغوطة داخل APK للحفاظ على حجم التنزيل.
+            // القراءة مباشرة من bundle دون فكّها إلى ذاكرة/تخزين إضافي.
+            if (path != null && path.startsWith("repos/")) {
+                String wanted = path.substring("repos/".length());
+                java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(
+                        c.getAssets().open("repos/sanu7-bundle.zip"));
+                java.util.zip.ZipEntry entry;
+                while ((entry = zip.getNextEntry()) != null) {
+                    if (wanted.equals(entry.getName())) {
+                        in = zip;
+                        break;
+                    }
+                }
+                if (in == null) {
+                    zip.close();
+                    throw missing;
+                }
+            } else {
+                throw missing;
+            }
+        }
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n;

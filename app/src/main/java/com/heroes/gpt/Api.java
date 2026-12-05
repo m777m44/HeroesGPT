@@ -146,8 +146,21 @@ public class Api {
         conn.setReadTimeout(240000);
         conn.setDoOutput(true);
         conn.setRequestProperty("Content-Type", "application/json");
-        conn.setRequestProperty("User-Agent", "HeroesGPT/6.0 (Android)");
+        boolean isKilo = base.contains("api.kilo.ai");
+        boolean isOpenCode = base.contains("opencode.ai");
+        conn.setRequestProperty("User-Agent", isKilo || isOpenCode
+                ? "AndroidHarness" : "HeroesGPT/10.0 (Android)");
         if (isPollinations) conn.setRequestProperty("Referer", "https://github.com/m777m44/HeroesGPT");
+        if (isKilo || isOpenCode) {
+            conn.setRequestProperty("HTTP-Referer", "https://github.com/Sanuu7/AndroidHarness");
+            conn.setRequestProperty("X-Title", "HEROESGPT");
+        }
+        if (isOpenCode) {
+            conn.setRequestProperty("x-opencode-session", java.util.UUID.randomUUID().toString());
+            conn.setRequestProperty("x-opencode-request", java.util.UUID.randomUUID().toString());
+            conn.setRequestProperty("x-opencode-client", "harness");
+            conn.setRequestProperty("x-opencode-project", "default");
+        }
         if (p.key != null && !p.key.trim().isEmpty()) {
             conn.setRequestProperty("Authorization", "Bearer " + p.key.trim());
         }

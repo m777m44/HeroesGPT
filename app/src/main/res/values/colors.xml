@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Ps Titan reference palette -->
-    <color name="bg">#141414</color>
-    <color name="surface">#1E1E1E</color>
-    <color name="surface2">#242424</color>
-    <color name="surface3">#2C2C2C</color>
-    <color name="drawer">#181818</color>
-    <color name="user_bubble">#131313</color>
-    <color name="text">#F4F2EE</color>
-    <color name="text_dim">#A3A09A</color>
-    <color name="text_faint">#716E69</color>
-    <color name="gold">#C07A58</color>
-    <color name="accent">#B46A4E</color>
-    <color name="accent2">#CE8B6B</color>
-    <color name="accent_dark">#844531</color>
-    <color name="devil_purple">#9D4EDD</color>
-    <color name="ember">#B46A4E</color>
-    <color name="ok">#5BB97A</color>
-    <color name="danger">#E1645D</color>
-    <color name="border">#343434</color>
-    <color name="border_soft">#2B2B2B</color>
-    <color name="live_glow">#33B46A4E</color>
-    <color name="scrim">#40000000</color>
+    <!-- HEROESGPT · NEXUS intelligence palette -->
+    <color name="bg">#05080F</color>
+    <color name="surface">#0C121F</color>
+    <color name="surface2">#11192A</color>
+    <color name="surface3">#18243A</color>
+    <color name="drawer">#080D17</color>
+    <color name="user_bubble">#0E1728</color>
+    <color name="text">#EDF4FF</color>
+    <color name="text_dim">#92A3BE</color>
+    <color name="text_faint">#5E708E</color>
+    <color name="gold">#F7C760</color>
+    <color name="accent">#4DD5FF</color>
+    <color name="accent2">#8F68FF</color>
+    <color name="accent_dark">#267A9B</color>
+    <color name="devil_purple">#8F68FF</color>
+    <color name="ember">#4DD5FF</color>
+    <color name="ok">#37DDB0</color>
+    <color name="danger">#FF6674</color>
+    <color name="border">#24324B</color>
+    <color name="border_soft">#18243A</color>
+    <color name="live_glow">#334DD5FF</color>
+    <color name="scrim">#9902050C</color>
 </resources>

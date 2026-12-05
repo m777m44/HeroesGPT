@@ -91,33 +91,79 @@
                 android:paddingBottom="48dp">
 
                 <TextView
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
+                    android:id="@+id/con_logo"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
                     android:background="@drawable/bg_logo_tile"
-                    android:fontFamily="monospace"
+                    android:fontFamily="sans-serif"
                     android:gravity="center"
-                    android:text="&lt;/&gt;"
+                    android:text="H"
                     android:textColor="@color/text"
-                    android:textSize="19sp"
+                    android:textSize="29sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="15dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.18"
+                    android:text="HEROESGPT"
+                    android:textColor="@color/accent"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/con_greeting"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
+                    android:layout_marginTop="9dp"
                     android:fontFamily="sans-serif"
                     android:text="Good afternoon"
                     android:textColor="@color/text"
-                    android:textSize="28sp" />
+                    android:textSize="30sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="How can I help you today?"
+                    android:text="One intelligence. Every model."
                     android:textColor="@color/text_dim"
                     android:textSize="14sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/con_open_nexus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_glow_button"
+                        android:gravity="center"
+                        android:paddingStart="17dp"
+                        android:paddingEnd="17dp"
+                        android:text="NEXUS MODELS"
+                        android:textColor="#FF05080F"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/con_open_harness"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_chip"
+                        android:gravity="center"
+                        android:paddingStart="17dp"
+                        android:paddingEnd="17dp"
+                        android:text="HARNESS HUB"
+                        android:textColor="@color/text"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Conversation state -->
@@ -295,7 +341,7 @@
                     android:contentDescription="Send"
                     android:padding="9dp"
                     android:src="@drawable/ic_arrow_up"
-                    android:tint="#FF141414" />
+                    android:tint="#FFFFFFFF" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

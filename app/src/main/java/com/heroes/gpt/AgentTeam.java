@@ -69,13 +69,16 @@ public class AgentTeam {
     /** المزودون المجانيون فقط: لا مفتاح ولا رصيد مدفوع. */
     public static List<Provider> freeProviders(Context c) {
         List<Provider> out = new ArrayList<>();
+        NexusCatalog.ensureCoreProviders(c);
         List<Provider> all = Stores.providers(c);
-        // Qwen guest أولاً، ثم Pollinations، ثم بقية المزودين بلا مفتاح.
+        // Qwen guest، ثم موجّه Kilo من AndroidHarness، ثم Pollinations وبقية المجاني.
         for (Provider p : all) if (isFree(p) && "qwen_guest".equalsIgnoreCase(p.kind)) out.add(p);
+        for (Provider p : all) if (isFree(p) && p.base != null && p.base.contains("api.kilo.ai")) out.add(p);
         for (Provider p : all) if (isFree(p) && p.base != null && p.base.contains("pollinations.ai")) out.add(p);
         for (Provider p : all) {
             if (!isFree(p)) continue;
             if ("qwen_guest".equalsIgnoreCase(p.kind)) continue;
+            if (p.base != null && p.base.contains("api.kilo.ai")) continue;
             if (p.base != null && p.base.contains("pollinations.ai")) continue;
             out.add(p);
         }
@@ -95,6 +98,7 @@ public class AgentTeam {
         if ("qwen_guest".equalsIgnoreCase(p.kind) && base.contains("chat.qwen.ai")) return true;
         if (base.contains("text.pollinations.ai")) return true;
         if (base.contains("api.llm7.io")) return true;
+        if (base.contains("api.kilo.ai") && p.noKeyNeeded) return true;
         return base.contains("oai.endpoints.kepler.ai.cloud.ovh.net") && p.noKeyNeeded;
     }
 

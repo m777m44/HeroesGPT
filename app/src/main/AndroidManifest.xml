@@ -13,6 +13,15 @@
         android:supportsRtl="true">
 
         <activity
+            android:name=".NexusActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".HarnessActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ConsoleActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">

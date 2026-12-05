@@ -24,6 +24,9 @@ public class RepoLibraryActivity extends Activity {
     private int projectIdx = -1;
     private final List<String> dirStack = new ArrayList<>();
     private final List<Object[]> rows = new ArrayList<>();
+    private String repoPrefix = "";
+    private String repoSource = "";
+    private String screenTitle = "";
 
     private TextView sub;
     private BaseAdapter adapter;
@@ -33,6 +36,15 @@ public class RepoLibraryActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_repo_library);
         sub = findViewById(R.id.repo_sub);
+        repoPrefix = getIntent().getStringExtra("repo_prefix");
+        repoSource = getIntent().getStringExtra("repo_source");
+        screenTitle = getIntent().getStringExtra("repo_title");
+        if (repoPrefix == null) repoPrefix = "";
+        if (repoSource == null) repoSource = "";
+        TextView title = findViewById(R.id.repo_title);
+        if (title != null && screenTitle != null && !screenTitle.isEmpty()) {
+            title.setText(screenTitle);
+        }
         projects = SourceFiles.repoProjects(this);
         if (projects.length() == 0) {
             Toast.makeText(this, R.string.no_files_found, Toast.LENGTH_SHORT).show();
@@ -61,7 +73,30 @@ public class RepoLibraryActivity extends Activity {
         ListView lv = findViewById(R.id.repo_list);
         lv.setAdapter(adapter);
         lv.setOnItemClickListener((p, v, pos, id) -> openRow(pos));
-        showRoot();
+        int exact = findExactSource();
+        if (exact >= 0) {
+            projectIdx = exact;
+            dirStack.clear();
+            showLevel();
+        } else {
+            showRoot();
+        }
+    }
+
+    private int findExactSource() {
+        if (repoSource.isEmpty()) return -1;
+        for (int i = 0; i < projects.length(); i++) {
+            JSONObject p = projects.optJSONObject(i);
+            if (p != null && repoSource.equals(p.optString("source", ""))) return i;
+        }
+        return -1;
+    }
+
+    private boolean includeProject(JSONObject p) {
+        if (p == null) return false;
+        if (repoSource.isEmpty() && !repoPrefix.isEmpty()
+                && !p.optString("source", "").startsWith(repoPrefix)) return false;
+        return true;
     }
 
     private void showRoot() {
@@ -70,9 +105,11 @@ public class RepoLibraryActivity extends Activity {
         rows.clear();
         int total = 0;
         long bytes = 0;
+        int countProjects = 0;
         for (int i = 0; i < projects.length(); i++) {
             JSONObject p = projects.optJSONObject(i);
-            if (p == null) continue;
+            if (!includeProject(p)) continue;
+            countProjects++;
             total += p.optInt("count", 0);
             bytes += p.optLong("bytes", 0);
             String src = p.optString("source", "");
@@ -81,7 +118,8 @@ public class RepoLibraryActivity extends Activity {
                                   : (src + "  ·  " + p.optInt("count", 0) + " ملفًا  ·  " + human(p.optLong("bytes", 0))),
                     T_PROJ + String.valueOf(i)});
         }
-        sub.setText(total + " ملفًا · " + human(bytes) + " · " + projects.length() + " " + getString(R.string.repo_projects_count));
+        sub.setText(total + " ملفًا · " + human(bytes) + " · " + countProjects + " "
+                + getString(R.string.repo_projects_count));
         adapter.notifyDataSetChanged();
     }
 
