@@ -1,1 +1,1 @@
-team_done=0
+team_done=1

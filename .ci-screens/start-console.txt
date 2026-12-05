@@ -1,8 +1,7 @@
 Starting: Intent { cmp=com.heroes.gpt/.ConsoleActivity }
-Warning: Activity not started, intent has been delivered to currently running top-most instance.
 Status: ok
-LaunchState: UNKNOWN (0)
+LaunchState: WARM
 Activity: com.heroes.gpt/.ConsoleActivity
-TotalTime: 0
-WaitTime: 2
+TotalTime: 75
+WaitTime: 76
 Complete
