@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['arena/**']
-    paths: ['.github/workflows/nexus-smoke.yml']
+    paths: ['.github/workflows/nexus-smoke.yml', 'app/**']
 
 jobs:
   smoke:
