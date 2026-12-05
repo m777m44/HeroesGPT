@@ -1,0 +1,13 @@
+home_nexus=0
+agent_team_surface=0
+agent_handoffs=0
+chat_response=1
+sidebar_archive=1
+sidebar_rename=1
+sidebar_delete=1
+separate_programming=1
+separate_chat=1
+keyless_services=1
+puter_surface=1
+puter_official_auth=1
+crash_lines=0
