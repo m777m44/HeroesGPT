@@ -112,6 +112,8 @@ jobs:
           tap_text "How can I help you today?"
           adb shell input text 'Hello%sAgent%sHeroes'
           tap_text "Send"
+          # Dismiss the IME so the sidebar opens at full height.
+          adb shell input keyevent KEYCODE_BACK
           sleep 45
           shot 04-chat
           grep -q "NEXUS AUTO" .ci-screens/04-chat.xml; echo "chat_response=$?" >> .ci-screens/checks.txt

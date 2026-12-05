@@ -90,6 +90,9 @@ jobs:
           tap_text "How can I help you today?"; sleep 1
           adb shell input text 'BASELINE%sSMOKE'
           tap_text "Send"
+          # Keep the soft keyboard from shrinking the drawer and moving
+          # RECENTS outside the visible/interactive region.
+          adb shell input keyevent KEYCODE_BACK
           sleep 45
           shot 02-chat
           # The final streamed UI update and the automatic history write are
