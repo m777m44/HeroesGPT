@@ -87,11 +87,11 @@ jobs:
           adb shell input swipe 500 1500 500 500; sleep 1
           tap_text "AndroidHarness"; sleep 4
           shot 04-vault
-          for i in $(seq 1 10); do
+          for i in $(seq 1 16); do
             adb shell uiautomator dump /sdcard/target.xml > /dev/null 2>&1
             adb pull /sdcard/target.xml .nexus-smoke/target.xml > /dev/null 2>&1
             if grep -q "README.md" .nexus-smoke/target.xml; then break; fi
-            adb shell input swipe 160 570 160 180 400
+            adb shell input swipe 160 560 160 420 500
             sleep 1
           done
           shot 04b-vault-files
@@ -102,7 +102,7 @@ jobs:
           grep -q "README.md" .nexus-smoke/05-source.xml; echo "source_title=$?" >> .nexus-smoke/checks.txt
           # Open a runnable AndroidHarness HTML source directly from the XZ
           # archive (there is no unpacked asset fallback for Sanuu7 files).
-          adb shell am start -W -n com.heroes.gpt/.SourcePanelActivity \
+          adb shell run-as com.heroes.gpt am start -W -n com.heroes.gpt/.SourcePanelActivity \
             --es mode repoasset \
             --es asset_path "repos/Sanuu7_AndroidHarness/app/src/main/assets/richtext/index.html" \
             --es title "index.html" > .nexus-smoke/start-source-run.txt 2>&1
