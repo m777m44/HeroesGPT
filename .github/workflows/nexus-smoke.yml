@@ -2,6 +2,9 @@ name: NEXUS UI Smoke
 
 on:
   workflow_dispatch:
+  push:
+    branches: ['arena/**']
+    paths: ['.github/workflows/nexus-smoke.yml']
 
 jobs:
   smoke:
