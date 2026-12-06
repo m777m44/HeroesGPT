@@ -72,19 +72,36 @@ final class TitanStore {
         return new File(root(), "db.json");
     }
 
+    private static File vaultFile() {
+        return new File(root(), "db.vault");
+    }
+
     private static JSONObject read() {
         try {
-            File f = dbFile();
-            if (!f.exists()) return new JSONObject();
-            byte[] data = new byte[(int) Math.min(f.length(), 16L * 1024 * 1024)];
-            FileInputStream in = new FileInputStream(f);
-            int off = 0, n;
-            while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
-            in.close();
-            return new JSONObject(new String(data, 0, off, StandardCharsets.UTF_8));
+            File encrypted = vaultFile();
+            if (encrypted.isFile()) {
+                byte[] sealed = readBytes(encrypted, 32L * 1024 * 1024);
+                return new JSONObject(new String(TitanVault.openDatabase(app, sealed),
+                        StandardCharsets.UTF_8));
+            }
+            // One-time migration from the early Android Titan adapter, which
+            // wrote plaintext JSON before the encrypted store was introduced.
+            File legacy = dbFile();
+            if (!legacy.exists()) return new JSONObject();
+            byte[] data = readBytes(legacy, 16L * 1024 * 1024);
+            return new JSONObject(new String(data, StandardCharsets.UTF_8));
         } catch (Exception e) {
             return new JSONObject();
         }
+    }
+
+    private static byte[] readBytes(File f, long limit) throws Exception {
+        byte[] data = new byte[(int) Math.min(f.length(), limit)];
+        FileInputStream in = new FileInputStream(f);
+        int off = 0, n;
+        while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+        in.close();
+        return off == data.length ? data : java.util.Arrays.copyOf(data, off);
     }
 
     private static void ensureShape(JSONObject d) {
@@ -120,18 +137,23 @@ final class TitanStore {
         synchronized (LOCK) {
             try {
                 ensureShape(db);
-                File f = dbFile();
+                byte[] sealed = TitanVault.sealDatabase(app,
+                        db.toString().getBytes(StandardCharsets.UTF_8));
+                File f = vaultFile();
                 File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
                 FileOutputStream out = new FileOutputStream(tmp);
-                out.write(db.toString().getBytes(StandardCharsets.UTF_8));
+                out.write(sealed);
                 out.flush();
+                out.getFD().sync();
                 out.close();
                 if (!tmp.renameTo(f)) {
                     FileOutputStream direct = new FileOutputStream(f);
-                    direct.write(db.toString().getBytes(StandardCharsets.UTF_8));
+                    direct.write(sealed);
                     direct.close();
                     tmp.delete();
                 }
+                File legacy = dbFile();
+                if (legacy.exists()) legacy.delete();
             } catch (Exception ignored) { }
         }
     }
@@ -209,6 +231,36 @@ final class TitanStore {
             return s.toString();
         } catch (Exception e) {
             return "";
+        }
+    }
+
+    /** New Titan-compatible scrypt password record. */
+    static String passwordRecord(String password) {
+        byte[] salt = new byte[16];
+        new SecureRandom().nextBytes(salt);
+        byte[] hash = Scrypt.derive(password.getBytes(StandardCharsets.UTF_8), salt,
+                1 << 15, 8, 1, 32);
+        return "scrypt$32768$8$1$" + hex(salt) + "$" + hex(hash);
+    }
+
+    /** Verify both current scrypt records and the early adapter's PBKDF2 records. */
+    static boolean passwordMatches(String password, String stored, String legacySaltHex) {
+        try {
+            if (stored != null && stored.startsWith("scrypt$")) {
+                String[] p = stored.split("\\$");
+                if (p.length != 6) return false;
+                int n = Integer.parseInt(p[1]), r = Integer.parseInt(p[2]), rounds = Integer.parseInt(p[3]);
+                byte[] hash = Scrypt.derive(password.getBytes(StandardCharsets.UTF_8),
+                        hex(p[4]), n, r, rounds, 32);
+                return secureEquals(hex(hash), p[5]);
+            }
+            if (stored == null || legacySaltHex == null) return false;
+            byte[] salt = hex(legacySaltHex);
+            PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 120000, 256);
+            byte[] out = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+            return secureEquals(hex(out), stored);
+        } catch (Exception e) {
+            return false;
         }
     }
 

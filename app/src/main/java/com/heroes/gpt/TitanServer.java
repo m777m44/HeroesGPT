@@ -36,11 +36,6 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
-import javax.crypto.Cipher;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.PBEKeySpec;
-import javax.crypto.spec.SecretKeySpec;
 
 /**
  * A loopback-only HTTP host for Titan's original React interface.
@@ -57,6 +52,7 @@ final class TitanServer {
     private final String setupToken;
     private final Map<String, TitanRun> runs = new ConcurrentHashMap<>();
     private final Map<String, JSONObject> jobs = new ConcurrentHashMap<>();
+    private final Map<String, long[]> loginFailures = new ConcurrentHashMap<>();
     private volatile boolean running = true;
     private Thread acceptThread;
     private static JSONArray skillsCache;
@@ -576,19 +572,35 @@ final class TitanServer {
             if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$") || password.length() < 8) {
                 throw new ApiError("Enter a valid email and a password of 8+ characters");
             }
-            String salt = TitanStore.randomHex(16);
-            admin.put("created", true).put("email", email).put("salt", salt)
-                    .put("hash", TitanStore.passwordHash(password, salt)).put("name", "");
+            admin.put("created", true).put("email", email).put("salt", "")
+                    .put("hash", TitanStore.passwordRecord(password)).put("name", "");
             TitanStore.save();
             return new JSONObject().put("session", newSession()).put("email", email);
         }
         if (p.equals("/api/auth/login") && req.method.equals("POST")) {
             if (!admin.optBoolean("created")) throw new ApiError("No admin yet", 409);
+            long now = System.currentTimeMillis();
+            long[] seen = loginFailures.get("local");
+            if (seen != null && seen[1] > now) {
+                throw new ApiError("Too many tries. Wait " + ((seen[1] - now + 999) / 1000) + "s", 429);
+            }
             JSONObject b = jsonBody(req);
             String email = b.optString("email").trim().toLowerCase(Locale.US);
-            String got = TitanStore.passwordHash(b.optString("password"), admin.optString("salt"));
-            if (!email.equals(admin.optString("email")) || !TitanStore.secureEquals(got, admin.optString("hash"))) {
+            String password = b.optString("password");
+            if (password.length() > 1024) password = password.substring(0, 1024);
+            boolean ok = email.equals(admin.optString("email"))
+                    && TitanStore.passwordMatches(password, admin.optString("hash"),
+                            admin.optString("salt"));
+            if (!ok) {
+                int n = seen == null ? 1 : (int) seen[0] + 1;
+                long wait = n >= 5 ? Math.min(300, 1L << Math.min(20, n - 4)) * 1000L : 0;
+                loginFailures.put("local", new long[]{n, wait == 0 ? 0 : now + wait});
                 throw new ApiError("Wrong email or password", 400);
+            }
+            loginFailures.remove("local");
+            if (!admin.optString("hash").startsWith("scrypt$")) {
+                admin.put("salt", "").put("hash", TitanStore.passwordRecord(password));
+                TitanStore.save();
             }
             return new JSONObject().put("session", newSession()).put("email", email);
         }
@@ -612,11 +624,11 @@ final class TitanServer {
                 }
                 String next = b.optString("new");
                 if (!next.isEmpty()) {
-                    String old = TitanStore.passwordHash(b.optString("old"), admin.optString("salt"));
-                    if (!TitanStore.secureEquals(old, admin.optString("hash"))) throw new ApiError("Current password is wrong");
+                    if (!TitanStore.passwordMatches(b.optString("old"), admin.optString("hash"),
+                            admin.optString("salt"))) throw new ApiError("Current password is wrong");
                     if (next.length() < 8) throw new ApiError("Password needs 8+ characters");
-                    String salt = TitanStore.randomHex(16);
-                    admin.put("salt", salt).put("hash", TitanStore.passwordHash(next, salt));
+                    if (next.length() > 256) throw new ApiError("Password too long");
+                    admin.put("salt", "").put("hash", TitanStore.passwordRecord(next));
                 }
                 TitanStore.save();
             }
@@ -628,7 +640,7 @@ final class TitanServer {
 
     private String newSession() {
         String token = TitanStore.randomHex(32);
-        TitanStore.obj(TitanStore.db(), "sessions").put(TitanStore.sha256(token), TitanStore.now() + 30L * 86400);
+        TitanStore.obj(TitanStore.db(), "sessions").put(TitanStore.sha256(token), TitanStore.now() + 400L * 86400);
         TitanStore.save();
         return token;
     }
@@ -652,7 +664,7 @@ final class TitanServer {
         String key = TitanStore.sha256(token);
         long expires = sessions.optLong(key, 0);
         if (expires < TitanStore.now()) return null;
-        sessions.put(key, TitanStore.now() + 30L * 86400);
+        sessions.put(key, TitanStore.now() + 400L * 86400);
         return TitanStore.obj(TitanStore.db(), "admin").optString("email");
     }
 
@@ -1498,11 +1510,49 @@ final class TitanServer {
 
     private JSONArray listSkills() throws Exception {
         JSONArray out = new JSONArray();
-        for (int i = 0; i < builtinSkills().length(); i++) out.put(builtinSkills().get(i));
+        Map<String, JSONObject> custom = new LinkedHashMap<>();
         for (JSONObject s : TitanStore.objects(TitanStore.arr(TitanStore.db(), "custom_skills"))) {
-            out.put(new JSONObject(s.toString()).put("custom", true));
+            custom.put(s.optString("name"), s);
         }
+        List<String> customNames = new ArrayList<>(custom.keySet());
+        Collections.sort(customNames, String.CASE_INSENSITIVE_ORDER);
+        for (String name : customNames) {
+            JSONObject s = custom.get(name);
+            String content = s.optString("content");
+            String desc = s.optString("description");
+            if (desc.isEmpty()) desc = skillDescription(content);
+            out.put(new JSONObject().put("name", name).put("description", clip(desc, 200))
+                    .put("custom", true).put("size", content.length()));
+        }
+        List<JSONObject> built = new ArrayList<>();
+        for (int i = 0; i < builtinSkills().length(); i++) {
+            JSONObject s = builtinSkills().optJSONObject(i);
+            if (s == null) continue;
+            String name = s.optString("name");
+            if (name.isEmpty() || name.equalsIgnoreCase("readme") || custom.containsKey(name)) continue;
+            built.add(s);
+        }
+        Collections.sort(built, (a, b) -> a.optString("name").compareToIgnoreCase(b.optString("name")));
+        for (JSONObject s : built) out.put(new JSONObject().put("name", s.optString("name"))
+                .put("description", clip(s.optString("description"), 200))
+                .put("custom", false).put("size", s.optLong("size", 0)));
         return out;
+    }
+
+    private static String clip(String value, int max) {
+        if (value == null) return "";
+        return value.length() <= max ? value : value.substring(0, max);
+    }
+
+    private static String skillDescription(String content) {
+        Matcher m = Pattern.compile("(?m)^description:\\s*(.+)$").matcher(content == null ? "" : content);
+        if (m.find()) return m.group(1).trim();
+        for (String line : (content == null ? "" : content).split("\\r?\\n")) {
+            String t = line.trim();
+            if (t.isEmpty() || t.equals("---") || t.startsWith("name:")) continue;
+            return t.replaceFirst("^#+\\s*", "");
+        }
+        return "";
     }
 
     private JSONObject getSkill(String name) throws Exception {
@@ -2188,24 +2238,53 @@ final class TitanServer {
 
     private JSONObject backup(String passphrase) throws Exception {
         if (passphrase == null || passphrase.length() < 8) throw new ApiError("Use a passphrase of at least 8 characters", 400);
+        JSONArray chats = new JSONArray();
+        JSONObject allChats = TitanStore.obj(TitanStore.db(), "chats");
+        for (java.util.Iterator<String> it = allChats.keys(); it.hasNext();) {
+            JSONObject chat = allChats.optJSONObject(it.next());
+            if (chat != null) chats.put(chat);
+        }
+        JSONArray projects = new JSONArray();
+        JSONArray projectRows = listProjects();
+        for (int i = 0; i < projectRows.length(); i++) {
+            projects.put(projectRows.optJSONObject(i).optString("name"));
+        }
         JSONObject data = new JSONObject().put("v", 1).put("at", TitanStore.now())
-                .put("chats", TitanStore.obj(TitanStore.db(), "chats"))
-                .put("projects", TitanStore.arr(TitanStore.db(), "projects"))
-                .put("skills", TitanStore.arr(TitanStore.db(), "custom_skills"));
+                .put("chats", chats).put("projects", projects).put("skills", backupSkills());
         byte[] raw = data.toString().getBytes(StandardCharsets.UTF_8);
-        byte[] salt = TitanStore.randomHex(16).getBytes(StandardCharsets.US_ASCII);
-        byte[] nonce = TitanStore.randomHex(12).getBytes(StandardCharsets.US_ASCII);
-        SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
-        byte[] key = factory.generateSecret(new PBEKeySpec(passphrase.toCharArray(), salt, 120000, 256)).getEncoded();
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, nonce));
-        byte[] encrypted = cipher.doFinal(raw);
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        out.write("HEROES-TITAN-BACKUP\n".getBytes(StandardCharsets.US_ASCII));
-        out.write(salt); out.write(nonce); out.write(encrypted);
-        String name = "titan-backup-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new java.util.Date()) + ".ptbk";
-        return new JSONObject().put("name", name).put("data", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
-                .put("bytes", out.size()).put("chats", TitanStore.obj(TitanStore.db(), "chats").length());
+        byte[] blob = TitanVault.sealBackup(passphrase, raw);
+        String name = "titan-backup-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
+                .format(new java.util.Date()) + ".ptbk";
+        return new JSONObject().put("name", name)
+                .put("data", Base64.encodeToString(blob, Base64.NO_WRAP))
+                .put("bytes", blob.length).put("chats", chats.length());
+    }
+
+    private JSONArray backupSkills() {
+        Map<String, JSONObject> rows = new LinkedHashMap<>();
+        try {
+            Map<String, String> entries = SourceFiles.readTextEntries(c,
+                    "repos/titan-bundle.tar.xz", "dark-ps_Titan/ps/prompts/skills/", 2000, 40L * 1024 * 1024);
+            List<String> paths = new ArrayList<>(entries.keySet());
+            Collections.sort(paths);
+            for (String path : paths) {
+                String file = path.substring(path.lastIndexOf('/') + 1);
+                if (!file.endsWith(".md") || file.equalsIgnoreCase("README.md")) continue;
+                String name = file.substring(0, file.length() - 3);
+                rows.put(name, new JSONObject().put("name", name)
+                        .put("content", entries.get(path)).put("custom", false));
+            }
+        } catch (Exception ignored) { }
+        for (JSONObject custom : TitanStore.objects(TitanStore.arr(TitanStore.db(), "custom_skills"))) {
+            String name = custom.optString("name");
+            rows.put(name, new JSONObject().put("name", name)
+                    .put("content", custom.optString("content")).put("custom", true));
+        }
+        JSONArray out = new JSONArray();
+        List<String> names = new ArrayList<>(rows.keySet());
+        Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
+        for (String name : names) out.put(rows.get(name));
+        return out;
     }
 
     // ---------------- Agent run ----------------
