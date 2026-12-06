@@ -102,6 +102,7 @@ final class TitanServer {
 
     private static final class ApiError extends Exception {
         final int code;
+        ApiError(String message) { this(message, 400); }
         ApiError(String message, int code) { super(message); this.code = code; }
     }
 
@@ -2219,7 +2220,7 @@ final class TitanServer {
         big.add(new JSONObject().put("path", rel).put("size", f.length()));
         String ext = extension(f.getName());
         if (ext.isEmpty()) ext = "(none)";
-        JSONObject row = langs.optJSONObject(ext);
+        JSONObject row = langs.get(ext);
         if (row == null) {
             row = new JSONObject().put("ext", ext).put("files", 0).put("lines", 0).put("bytes", 0);
             langs.put(ext, row);
