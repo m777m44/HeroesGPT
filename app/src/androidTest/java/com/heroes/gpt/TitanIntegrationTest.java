@@ -9,6 +9,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.runner.RunWith;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -66,26 +72,6 @@ public class TitanIntegrationTest {
 
     private JSONArray jsonArray(String method, String path, JSONObject body) throws Exception {
         return new JSONArray(request(method, path, body, 200).text());
-    }
-
-    private static void assertTrue(boolean value) {
-        org.junit.Assert.assertTrue(value);
-    }
-
-    private static void assertFalse(boolean value) {
-        org.junit.Assert.assertFalse(value);
-    }
-
-    private static void assertNotNull(Object value) {
-        org.junit.Assert.assertNotNull(value);
-    }
-
-    private static void assertNull(Object value) {
-        org.junit.Assert.assertNull(value);
-    }
-
-    private static void assertEquals(Object expected, Object actual) {
-        org.junit.Assert.assertEquals(expected, actual);
     }
 
     private static byte[] read(InputStream in) throws Exception {
