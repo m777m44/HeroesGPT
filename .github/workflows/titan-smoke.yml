@@ -77,7 +77,7 @@ jobs:
           exit 0
       - name: Commit Titan smoke artifacts
         if: always()
-        run:
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f .titan-smoke || true
