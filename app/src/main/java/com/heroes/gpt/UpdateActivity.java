@@ -21,6 +21,7 @@ public class UpdateActivity extends Activity {
     private TextView oldVer;
     private TextView newVer;
     private TextView notes;
+    private Updater.Info latestInfo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,6 +49,7 @@ public class UpdateActivity extends Activity {
         new Thread(() -> {
             try {
                 Updater.Info info = Updater.check();
+                latestInfo = info;
                 ui.post(() -> {
                     notes.setText(info.notes == null ? "" : info.notes);
                     if (Updater.isNewer(UpdateActivity.this, info)) {
@@ -76,7 +78,8 @@ public class UpdateActivity extends Activity {
         status.setText(R.string.downloading);
         new Thread(() -> {
             try {
-                Updater.download(this, pct -> ui.post(() -> {
+                String url = latestInfo != null ? latestInfo.apkUrl : Updater.APK_URL;
+                Updater.download(this, url, pct -> ui.post(() -> {
                     bar.setProgress(pct);
                     status.setText(getString(R.string.download_progress, pct));
                 }));

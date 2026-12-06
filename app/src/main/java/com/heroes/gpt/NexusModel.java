@@ -13,8 +13,10 @@ public class NexusModel {
     public String name;
     public String provider;
     public String base;
+    public String kind = "openai";
     public String note = "";
     public String key = "";
+    public String keyUrl = "";
     public boolean keyless = true;
     public boolean tools;
     public boolean reasoning;
@@ -32,16 +34,22 @@ public class NexusModel {
     }
 
     public Provider toProvider() {
-        Provider p = Provider.make(provider + " · " + id, base, id, key, keyless);
+        String effectiveKey = key == null ? "" : key.trim();
+        if (effectiveKey.isEmpty() && base != null) {
+            String low = base.toLowerCase(Locale.US);
+            if (low.contains("api.llm7.io")) effectiveKey = "unused";
+            else if (low.contains("opencode.ai/zen")) effectiveKey = "public";
+        }
+        Provider p = Provider.make(provider + " · " + id, base, id, effectiveKey, keyless, keyUrl);
         p.id = "nexus_" + provider.toLowerCase(Locale.US).replaceAll("[^a-z0-9]+", "_")
                 + "_" + id.toLowerCase(Locale.US).replaceAll("[^a-z0-9]+", "_");
-        p.kind = "openai";
+        p.kind = (kind == null || kind.trim().isEmpty()) ? "openai" : kind;
         return p;
     }
 
     public boolean matches(String q) {
         if (q == null || q.trim().isEmpty()) return true;
-        String s = (id + " " + name + " " + provider + " " + note).toLowerCase(Locale.US);
+        String s = (id + " " + name + " " + provider + " " + note + " " + kind).toLowerCase(Locale.US);
         for (String part : q.toLowerCase(Locale.US).trim().split("\\s+")) {
             if (!s.contains(part)) return false;
         }
@@ -54,8 +62,10 @@ public class NexusModel {
         o.put("name", name);
         o.put("provider", provider);
         o.put("base", base);
+        o.put("kind", kind == null ? "openai" : kind);
         o.put("note", note);
         o.put("key", key);
+        o.put("keyUrl", keyUrl == null ? "" : keyUrl);
         o.put("keyless", keyless);
         o.put("tools", tools);
         o.put("reasoning", reasoning);
@@ -70,8 +80,10 @@ public class NexusModel {
         m.name = o.optString("name", m.id);
         m.provider = o.optString("provider");
         m.base = o.optString("base");
+        m.kind = o.optString("kind", "openai");
         m.note = o.optString("note");
         m.key = o.optString("key");
+        m.keyUrl = o.optString("keyUrl", "");
         m.keyless = o.optBoolean("keyless", true);
         m.tools = o.optBoolean("tools", false);
         m.reasoning = o.optBoolean("reasoning", false);

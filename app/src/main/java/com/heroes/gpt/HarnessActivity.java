@@ -137,6 +137,8 @@ public class HarnessActivity extends Activity {
                 12, NexusUi.MUTED, false);
         omegaIntro.setPadding(0, 0, 0, NexusUi.dp(this, 12));
         content.addView(omegaIntro);
+        addOmegaRepo(content, "Titan (dark-ps/Titan)", "dark-ps_Titan",
+                "Original React web workspace (23 languages, RTL, 10 TGS animations), Cloudflare WS models, 1,002 skills, 19 native tools, HTTP/SSE MCP, API Builder & PTB2 encrypted backups.");
         addOmegaRepo(content, "Echo", "hari8421_Echo", "Documents, durable memory and cited local Q&A.");
         addOmegaRepo(content, "RCLI", "RunanywhereAI_RCLI", "Model routing, endpoint profiles and CLI intent parsing.");
         addOmegaRepo(content, "The harness", "EvolvingLMMs-Lab_the-harness", "Environment runs, events and replay.");
@@ -352,7 +354,9 @@ public class HarnessActivity extends Activity {
         Intent i = new Intent(this, RepoLibraryActivity.class);
         i.putExtra("repo_prefix", prefix);
         i.putExtra("repo_source", source);
-        i.putExtra("repo_title", "Sanuu7 Source Vault");
+        String title = prefix != null && prefix.startsWith("dark-ps_Titan")
+                ? "Titan Source Vault" : "Sanuu7 Source Vault";
+        i.putExtra("repo_title", title);
         startActivity(i);
     }
 

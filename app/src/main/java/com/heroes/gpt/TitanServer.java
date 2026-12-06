@@ -57,6 +57,8 @@ final class TitanServer {
     private final String setupToken;
     private final Map<String, TitanRun> runs = new ConcurrentHashMap<>();
     private final Map<String, JSONObject> jobs = new ConcurrentHashMap<>();
+    private final Map<String, Integer> loginFails = new ConcurrentHashMap<>();
+    private final Map<String, Long> loginLockUntil = new ConcurrentHashMap<>();
     private volatile boolean running = true;
     private Thread acceptThread;
     private static JSONArray skillsCache;
@@ -106,11 +108,14 @@ final class TitanServer {
 
     private static final class ApiError extends Exception {
         final int code;
+        ApiError(String message) { this(message, 400); }
         ApiError(String message, int code) { super(message); this.code = code; }
     }
 
     private static final class Request {
         String method, path, query, body = "";
+        String remoteIp = "127.0.0.1";
+        String setCookie = null;
         final Map<String, String> headers = new LinkedHashMap<>();
         final Map<String, String> queryMap = new LinkedHashMap<>();
     }
@@ -125,6 +130,7 @@ final class TitanServer {
             String[] first = lines[0].split(" ");
             if (first.length < 2) { s.close(); return; }
             Request req = new Request();
+            req.remoteIp = s.getInetAddress() == null ? "127.0.0.1" : s.getInetAddress().getHostAddress();
             req.method = first[0].toUpperCase(Locale.US);
             String target = first[1];
             int q = target.indexOf('?');
@@ -163,7 +169,8 @@ final class TitanServer {
                     else serveWorkspaceFile(req, out);
                 } else {
                     Object result = route(req);
-                    sendJson(out, 200, result);
+                    String extra = req.setCookie != null ? ("Set-Cookie: " + req.setCookie + "\r\n") : null;
+                    sendJson(out, 200, result, extra);
                 }
             } catch (ApiError e) {
                 sendJson(out, e.code, error(e.getMessage()));
@@ -214,6 +221,10 @@ final class TitanServer {
     }
 
     private static void sendJson(OutputStream out, int code, Object body) throws Exception {
+        sendJson(out, code, body, null);
+    }
+
+    private static void sendJson(OutputStream out, int code, Object body, String extraHeaders) throws Exception {
         byte[] data = (body instanceof String ? (String) body : String.valueOf(body))
                 .getBytes(StandardCharsets.UTF_8);
         if (!(body instanceof String) && body instanceof JSONObject) {
@@ -221,17 +232,26 @@ final class TitanServer {
         } else if (!(body instanceof String) && body instanceof JSONArray) {
             data = ((JSONArray) body).toString().getBytes(StandardCharsets.UTF_8);
         }
-        sendBytes(out, code, data, "application/json; charset=utf-8");
+        sendBytes(out, code, data, "application/json; charset=utf-8", extraHeaders);
     }
 
     private static void sendBytes(OutputStream out, int code, byte[] data, String type) throws Exception {
+        sendBytes(out, code, data, type, null);
+    }
+
+    private static void sendBytes(OutputStream out, int code, byte[] data, String type,
+                                  String extraHeaders) throws Exception {
         String status = code == 200 ? "OK" : code == 400 ? "Bad Request" : code == 401 ? "Unauthorized"
                 : code == 403 ? "Forbidden" : code == 404 ? "Not Found" : code == 409 ? "Conflict"
-                : code == 413 ? "Payload Too Large" : code == 429 ? "Too Many Requests" : "Internal Server Error";
+                : code == 413 ? "Payload Too Large" : code == 429 ? "Too Many Requests"
+                : code == 502 ? "Bad Gateway" : "Internal Server Error";
         OutputStream w = out;
         w.write(("HTTP/1.1 " + code + " " + status + "\r\n").getBytes(StandardCharsets.US_ASCII));
         w.write(("Content-Type: " + type + "\r\n").getBytes(StandardCharsets.US_ASCII));
         w.write(("Content-Length: " + data.length + "\r\n").getBytes(StandardCharsets.US_ASCII));
+        if (extraHeaders != null && !extraHeaders.isEmpty()) {
+            w.write(extraHeaders.getBytes(StandardCharsets.UTF_8));
+        }
         w.write("Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n"
                 .getBytes(StandardCharsets.US_ASCII));
         w.write(data);
@@ -408,6 +428,10 @@ final class TitanServer {
         if (p.equals("/api/features/sweep")) return sweep(jsonBody(req).optString("project"));
         if (p.equals("/api/features/xray")) return xray(jsonBody(req).optString("project"));
         if (p.equals("/api/features/backup")) return backup(jsonBody(req).optString("passphrase"));
+        if (p.equals("/api/features/backup/restore")) {
+            JSONObject b = jsonBody(req);
+            return restoreBackup(b.optString("data"), b.optString("passphrase"));
+        }
         if (p.equals("/api/skills")) return listSkills();
         m = Pattern.compile("^/api/skills/([^/]+)$").matcher(p);
         if (m.find()) {
@@ -423,7 +447,10 @@ final class TitanServer {
             if (req.method.equals("DELETE")) return deleteTool(m.group(1));
         }
         if (p.equals("/api/mcp")) return listMcp();
-        if (p.equals("/api/mcp-live")) return new JSONObject().put("servers", new JSONArray());
+        if (p.equals("/api/mcp-live")) {
+            JSONObject servers = TitanStore.obj(TitanStore.obj(TitanStore.db(), "mcp"), "servers");
+            return new JSONObject().put("servers", TitanTools.probeMcpServers(servers));
+        }
         if (p.equals("/api/mcp-catalog")) return mcpCatalog();
         m = Pattern.compile("^/api/mcp/([^/]+)$").matcher(p);
         if (m.find()) {
@@ -536,11 +563,69 @@ final class TitanServer {
             }
         }
         if (p.equals("/api/builder/start")) {
-            String curl = jsonBody(req).optString("curl");
-            return new JSONObject().put("chat", "").put("error", "Provider builder received: " + curl);
+            JSONObject b = jsonBody(req);
+            String curl = b.optString("curl", "").trim();
+            String notes = b.optString("notes", "").trim();
+            JSONObject parsed = TitanTools.parseCurl(curl);
+            String prov = safeProviderName(b.optString("name", parsed.optString("provider")));
+            parsed.put("provider", prov);
+            JSONArray found = new JSONArray();
+            String probeNote = "";
+            try {
+                found = fetchModels(parsed);
+            } catch (Exception e) {
+                probeNote = e.getMessage() == null ? "" : e.getMessage();
+            }
+            if (!parsed.optString("model").isEmpty()) {
+                boolean present = false;
+                for (int i = 0; i < found.length(); i++) {
+                    if (parsed.optString("model").equals(found.optString(i))) { present = true; break; }
+                }
+                if (!present) found.put(parsed.optString("model"));
+            }
+            return new JSONObject()
+                    .put("ok", true)
+                    .put("chat", "")
+                    .put("provider", prov)
+                    .put("parsed", parsed)
+                    .put("models", found)
+                    .put("notes", notes)
+                    .put("probe_note", probeNote);
         }
         if (p.equals("/api/builder/register")) {
-            throw new ApiError("The native Titan adapter cannot register Python provider files; add the provider under Models & APIs.", 409);
+            JSONObject b = jsonBody(req);
+            JSONObject parsed = b.has("curl") && !b.optString("curl").trim().isEmpty()
+                    ? TitanTools.parseCurl(b.optString("curl")) : new JSONObject();
+            String name = safeProviderName(b.optString("provider",
+                    b.optString("name", parsed.optString("provider", "custom_api"))));
+            String kind = b.optString("kind", parsed.optString("kind", "openai"));
+            String baseUrl = b.optString("base_url", parsed.optString("base_url", "")).trim();
+            String apiKey = b.optString("api_key", parsed.optString("api_key", "")).trim();
+            String label = b.optString("label", parsed.optString("label", name));
+            if (baseUrl.isEmpty()) throw new ApiError("base_url is required to register provider", 400);
+            JSONObject cfg = new JSONObject()
+                    .put("name", name).put("kind", kind).put("base_url", baseUrl)
+                    .put("api_key", apiKey).put("label", label)
+                    .put("headers", b.optJSONObject("headers") != null
+                            ? b.optJSONObject("headers")
+                            : (parsed.optJSONObject("headers") != null ? parsed.optJSONObject("headers") : new JSONObject()))
+                    .put("no_key", apiKey.isEmpty());
+            saveProvider(cfg);
+            int added = 0;
+            String singleModel = b.optString("model", parsed.optString("model", "")).trim();
+            if (!singleModel.isEmpty()) {
+                try { addModel(singleModel, name); added++; } catch (ApiError ignored) { }
+            }
+            JSONArray mlist = b.optJSONArray("models");
+            if (mlist != null) {
+                for (int i = 0; i < mlist.length(); i++) {
+                    String mid = mlist.optString(i, "").trim();
+                    if (!mid.isEmpty()) {
+                        try { addModel(mid, name); added++; } catch (ApiError ignored) { }
+                    }
+                }
+            }
+            return new JSONObject().put("ok", true).put("provider", name).put("added", added);
         }
         throw new ApiError("no such endpoint", 404);
     }
@@ -573,29 +658,56 @@ final class TitanServer {
             JSONObject b = jsonBody(req);
             String email = b.optString("email").trim().toLowerCase(Locale.US);
             String password = b.optString("password");
-            if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$") || password.length() < 8) {
-                throw new ApiError("Enter a valid email and a password of 8+ characters");
+            if (!email.matches("^[^@\\s]{1,64}@[^@\\s]{1,190}\\.[^@\\s]{2,24}$")
+                    || password.length() < 8 || password.length() > 256) {
+                throw new ApiError("Enter a valid email and a password of 8–256 characters");
             }
-            String salt = TitanStore.randomHex(16);
-            admin.put("created", true).put("email", email).put("salt", salt)
-                    .put("hash", TitanStore.passwordHash(password, salt)).put("name", "");
+            admin.put("created", true).put("email", email).put("salt", "")
+                    .put("hash", TitanStore.hashPasswordScrypt(password)).put("name", "");
             TitanStore.save();
-            return new JSONObject().put("session", newSession()).put("email", email);
+            String session = newSession();
+            req.setCookie = sessionCookie(session, 400L * 86400);
+            return new JSONObject().put("session", session).put("email", email);
         }
         if (p.equals("/api/auth/login") && req.method.equals("POST")) {
             if (!admin.optBoolean("created")) throw new ApiError("No admin yet", 409);
+            long now = TitanStore.now();
+            String ip = req.remoteIp == null ? "127.0.0.1" : req.remoteIp;
+            long locked = loginLockUntil.containsKey(ip) ? loginLockUntil.get(ip) : 0L;
+            if (locked > now) {
+                throw new ApiError("Too many failed attempts. Wait " + (locked - now) + "s and try again.", 429);
+            }
             JSONObject b = jsonBody(req);
             String email = b.optString("email").trim().toLowerCase(Locale.US);
-            String got = TitanStore.passwordHash(b.optString("password"), admin.optString("salt"));
-            if (!email.equals(admin.optString("email")) || !TitanStore.secureEquals(got, admin.optString("hash"))) {
+            String password = b.optString("password");
+            boolean ok = email.equals(admin.optString("email"))
+                    && TitanStore.verifyPassword(password, admin);
+            if (!ok) {
+                int fails = (loginFails.containsKey(ip) ? loginFails.get(ip) : 0) + 1;
+                loginFails.put(ip, fails);
+                if (fails >= 5) {
+                    long delay = Math.min(300L, 1L << Math.min(9, fails - 4));
+                    loginLockUntil.put(ip, now + delay);
+                    throw new ApiError("Too many failed attempts. Wait " + delay + "s.", 429);
+                }
                 throw new ApiError("Wrong email or password", 400);
             }
-            return new JSONObject().put("session", newSession()).put("email", email);
+            loginFails.remove(ip);
+            loginLockUntil.remove(ip);
+            // Upgrade legacy PBKDF2 hash transparently to upstream scrypt format
+            if (!admin.optString("hash").startsWith("scrypt$")) {
+                admin.put("salt", "").put("hash", TitanStore.hashPasswordScrypt(password));
+                TitanStore.save();
+            }
+            String session = newSession();
+            req.setCookie = sessionCookie(session, 400L * 86400);
+            return new JSONObject().put("session", session).put("email", email);
         }
         if (p.equals("/api/auth/logout") && req.method.equals("POST")) {
             String token = sessionToken(req);
             if (token != null) TitanStore.obj(TitanStore.db(), "sessions").remove(TitanStore.sha256(token));
             TitanStore.save();
+            req.setCookie = sessionCookie("", 0);
             return new JSONObject().put("ok", true);
         }
         if (p.equals("/api/auth/profile")) {
@@ -612,11 +724,19 @@ final class TitanServer {
                 }
                 String next = b.optString("new");
                 if (!next.isEmpty()) {
-                    String old = TitanStore.passwordHash(b.optString("old"), admin.optString("salt"));
-                    if (!TitanStore.secureEquals(old, admin.optString("hash"))) throw new ApiError("Current password is wrong");
-                    if (next.length() < 8) throw new ApiError("Password needs 8+ characters");
-                    String salt = TitanStore.randomHex(16);
-                    admin.put("salt", salt).put("hash", TitanStore.passwordHash(next, salt));
+                    if (!TitanStore.verifyPassword(b.optString("old"), admin)) {
+                        throw new ApiError("Current password is wrong");
+                    }
+                    if (next.length() < 8 || next.length() > 256) {
+                        throw new ApiError("Password needs 8–256 characters");
+                    }
+                    admin.put("salt", "").put("hash", TitanStore.hashPasswordScrypt(next));
+                    // Revoke all other sessions while preserving the active one
+                    String curToken = sessionToken(req);
+                    String keepHash = curToken == null ? "" : TitanStore.sha256(curToken);
+                    JSONObject sessions = new JSONObject();
+                    if (!keepHash.isEmpty()) sessions.put(keepHash, TitanStore.now() + 400L * 86400);
+                    TitanStore.db().put("sessions", sessions);
                 }
                 TitanStore.save();
             }
@@ -626,9 +746,17 @@ final class TitanServer {
         throw new ApiError("no such endpoint", 404);
     }
 
+    private static String sessionCookie(String token, long maxAgeSec) {
+        return "titan_session=" + (token == null ? "" : token)
+                + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=" + Math.max(0, maxAgeSec);
+    }
+
     private String newSession() {
         String token = TitanStore.randomHex(32);
-        TitanStore.obj(TitanStore.db(), "sessions").put(TitanStore.sha256(token), TitanStore.now() + 30L * 86400);
+        try {
+            TitanStore.obj(TitanStore.db(), "sessions")
+                    .put(TitanStore.sha256(token), TitanStore.now() + 400L * 86400);
+        } catch (Exception ignored) { }
         TitanStore.save();
         return token;
     }
@@ -647,12 +775,12 @@ final class TitanServer {
 
     private String sessionUser(Request req) {
         String token = sessionToken(req);
-        if (token == null) return null;
+        if (token == null || token.isEmpty()) return null;
         JSONObject sessions = TitanStore.obj(TitanStore.db(), "sessions");
         String key = TitanStore.sha256(token);
         long expires = sessions.optLong(key, 0);
         if (expires < TitanStore.now()) return null;
-        sessions.put(key, TitanStore.now() + 30L * 86400);
+        try { sessions.put(key, TitanStore.now() + 400L * 86400); } catch (Exception ignored) { }
         return TitanStore.obj(TitanStore.db(), "admin").optString("email");
     }
 
@@ -660,31 +788,100 @@ final class TitanServer {
 
     private void seedProviders() {
         JSONObject db = TitanStore.db();
-        if (db.optBoolean("seeded")) return;
+        if (db.optInt("seed_version", 0) >= 2) return;
         try {
-            List<Provider> providers = Stores.providers(c);
             NexusCatalog.ensureCoreProviders(c);
-            providers = Stores.providers(c);
             JSONObject pj = TitanStore.obj(db, "providers");
             JSONArray models = TitanStore.arr(db, "models");
-            int i = 0;
+            java.util.Set<String> existingModels = new java.util.LinkedHashSet<>();
+            for (int i = 0; i < models.length(); i++) {
+                JSONObject m = models.optJSONObject(i);
+                if (m != null) existingModels.add(m.optString("name") + "\u0000" + m.optString("provider"));
+            }
+
+            // Ensure OpenCode Zen / Mobile keyless provider + featured free models
+            if (!pj.has("opencode_zen")) {
+                pj.put("opencode_zen", new JSONObject()
+                        .put("kind", "openai")
+                        .put("base_url", "https://opencode.ai/zen/v1")
+                        .put("api_key", "")
+                        .put("label", "OpenCode Zen / Mobile (Free)")
+                        .put("headers", new JSONObject())
+                        .put("no_key", true));
+            }
+            for (String mid : new String[]{
+                    "big-pickle", "glm-5.3-flash-free", "deepseek-v4.1-flash-free",
+                    "mimo-v2.6-flash-free", "nemotron-3-ultra-free",
+                    "nemotron-3.5-lightning-free", "muse-spark-free"}) {
+                if (existingModels.add(mid + "\u0000opencode_zen")) {
+                    models.put(new JSONObject().put("name", mid).put("provider", "opencode_zen"));
+                }
+            }
+
+            // Ensure Titan native Cloudflare Workers AI Playground provider
+            if (!pj.has("titan_cloudflare")) {
+                pj.put("titan_cloudflare", new JSONObject()
+                        .put("kind", "cloudflare")
+                        .put("base_url", "wss://playground.ai.cloudflare.com")
+                        .put("api_key", "")
+                        .put("label", "Titan Cloudflare Playground (No Key)")
+                        .put("headers", new JSONObject())
+                        .put("no_key", true));
+            }
+            for (String mid : new String[]{"glm-4.7-flash", "glm-5.2",
+                    "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/qwen/qwen2.5-coder-32b-instruct"}) {
+                if (existingModels.add(mid + "\u0000titan_cloudflare")) {
+                    models.put(new JSONObject().put("name", mid).put("provider", "titan_cloudflare"));
+                }
+            }
+
+            // Sync existing HEROESGPT providers without duplicating by base_url
+            java.util.Map<String, String> byBase = new java.util.LinkedHashMap<>();
+            for (java.util.Iterator<String> it = pj.keys(); it.hasNext(); ) {
+                String k = it.next();
+                JSONObject cfg = pj.optJSONObject(k);
+                if (cfg != null) {
+                    String b = cfg.optString("base_url", "").trim().replaceAll("/+$", "").toLowerCase(Locale.US);
+                    if (!b.isEmpty()) byBase.put(b, k);
+                }
+            }
+            List<Provider> providers = Stores.providers(c);
             for (Provider p : providers) {
                 if (p.base == null || p.base.trim().isEmpty()) continue;
-                String name = safeProviderName(p.name) + (i++ > 0 ? "_" + i : "");
-                while (pj.has(name)) name += "x";
-                JSONObject cfg = new JSONObject();
-                cfg.put("kind", "qwen_guest".equals(p.kind) ? "openai" : p.kind);
-                cfg.put("base_url", p.base).put("api_key", p.key == null ? "" : p.key)
-                        .put("label", p.name).put("headers", new JSONObject())
-                        .put("no_key", p.noKeyNeeded);
-                pj.put(name, cfg);
-                if (p.model != null && !p.model.isEmpty()) {
+                String normBase = p.base.trim().replaceAll("/+$", "").toLowerCase(Locale.US);
+                String name = byBase.get(normBase);
+                if (name == null) {
+                    name = safeProviderName(p.name);
+                    int n = 2;
+                    while (pj.has(name)) name = safeProviderName(p.name) + "_" + (n++);
+                    String kind = (p.kind == null || p.kind.isEmpty()) ? "openai" : p.kind;
+                    JSONObject cfg = new JSONObject()
+                            .put("kind", kind)
+                            .put("base_url", p.base)
+                            .put("api_key", p.key == null ? "" : p.key)
+                            .put("label", p.name)
+                            .put("headers", new JSONObject())
+                            .put("no_key", p.noKeyNeeded);
+                    pj.put(name, cfg);
+                    byBase.put(normBase, name);
+                }
+                if (p.model != null && !p.model.isEmpty()
+                        && existingModels.add(p.model + "\u0000" + name)) {
                     models.put(new JSONObject().put("name", p.model).put("provider", name));
                 }
             }
-            if (models.length() > 0) db.put("default_model", models.getJSONObject(0).optString("name"));
+            if (db.optString("default_model", "").isEmpty() && models.length() > 0) {
+                String preferred = "kilo-auto/free";
+                boolean hasPref = false;
+                for (int i = 0; i < models.length(); i++) {
+                    JSONObject m = models.optJSONObject(i);
+                    if (m != null && preferred.equals(m.optString("name"))) { hasPref = true; break; }
+                }
+                db.put("default_model", hasPref ? preferred : models.getJSONObject(0).optString("name"));
+            }
+            db.put("seeded", true);
+            db.put("seed_version", 2);
         } catch (Exception ignored) { }
-        db.put("seeded", true);
         TitanStore.save();
     }
 
@@ -728,9 +925,14 @@ final class TitanServer {
         String name = b.optString("name").trim();
         if (!name.matches("^[A-Za-z_][A-Za-z0-9_]{0,40}$")) throw new ApiError("Invalid provider name");
         String kind = b.optString("kind", "openai");
-        if (!kind.equals("openai") && !kind.equals("anthropic")) throw new ApiError("Unsupported type");
+        if (!kind.equals("openai") && !kind.equals("anthropic")
+                && !kind.equals("cloudflare") && !kind.equals("qwen_guest")) {
+            throw new ApiError("Unsupported type");
+        }
         String base = b.optString("base_url").trim();
-        if (!base.isEmpty() && !base.matches("^https?://.*")) throw new ApiError("URL must start with http:// or https://");
+        if (!base.isEmpty() && !base.matches("^(https?|wss?)://.*")) {
+            throw new ApiError("URL must start with http://, https://, or wss://");
+        }
         JSONObject old = providerConfig(name);
         String key = b.optString("api_key");
         if (key.isEmpty() || key.startsWith("••••")) key = old == null ? "" : old.optString("api_key");
@@ -888,10 +1090,11 @@ final class TitanServer {
             if (l != null && l.optBoolean("downloaded")) downloaded++;
         }
         JSONObject counts = new JSONObject()
-                .put("models", TitanStore.arr(db, "models").length())
+                .put("models", listModels().length())
                 .put("local", local.length())
                 .put("skills", listSkills().length())
-                .put("tools", OmegaTools.count() + TitanStore.arr(db, "custom_tools").length())
+                .put("tools", TitanTools.BUILTIN_CATALOG.length + OmegaTools.count()
+                        + TitanStore.arr(db, "custom_tools").length())
                 .put("mcp", TitanStore.obj(TitanStore.obj(db, "mcp"), "servers").length())
                 .put("providers", TitanStore.obj(db, "providers").length());
         JSONObject custom = new JSONObject()
@@ -901,7 +1104,7 @@ final class TitanServer {
                 .put("tools", TitanStore.arr(db, "custom_tools").length());
         JSONObject checks = new JSONObject()
                 .put("requests", true)
-                .put("websocket", false)
+                .put("websocket", true)
                 .put("llama_cpp", localRuntimeAvailable())
                 .put("huggingface_hub", true)
                 .put("playwright", false);
@@ -918,15 +1121,27 @@ final class TitanServer {
 
     private JSONArray presets() throws Exception {
         String[][] rows = {
+                {"opencode_zen", "OpenCode Zen / Mobile (Free)", "openai", "https://opencode.ai/zen/v1", "0"},
+                {"titan_cloudflare", "Titan Cloudflare Playground (Free)", "cloudflare", "wss://playground.ai.cloudflare.com", "0"},
+                {"kilo", "Kilo AI Gateway (Free)", "openai", "https://api.kilo.ai/api/gateway", "0"},
+                {"pollinations", "Pollinations AI (Free)", "openai", "https://text.pollinations.ai/openai", "0"},
+                {"llm7", "LLM7 (Free)", "openai", "https://api.llm7.io/v1", "0"},
+                {"ovh", "OVH AI Endpoints (Free)", "openai", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", "0"},
+                {"openrouter", "OpenRouter (:free models)", "openai", "https://openrouter.ai/api/v1", "1"},
+                {"groq", "Groq (Free tier)", "openai", "https://api.groq.com/openai/v1", "1"},
+                {"cerebras", "Cerebras (Free tier)", "openai", "https://api.cerebras.ai/v1", "1"},
+                {"gemini", "Google Gemini (Free tier)", "openai", "https://generativelanguage.googleapis.com/v1beta/openai", "1"},
+                {"github", "GitHub Models (Free tier)", "openai", "https://models.github.ai/inference", "1"},
+                {"nvidia", "NVIDIA NIM (Free tier)", "openai", "https://integrate.api.nvidia.com/v1", "1"},
+                {"huggingface", "Hugging Face Router", "openai", "https://router.huggingface.co/v1", "1"},
+                {"zai", "Z.ai GLM", "openai", "https://api.z.ai/api/paas/v4", "1"},
                 {"openai", "OpenAI", "openai", "https://api.openai.com/v1", "1"},
-                {"openrouter", "OpenRouter", "openai", "https://openrouter.ai/api/v1", "1"},
-                {"groq", "Groq", "openai", "https://api.groq.com/openai/v1", "1"},
                 {"deepseek", "DeepSeek", "openai", "https://api.deepseek.com/v1", "1"},
-                {"gemini", "Google Gemini", "openai", "https://generativelanguage.googleapis.com/v1beta/openai", "1"},
                 {"mistral", "Mistral", "openai", "https://api.mistral.ai/v1", "1"},
                 {"together", "Together AI", "openai", "https://api.together.xyz/v1", "1"},
                 {"xai", "xAI", "openai", "https://api.x.ai/v1", "1"},
                 {"anthropic", "Anthropic", "anthropic", "https://api.anthropic.com", "1"},
+                {"opencode_local", "OpenCode Server (self-hosted)", "openai", "http://127.0.0.1:4096/v1", "0"},
                 {"ollama", "Ollama (local)", "openai", "http://127.0.0.1:11434/v1", "0"},
                 {"lmstudio", "LM Studio (local)", "openai", "http://127.0.0.1:1234/v1", "0"},
                 {"custom", "Custom OpenAI-compatible", "openai", "", "1"}
@@ -941,6 +1156,18 @@ final class TitanServer {
 
     private JSONArray fetchModels(JSONObject cfg) throws Exception {
         String kind = cfg.optString("kind", "openai");
+        if ("cloudflare".equalsIgnoreCase(kind)) {
+            return new JSONArray()
+                    .put("glm-4.7-flash")
+                    .put("glm-5.2")
+                    .put("@cf/meta/llama-3.3-70b-instruct-fp8-fast")
+                    .put("@cf/qwen/qwen2.5-coder-32b-instruct")
+                    .put("@cf/deepseek-ai/deepseek-r1-distill-qwen-32b");
+        }
+        if ("qwen_guest".equalsIgnoreCase(kind)) {
+            return new JSONArray()
+                    .put("qwen3.5-plus").put("qwen3-coder-plus").put("qwen3-max").put("qwq-32b");
+        }
         String base = cfg.optString("base_url", "").trim();
         String key = cfg.optString("api_key", "");
         if (key.startsWith("••••")) key = "";
@@ -958,7 +1185,13 @@ final class TitanServer {
         if (kind.equals("anthropic")) {
             conn.setRequestProperty("x-api-key", key);
             conn.setRequestProperty("anthropic-version", "2023-06-01");
-        } else if (!key.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + key);
+        } else if (!key.isEmpty()) {
+            conn.setRequestProperty("Authorization", "Bearer " + key);
+        } else if (base.toLowerCase(Locale.US).contains("opencode.ai/zen")) {
+            conn.setRequestProperty("Authorization", "Bearer public");
+        } else if (base.toLowerCase(Locale.US).contains("llm7.io")) {
+            conn.setRequestProperty("Authorization", "Bearer unused");
+        }
         JSONObject headers = cfg.optJSONObject("headers");
         if (headers != null) for (java.util.Iterator<String> it = headers.keys(); it.hasNext();) {
             String k = it.next();
@@ -968,11 +1201,24 @@ final class TitanServer {
         String body = readAll(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
         conn.disconnect();
         if (code >= 400) throw new ApiError("HTTP " + code + ": " + body.substring(0, Math.min(300, body.length())), 502);
-        JSONObject root = new JSONObject(body);
-        JSONArray data = root.optJSONArray("data");
-        if (data == null) data = new JSONArray();
+        JSONArray data;
+        String trimmed = body.trim();
+        if (trimmed.startsWith("[")) {
+            data = new JSONArray(trimmed);
+        } else {
+            JSONObject root = new JSONObject(trimmed);
+            data = root.optJSONArray("data");
+            if (data == null) data = root.optJSONArray("models");
+            if (data == null) data = new JSONArray();
+        }
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < data.length(); i++) {
+            Object raw = data.opt(i);
+            if (raw instanceof String) {
+                String id = ((String) raw).trim();
+                if (!id.isEmpty()) ids.add(id);
+                continue;
+            }
             JSONObject o = data.optJSONObject(i);
             if (o == null) continue;
             String id = o.optString("id", o.optString("name", ""));
@@ -1019,6 +1265,9 @@ final class TitanServer {
         if (key.isEmpty()) {
             String envKey = providerName.toUpperCase(Locale.US).replaceAll("[^A-Z0-9]+", "_") + "_API_KEY";
             key = envValue(envKey);
+            if (key.isEmpty() && providerName.startsWith("opencode")) key = envValue("OPENCODE_API_KEY");
+            if (key.isEmpty() && providerName.contains("github")) key = envValue("GITHUB_TOKEN");
+            if (key.isEmpty() && providerName.contains("huggingface")) key = envValue("HF_TOKEN");
         }
         Provider p = Provider.make(cfg.optString("label", providerName), cfg.optString("base_url"),
                 model, key, cfg.optBoolean("no_key", key.isEmpty()));
@@ -1045,50 +1294,7 @@ final class TitanServer {
 
     private String chatModel(Provider provider, String system, String user) throws Exception {
         if (provider == null) throw new Exception("No model is configured. Add one in Settings → Models & APIs.");
-        String kind = provider.kind == null ? "openai" : provider.kind;
-        if ("cloudflare".equalsIgnoreCase(kind)) {
-            return CloudflareChat.chat(provider.model, system, user);
-        }
-        if (!"anthropic".equalsIgnoreCase(kind)) return Api.chat(provider, system, user);
-        String base = provider.base == null ? "https://api.anthropic.com" : provider.base.trim();
-        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
-        if (base.endsWith("/v1")) base = base.substring(0, base.length() - 3);
-        JSONObject body = new JSONObject().put("model", provider.model)
-                .put("max_tokens", 8192)
-                .put("messages", new JSONArray().put(new JSONObject()
-                        .put("role", "user").put("content", user == null ? "" : user)));
-        if (system != null && !system.trim().isEmpty()) body.put("system", system.trim());
-        HttpURLConnection conn = (HttpURLConnection) new URL(base + "/v1/messages").openConnection();
-        conn.setRequestMethod("POST");
-        conn.setConnectTimeout(30000);
-        conn.setReadTimeout(240000);
-        conn.setDoOutput(true);
-        conn.setRequestProperty("Content-Type", "application/json");
-        conn.setRequestProperty("Accept", "application/json");
-        conn.setRequestProperty("anthropic-version", "2023-06-01");
-        if (provider.key != null && !provider.key.isEmpty()) {
-            conn.setRequestProperty("x-api-key", provider.key.trim());
-        }
-        OutputStream out = conn.getOutputStream();
-        out.write(body.toString().getBytes(StandardCharsets.UTF_8));
-        out.close();
-        int code = conn.getResponseCode();
-        String response = readAll(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
-        conn.disconnect();
-        if (code >= 400) throw new Exception("HTTP " + code + ": "
-                + response.substring(0, Math.min(500, response.length())));
-        JSONObject result = new JSONObject(response);
-        JSONArray content = result.optJSONArray("content");
-        StringBuilder text = new StringBuilder();
-        if (content != null) {
-            for (int i = 0; i < content.length(); i++) {
-                JSONObject block = content.optJSONObject(i);
-                if (block != null && "text".equals(block.optString("type")))
-                    text.append(block.optString("text"));
-            }
-        }
-        if (text.length() == 0) throw new Exception("Empty response from Anthropic");
-        return text.toString();
+        return Api.chat(provider, system, user);
     }
 
     private JSONObject testModel(JSONObject b) throws Exception {
@@ -1426,7 +1632,12 @@ final class TitanServer {
         while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
         in.close();
         if (off < data.length) data = java.util.Arrays.copyOf(data, off);
-        sendBytes(out, 200, data, type);
+        String extra = null;
+        if ("1".equals(req.queryMap.get("dl")) || "true".equalsIgnoreCase(req.queryMap.get("dl"))) {
+            String safeName = f.getName().replace("\"", "_").replace("\r", "").replace("\n", "");
+            extra = "Content-Disposition: attachment; filename=\"" + safeName + "\"\r\n";
+        }
+        sendBytes(out, 200, data, type, extra);
     }
 
     private JSONObject saveUpload(JSONObject b) throws Exception {
@@ -1551,6 +1762,10 @@ final class TitanServer {
 
     private JSONArray listTools() throws Exception {
         JSONArray out = new JSONArray();
+        for (String[] bt : TitanTools.BUILTIN_CATALOG) {
+            out.put(new JSONObject().put("name", bt[0]).put("description", bt[1])
+                    .put("doc", "Titan · native Android").put("custom", false));
+        }
         for (OmegaTools.Tool t : OmegaTools.tools()) {
             out.put(new JSONObject().put("name", t.id).put("description", t.description)
                     .put("doc", t.repo + " · " + t.name).put("custom", false));
@@ -1566,6 +1781,10 @@ final class TitanServer {
     private JSONObject getTool(String name) throws Exception {
         for (JSONObject t : TitanStore.objects(TitanStore.arr(TitanStore.db(), "custom_tools"))) {
             if (name.equals(t.optString("name"))) return t;
+        }
+        String nativeDoc = TitanTools.docFor(name);
+        if (nativeDoc != null) {
+            return new JSONObject().put("name", name).put("content", nativeDoc).put("custom", false);
         }
         OmegaTools.Tool tool = OmegaTools.byId(name);
         if (tool != null) {
@@ -1654,9 +1873,12 @@ final class TitanServer {
         JSONObject servers = TitanStore.obj(TitanStore.obj(TitanStore.db(), "mcp"), "servers");
         JSONArray out = new JSONArray();
         for (int i = 0; i < catalog.length(); i++) {
-            JSONObject c = catalog.getJSONObject(i);
-            c.put("added", servers.has(c.optString("id"))).put("runtime_ok", false);
-            out.put(c);
+            JSONObject item = catalog.getJSONObject(i);
+            String type = item.optString("type", item.optString("url", "").isEmpty() ? "stdio" : "http");
+            boolean httpReady = "http".equalsIgnoreCase(type) || "sse".equalsIgnoreCase(type)
+                    || !item.optString("url", "").isEmpty();
+            item.put("added", servers.has(item.optString("id"))).put("runtime_ok", httpReady);
+            out.put(item);
         }
         return out;
     }
@@ -1695,13 +1917,18 @@ final class TitanServer {
                     + (v.length() > 4 ? v.substring(v.length() - 4) : "")).put("set", true));
         }
         String[][] hints = {
-                {"HF_TOKEN", "Hugging Face token for private or gated GGUF repositories"},
+                {"OPENCODE_API_KEY", "Optional OpenCode Zen / Mobile key for higher free limits (opencode.ai/auth)"},
+                {"OPENROUTER_API_KEY", "OpenRouter free API key for :free models (openrouter.ai/keys)"},
+                {"GROQ_API_KEY", "Groq free-tier API key (console.groq.com)"},
+                {"CEREBRAS_API_KEY", "Cerebras free-tier API key (cloud.cerebras.ai)"},
+                {"GEMINI_API_KEY", "Google Gemini AI Studio free API key"},
+                {"GITHUB_TOKEN", "GitHub token for GitHub Models free tier & repo inspection"},
+                {"NVIDIA_API_KEY", "NVIDIA NIM free-tier API key (build.nvidia.com)"},
+                {"HF_TOKEN", "Hugging Face token for HF Inference Router & gated GGUF repos"},
+                {"ZAI_API_KEY", "Z.ai GLM API key"},
                 {"OPENAI_API_KEY", "OpenAI API key"},
-                {"OPENROUTER_API_KEY", "OpenRouter API key"},
                 {"ANTHROPIC_API_KEY", "Anthropic API key"},
-                {"GROQ_API_KEY", "Groq API key"},
                 {"DEEPSEEK_API_KEY", "DeepSeek API key"},
-                {"GEMINI_API_KEY", "Google Gemini API key"},
                 {"MISTRAL_API_KEY", "Mistral API key"},
                 {"XAI_API_KEY", "xAI API key"},
                 {"TOGETHER_API_KEY", "Together AI API key"}
@@ -2169,7 +2396,7 @@ final class TitanServer {
         big.add(new JSONObject().put("path", rel).put("size", f.length()));
         String ext = extension(f.getName());
         if (ext.isEmpty()) ext = "(none)";
-        JSONObject row = langs.optJSONObject(ext);
+        JSONObject row = langs.get(ext);
         if (row == null) {
             row = new JSONObject().put("ext", ext).put("files", 0).put("lines", 0).put("bytes", 0);
             langs.put(ext, row);
@@ -2187,25 +2414,67 @@ final class TitanServer {
     }
 
     private JSONObject backup(String passphrase) throws Exception {
-        if (passphrase == null || passphrase.length() < 8) throw new ApiError("Use a passphrase of at least 8 characters", 400);
-        JSONObject data = new JSONObject().put("v", 1).put("at", TitanStore.now())
-                .put("chats", TitanStore.obj(TitanStore.db(), "chats"))
-                .put("projects", TitanStore.arr(TitanStore.db(), "projects"))
-                .put("skills", TitanStore.arr(TitanStore.db(), "custom_skills"));
-        byte[] raw = data.toString().getBytes(StandardCharsets.UTF_8);
-        byte[] salt = TitanStore.randomHex(16).getBytes(StandardCharsets.US_ASCII);
-        byte[] nonce = TitanStore.randomHex(12).getBytes(StandardCharsets.US_ASCII);
-        SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
-        byte[] key = factory.generateSecret(new PBEKeySpec(passphrase.toCharArray(), salt, 120000, 256)).getEncoded();
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, nonce));
-        byte[] encrypted = cipher.doFinal(raw);
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        out.write("HEROES-TITAN-BACKUP\n".getBytes(StandardCharsets.US_ASCII));
-        out.write(salt); out.write(nonce); out.write(encrypted);
-        String name = "titan-backup-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new java.util.Date()) + ".ptbk";
-        return new JSONObject().put("name", name).put("data", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
-                .put("bytes", out.size()).put("chats", TitanStore.obj(TitanStore.db(), "chats").length());
+        if (passphrase == null || passphrase.length() < 8) {
+            throw new ApiError("Use a passphrase of at least 8 characters", 400);
+        }
+        JSONObject db = TitanStore.db();
+        JSONObject data = new JSONObject()
+                .put("v", 2)
+                .put("format", "PTB2")
+                .put("at", TitanStore.now())
+                .put("chats", TitanStore.obj(db, "chats"))
+                .put("projects", TitanStore.arr(db, "projects"))
+                .put("skills", TitanStore.arr(db, "custom_skills"))
+                .put("tools", TitanStore.arr(db, "custom_tools"))
+                .put("models", TitanStore.arr(db, "models"))
+                .put("providers", TitanStore.obj(db, "providers"))
+                .put("mcp", TitanStore.obj(db, "mcp"))
+                .put("default_model", db.optString("default_model", ""));
+        byte[] sealed = TitanStore.sealPtb2Backup(data.toString().getBytes(StandardCharsets.UTF_8), passphrase);
+        String name = "titan-backup-"
+                + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new java.util.Date())
+                + ".ptbk";
+        return new JSONObject()
+                .put("name", name)
+                .put("format", "PTB2")
+                .put("data", Base64.encodeToString(sealed, Base64.NO_WRAP))
+                .put("bytes", sealed.length)
+                .put("chats", TitanStore.obj(db, "chats").length());
+    }
+
+    private JSONObject restoreBackup(String dataB64, String passphrase) throws Exception {
+        if (dataB64 == null || dataB64.trim().isEmpty()) throw new ApiError("Backup file data is required", 400);
+        if (passphrase == null || passphrase.length() < 8) throw new ApiError("Passphrase is required (8+ chars)", 400);
+        byte[] blob = Base64.decode(dataB64.trim(), Base64.DEFAULT);
+        byte[] plain;
+        try {
+            plain = TitanStore.openPtb2Backup(blob, passphrase);
+        } catch (Exception e) {
+            throw new ApiError("Could not decrypt backup: wrong passphrase or invalid PTB2 file", 400);
+        }
+        JSONObject restored = new JSONObject(new String(plain, StandardCharsets.UTF_8));
+        JSONObject db = TitanStore.db();
+        int chatCount = 0;
+        JSONObject rChats = restored.optJSONObject("chats");
+        if (rChats != null) {
+            JSONObject dst = TitanStore.obj(db, "chats");
+            for (java.util.Iterator<String> it = rChats.keys(); it.hasNext(); ) {
+                String k = it.next();
+                dst.put(k, rChats.opt(k));
+                chatCount++;
+            }
+        }
+        JSONArray rProjects = restored.optJSONArray("projects");
+        if (rProjects != null) {
+            for (int i = 0; i < rProjects.length(); i++) {
+                JSONObject p = rProjects.optJSONObject(i);
+                if (p != null && !p.optString("name").isEmpty()) addProject(p.optString("name"));
+            }
+        }
+        if (restored.optJSONArray("skills") != null) db.put("custom_skills", restored.optJSONArray("skills"));
+        if (restored.optJSONArray("tools") != null) db.put("custom_tools", restored.optJSONArray("tools"));
+        TitanStore.save();
+        return new JSONObject().put("ok", true).put("chats_restored", chatCount);
     }
 
     // ---------------- Agent run ----------------
@@ -2220,6 +2489,8 @@ final class TitanServer {
         volatile boolean stop = false;
         volatile String status = "working";
         volatile String pendingApproval = "";
+        volatile String pendingAsk = "";
+        volatile String askReply = "";
         volatile boolean approval = false;
         volatile boolean approvalAlways = false;
 
@@ -2248,7 +2519,13 @@ final class TitanServer {
 
         boolean answer(JSONObject body) {
             String id = body.optString("id");
-            if (id.isEmpty() || id.equals(pendingApproval)) {
+            if (!pendingAsk.isEmpty() && (id.isEmpty() || id.equals(pendingAsk))) {
+                askReply = body.optString("answer", body.optString("text", body.optString("a", "")));
+                pendingAsk = "";
+                synchronized (this) { notifyAll(); }
+                return true;
+            }
+            if (!pendingApproval.isEmpty() && (id.isEmpty() || id.equals(pendingApproval))) {
                 approval = body.optBoolean("ok", false);
                 approvalAlways = body.optBoolean("always", false);
                 pendingApproval = "";
@@ -2277,6 +2554,25 @@ final class TitanServer {
             return approval;
         }
 
+        String awaitAsk(String question) {
+            String id = "q" + System.nanoTime();
+            pendingAsk = id;
+            askReply = "";
+            try {
+                emit("ask", new JSONObject().put("id", id).put("q", question));
+            } catch (Exception ignored) { }
+            status = "waiting";
+            synchronized (this) {
+                while (!pendingAsk.isEmpty() && !stop) {
+                    try { wait(30000); } catch (InterruptedException ignored) { }
+                }
+            }
+            status = "working";
+            String reply = askReply == null ? "" : askReply;
+            try { emit("asked", new JSONObject().put("id", id).put("a", reply)); } catch (Exception ignored) { }
+            return reply;
+        }
+
         void stop() {
             stop = true;
             Api.CANCEL.set(true);
@@ -2289,6 +2585,7 @@ final class TitanServer {
                 Api.CANCEL.set(false);
                 emitStatus("Titan is thinking…");
                 JSONObject chat = getChat(chatId);
+                String project = chat.optString("project", "");
                 String model = chat.optString("model");
                 if (model.isEmpty()) model = TitanStore.db().optString("default_model");
                 boolean localMode = "local".equalsIgnoreCase(chat.optString("mode"));
@@ -2296,75 +2593,197 @@ final class TitanServer {
                 if (provider == null) throw new Exception("No model is configured. Add one in Settings → Models & APIs.");
                 String system = systemPrompt(chat);
                 String prompt = conversationPrompt(chat);
-                for (int step = 0; step < 5; step++) {
+                int toolsRun = 0;
+                int stuck = 0;
+                boolean nudgedPromise = false;
+
+                for (int step = 0; step < 16; step++) {
                     if (stop) throw new Exception("GENERATION_STOPPED");
                     while (!inbox.isEmpty()) {
                         String steer = inbox.remove(0);
                         prompt += "\n\nUser steering: " + steer;
                         try { emit("steer", new JSONObject().put("d", steer)); } catch (Exception ignored) { }
                     }
-                    String answer = chatModel(provider, system, prompt);
+
+                    final boolean[] streamedText = {false};
+                    final boolean[] holdForControl = {false};
+                    final StringBuilder thinkBuf = new StringBuilder();
+                    final StringBuilder leadBuf = new StringBuilder();
+
+                    String answer = Api.chatDeltas(provider, system, prompt, new Api.DeltaListener() {
+                        @Override
+                        public void onReasoningDelta(String delta) {
+                            if (delta == null || delta.isEmpty() || stop) return;
+                            thinkBuf.append(delta);
+                            try { emit("think", new JSONObject().put("d", delta)); } catch (Exception ignored) { }
+                        }
+
+                        @Override
+                        public void onTextDelta(String delta) {
+                            if (delta == null || delta.isEmpty() || stop) return;
+                            if (holdForControl[0]) return;
+                            if (!streamedText[0]) {
+                                leadBuf.append(delta);
+                                String trim = leadBuf.toString().trim();
+                                if (trim.startsWith("TOOL:") || trim.startsWith("ASK:")
+                                        || trim.startsWith("```tool") || trim.startsWith("{\"tool\"")) {
+                                    holdForControl[0] = true;
+                                    return;
+                                }
+                                if (trim.length() < 12 && ("TOOL:".startsWith(trim) || "ASK:".startsWith(trim)
+                                        || "```tool".startsWith(trim) || "FINAL:".startsWith(trim))) {
+                                    return;
+                                }
+                                String initial = leadBuf.toString();
+                                if (trim.startsWith("FINAL:")) {
+                                    int idx = initial.indexOf("FINAL:");
+                                    initial = initial.substring(idx + 6).replaceFirst("^\\s+", "");
+                                }
+                                streamedText[0] = true;
+                                if (!initial.isEmpty()) {
+                                    try { emit("text", new JSONObject().put("d", initial)); } catch (Exception ignored) { }
+                                }
+                                return;
+                            }
+                            try { emit("text", new JSONObject().put("d", delta)); } catch (Exception ignored) { }
+                        }
+                    });
                     if (stop) throw new Exception("GENERATION_STOPPED");
+                    if (thinkBuf.length() > 0) {
+                        blocks.put(new JSONObject().put("type", "think").put("text", cap(thinkBuf.toString(), 40000)));
+                    }
+
+                    // Check ASK: directive
+                    String askQ = parseAsk(answer);
+                    if (askQ != null) {
+                        if (streamedText[0]) {
+                            try { emit("demote", new JSONObject()); } catch (Exception ignored) { }
+                        }
+                        blocks.put(new JSONObject().put("type", "ask").put("q", askQ));
+                        String userReply = awaitAsk(askQ);
+                        if (stop) throw new Exception("GENERATION_STOPPED");
+                        prompt += "\n\nAssistant asked user: " + askQ + "\nUser replied: " + userReply
+                                + "\n\nContinue using the user's answer.";
+                        continue;
+                    }
+
+                    // Check TOOL: / fenced ```tool / raw JSON tool directive
                     JSONObject call = toolCall(answer);
                     if (call == null) {
-                        try {
-                            emit("text", new JSONObject().put("d", answer));
-                            emit("close", new JSONObject());
-                        } catch (Exception ignored) { }
-                        blocks.put(new JSONObject().put("type", "text").put("text", answer));
-                        finishMessage(chat, model, answer, blocks, true, "");
+                        String cleanAnswer = stripFinalPrefix(answer);
+                        // Upstream ab4916f plain-text promise nudge: if model promises to call a tool without doing so
+                        if (toolsRun == 0 && !nudgedPromise && looksLikeUnfulfilledPromise(cleanAnswer)) {
+                            nudgedPromise = true;
+                            stuck++;
+                            if (streamedText[0]) {
+                                try { emit("demote", new JSONObject()); } catch (Exception ignored) { }
+                            }
+                            emitStatus("Executing planned step…");
+                            prompt += "\n\nAssistant draft (did not invoke a tool): " + cap(cleanAnswer, 1200)
+                                    + "\n\nSystem reminder: Do not only promise to inspect, search, or edit in plain text. "
+                                    + "Emit a single TOOL: {\"tool\":\"...\",\"arguments\":{...}} call right now, "
+                                    + "or give the complete final answer if no tool is needed.";
+                            if (stuck < 8) continue;
+                        }
+                        if (!streamedText[0]) {
+                            try { emit("text", new JSONObject().put("d", cleanAnswer)); } catch (Exception ignored) { }
+                        }
+                        try { emit("close", new JSONObject()); } catch (Exception ignored) { }
+                        blocks.put(new JSONObject().put("type", "text").put("text", cleanAnswer));
+                        finishMessage(chat, model, cleanAnswer, blocks, true, "");
                         emitEnd(true, "");
                         return;
                     }
+
+                    if (streamedText[0]) {
+                        try { emit("demote", new JSONObject()); } catch (Exception ignored) { }
+                    }
                     String tool = call.optString("tool");
+                    String canon = TitanTools.canonicalName(tool);
                     JSONObject args = call.optJSONObject("args");
                     if (args == null) args = new JSONObject();
                     String toolId = "t" + (step + 1);
                     String detail = args.toString();
+                    String kind = toolKind(canon);
                     try {
-                        emit("tool", new JSONObject().put("id", toolId).put("kind", toolKind(tool))
-                                .put("label", tool).put("arg", detail).put("title", tool)
+                        emit("tool", new JSONObject()
+                                .put("id", toolId).put("kind", kind)
+                                .put("label", tool).put("arg", detail)
+                                .put("title", tool).put("group", kind)
                                 .put("preview", detail.substring(0, Math.min(500, detail.length()))));
                     } catch (Exception ignored) { }
                     JSONObject block = new JSONObject().put("type", "tool").put("id", toolId)
-                            .put("kind", toolKind(tool)).put("label", tool).put("arg", detail)
+                            .put("kind", kind).put("label", tool).put("arg", detail)
                             .put("status", "run");
                     blocks.put(block);
-                    if (!chat.optBoolean("auto_approve", false) && !approvalAlways) {
+
+                    boolean needsApproval = !TitanTools.isReadOnly(canon)
+                            && !chat.optBoolean("auto_approve", false) && !approvalAlways;
+                    if (needsApproval) {
                         if (!awaitApproval("Run " + tool + "?", detail)) {
                             block.put("status", "err").put("summary", "Denied by user");
-                            try { emit("toolend", new JSONObject().put("id", toolId).put("ok", false)
-                                    .put("summary", "Denied by user").put("result", "Tool call denied.")); }
-                            catch (Exception ignored) { }
-                            prompt += "\n\nTool request denied by user.";
+                            try {
+                                emit("toolend", new JSONObject().put("id", toolId).put("ok", false)
+                                        .put("summary", "Denied by user").put("secs", 0)
+                                        .put("result", "Tool call denied."));
+                            } catch (Exception ignored) { }
+                            stuck++;
+                            if (stuck >= 8) break;
+                            prompt += "\n\nTool request (" + tool + ") was denied by user. "
+                                    + "Explain or continue without running it.";
                             continue;
                         }
                     }
-                    String result;
+
+                    long t0 = System.currentTimeMillis();
+                    TitanTools.ToolResult tr;
                     boolean ok = true;
                     try {
-                        result = executeTool(tool, args);
+                        tr = executeTool(project, tool, args);
+                        toolsRun++;
+                        stuck = 0;
                     } catch (Exception e) {
                         ok = false;
-                        result = e.getMessage() == null ? e.toString() : e.getMessage();
+                        stuck++;
+                        tr = new TitanTools.ToolResult(e.getMessage() == null ? e.toString() : e.getMessage());
                     }
-                    block.put("status", ok ? "ok" : "err").put("summary", result.length() > 120
-                            ? result.substring(0, 120) + "…" : result).put("out", cap(result, 60000));
+                    double secs = Math.round((System.currentTimeMillis() - t0) / 100.0) / 10.0;
+                    String result = tr.text;
+                    String summary = result.length() > 140 ? result.substring(0, 140) + "…" : result;
+                    summary = summary.replace('\n', ' ').trim();
+                    if (summary.isEmpty()) summary = ok ? "Done" : "Failed";
+                    block.put("status", ok ? "ok" : "err")
+                            .put("summary", summary)
+                            .put("secs", secs)
+                            .put("out", cap(result, 60000));
+                    if (tr.sources.length() > 0) block.put("sources", tr.sources);
                     try {
-                        emit("toolend", new JSONObject().put("id", toolId).put("ok", ok)
-                                .put("summary", block.optString("summary")).put("result", cap(result, 30000)));
+                        emit("out", new JSONObject().put("id", toolId).put("d", cap(result, 12000)));
+                        JSONObject endEv = new JSONObject()
+                                .put("id", toolId).put("ok", ok)
+                                .put("summary", summary).put("secs", secs)
+                                .put("result", cap(result, 30000));
+                        if (tr.sources.length() > 0) endEv.put("sources", tr.sources);
+                        emit("toolend", endEv);
+                        for (String[] tf : tr.touchedFiles) {
+                            emit("file", new JSONObject().put("path", tf[0]).put("action", tf[1]));
+                        }
                     } catch (Exception ignored) { }
-                    prompt += "\n\nAssistant requested tool: " + tool + " " + detail
-                            + "\nTool result:\n" + cap(result, 24000) + "\n\nUse the tool result to answer the user.";
+
+                    if (stuck >= 8) break;
+                    prompt += "\n\nAssistant executed tool: " + tool + " " + detail
+                            + "\nTool result (" + (ok ? "ok" : "error") + "):\n" + cap(result, 24000)
+                            + "\n\nContinue with the next tool call if needed, or provide the final answer.";
                 }
-                throw new Exception("Tool step limit reached");
+                throw new Exception("Tool step limit reached (16 steps)");
             } catch (Exception e) {
                 String msg = e.getMessage() == null ? e.toString() : e.getMessage();
                 boolean stopped = stop || msg.contains("GENERATION_STOPPED");
                 try {
                     if (stopped) emit("status", new JSONObject().put("d", "Stopped"));
                     else emit("error", new JSONObject().put("d", msg));
-                    finishMessage(getChat(chatId), getChat(chatId).optString("model"), "",
+                    JSONObject ch = getChat(chatId);
+                    finishMessage(ch, ch.optString("model"), "",
                             blocks, false, stopped ? "stopped" : msg);
                     emitEnd(!stopped, stopped ? "" : msg);
                 } catch (Exception ignored) { }
@@ -2397,63 +2816,114 @@ final class TitanServer {
             synchronized (this) { notifyAll(); }
         }
 
-        private String executeTool(String tool, JSONObject args) throws Exception {
-            if (tool.equals("titan.shell")) {
-                String command = args.optString("command", "").trim();
-                if (command.isEmpty()) throw new Exception("command is required");
-                Process p = new ProcessBuilder("/system/bin/sh", "-c", command).redirectErrorStream(true).start();
-                String result = readAll(p.getInputStream());
-                if (!p.waitFor(45, java.util.concurrent.TimeUnit.SECONDS)) {
-                    p.destroy();
-                    throw new Exception("Command timed out");
-                }
-                return result;
-            }
-            if (tool.equals("titan.skill.read")) {
-                return getSkill(args.optString("name")).toString(2);
-            }
-            if (tool.equals("titan.workspace.search")) {
-                String q = args.optString("query", "").toLowerCase(Locale.US);
-                JSONArray files = listFiles(args.optString("project"));
+        private TitanTools.ToolResult executeTool(String project, String tool, JSONObject args) throws Exception {
+            String effectiveProject = args.optString("project", project == null ? "" : project);
+            String canon = TitanTools.canonicalName(tool);
+
+            // Native Titan workspace, web, GitHub, Hugging Face, Runlet sandbox, Catbox & shell tools
+            TitanTools.ToolResult nativeRes = TitanTools.runNative(
+                    c, effectiveProject, canon, args, TitanStore.obj(TitanStore.db(), "env"));
+            if (nativeRes != null) return nativeRes;
+
+            // Titan skill search & read
+            if (canon.equals("titan.skill.search")) {
+                String q = args.optString("query", args.optString("q", "")).toLowerCase(Locale.US);
+                JSONArray all = listSkills();
                 JSONArray hits = new JSONArray();
-                for (int i = 0; i < files.length() && hits.length() < 30; i++) {
+                for (int i = 0; i < all.length() && hits.length() < 20; i++) {
+                    JSONObject s = all.optJSONObject(i);
+                    if (s == null) continue;
+                    String hay = (s.optString("name") + " " + s.optString("description")).toLowerCase(Locale.US);
+                    if (q.isEmpty() || hay.contains(q)) {
+                        hits.put(new JSONObject().put("name", s.optString("name"))
+                                .put("description", s.optString("description")));
+                    }
+                }
+                return new TitanTools.ToolResult(hits.toString(2));
+            }
+            if (canon.equals("titan.skill.read")) {
+                return new TitanTools.ToolResult(getSkill(args.optString("name")).toString(2));
+            }
+            if (canon.equals("titan.workspace.search")) {
+                String q = args.optString("query", "").toLowerCase(Locale.US);
+                JSONArray files = listFiles(effectiveProject);
+                JSONArray hits = new JSONArray();
+                for (int i = 0; i < files.length() && hits.length() < 40; i++) {
                     JSONObject f = files.getJSONObject(i);
                     if (f.optString("path").toLowerCase(Locale.US).contains(q)) hits.put(f);
                 }
-                return hits.toString(2);
+                return new TitanTools.ToolResult(hits.toString(2));
             }
-            if (OmegaTools.byId(tool) != null) return OmegaTools.run(c, tool, args);
-            // Titan's interpreter is Python; preserve an honest route to the source rather than pretending to execute it.
+            // Titan built-in feature shortcuts
+            if (canon.equals("xray") || canon.equals("titan.xray")) {
+                return new TitanTools.ToolResult(xray(effectiveProject).toString(2));
+            }
+            if (canon.equals("sweep") || canon.equals("titan.sweep")) {
+                return new TitanTools.ToolResult(sweep(effectiveProject).toString(2));
+            }
+            if (canon.equals("snapshot_create") || canon.equals("titan.snapshot.create")) {
+                return new TitanTools.ToolResult(snapshotCreate(effectiveProject).toString(2));
+            }
+            if (canon.equals("snapshot_list") || canon.equals("titan.snapshot.list")) {
+                return new TitanTools.ToolResult(snapshotList(effectiveProject).toString(2));
+            }
+            // Live HTTP/SSE MCP tool invocation: mcp.<server>.<tool>
+            if (tool.startsWith("mcp.")) {
+                String rest = tool.substring(4);
+                int dot = rest.indexOf('.');
+                if (dot <= 0) throw new Exception("Use mcp.<server>.<tool_name>");
+                String serverName = rest.substring(0, dot);
+                String mcpTool = rest.substring(dot + 1);
+                JSONObject servers = TitanStore.obj(TitanStore.obj(TitanStore.db(), "mcp"), "servers");
+                JSONObject cfg = servers.optJSONObject(serverName);
+                if (cfg == null) throw new Exception("MCP server not configured: " + serverName);
+                return new TitanTools.ToolResult(TitanTools.callHttpMcpTool(cfg, mcpTool, args));
+            }
+            // All 72 OMEGA native tools
+            if (OmegaTools.byId(tool) != null) {
+                return new TitanTools.ToolResult(OmegaTools.run(c, tool, args));
+            }
             if (tool.startsWith("titan.interpreter.")) {
                 String name = tool.substring("titan.interpreter.".length());
-                return getTool(name).optString("content");
+                return new TitanTools.ToolResult(getTool(name).optString("content"));
             }
             throw new Exception("Unknown tool: " + tool);
         }
 
         private String systemPrompt(JSONObject chat) {
             StringBuilder sb = new StringBuilder();
-            sb.append("You are Titan, an autonomous software and research agent inside HEROESGPT on Android. ")
-                    .append("You are calm, direct and exact. You have a real local workspace and native tools. ")
-                    .append("Never claim a command, download or network action succeeded unless its tool result proves it. ")
-                    .append("Answer in the user's language. The workspace is app-private, so prefer safe file/tool operations over desktop-only instructions.\n\n");
-            sb.append("If a tool is needed, output ONLY one JSON object in a fenced block like:\n")
-                    .append("```tool\n{\"tool\":\"core.source_search\",\"args\":{\"query\":\"...\"}}\n```\n")
-                    .append("After the tool result, continue. To finish, answer normally without a tool block. ")
-                    .append("Available tools include: titan.shell {command}, titan.workspace.search {query,project}, ")
-                    .append("titan.skill.read {name}, and the OMEGA native tools below. Shell commands run in the Android app sandbox, not as root.\n\n");
+            sb.append("You are Titan, an autonomous software engineering and research agent inside HEROESGPT on Android. ")
+                    .append("You are calm, direct, thorough, and exact. You have a real app-private project workspace ")
+                    .append("(project: '").append(chat.optString("project", "default")).append("') ")
+                    .append("and native Android tools. Never claim a file edit, command, or search succeeded unless a tool result proves it. ")
+                    .append("Answer in the user's language (Arabic, English, etc.).\n\n");
+            sb.append("Tool protocol — to call a tool, respond ONLY with ONE line:\n")
+                    .append("TOOL: {\"tool\":\"read\",\"arguments\":{\"path\":\"index.html\"}}\n")
+                    .append("(or a fenced ```tool JSON block). To ask the user a clarifying question, respond ONLY with:\n")
+                    .append("ASK: <your question>\n")
+                    .append("When finished, answer normally (optionally prefixed with FINAL:).\n\n")
+                    .append("Core Titan native tools:\n");
+            for (String[] row : TitanTools.BUILTIN_CATALOG) {
+                sb.append("- ").append(row[0]).append(": ").append(row[1]).append('\n');
+            }
+            sb.append("- xray / sweep / snapshot_create / snapshot_list: Project X-ray, Secret Sweep & Time Machine snapshots.\n");
+            JSONObject mcpServers = TitanStore.obj(TitanStore.obj(TitanStore.db(), "mcp"), "servers");
+            if (mcpServers.length() > 0) {
+                sb.append("- mcp.<server>.<tool>: Call configured HTTP/SSE MCP server tools.\n");
+            }
+            sb.append("\nOMEGA native tools:\n");
             JSONArray catalog = OmegaTools.catalogJson();
             for (int i = 0; i < catalog.length(); i++) {
                 JSONObject t = catalog.optJSONObject(i);
                 if (t == null) continue;
-                sb.append(t.optString("id")).append(": ").append(t.optString("description")).append("\n");
+                sb.append(t.optString("id")).append(": ").append(t.optString("description")).append('\n');
             }
             JSONArray skills = chat.optJSONArray("skills");
             if (skills != null) for (int i = 0; i < skills.length() && i < 8; i++) {
                 try {
                     JSONObject s = getSkill(skills.optString(i));
-                    sb.append("\n# Skill: ").append(skills.optString(i)).append("\n")
-                            .append(cap(s.optString("content"), 14000)).append("\n");
+                    sb.append("\n# Skill: ").append(skills.optString(i)).append('\n')
+                            .append(cap(s.optString("content"), 14000)).append('\n');
                 } catch (Exception ignored) { }
             }
             return sb.toString();
@@ -2476,34 +2946,98 @@ final class TitanServer {
             return sb.toString();
         }
 
+        private String parseAsk(String answer) {
+            if (answer == null) return null;
+            String t = answer.trim();
+            if (t.startsWith("ASK:")) {
+                String q = t.substring(4).trim();
+                return q.isEmpty() ? null : q;
+            }
+            return null;
+        }
+
+        private String stripFinalPrefix(String answer) {
+            if (answer == null) return "";
+            String t = answer.trim();
+            if (t.startsWith("FINAL:")) return t.substring(6).trim();
+            return answer;
+        }
+
+        private boolean looksLikeUnfulfilledPromise(String answer) {
+            if (answer == null) return false;
+            String t = answer.trim();
+            if (t.length() < 15 || t.length() > 420 || t.contains("```")) return false;
+            String low = t.toLowerCase(Locale.US);
+            return low.matches("(?s).*(let me (check|inspect|search|read|create|write|run|look)|i will (now |first )?(check|inspect|search|read|create|write|run)|i'll (check|inspect|search|read|create|write|run)|سأقوم بـ?(البحث|فحص|قراءة|إنشاء|كتابة|تشغيل)|دعني أ(فحص|بحث|قرأ|نشئ|كتب)).*")
+                    && (t.endsWith("...") || t.endsWith("…") || t.endsWith(":"));
+        }
+
         private JSONObject toolCall(String answer) {
+            if (answer == null) return null;
             try {
-                Matcher m = Pattern.compile("```(?:tool|json)?\\s*(\\{.*?\\})\\s*```", Pattern.DOTALL).matcher(answer);
+                String trimmed = answer.trim();
                 String raw = null;
-                if (m.find()) raw = m.group(1);
+                // 1. Titan native TOOL: {...}
+                Matcher tm = Pattern.compile("(?m)^\\s*TOOL:\\s*(\\{.+)$", Pattern.DOTALL).matcher(trimmed);
+                if (tm.find()) {
+                    raw = extractBalancedJsonObject(tm.group(1));
+                }
+                // 2. Fenced ```tool / ```json block
                 if (raw == null) {
-                    String t = answer.trim();
-                    if (t.startsWith("{") && t.endsWith("}")) raw = t;
+                    Matcher m = Pattern.compile("```(?:tool|json)?\\s*(\\{.*?\\})\\s*```", Pattern.DOTALL).matcher(answer);
+                    if (m.find()) raw = m.group(1);
+                }
+                // 3. Whole reply is a single JSON object
+                if (raw == null && trimmed.startsWith("{") && trimmed.endsWith("}")) {
+                    raw = trimmed;
                 }
                 if (raw == null) return null;
                 JSONObject o = new JSONObject(raw);
-                String tool = o.optString("tool", o.optString("name", ""));
-                if (tool.isEmpty() || !(o.has("args") || o.has("arguments"))) return null;
+                String tool = o.optString("tool", o.optString("name", "")).trim();
+                if (tool.isEmpty()) return null;
+                if (!(o.has("args") || o.has("arguments") || o.has("params"))) return null;
                 JSONObject args = o.optJSONObject("args");
                 if (args == null) args = o.optJSONObject("arguments");
+                if (args == null) args = o.optJSONObject("params");
                 return new JSONObject().put("tool", tool).put("args", args == null ? new JSONObject() : args);
             } catch (Exception e) {
                 return null;
             }
         }
 
+        private String extractBalancedJsonObject(String s) {
+            if (s == null || !s.startsWith("{")) return null;
+            int depth = 0;
+            boolean inStr = false, esc = false;
+            for (int i = 0; i < s.length(); i++) {
+                char ch = s.charAt(i);
+                if (esc) { esc = false; continue; }
+                if (ch == '\\' && inStr) { esc = true; continue; }
+                if (ch == '"') { inStr = !inStr; continue; }
+                if (inStr) continue;
+                if (ch == '{') depth++;
+                else if (ch == '}') {
+                    depth--;
+                    if (depth == 0) return s.substring(0, i + 1);
+                }
+            }
+            return null;
+        }
+
         private static String toolKind(String tool) {
-            if (tool.contains("search") || tool.contains("explore")) return "search";
-            if (tool.contains("file") || tool.contains("source")) return "file";
+            if (tool.contains("search") || tool.contains("explore") || tool.equals("grep")
+                    || tool.equals("web_fetch") || tool.startsWith("github") || tool.startsWith("huggingface")) {
+                return "search";
+            }
+            if (tool.equals("read") || tool.equals("write") || tool.equals("replace")
+                    || tool.equals("list") || tool.equals("delete") || tool.equals("move")
+                    || tool.contains("file") || tool.contains("source") || tool.equals("upload_catbox")) {
+                return "file";
+            }
             if (tool.contains("memory") || tool.contains("echo")) return "memory";
-            if (tool.contains("mcp")) return "mcp";
+            if (tool.startsWith("mcp.")) return "mcp";
             if (tool.contains("skill")) return "skill";
-            if (tool.contains("shell")) return "shell";
+            if (tool.equals("shell") || tool.equals("sandbox") || tool.contains("shell")) return "shell";
             return "run";
         }
 

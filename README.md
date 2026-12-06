@@ -1,17 +1,34 @@
-# HEROESGPT · PROJECT OMEGA 10.0
+# HEROESGPT v11.0 · TITAN × PROJECT OMEGA
 
-**HEROESGPT** is an Arabic-first Android AI workspace. v10.0 makes
-**Sanuu7/AndroidHarness** the central agent runtime and connects eight additional
-source-backed systems to one executable tool fabric. The v9.2 feature baseline is
-retained: Agent Heroes, separate Chat and Programming, permanent history,
-voice, multi-model routing, offline Ollama endpoints, on-device Android support,
-all themes, attachments, Puter, sources, services and internal updates.
+**HEROESGPT** is an Arabic-first Android AI workspace. **v11.0** integrates the
+full **dark-ps/Titan** (`ab4916f`) workspace, assets, design, skills, cryptography,
+and native toolset alongside **OpenCode Zen / Mobile** keyless free models and
+the **PROJECT OMEGA** / **Sanuu7/AndroidHarness** 9-repository runtime. The
+complete baseline is retained: Agent Heroes (10-agent team), separate Chat and
+Programming, permanent history, voice, multi-model routing, offline Ollama &
+self-hosted OpenCode server endpoints, all themes, attachments, Puter, sources,
+services and dynamic internal updates.
 
 ## Download
 
-- **Signed production APK:** [HeroesGPT-v10.0.apk](https://github.com/m777m44/HeroesGPT/releases/download/v10.0/HeroesGPT-v10.0.apk)
-- **Release:** [v10.0](https://github.com/m777m44/HeroesGPT/releases/tag/v10.0)
-- **Internal update manifest:** [`latest.json`](latest.json) (`versionCode 10`, `versionName 10.0.0`, `minSdk 26`, non-mandatory).
+- **Signed production APK:** [HeroesGPT-v11.0.apk](https://github.com/m777m44/HeroesGPT/releases/download/v11.0/HeroesGPT-v11.0.apk)
+- **Release:** [v11.0](https://github.com/m777m44/HeroesGPT/releases/tag/v11.0)
+- **Internal update manifest:** [`latest.json`](latest.json) (`versionCode 11`, `versionName 11.0.0`, `minSdk 26`, dynamic `apkUrl`, non-mandatory).
+
+## What's new in v11.0 (TITAN × OpenCode)
+
+- **Full `dark-ps/Titan` workspace (`TitanActivity` + `TitanServer`):** Original compiled React UI synced to `ab4916f` (23 languages with Arabic/Persian/Urdu RTL, 10 TGS animations, fonts, logo, `fix2.css`, dark/light edge-to-edge system bars, SPA back navigation, Blob & `data:` downloads, runtime microphone permission).
+- **16-step streaming agent loop:** Live SSE deltas (`think`, `text`, `demote`, `close`, `tool`, `out`, `toolend`, `approve`/`approved`, `ask`/`asked`, `file`, `sources`), `TOOL:` / `FINAL:` / `ASK:` / fenced JSON block parsing, plus upstream `ab4916f` unfulfilled plain-text promise nudge.
+- **19 native Android Titan tools + 72 OMEGA tools (`TitanTools`):** `read`, `write`, `replace`, `list`, `delete`, `move`, `grep`, `titan.workspace.search`, `shell`, `sandbox` (Runlet), `web_search` (DuckDuckGo + Wikipedia AR/EN + GitHub), `web_fetch`, `github_search`, `github_repo`, `huggingface_search`, `upload_catbox`, `environment`, `titan.skill.search`, `titan.skill.read`, plus `xray`, `sweep`, `snapshot_create`, `snapshot_list`, and live **HTTP/SSE MCP** (`MCP-Protocol-Version: 2025-06-18`) + **`curl` API Builder**.
+- **Titan security & storage (`TitanStore` + `Scrypt`):** AES-256-GCM at-rest secret vault (`enc:v1:`), daily rotating encrypted backups (keeps 7), RFC 7914 `scrypt` password auth (`N=4096, r=8, p=1` with PBKDF2 migration), `HttpOnly; SameSite=Strict` `titan_session` cookie (400-day TTL), login backoff rate-limiting (HTTP 429), and upstream-compatible **`PTB2`** encrypted backup export & restore (`scrypt N=32768` + zlib + AES-256-GCM).
+- **OpenCode Zen / Mobile & expanded free models (`NexusCatalog` + `Api`):**
+  - **OpenCode Zen / Mobile** (`https://opencode.ai/zen/v1`, keyless `Bearer public` + optional `OPENCODE_API_KEY`): `big-pickle`, `glm-5.3-flash-free`, `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free`, `mimo-v2.5-free`, `nemotron-3-ultra-free`, `nemotron-3.5-lightning-free`, `nemotron-3.5-super-vl-free`, `beam-free`, `flint-40b-free`, `longcat-2.5-free`, `hy4-flash-free`, `iceman-free`, `inkling-2-small-free`, `ling-3.0-flash-fin-free`, and `muse-spark-free` (routed automatically to `/responses`), with live `/models` refresh enriched by `models.dev/api.json`.
+  - **Titan Cloudflare Workers AI Playground** (`wss://playground.ai.cloudflare.com`, fixed `cf_agent_state` envelope): `glm-4.7-flash`, `glm-5.2`, `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, `@cf/qwen/qwen2.5-coder-32b-instruct`, `@cf/deepseek-ai/deepseek-r1-distill-qwen-32b`, `@cf/mistralai/mistral-small-3.1-24b-instruct`.
+  - **Kilo**, **Pollinations**, **LLM7**, **OVHcloud**, **Qwen Guest**, **Puter**, **OpenRouter `:free`** (live filtered `FREE KEY`), **Groq**, **Cerebras**, **Google Gemini**, **GitHub Models**, **NVIDIA NIM**, **Hugging Face Router**, **Z.ai**, **OpenCode Mobile Local Server (`:4096`)**, and **Ollama** on-device tags.
+- **1,002 bundled Titan skills** (incl. `product-experience-builder` / `website-builder.md`) and full `titan-bundle.tar.xz` source vault (1,194 files, 14.66 MB uncompressed).
+- **Dynamic internal updater (`Updater`):** Reads `apkUrl` directly from `latest.json` with automatic fallback to GitHub Releases API `/releases/latest`.
+
+See [`docs/TITAN_INTEGRATION.md`](docs/TITAN_INTEGRATION.md) for architecture details and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for licensing (`dark-ps/Titan` dual license: Apache-2.0 outside `webui/`, DarkPs NonCommercial License 1.0 inside `webui/`).
 
 ## PROJECT OMEGA
 

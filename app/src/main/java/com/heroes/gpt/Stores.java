@@ -114,6 +114,30 @@ public class Stores {
                 if (b.contains("openrouter.ai") && p.model.contains("deepseek-chat-v3-0324:free")) { p.model = "google/gemma-4-31b-it:free"; changed = true; }
                 if (b.contains("generativelanguage.googleapis.com") && p.model.contains("gemini-2.5-flash")) { p.model = "gemini-3.8-flash"; changed = true; }
             }
+            if (!hasBase(ps, "opencode.ai/zen")) {
+                ps.add(Provider.make("OpenCode Zen / Mobile — big-pickle (مجاني بلا مفتاح)",
+                        "https://opencode.ai/zen/v1", "big-pickle", "public", true, "https://opencode.ai/auth"));
+                ps.add(Provider.make("OpenCode Zen / Mobile — GLM 5.3 Flash (مجاني)",
+                        "https://opencode.ai/zen/v1", "glm-5.3-flash-free", "public", true, "https://opencode.ai/auth"));
+                changed = true;
+            }
+            if (!hasBase(ps, "playground.ai.cloudflare.com")) {
+                Provider cf1 = Provider.make("Titan Cloudflare — GLM-4.7-Flash (مجاني بلا مفتاح)",
+                        "wss://playground.ai.cloudflare.com", "glm-4.7-flash", "", true);
+                cf1.kind = "cloudflare";
+                Provider cf2 = Provider.make("Titan Cloudflare — GLM-5.2 (مجاني بلا مفتاح)",
+                        "wss://playground.ai.cloudflare.com", "glm-5.2", "", true);
+                cf2.kind = "cloudflare";
+                ps.add(cf1);
+                ps.add(cf2);
+                changed = true;
+            }
+            if (!hasBase(ps, "models.github.ai")) {
+                ps.add(Provider.make("GitHub Models — GPT-4.1 mini (مجاني برمز GitHub)",
+                        "https://models.github.ai/inference", "openai/gpt-4.1-mini", "", false,
+                        "https://github.com/settings/tokens"));
+                changed = true;
+            }
             if (!hasBase(ps, "api.bazaarlink.ai")) {
                 ps.add(Provider.make("BazaarLink — 130 نموذجًا", "https://api.bazaarlink.ai/v1",
                         "glm-4.7-flash", "", false, "https://bazaarlink.ai/keys"));
