@@ -116,6 +116,9 @@ jobs:
           adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .nexus-smoke/restart-console.txt 2>&1
           sleep 3
           tap_text "HARNESS HUB"; sleep 5
+          # The repository cards are below the hero; wait until the exact
+          # AndroidHarness card is on screen instead of tapping the hero text.
+          scroll_to_text "Flagship agent runtime"
           tap_text "AndroidHarness"; sleep 4
           shot 07-vault
           for i in $(seq 1 16); do
