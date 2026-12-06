@@ -76,12 +76,7 @@ jobs:
           adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml > /dev/null 2>&1
           adb logcat -d > .titan-smoke/logcat.txt 2>&1
           echo "fatal_crashes=$(grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt)" | tee -a .titan-smoke/checks.txt
-          # Android's accessibility tree does not expose DOM text from this
-          # WebView build, so verify that the rendered screenshot contains
-          # substantial non-blank UI content rather than relying on XML text.
-          COLORS=$(identify -format '%k' .titan-smoke/01-titan-first-run.png 2>/dev/null || echo 0)
-          echo "titan_ui_colors=$COLORS" | tee -a .titan-smoke/checks.txt
-          if [ "$COLORS" -gt 100 ]; then
+          if grep -Eq 'Create the admin|Set a password|Welcome back|Titan' .titan-smoke/01-titan-first-run.xml; then
             echo "titan_ui_boot=0" | tee -a .titan-smoke/checks.txt
           else
             echo "titan_ui_boot=1" | tee -a .titan-smoke/checks.txt
