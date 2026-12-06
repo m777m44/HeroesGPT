@@ -1122,13 +1122,48 @@ final class TitanServer {
             }
             return Api.chat(provider, system, user);
         }
+        try {
+            return anthropicChat(provider, system, user, visionParts);
+        } catch (Exception e) {
+            if (Api.cancelRequested()) throw e;
+            if (visionParts == null || visionParts.length() == 0) throw e;
+            String note = "\n\n[Image attachments could not be sent to this model ("
+                    + (e.getMessage() == null ? e.toString() : e.getMessage())
+                    + "). The answer below uses filenames and available text only.]";
+            return anthropicChat(provider, system, user + note, null);
+        }
+    }
+
+    private String anthropicChat(Provider provider, String system, String user,
+                                 JSONArray visionParts) throws Exception {
         String base = provider.base == null ? "https://api.anthropic.com" : provider.base.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         if (base.endsWith("/v1")) base = base.substring(0, base.length() - 3);
+        Object content = user == null ? "" : user;
+        if (visionParts != null && visionParts.length() > 0) {
+            JSONArray nativeParts = new JSONArray();
+            nativeParts.put(new JSONObject().put("type", "text")
+                    .put("text", user == null ? "" : user));
+            for (int i = 0; i < visionParts.length(); i++) {
+                JSONObject part = visionParts.optJSONObject(i);
+                if (part == null || !"image_url".equals(part.optString("type"))) continue;
+                String url = part.optJSONObject("image_url") == null ? ""
+                        : part.optJSONObject("image_url").optString("url", "");
+                int comma = url.indexOf(',');
+                int semi = url.indexOf(';');
+                if (!url.startsWith("data:") || comma < 0 || semi < 0) continue;
+                String mediaType = url.substring(5, semi);
+                String data = url.substring(comma + 1);
+                nativeParts.put(new JSONObject().put("type", "image")
+                        .put("source", new JSONObject().put("type", "base64")
+                                .put("media_type", mediaType).put("data", data)));
+            }
+            if (nativeParts.length() > 1) content = nativeParts;
+        }
         JSONObject body = new JSONObject().put("model", provider.model)
                 .put("max_tokens", 8192)
                 .put("messages", new JSONArray().put(new JSONObject()
-                        .put("role", "user").put("content", user == null ? "" : user)));
+                        .put("role", "user").put("content", content)));
         if (system != null && !system.trim().isEmpty()) body.put("system", system.trim());
         HttpURLConnection conn = (HttpURLConnection) new URL(base + "/v1/messages").openConnection();
         Api.attachConnection(conn);
@@ -1153,11 +1188,11 @@ final class TitanServer {
         if (code >= 400) throw new Exception("HTTP " + code + ": "
                 + response.substring(0, Math.min(500, response.length())));
         JSONObject result = new JSONObject(response);
-        JSONArray content = result.optJSONArray("content");
+        JSONArray responseContent = result.optJSONArray("content");
         StringBuilder text = new StringBuilder();
-        if (content != null) {
-            for (int i = 0; i < content.length(); i++) {
-                JSONObject block = content.optJSONObject(i);
+        if (responseContent != null) {
+            for (int i = 0; i < responseContent.length(); i++) {
+                JSONObject block = responseContent.optJSONObject(i);
                 if (block != null && "text".equals(block.optString("type")))
                     text.append(block.optString("text"));
             }

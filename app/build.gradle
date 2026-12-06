@@ -26,6 +26,7 @@ android {
         targetSdk 34
         versionCode 10
         versionName "10.0.0"
+        testInstrumentationRunner "android.test.InstrumentationTestRunner"
     }
 
     buildTypes {
