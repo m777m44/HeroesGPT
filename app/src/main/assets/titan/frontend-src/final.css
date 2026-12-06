@@ -1,0 +1,54 @@
+
+/* "before the reply" mark: side follows the language of the user's message, then melts into the first token */
+.msg.assistant>.gen-logo[dir]{margin:8px 0 0;margin-inline-start:-2px;justify-content:flex-start}
+.msg.assistant>.gen-logo.gone[dir]{margin:0}
+.msg.assistant>.gen-logo.gone[dir=ltr]{inset:8px auto auto -2px;transform-origin:4px 13px;--melt:9px}
+.msg.assistant>.gen-logo.gone[dir=rtl]{inset:8px -2px auto auto;transform-origin:calc(100% - 4px) 13px;--melt:-9px}
+.msg.assistant>.gen-logo.gone[dir]{animation:logoMelt .3s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes logoMelt{0%{opacity:1;transform:none;filter:blur(0)}to{opacity:0;transform:translateX(var(--melt)) scale(.35);filter:blur(1.5px)}}
+
+/* one scrollbar only: ours (lib/scrollbar.js + the thread thumb). The browser's is hidden everywhere, on every device. */
+html,html *{scrollbar-width:none!important}
+html::-webkit-scrollbar,html *::-webkit-scrollbar{width:0!important;height:0!important;display:none!important;background:transparent!important}
+
+/* code bubble */
+.code-block{border-radius:14px;background:var(--code);border:1px solid var(--line);box-shadow:0 1px 0 rgb(0 0 0 / .02);unicode-bidi:isolate}
+.code-block .code-heading{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 6px 0 14px;border-bottom:1px solid var(--line);direction:ltr}
+.code-block .code-heading>span{font:500 12px/1 var(--mono);letter-spacing:.02em;color:var(--muted);text-transform:lowercase}
+.code-block .code-heading>span:empty::before{content:"text"}
+.code-block .code-actions{margin-left:auto;display:flex;gap:2px}
+.code-block .code-actions button{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:var(--muted);background:none;transition:background .15s,color .15s,transform .12s}
+.code-block .code-actions button:hover{background:var(--hover);color:var(--text)}
+.code-block .code-actions button:active{transform:scale(.92)}
+.code-block .code-actions button.ok{color:var(--text)}
+.code-block .code-actions button.ok svg{animation:cpPop .28s cubic-bezier(.3,1.6,.5,1)}
+@keyframes cpPop{from{transform:scale(.5);opacity:0}}
+.code-block pre{padding:14px 16px 16px;font:13px/1.65 var(--mono);tab-size:4}
+.code-block pre code{font:inherit;background:none;padding:0;border:0}
+
+/* touch devices (phones, tablets, touchscreens): no scrollbar at all — neither the browser's nor ours. Ours stays on mouse devices (PC, TV). */
+@media (hover:none),(pointer:coarse){.tsb,.scroll-track,.scroll-thumb{display:none!important}}
+
+/* phone sidebar: tighter sizes (touch targets stay >= 44px) */
+@media(max-width:700px){
+.sidebar .side-top{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:4px}
+.sidebar .side-x{width:36px;height:36px}
+.sidebar .side-new{height:44px!important;min-height:44px;padding:0 14px;margin:4px 12px 2px;border-radius:14px;font-size:14.5px}
+.sidebar .side-nav{gap:6px;padding:6px 12px}
+.sidebar .side-nav>button,.sidebar .side-nav .pop-wrap>button{height:56px;min-height:56px;gap:4px;border-radius:16px;font-size:12.5px}
+.sidebar .side-nav::before{height:56px;border-radius:16px}
+.sidebar .side-nav .pop-wrap>button small{top:6px;right:9px}
+.sidebar .side-nav .proj .proj-head>.proj-ic{top:calc(50% - 10px)}
+.sidebar .side-nav .proj .proj-head>.proj-lbl{top:calc(50% + 11px)}
+.sidebar .side-chat{height:42px;font-size:14.5px;border-radius:12px}
+.sidebar .side-bottom .side-search{height:44px}
+.sidebar .side-bottom .side-gear{width:44px;height:44px}
+.sidebar .side-bottom .side-gear svg{width:20px;height:20px}
+.sidebar .side-bottom{margin-top:0;margin-bottom:calc(8px + var(--sab,0px))}
+}
+
+/* phone sidebar: plain chat rows (like Claude/ChatGPT), only the open chat gets a filled highlight */
+@media(max-width:700px){
+.sidebar .side-list .side-chat{margin:0 0 2px;background:transparent;border:0;box-sizing:border-box}
+.sidebar .side-list .side-chat.active{background:color-mix(in srgb,var(--text) 12%,transparent);color:var(--text)}
+}

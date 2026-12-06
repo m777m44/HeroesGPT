@@ -1,0 +1,16 @@
+import{useEffect,useLayoutEffect,useRef,useState}from"react";import{createPortal}from"react-dom";import{createRoot}from"react-dom/client";import*as I from"./icons";function Layer({kind,anchor,close,children,label}){const[out,setOut]=useState(false);const box=useRef(null);const leave=then=>{if(out)return;setOut(true);setTimeout(()=>{close();then?.()},220)};useEffect(()=>{const k=e=>{if(e.key==="Escape"){e.stopImmediatePropagation();leave()}};addEventListener("keydown",k,true);return()=>removeEventListener("keydown",k,true)});useLayoutEffect(()=>{const el=box.current;if(kind!=="drop"||!el||!anchor)return;const a=anchor.getBoundingClientRect(),w=Math.max(a.width,220),h=el.offsetHeight;const up=a.bottom+h+12>innerHeight&&a.top>h;Object.assign(el.style,{width:w+"px",left:Math.max(8,Math.min(a.right-w,innerWidth-w-8))+"px",top:(up?a.top-h-8:a.bottom+8)+"px",transformOrigin:up?"85% 100%":"85% 0"})},[]);return createPortal(<div className={`ui-layer ui-${kind} ${out?"out":""}`}onClick={e=>{e.stopPropagation();e.preventDefault();if(e.target===e.currentTarget)leave()}}>
+        <div className="ui-box"ref={box}role="dialog"aria-label={label}>{children(leave)}</div></div>,document.body)}export function Pick({value,options,onChange,variant="drop",title,placeholder="Choose…"}){const[open,setOpen]=useState(false),[q,setQ]=useState("");const btn=useRef(null);const cur=options.find(o=>o.value===value);const shown=options.filter(o=>!q||o.label.toLowerCase().includes(q.toLowerCase()));return<>
+        <button type="button"ref={btn}className={`ui-pick ${open?"on":""}`}aria-haspopup="listbox"aria-expanded={open}onClick={e=>{e.preventDefault();setQ("");setOpen(true)}}>
+            <span className="grow ell">{cur?.label||placeholder}</span><I.ChevronDown size={16}/></button>
+        {open&&<Layer kind={variant}anchor={btn.current}close={()=>setOpen(false)}label={title}>{leave=><>
+            {variant!=="drop"&&<div className="ui-title">{title}</div>}
+            {variant==="sheet"&&options.length>6&&<input className="ui-search"placeholder="Search…"value={q}onChange={e=>setQ(e.target.value)}/>}
+            <div className="ui-list"role="listbox">
+                {shown.map((o,i)=><button type="button"role="option"aria-selected={o.value===value}key={o.value}style={{"--i":Math.min(i,8)}}className={o.value===value?"sel":""}onClick={()=>leave(()=>onChange(o.value))}>
+                    <span className="grow"><b>{o.label}</b>{o.hint&&<small>{o.hint}</small>}</span>{o.value===value&&<I.Check size={17}/>}</button>)}
+                {!shown.length&&<div className="ui-empty">Nothing here yet</div>}
+            </div></>}</Layer>}
+    </>}export function ask(message,yes="Delete"){return new Promise(resolve=>{const host=document.body.appendChild(document.createElement("div"));const root=createRoot(host);let answer=false;const done=()=>{resolve(answer);setTimeout(()=>{root.unmount();host.remove()})};root.render(<Layer kind="confirm"close={done}label={message}>{leave=><>
+            <div className="ui-warn"><I.Trash2 size={22}/></div><p>{message}</p>
+            <div className="ui-actions"><button type="button"onClick={()=>leave()}>Cancel</button>
+                <button type="button"className="go"onClick={()=>{answer=true;leave()}}>{yes}</button></div></>}</Layer>)})}

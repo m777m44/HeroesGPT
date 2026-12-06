@@ -1,0 +1,2514 @@
+package com.heroes.gpt;
+
+import android.content.Context;
+import android.util.Base64;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URL;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
+
+import javax.crypto.Cipher;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
+
+/**
+ * A loopback-only HTTP host for Titan's original React interface.
+ *
+ * Titan's desktop Python server cannot run inside a normal Android process. This
+ * adapter keeps the original UI and implements its API against HEROESGPT's real
+ * providers, encrypted private storage, local project files and OMEGA tools.
+ */
+final class TitanServer {
+    static final int MAX_BODY = 16 * 1024 * 1024;
+    private static TitanServer instance;
+    private final Context c;
+    private final ServerSocket socket;
+    private final String setupToken;
+    private final Map<String, TitanRun> runs = new ConcurrentHashMap<>();
+    private final Map<String, JSONObject> jobs = new ConcurrentHashMap<>();
+    private volatile boolean running = true;
+    private Thread acceptThread;
+    private static JSONArray skillsCache;
+
+    private TitanServer(Context context) throws Exception {
+        c = context.getApplicationContext();
+        TitanStore.init(c);
+        socket = new ServerSocket(0, 40, InetAddress.getByName("127.0.0.1"));
+        setupToken = TitanStore.randomHex(24);
+    }
+
+    static synchronized TitanServer get(Context c) throws Exception {
+        if (instance == null || !instance.running) instance = new TitanServer(c);
+        return instance;
+    }
+
+    String baseUrl() {
+        return "http://127.0.0.1:" + socket.getLocalPort();
+    }
+
+    String url() {
+        return baseUrl() + "/?t=" + setupToken;
+    }
+
+    void start() {
+        if (acceptThread != null) return;
+        acceptThread = new Thread(() -> {
+            while (running) {
+                try {
+                    Socket s = socket.accept();
+                    new Thread(() -> handleSocket(s), "titan-http").start();
+                } catch (Exception e) {
+                    if (running) try { Thread.sleep(50); } catch (Exception ignored) { }
+                }
+            }
+        }, "titan-accept");
+        acceptThread.setDaemon(true);
+        acceptThread.start();
+    }
+
+    void stop() {
+        running = false;
+        try { socket.close(); } catch (Exception ignored) { }
+        for (TitanRun r : runs.values()) r.stop();
+        instance = null;
+    }
+
+    private static final class ApiError extends Exception {
+        final int code;
+        ApiError(String message, int code) { super(message); this.code = code; }
+    }
+
+    private static final class Request {
+        String method, path, query, body = "";
+        final Map<String, String> headers = new LinkedHashMap<>();
+        final Map<String, String> queryMap = new LinkedHashMap<>();
+    }
+
+    private void handleSocket(Socket s) {
+        try {
+            s.setSoTimeout(0);
+            InputStream in = new BufferedInputStream(s.getInputStream());
+            String head = readHeaders(in);
+            if (head.isEmpty()) { s.close(); return; }
+            String[] lines = head.split("\\r?\\n");
+            String[] first = lines[0].split(" ");
+            if (first.length < 2) { s.close(); return; }
+            Request req = new Request();
+            req.method = first[0].toUpperCase(Locale.US);
+            String target = first[1];
+            int q = target.indexOf('?');
+            req.path = decode(q >= 0 ? target.substring(0, q) : target);
+            req.query = q >= 0 ? target.substring(q + 1) : "";
+            parseQuery(req.query, req.queryMap);
+            int length = 0;
+            for (int i = 1; i < lines.length; i++) {
+                int p = lines[i].indexOf(':');
+                if (p <= 0) continue;
+                String k = lines[i].substring(0, p).trim().toLowerCase(Locale.US);
+                String v = lines[i].substring(p + 1).trim();
+                req.headers.put(k, v);
+                if (k.equals("content-length")) {
+                    try { length = Integer.parseInt(v); } catch (Exception ignored) { }
+                }
+            }
+            if (length > MAX_BODY) {
+                sendJson(s.getOutputStream(), 413, error("Request too large"));
+                s.close(); return;
+            }
+            if (length > 0) {
+                byte[] data = new byte[length];
+                int off = 0, n;
+                while (off < length && (n = in.read(data, off, length - off)) > 0) off += n;
+                req.body = new String(data, 0, off, StandardCharsets.UTF_8);
+            }
+            OutputStream out = s.getOutputStream();
+            try {
+                if (isStream(req)) {
+                    streamRun(req, out);
+                } else if (isStatic(req.path)) {
+                    serveStatic(req.path, out);
+                } else if (req.path.equals("/api/file/raw")) {
+                    if (sessionUser(req) == null) sendJson(out, 401, error("auth"));
+                    else serveWorkspaceFile(req, out);
+                } else {
+                    Object result = route(req);
+                    sendJson(out, 200, result);
+                }
+            } catch (ApiError e) {
+                sendJson(out, e.code, error(e.getMessage()));
+            } catch (Exception e) {
+                sendJson(out, 500, error(e.getMessage() == null ? "Internal Titan error" : e.getMessage()));
+            }
+            try { out.flush(); } catch (Exception ignored) { }
+            try { s.close(); } catch (Exception ignored) { }
+        } catch (Exception e) {
+            try { s.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    private static String readHeaders(InputStream in) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        int state = 0;
+        while (out.size() < 65536) {
+            int b = in.read();
+            if (b < 0) break;
+            out.write(b);
+            if ((state == 0 || state == 2) && b == '\r') state++;
+            else if ((state == 1 || state == 3) && b == '\n') {
+                state++;
+                if (state == 4) break;
+            } else state = 0;
+        }
+        return out.toString("UTF-8");
+    }
+
+    private static String decode(String s) {
+        try { return URLDecoder.decode(s, "UTF-8"); } catch (Exception e) { return s; }
+    }
+
+    private static void parseQuery(String query, Map<String, String> out) {
+        if (query == null || query.isEmpty()) return;
+        for (String part : query.split("&")) {
+            int p = part.indexOf('=');
+            String k = decode(p >= 0 ? part.substring(0, p) : part);
+            String v = decode(p >= 0 ? part.substring(p + 1) : "");
+            out.put(k, v);
+        }
+    }
+
+    private static JSONObject error(String message) {
+        JSONObject o = new JSONObject();
+        try { o.put("error", message); } catch (Exception ignored) { }
+        return o;
+    }
+
+    private static void sendJson(OutputStream out, int code, Object body) throws Exception {
+        byte[] data = (body instanceof String ? (String) body : String.valueOf(body))
+                .getBytes(StandardCharsets.UTF_8);
+        if (!(body instanceof String) && body instanceof JSONObject) {
+            data = ((JSONObject) body).toString().getBytes(StandardCharsets.UTF_8);
+        } else if (!(body instanceof String) && body instanceof JSONArray) {
+            data = ((JSONArray) body).toString().getBytes(StandardCharsets.UTF_8);
+        }
+        sendBytes(out, code, data, "application/json; charset=utf-8");
+    }
+
+    private static void sendBytes(OutputStream out, int code, byte[] data, String type) throws Exception {
+        String status = code == 200 ? "OK" : code == 400 ? "Bad Request" : code == 401 ? "Unauthorized"
+                : code == 403 ? "Forbidden" : code == 404 ? "Not Found" : code == 409 ? "Conflict"
+                : code == 413 ? "Payload Too Large" : code == 429 ? "Too Many Requests" : "Internal Server Error";
+        OutputStream w = out;
+        w.write(("HTTP/1.1 " + code + " " + status + "\r\n").getBytes(StandardCharsets.US_ASCII));
+        w.write(("Content-Type: " + type + "\r\n").getBytes(StandardCharsets.US_ASCII));
+        w.write(("Content-Length: " + data.length + "\r\n").getBytes(StandardCharsets.US_ASCII));
+        w.write("Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n"
+                .getBytes(StandardCharsets.US_ASCII));
+        w.write(data);
+    }
+
+    private boolean isStatic(String path) {
+        return path.equals("/") || path.equals("/chat") || path.equals("/chat.html")
+                || path.equals("/admin") || path.equals("/index.html") || path.equals("/dashboard")
+                || path.matches("^/s/[a-f0-9]{12}$") || path.equals("/app.js") || path.equals("/app.css")
+                || path.equals("/titan-logo.svg") || path.equals("/favicon.ico")
+                || path.startsWith("/fonts/") || path.startsWith("/animations/")
+                || path.startsWith("/i18/");
+    }
+
+    private void serveStatic(String path, OutputStream out) throws Exception {
+        if (path.equals("/") || path.equals("/chat") || path.equals("/chat.html")
+                || path.equals("/admin") || path.equals("/index.html") || path.equals("/dashboard")
+                || path.matches("^/s/[a-f0-9]{12}$")) {
+            sendBytes(out, 200, readAsset("titan/index.html"), "text/html; charset=utf-8");
+            return;
+        }
+        if (path.equals("/i18/index.json")) {
+            JSONArray langs = new JSONArray();
+            try {
+                String[] files = c.getAssets().list("titan/i18");
+                java.util.Arrays.sort(files);
+                for (String f : files) {
+                    if (!f.endsWith(".json")) continue;
+                    try {
+                        JSONObject root = new JSONObject(new String(readAsset("titan/i18/" + f), StandardCharsets.UTF_8));
+                        JSONObject meta = root.optJSONObject("_meta");
+                        if (meta == null) meta = new JSONObject().put("code", f.replace(".json", ""));
+                        langs.put(meta);
+                    } catch (Exception ignored) { }
+                }
+            } catch (Exception ignored) { }
+            sendJson(out, 200, langs);
+            return;
+        }
+        String rel;
+        if (path.equals("/app.js") || path.equals("/app.css") || path.equals("/titan-logo.svg")) {
+            rel = "titan/static" + path;
+        } else if (path.equals("/favicon.ico")) {
+            rel = "titan/static/titan-logo.svg";
+        } else if (path.startsWith("/i18/")) {
+            rel = "titan/" + path.substring(1);
+        } else {
+            rel = "titan/static" + path;
+        }
+        String type = rel.endsWith(".js") ? "application/javascript; charset=utf-8"
+                : rel.endsWith(".css") ? "text/css; charset=utf-8"
+                : rel.endsWith(".svg") ? "image/svg+xml"
+                : rel.endsWith(".json") ? "application/json; charset=utf-8"
+                : rel.endsWith(".woff2") ? "font/woff2" : rel.endsWith(".woff") ? "font/woff"
+                : rel.endsWith(".tgs") ? "application/gzip" : "application/octet-stream";
+        sendBytes(out, 200, readAsset(rel), type);
+    }
+
+    private byte[] readAsset(String path) throws Exception {
+        InputStream in = c.getAssets().open(path);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        return out.toByteArray();
+    }
+
+    private boolean isStream(Request req) {
+        return req.path.matches("^/api/chats/[a-f0-9]{12}/stream$");
+    }
+
+    private Object route(Request req) throws Exception {
+        String p = req.path;
+        if (p.startsWith("/api/auth/")) return auth(req);
+        String user = sessionUser(req);
+        if (user == null) throw new ApiError("auth", 401);
+        if (p.equals("/api/app/boot")) {
+            seedProviders();
+            return boot();
+        }
+        if (p.equals("/api/app/warm")) return new JSONObject().put("ok", true);
+        if (p.equals("/api/overview")) return overview();
+        if (p.equals("/api/presets")) return presets();
+        if (p.equals("/api/providers")) {
+            if (req.method.equals("GET")) return listProviders();
+            if (req.method.equals("POST")) return saveProvider(jsonBody(req));
+        }
+        if (p.equals("/api/providers/connect")) return connectProvider(jsonBody(req));
+        if (p.equals("/api/provider-probe")) {
+            JSONObject b = jsonBody(req);
+            String key = b.optString("api_key", "");
+            if ((key.isEmpty() || key.startsWith("••••")) && !b.optString("name").isEmpty()) {
+                JSONObject old = providerConfig(b.optString("name"));
+                if (old != null) {
+                    b.put("api_key", old.optString("api_key"));
+                    if (!b.has("headers")) b.put("headers", old.optJSONObject("headers"));
+                }
+            }
+            return new JSONObject().put("models", fetchModels(b));
+        }
+        Matcher m = Pattern.compile("^/api/providers/([^/]+)/fetch-models$").matcher(p);
+        if (m.find()) {
+            JSONObject cfg = providerConfig(m.group(1));
+            if (cfg == null) throw new ApiError("Provider not found", 404);
+            return new JSONObject().put("models", fetchModels(cfg));
+        }
+        m = Pattern.compile("^/api/providers/([^/]+)/sync$").matcher(p);
+        if (m.find()) return syncProvider(m.group(1));
+        m = Pattern.compile("^/api/providers/([^/]+)$").matcher(p);
+        if (m.find() && req.method.equals("DELETE")) return deleteProvider(m.group(1));
+        if (p.equals("/api/models")) {
+            if (req.method.equals("GET")) return listModels();
+            if (req.method.equals("POST")) {
+                JSONObject b = jsonBody(req);
+                return addModel(b.optString("name"), b.optString("provider"));
+            }
+            if (req.method.equals("DELETE")) {
+                return deleteModel(req.queryMap.get("name"), req.queryMap.get("provider"));
+            }
+        }
+        if (p.equals("/api/models/default") && req.method.equals("POST")) {
+            String name = jsonBody(req).optString("name");
+            TitanStore.db().put("default_model", name);
+            TitanStore.save();
+            return new JSONObject().put("ok", true).put("default_model", name);
+        }
+        m = Pattern.compile("^/api/modalities/(.+)$").matcher(p);
+        if (m.find() && req.method.equals("PUT")) {
+            TitanStore.obj(TitanStore.db(), "modalities").put(m.group(1), jsonBody(req).optJSONArray("mods"));
+            TitanStore.save();
+            return new JSONObject().put("ok", true);
+        }
+        if (p.equals("/api/test")) return testModel(jsonBody(req));
+        if (p.equals("/api/generate")) return generate(jsonBody(req));
+        if (p.equals("/api/skills/describe")) return describeSkill(jsonBody(req));
+        if (p.equals("/api/service-files")) {
+            if (req.method.equals("GET")) return listCustom("custom_tools", "service_files");
+            if (req.method.equals("POST")) return saveServiceFile(jsonBody(req));
+        }
+        m = Pattern.compile("^/api/service-files/([^/]+)$").matcher(p);
+        if (m.find()) {
+            if (req.method.equals("GET")) return getCustom("custom_tools", m.group(1));
+            if (req.method.equals("DELETE")) return deleteCustom("custom_tools", m.group(1));
+        }
+        if (p.equals("/api/local")) {
+            if (req.method.equals("GET")) return localModels();
+            if (req.method.equals("POST")) {
+                JSONObject b = jsonBody(req);
+                return addLocal(b.optString("name"), b.optString("repo"));
+            }
+        }
+        if (p.equals("/api/local/files")) return listGguf(jsonBody(req).optString("repo"));
+        if (p.equals("/api/local/download")) return startLocalDownload(jsonBody(req));
+        if (p.equals("/api/local/jobs")) {
+            JSONArray recent = new JSONArray();
+            int skip = Math.max(0, jobs.size() - 10), i = 0;
+            for (JSONObject job : jobs.values()) {
+                if (i++ >= skip) recent.put(job);
+            }
+            return recent;
+        }
+        m = Pattern.compile("^/api/local/([^/]+)$").matcher(p);
+        if (m.find() && req.method.equals("DELETE")) {
+            return deleteLocal(m.group(1), "1".equals(req.queryMap.get("files")));
+        }
+        if (p.equals("/api/features/roll")) return featureRoll();
+        if (p.equals("/api/features/snapshots")) return new JSONObject().put("items", snapshotList(jsonBody(req).optString("project")));
+        if (p.equals("/api/features/snapshot")) return snapshotCreate(jsonBody(req).optString("project"));
+        if (p.equals("/api/features/restore")) {
+            JSONObject b = jsonBody(req);
+            return snapshotRestore(b.optString("project"), b.optString("id"));
+        }
+        if (p.equals("/api/features/sweep")) return sweep(jsonBody(req).optString("project"));
+        if (p.equals("/api/features/xray")) return xray(jsonBody(req).optString("project"));
+        if (p.equals("/api/features/backup")) return backup(jsonBody(req).optString("passphrase"));
+        if (p.equals("/api/skills")) return listSkills();
+        m = Pattern.compile("^/api/skills/([^/]+)$").matcher(p);
+        if (m.find()) {
+            if (req.method.equals("GET")) return getSkill(m.group(1));
+            if (req.method.equals("PUT")) return saveSkill(m.group(1), jsonBody(req).optString("content"));
+            if (req.method.equals("DELETE")) return deleteSkill(m.group(1));
+        }
+        if (p.equals("/api/tools")) return listTools();
+        m = Pattern.compile("^/api/tools/([^/]+)$").matcher(p);
+        if (m.find()) {
+            if (req.method.equals("GET")) return getTool(m.group(1));
+            if (req.method.equals("PUT")) return saveTool(m.group(1), jsonBody(req).optString("content"));
+            if (req.method.equals("DELETE")) return deleteTool(m.group(1));
+        }
+        if (p.equals("/api/mcp")) return listMcp();
+        if (p.equals("/api/mcp-live")) return new JSONObject().put("servers", new JSONArray());
+        if (p.equals("/api/mcp-catalog")) return mcpCatalog();
+        m = Pattern.compile("^/api/mcp/([^/]+)$").matcher(p);
+        if (m.find()) {
+            if (req.method.equals("PUT")) {
+                TitanStore.obj(TitanStore.obj(TitanStore.db(), "mcp"), "servers")
+                        .put(m.group(1), jsonBody(req));
+                TitanStore.save();
+                return new JSONObject().put("ok", true).put("note", "Saved. MCP runtime availability depends on the configured transport.");
+            }
+            if (req.method.equals("DELETE")) {
+                TitanStore.obj(TitanStore.obj(TitanStore.db(), "mcp"), "servers").remove(m.group(1));
+                TitanStore.save();
+                return new JSONObject().put("ok", true);
+            }
+        }
+        if (p.equals("/api/env")) {
+            if (req.method.equals("GET")) return listEnv();
+            if (req.method.equals("PUT")) {
+                JSONObject b = jsonBody(req);
+                TitanStore.obj(TitanStore.db(), "env").put(b.optString("key"), b.optString("value"));
+                TitanStore.save();
+                return new JSONObject().put("ok", true);
+            }
+        }
+        m = Pattern.compile("^/api/env/([^/]+)$").matcher(p);
+        if (m.find() && req.method.equals("DELETE")) {
+            TitanStore.obj(TitanStore.db(), "env").remove(m.group(1));
+            TitanStore.save();
+            return new JSONObject().put("ok", true);
+        }
+        if (p.equals("/api/projects")) {
+            if (req.method.equals("GET")) return listProjects();
+            if (req.method.equals("POST")) {
+                String name = TitanStore.cleanProject(jsonBody(req).optString("name"), true);
+                addProject(name);
+                return new JSONObject().put("name", name);
+            }
+        }
+        m = Pattern.compile("^/api/projects/([^/]+)$").matcher(p);
+        if (m.find()) {
+            if (req.method.equals("PUT")) return renameProject(m.group(1), jsonBody(req).optString("name"));
+            if (req.method.equals("DELETE")) return deleteProject(m.group(1), jsonBody(req));
+        }
+        if (p.equals("/api/files")) return listFiles(req.queryMap.get("project"));
+        if (p.equals("/api/file")) {
+            String project = req.queryMap.get("project"), path = req.queryMap.get("path");
+            if (req.method.equals("GET")) return readFile(project, path);
+            if (req.method.equals("DELETE")) {
+                File f = TitanStore.safeFile(project, path);
+                deleteRecursive(f);
+                return new JSONObject().put("ok", true);
+            }
+        }
+        if (p.equals("/api/upload") && req.method.equals("POST")) return saveUpload(jsonBody(req));
+        if (p.equals("/api/chats")) {
+            if (req.method.equals("GET")) {
+                return listChats(req.queryMap.get("q"), "1".equals(req.queryMap.get("archived")));
+            }
+            if (req.method.equals("POST")) {
+                JSONObject b = jsonBody(req);
+                return createChat(b.optString("project"), b.optString("model"), b.optString("mode"));
+            }
+        }
+        m = Pattern.compile("^/api/chats/([a-f0-9]{12})/send$").matcher(p);
+        if (m.find() && req.method.equals("POST")) return sendChat(m.group(1), jsonBody(req));
+        m = Pattern.compile("^/api/chats/([a-f0-9]{12})/stop$").matcher(p);
+        if (m.find() && req.method.equals("POST")) {
+            TitanRun r = runs.get(m.group(1));
+            if (r != null) r.stop();
+            return new JSONObject().put("ok", true);
+        }
+        m = Pattern.compile("^/api/chats/([a-f0-9]{12})/steer$").matcher(p);
+        if (m.find() && req.method.equals("POST")) {
+            TitanRun r = runs.get(m.group(1));
+            if (r == null || r.done) throw new ApiError("Not running", 409);
+            r.inbox.add(jsonBody(req).optString("text"));
+            return new JSONObject().put("ok", true);
+        }
+        m = Pattern.compile("^/api/chats/([a-f0-9]{12})/answer$").matcher(p);
+        if (m.find() && req.method.equals("POST")) {
+            TitanRun r = runs.get(m.group(1));
+            if (r == null || r.done) throw new ApiError("Nothing is running", 404);
+            JSONObject body = jsonBody(req);
+            boolean ok = r.answer(body);
+            if (ok && body.optBoolean("always") && body.optBoolean("ok", true)) {
+                try {
+                    updateChat(m.group(1), new JSONObject().put("auto_approve", true));
+                } catch (Exception ignored) { }
+            }
+            return new JSONObject().put("ok", ok);
+        }
+        m = Pattern.compile("^/api/chats/([a-f0-9]{12})/(.*)$").matcher(p);
+        if (m.find()) throw new ApiError("Unknown chat endpoint", 404);
+        m = Pattern.compile("^/api/chats/([a-f0-9]{12})$").matcher(p);
+        if (m.find()) {
+            if (req.method.equals("GET")) {
+                JSONObject chat = getChat(m.group(1));
+                TitanRun r = runs.get(m.group(1));
+                chat.put("run", new JSONObject().put("active", r != null && !r.done)
+                        .put("status", r == null ? "" : r.status));
+                return chat;
+            }
+            if (req.method.equals("PUT")) return updateChat(m.group(1), jsonBody(req));
+            if (req.method.equals("DELETE")) {
+                TitanRun r = runs.get(m.group(1));
+                if (r != null) r.stop();
+                TitanStore.obj(TitanStore.db(), "chats").remove(m.group(1));
+                TitanStore.save();
+                return new JSONObject().put("ok", true);
+            }
+        }
+        if (p.equals("/api/builder/start")) {
+            String curl = jsonBody(req).optString("curl");
+            return new JSONObject().put("chat", "").put("error", "Provider builder received: " + curl);
+        }
+        if (p.equals("/api/builder/register")) {
+            throw new ApiError("The native Titan adapter cannot register Python provider files; add the provider under Models & APIs.", 409);
+        }
+        throw new ApiError("no such endpoint", 404);
+    }
+
+    private static JSONObject jsonBody(Request req) throws Exception {
+        return req.body == null || req.body.trim().isEmpty() ? new JSONObject() : new JSONObject(req.body);
+    }
+
+    // ---------------- Account ----------------
+
+    private Object auth(Request req) throws Exception {
+        String p = req.path;
+        JSONObject admin = TitanStore.obj(TitanStore.db(), "admin");
+        if (p.equals("/api/auth/state") && req.method.equals("GET")) {
+            String token = sessionToken(req);
+            boolean ok = sessionUser(req) != null;
+            JSONObject out = new JSONObject().put("admin", admin.optBoolean("created"))
+                    .put("authed", ok);
+            if (ok) {
+                out.put("email", admin.optString("email")).put("name", admin.optString("name"))
+                        .put("avatar", admin.optString("avatar"));
+            } else out.put("email", "");
+            return out;
+        }
+        if (p.equals("/api/auth/setup") && req.method.equals("POST")) {
+            if (admin.optBoolean("created")) throw new ApiError("Admin already exists", 409);
+            if (!TitanStore.secureEquals(req.headers.get("x-token"), setupToken)) {
+                throw new ApiError("Open the link printed by Titan to create the admin", 403);
+            }
+            JSONObject b = jsonBody(req);
+            String email = b.optString("email").trim().toLowerCase(Locale.US);
+            String password = b.optString("password");
+            if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$") || password.length() < 8) {
+                throw new ApiError("Enter a valid email and a password of 8+ characters");
+            }
+            String salt = TitanStore.randomHex(16);
+            admin.put("created", true).put("email", email).put("salt", salt)
+                    .put("hash", TitanStore.passwordHash(password, salt)).put("name", "");
+            TitanStore.save();
+            return new JSONObject().put("session", newSession()).put("email", email);
+        }
+        if (p.equals("/api/auth/login") && req.method.equals("POST")) {
+            if (!admin.optBoolean("created")) throw new ApiError("No admin yet", 409);
+            JSONObject b = jsonBody(req);
+            String email = b.optString("email").trim().toLowerCase(Locale.US);
+            String got = TitanStore.passwordHash(b.optString("password"), admin.optString("salt"));
+            if (!email.equals(admin.optString("email")) || !TitanStore.secureEquals(got, admin.optString("hash"))) {
+                throw new ApiError("Wrong email or password", 400);
+            }
+            return new JSONObject().put("session", newSession()).put("email", email);
+        }
+        if (p.equals("/api/auth/logout") && req.method.equals("POST")) {
+            String token = sessionToken(req);
+            if (token != null) TitanStore.obj(TitanStore.db(), "sessions").remove(TitanStore.sha256(token));
+            TitanStore.save();
+            return new JSONObject().put("ok", true);
+        }
+        if (p.equals("/api/auth/profile")) {
+            if (sessionUser(req) == null) throw new ApiError("auth", 401);
+            if (req.method.equals("POST")) {
+                JSONObject b = jsonBody(req);
+                if (b.has("name")) admin.put("name", b.optString("name").trim());
+                if (b.has("avatar")) {
+                    String av = b.optString("avatar");
+                    if (!av.isEmpty() && (!av.matches("^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$") || av.length() > 600000)) {
+                        throw new ApiError("Bad image");
+                    }
+                    admin.put("avatar", av);
+                }
+                String next = b.optString("new");
+                if (!next.isEmpty()) {
+                    String old = TitanStore.passwordHash(b.optString("old"), admin.optString("salt"));
+                    if (!TitanStore.secureEquals(old, admin.optString("hash"))) throw new ApiError("Current password is wrong");
+                    if (next.length() < 8) throw new ApiError("Password needs 8+ characters");
+                    String salt = TitanStore.randomHex(16);
+                    admin.put("salt", salt).put("hash", TitanStore.passwordHash(next, salt));
+                }
+                TitanStore.save();
+            }
+            return new JSONObject().put("email", admin.optString("email"))
+                    .put("name", admin.optString("name")).put("avatar", admin.optString("avatar"));
+        }
+        throw new ApiError("no such endpoint", 404);
+    }
+
+    private String newSession() {
+        String token = TitanStore.randomHex(32);
+        TitanStore.obj(TitanStore.db(), "sessions").put(TitanStore.sha256(token), TitanStore.now() + 30L * 86400);
+        TitanStore.save();
+        return token;
+    }
+
+    private String sessionToken(Request req) {
+        String t = req.headers.get("x-session");
+        if (t != null && !t.isEmpty()) return t;
+        String cookie = req.headers.get("cookie");
+        if (cookie == null) return null;
+        for (String part : cookie.split(";")) {
+            String[] kv = part.trim().split("=", 2);
+            if (kv.length == 2 && kv[0].equals("titan_session")) return kv[1];
+        }
+        return null;
+    }
+
+    private String sessionUser(Request req) {
+        String token = sessionToken(req);
+        if (token == null) return null;
+        JSONObject sessions = TitanStore.obj(TitanStore.db(), "sessions");
+        String key = TitanStore.sha256(token);
+        long expires = sessions.optLong(key, 0);
+        if (expires < TitanStore.now()) return null;
+        sessions.put(key, TitanStore.now() + 30L * 86400);
+        return TitanStore.obj(TitanStore.db(), "admin").optString("email");
+    }
+
+    // ---------------- Providers and models ----------------
+
+    private void seedProviders() {
+        JSONObject db = TitanStore.db();
+        if (db.optBoolean("seeded")) return;
+        try {
+            List<Provider> providers = Stores.providers(c);
+            NexusCatalog.ensureCoreProviders(c);
+            providers = Stores.providers(c);
+            JSONObject pj = TitanStore.obj(db, "providers");
+            JSONArray models = TitanStore.arr(db, "models");
+            int i = 0;
+            for (Provider p : providers) {
+                if (p.base == null || p.base.trim().isEmpty()) continue;
+                String name = safeProviderName(p.name) + (i++ > 0 ? "_" + i : "");
+                while (pj.has(name)) name += "x";
+                JSONObject cfg = new JSONObject();
+                cfg.put("kind", "qwen_guest".equals(p.kind) ? "openai" : p.kind);
+                cfg.put("base_url", p.base).put("api_key", p.key == null ? "" : p.key)
+                        .put("label", p.name).put("headers", new JSONObject())
+                        .put("no_key", p.noKeyNeeded);
+                pj.put(name, cfg);
+                if (p.model != null && !p.model.isEmpty()) {
+                    models.put(new JSONObject().put("name", p.model).put("provider", name));
+                }
+            }
+            if (models.length() > 0) db.put("default_model", models.getJSONObject(0).optString("name"));
+        } catch (Exception ignored) { }
+        db.put("seeded", true);
+        TitanStore.save();
+    }
+
+    private static String safeProviderName(String raw) {
+        String s = raw == null ? "provider" : raw.toLowerCase(Locale.US).replaceAll("[^a-z0-9_]+", "_");
+        s = s.replaceAll("^[^a-z]+", "p_").replaceAll("_+$", "");
+        if (s.isEmpty()) s = "provider";
+        if (s.length() > 32) s = s.substring(0, 32);
+        return s;
+    }
+
+    private JSONObject providerConfig(String name) {
+        return TitanStore.obj(TitanStore.db(), "providers").optJSONObject(name);
+    }
+
+    private JSONArray listProviders() throws Exception {
+        JSONArray out = new JSONArray();
+        JSONObject all = TitanStore.obj(TitanStore.db(), "providers");
+        List<String> names = new ArrayList<>();
+        for (java.util.Iterator<String> it = all.keys(); it.hasNext();) names.add(it.next());
+        Collections.sort(names);
+        for (String name : names) {
+            JSONObject p = all.optJSONObject(name);
+            if (p == null) continue;
+            String key = p.optString("api_key");
+            out.put(new JSONObject().put("name", name).put("kind", p.optString("kind", "openai"))
+                    .put("base_url", p.optString("base_url")).put("label", p.optString("label", name))
+                    .put("api_key", mask(key)).put("has_key", !key.isEmpty())
+                    .put("headers", p.optJSONObject("headers") == null ? new JSONObject() : p.optJSONObject("headers"))
+                    .put("file_exists", true));
+        }
+        return out;
+    }
+
+    private static String mask(String key) {
+        if (key == null || key.isEmpty()) return "";
+        return key.length() > 8 ? "••••" + key.substring(key.length() - 4) : "••••";
+    }
+
+    private JSONObject saveProvider(JSONObject b) throws Exception {
+        String name = b.optString("name").trim();
+        if (!name.matches("^[A-Za-z_][A-Za-z0-9_]{0,40}$")) throw new ApiError("Invalid provider name");
+        String kind = b.optString("kind", "openai");
+        if (!kind.equals("openai") && !kind.equals("anthropic")) throw new ApiError("Unsupported type");
+        String base = b.optString("base_url").trim();
+        if (!base.isEmpty() && !base.matches("^https?://.*")) throw new ApiError("URL must start with http:// or https://");
+        JSONObject old = providerConfig(name);
+        String key = b.optString("api_key");
+        if (key.isEmpty() || key.startsWith("••••")) key = old == null ? "" : old.optString("api_key");
+        JSONObject cfg = new JSONObject().put("kind", kind).put("base_url", base)
+                .put("api_key", key).put("label", b.optString("label", name))
+                .put("headers", b.optJSONObject("headers") == null ? new JSONObject() : b.optJSONObject("headers"))
+                .put("no_key", b.optBoolean("no_key", false));
+        TitanStore.obj(TitanStore.db(), "providers").put(name, cfg);
+        TitanStore.save();
+        return new JSONObject().put("ok", true).put("file", "api/" + name + ".py");
+    }
+
+    private JSONObject deleteProvider(String name) throws Exception {
+        TitanStore.obj(TitanStore.db(), "providers").remove(name);
+        JSONArray models = TitanStore.arr(TitanStore.db(), "models");
+        for (int i = models.length() - 1; i >= 0; i--) {
+            JSONObject m = models.optJSONObject(i);
+            if (m != null && name.equals(m.optString("provider"))) models.remove(i);
+        }
+        TitanStore.save();
+        return new JSONObject().put("ok", true);
+    }
+
+    private JSONObject connectProvider(JSONObject b) throws Exception {
+        String name = b.optString("name").trim();
+        JSONObject probe = new JSONObject(b.toString());
+        String key = probe.optString("api_key", "");
+        if (key.isEmpty() || key.startsWith("••••")) {
+            JSONObject old = providerConfig(name);
+            if (old != null) {
+                probe.put("api_key", old.optString("api_key"));
+                if (!probe.has("headers") || probe.optJSONObject("headers") == null) {
+                    probe.put("headers", old.optJSONObject("headers") == null
+                            ? new JSONObject() : old.optJSONObject("headers"));
+                }
+            }
+        }
+        JSONArray models;
+        try {
+            models = fetchModels(probe);
+        } catch (ApiError e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ApiError("Couldn't connect: " + e.getMessage(), 502);
+        }
+        if (models.length() == 0) throw new ApiError("Connected, but this key can't see any models", 502);
+        saveProvider(b);
+        JSONObject result = syncProvider(name);
+        result.put("ok", true);
+        return result;
+    }
+
+    private JSONObject syncProvider(String name) throws Exception {
+        JSONObject cfg = providerConfig(name);
+        if (cfg == null) throw new ApiError("Provider not found", 404);
+        JSONArray ids = fetchModels(cfg);
+        JSONArray models = TitanStore.arr(TitanStore.db(), "models");
+        JSONArray old = new JSONArray();
+        for (int i = 0; i < models.length(); i++) old.put(models.get(i));
+        JSONArray next = new JSONArray();
+        for (int i = 0; i < old.length(); i++) {
+            JSONObject m = old.optJSONObject(i);
+            if (m == null || !name.equals(m.optString("provider"))) next.put(m);
+        }
+        java.util.Set<String> wanted = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < ids.length(); i++) wanted.add(ids.optString(i));
+        java.util.Set<String> previous = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < models.length(); i++) {
+            JSONObject m = models.optJSONObject(i);
+            if (m != null && name.equals(m.optString("provider"))) previous.add(m.optString("name"));
+        }
+        for (int i = 0; i < ids.length(); i++) next.put(new JSONObject().put("name", ids.optString(i)).put("provider", name));
+        TitanStore.db().put("models", next);
+        TitanStore.save();
+        JSONArray added = new JSONArray(), removed = new JSONArray();
+        for (String id : wanted) if (!previous.contains(id)) added.put(id);
+        for (String id : previous) if (!wanted.contains(id)) removed.put(id);
+        return new JSONObject().put("ok", true).put("models", ids).put("added", added).put("removed", removed);
+    }
+
+    private static final String[][] BUILTIN_MODELS = {
+            {"glm-4.7-flash", "Cloudflare"},
+            {"glm-5.2", "Cloudflare"}
+    };
+
+    private static boolean isBuiltinModel(String model) {
+        for (String[] row : BUILTIN_MODELS) if (row[0].equals(model)) return true;
+        return false;
+    }
+
+    private JSONArray listModels() throws Exception {
+        JSONArray out = new JSONArray();
+        String def = TitanStore.db().optString("default_model");
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        for (String[] row : BUILTIN_MODELS) {
+            String name = row[0], provider = row[1];
+            seen.add(name + "\u0000" + provider);
+            JSONArray mods = TitanStore.obj(TitanStore.db(), "modalities").optJSONArray(name);
+            if (mods == null) mods = new JSONArray().put("text");
+            out.put(new JSONObject().put("name", name).put("provider", provider)
+                    .put("file_exists", true).put("managed", false)
+                    .put("default", name.equals(def)).put("configured", true).put("mods", mods));
+        }
+        for (JSONObject m : TitanStore.objects(TitanStore.arr(TitanStore.db(), "models"))) {
+            String name = m.optString("name"), provider = m.optString("provider");
+            if (!seen.add(name + "\u0000" + provider)) continue;
+            JSONArray mods = TitanStore.obj(TitanStore.db(), "modalities").optJSONArray(name);
+            if (mods == null) mods = new JSONArray().put("text");
+            out.put(new JSONObject().put("name", name).put("provider", provider)
+                    .put("file_exists", true).put("managed", true)
+                    .put("default", name.equals(def))
+                    .put("configured", providerConfig(provider) != null).put("mods", mods));
+        }
+        return out;
+    }
+
+    private JSONObject addModel(String name, String provider) throws Exception {
+        if (name == null || name.trim().isEmpty() || name.length() > 120) throw new ApiError("Bad model name");
+        if (providerConfig(provider) == null) throw new ApiError("No such provider. Add it first.");
+        JSONArray models = TitanStore.arr(TitanStore.db(), "models");
+        for (JSONObject m : TitanStore.objects(models)) {
+            if (name.equals(m.optString("name")) && provider.equals(m.optString("provider"))) throw new ApiError("Model already added");
+        }
+        models.put(new JSONObject().put("name", name).put("provider", provider));
+        TitanStore.save();
+        return new JSONObject().put("ok", true);
+    }
+
+    private JSONObject deleteModel(String name, String provider) throws Exception {
+        JSONArray models = TitanStore.arr(TitanStore.db(), "models");
+        for (int i = models.length() - 1; i >= 0; i--) {
+            JSONObject m = models.optJSONObject(i);
+            if (m != null && name.equals(m.optString("name")) && provider.equals(m.optString("provider"))) models.remove(i);
+        }
+        TitanStore.save();
+        return new JSONObject().put("ok", true);
+    }
+
+    private JSONObject boot() throws Exception {
+        JSONArray running = new JSONArray();
+        for (Map.Entry<String, TitanRun> e : runs.entrySet()) if (!e.getValue().done) running.put(e.getKey());
+        return new JSONObject().put("engine", new JSONObject().put("ready", true).put("detail", "HEROESGPT native Titan adapter"))
+                .put("models", listModels()).put("local", localModels()).put("projects", listProjects())
+                .put("running", running).put("default_model", TitanStore.db().optString("default_model"))
+                .put("link", new JSONObject().put("model_py", true).put("api_dir", true)
+                        .put("ps", true).put("main_py", true).put("root", TitanStore.root().getAbsolutePath()));
+    }
+
+    private JSONObject overview() throws Exception {
+        JSONObject db = TitanStore.db();
+        JSONArray local = localModels();
+        int downloaded = 0;
+        for (int i = 0; i < local.length(); i++) {
+            JSONObject l = local.optJSONObject(i);
+            if (l != null && l.optBoolean("downloaded")) downloaded++;
+        }
+        JSONObject counts = new JSONObject()
+                .put("models", TitanStore.arr(db, "models").length())
+                .put("local", local.length())
+                .put("skills", listSkills().length())
+                .put("tools", OmegaTools.count() + TitanStore.arr(db, "custom_tools").length())
+                .put("mcp", TitanStore.obj(TitanStore.obj(db, "mcp"), "servers").length())
+                .put("providers", TitanStore.obj(db, "providers").length());
+        JSONObject custom = new JSONObject()
+                .put("models", TitanStore.arr(db, "models").length())
+                .put("local", TitanStore.arr(db, "local_models").length())
+                .put("skills", TitanStore.arr(db, "custom_skills").length())
+                .put("tools", TitanStore.arr(db, "custom_tools").length());
+        JSONObject checks = new JSONObject()
+                .put("requests", true)
+                .put("websocket", false)
+                .put("llama_cpp", localRuntimeAvailable())
+                .put("huggingface_hub", true)
+                .put("playwright", false);
+        return new JSONObject().put("counts", counts).put("custom", custom)
+                .put("local_ready", downloaded)
+                .put("default_model", db.optString("default_model"))
+                .put("mode", "native")
+                .put("checks", checks)
+                .put("python", "native Android")
+                .put("platform", "android")
+                .put("chats", TitanStore.obj(db, "chats").length())
+                .put("projects", TitanStore.arr(db, "projects").length());
+    }
+
+    private JSONArray presets() throws Exception {
+        String[][] rows = {
+                {"openai", "OpenAI", "openai", "https://api.openai.com/v1", "1"},
+                {"openrouter", "OpenRouter", "openai", "https://openrouter.ai/api/v1", "1"},
+                {"groq", "Groq", "openai", "https://api.groq.com/openai/v1", "1"},
+                {"deepseek", "DeepSeek", "openai", "https://api.deepseek.com/v1", "1"},
+                {"gemini", "Google Gemini", "openai", "https://generativelanguage.googleapis.com/v1beta/openai", "1"},
+                {"mistral", "Mistral", "openai", "https://api.mistral.ai/v1", "1"},
+                {"together", "Together AI", "openai", "https://api.together.xyz/v1", "1"},
+                {"xai", "xAI", "openai", "https://api.x.ai/v1", "1"},
+                {"anthropic", "Anthropic", "anthropic", "https://api.anthropic.com", "1"},
+                {"ollama", "Ollama (local)", "openai", "http://127.0.0.1:11434/v1", "0"},
+                {"lmstudio", "LM Studio (local)", "openai", "http://127.0.0.1:1234/v1", "0"},
+                {"custom", "Custom OpenAI-compatible", "openai", "", "1"}
+        };
+        JSONArray out = new JSONArray();
+        for (String[] r : rows) {
+            out.put(new JSONObject().put("id", r[0]).put("label", r[1]).put("kind", r[2])
+                    .put("base_url", r[3]).put("key", r[4].equals("1")));
+        }
+        return out;
+    }
+
+    private JSONArray fetchModels(JSONObject cfg) throws Exception {
+        String kind = cfg.optString("kind", "openai");
+        String base = cfg.optString("base_url", "").trim();
+        String key = cfg.optString("api_key", "");
+        if (key.startsWith("••••")) key = "";
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        String url;
+        HttpURLConnection conn;
+        if (kind.equals("anthropic")) {
+            if (base.endsWith("/v1")) base = base.substring(0, base.length() - 3);
+            url = base + "/v1/models?limit=100";
+        } else url = base + "/models";
+        conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(20000);
+        conn.setRequestProperty("Accept", "application/json");
+        if (kind.equals("anthropic")) {
+            conn.setRequestProperty("x-api-key", key);
+            conn.setRequestProperty("anthropic-version", "2023-06-01");
+        } else if (!key.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + key);
+        JSONObject headers = cfg.optJSONObject("headers");
+        if (headers != null) for (java.util.Iterator<String> it = headers.keys(); it.hasNext();) {
+            String k = it.next();
+            conn.setRequestProperty(k, headers.optString(k));
+        }
+        int code = conn.getResponseCode();
+        String body = readAll(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
+        conn.disconnect();
+        if (code >= 400) throw new ApiError("HTTP " + code + ": " + body.substring(0, Math.min(300, body.length())), 502);
+        JSONObject root = new JSONObject(body);
+        JSONArray data = root.optJSONArray("data");
+        if (data == null) data = new JSONArray();
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < data.length(); i++) {
+            JSONObject o = data.optJSONObject(i);
+            if (o == null) continue;
+            String id = o.optString("id", o.optString("name", ""));
+            if (!id.isEmpty()) ids.add(id);
+        }
+        Collections.sort(ids);
+        JSONArray out = new JSONArray();
+        for (String id : ids) out.put(id);
+        return out;
+    }
+
+    private static String readAll(InputStream in) throws Exception {
+        if (in == null) return "";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    private Provider providerForModel(String model) {
+        JSONObject found = null;
+        for (JSONObject m : TitanStore.objects(TitanStore.arr(TitanStore.db(), "models"))) {
+            if (model.equals(m.optString("name"))) { found = m; break; }
+        }
+        if (found == null && isBuiltinModel(model)) {
+            Provider cloud = Provider.make("Cloudflare Playground", "wss://" + "playground.ai.cloudflare.com",
+                    model, "", true);
+            cloud.kind = "cloudflare";
+            return cloud;
+        }
+        String providerName = found == null ? "" : found.optString("provider");
+        JSONObject cfg = providerConfig(providerName);
+        if (cfg == null && model.equals(TitanStore.db().optString("default_model"))) {
+            JSONArray ms = TitanStore.arr(TitanStore.db(), "models");
+            if (ms.length() > 0) {
+                found = ms.optJSONObject(0);
+                providerName = found.optString("provider");
+                cfg = providerConfig(providerName);
+            }
+        }
+        if (cfg == null) return null;
+        String key = cfg.optString("api_key");
+        if (key.isEmpty()) {
+            String envKey = providerName.toUpperCase(Locale.US).replaceAll("[^A-Z0-9]+", "_") + "_API_KEY";
+            key = envValue(envKey);
+        }
+        Provider p = Provider.make(cfg.optString("label", providerName), cfg.optString("base_url"),
+                model, key, cfg.optBoolean("no_key", key.isEmpty()));
+        p.kind = cfg.optString("kind", "openai");
+        return p;
+    }
+
+    private Provider localProvider(String model) throws Exception {
+        boolean downloaded = false;
+        JSONArray local = localModels();
+        for (int i = 0; i < local.length(); i++) {
+            JSONObject l = local.optJSONObject(i);
+            if (l != null && model.equals(l.optString("name")) && l.optBoolean("downloaded")) {
+                downloaded = true; break;
+            }
+        }
+        if (!downloaded) throw new Exception("Download this GGUF model first in Settings → Models & APIs.");
+        String base = envValue("TITAN_LOCAL_URL");
+        if (base.isEmpty()) base = "http://127.0.0.1:11434/v1";
+        Provider p = Provider.make("Local GGUF", base, model, "", true);
+        p.kind = "openai";
+        return p;
+    }
+
+    private String chatModel(Provider provider, String system, String user) throws Exception {
+        if (provider == null) throw new Exception("No model is configured. Add one in Settings → Models & APIs.");
+        String kind = provider.kind == null ? "openai" : provider.kind;
+        if ("cloudflare".equalsIgnoreCase(kind)) {
+            return CloudflareChat.chat(provider.model, system, user);
+        }
+        if (!"anthropic".equalsIgnoreCase(kind)) return Api.chat(provider, system, user);
+        String base = provider.base == null ? "https://api.anthropic.com" : provider.base.trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        if (base.endsWith("/v1")) base = base.substring(0, base.length() - 3);
+        JSONObject body = new JSONObject().put("model", provider.model)
+                .put("max_tokens", 8192)
+                .put("messages", new JSONArray().put(new JSONObject()
+                        .put("role", "user").put("content", user == null ? "" : user)));
+        if (system != null && !system.trim().isEmpty()) body.put("system", system.trim());
+        HttpURLConnection conn = (HttpURLConnection) new URL(base + "/v1/messages").openConnection();
+        conn.setRequestMethod("POST");
+        conn.setConnectTimeout(30000);
+        conn.setReadTimeout(240000);
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type", "application/json");
+        conn.setRequestProperty("Accept", "application/json");
+        conn.setRequestProperty("anthropic-version", "2023-06-01");
+        if (provider.key != null && !provider.key.isEmpty()) {
+            conn.setRequestProperty("x-api-key", provider.key.trim());
+        }
+        OutputStream out = conn.getOutputStream();
+        out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        out.close();
+        int code = conn.getResponseCode();
+        String response = readAll(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
+        conn.disconnect();
+        if (code >= 400) throw new Exception("HTTP " + code + ": "
+                + response.substring(0, Math.min(500, response.length())));
+        JSONObject result = new JSONObject(response);
+        JSONArray content = result.optJSONArray("content");
+        StringBuilder text = new StringBuilder();
+        if (content != null) {
+            for (int i = 0; i < content.length(); i++) {
+                JSONObject block = content.optJSONObject(i);
+                if (block != null && "text".equals(block.optString("type")))
+                    text.append(block.optString("text"));
+            }
+        }
+        if (text.length() == 0) throw new Exception("Empty response from Anthropic");
+        return text.toString();
+    }
+
+    private JSONObject testModel(JSONObject b) throws Exception {
+        long start = System.currentTimeMillis();
+        String model = b.optString("model", TitanStore.db().optString("default_model"));
+        Provider p = providerForModel(model);
+        if (p == null) {
+            try { p = localProvider(model); }
+            catch (Exception e) { throw new ApiError(e.getMessage()); }
+        }
+        String answer = chatModel(p, "You are Titan. Reply clearly and concisely.", b.optString("prompt", "Say hi in one sentence."));
+        return new JSONObject().put("text", answer).put("thinking", "")
+                .put("seconds", (System.currentTimeMillis() - start) / 1000.0);
+    }
+
+    private JSONObject generate(JSONObject b) throws Exception {
+        String kind = b.optString("kind");
+        String desc = b.optString("description").trim();
+        String model = b.optString("model", TitanStore.db().optString("default_model"));
+        if (desc.isEmpty()) throw new ApiError("Add a description");
+        String system = kind.equals("skill")
+                ? "Write a SKILL.md file. Output only Markdown with YAML front matter: name, description, version."
+                : "Write one Python tool file. Start with usage comments; public functions return strings. Output only code.";
+        Provider p = providerForModel(model);
+        if (p == null) {
+            try { p = localProvider(model); }
+            catch (Exception e) { throw new ApiError(e.getMessage()); }
+        }
+        String answer = chatModel(p, system, desc);
+        answer = answer.replaceAll("^```[a-zA-Z]*\\n", "").replaceAll("\\n```$", "");
+        return new JSONObject().put("content", answer);
+    }
+
+    private JSONObject describeSkill(JSONObject b) throws Exception {
+        String content = b.optString("content");
+        if (content.isEmpty()) throw new ApiError("Add the skill content");
+        String model = b.optString("model", TitanStore.db().optString("default_model"));
+        Provider provider = providerForModel(model);
+        if (provider == null) {
+            try { provider = localProvider(model); }
+            catch (Exception e) { throw new ApiError(e.getMessage()); }
+        }
+        String answer = chatModel(provider,
+                "Return only a JSON object with name (lowercase kebab-case) and description.", content);
+        try {
+            int a = answer.indexOf('{'), z = answer.lastIndexOf('}');
+            return new JSONObject(answer.substring(a, z + 1));
+        } catch (Exception e) {
+            return new JSONObject().put("name", "user-skill").put("description", "Use when this skill is relevant.");
+        }
+    }
+
+    // ---------------- Chats ----------------
+
+    private JSONObject createChat(String project, String model, String mode) throws Exception {
+        String id = TitanStore.id();
+        long now = TitanStore.now();
+        JSONObject c = new JSONObject().put("id", id).put("title", "").put("created", now)
+                .put("updated", now).put("pinned", false).put("archived", false)
+                .put("project", TitanStore.cleanProject(project, false)).put("model", model == null ? "" : model)
+                .put("mode", mode == null ? "" : mode).put("auto_approve", false)
+                .put("skills", new JSONArray()).put("thinking", false).put("effort", "medium")
+                .put("messages", new JSONArray());
+        TitanStore.obj(TitanStore.db(), "chats").put(id, c);
+        TitanStore.save();
+        return c;
+    }
+
+    private JSONObject getChat(String id) throws Exception {
+        if (!TitanStore.validId(id)) throw new ApiError("Bad chat id", 400);
+        JSONObject c = TitanStore.obj(TitanStore.db(), "chats").optJSONObject(id);
+        if (c == null) throw new ApiError("Chat not found", 404);
+        return c;
+    }
+
+    private JSONObject updateChat(String id, JSONObject d) throws Exception {
+        JSONObject c = getChat(id);
+        if (d.has("title")) c.put("title", d.optString("title").trim());
+        if (d.has("pinned")) c.put("pinned", d.optBoolean("pinned"));
+        if (d.has("archived")) {
+            c.put("archived", d.optBoolean("archived"));
+            if (d.optBoolean("archived")) c.put("pinned", false);
+        }
+        if (d.has("model")) c.put("model", d.optString("model"));
+        if (d.has("mode")) c.put("mode", d.optString("mode"));
+        if (d.has("project")) c.put("project", TitanStore.cleanProject(d.optString("project"), false));
+        if (d.has("auto_approve")) c.put("auto_approve", d.optBoolean("auto_approve"));
+        if (d.has("thinking")) c.put("thinking", d.optBoolean("thinking"));
+        if (d.has("effort")) c.put("effort", d.optString("effort", "medium"));
+        if (d.has("skills")) c.put("skills", d.optJSONArray("skills"));
+        c.put("updated", TitanStore.now());
+        TitanStore.save();
+        return c;
+    }
+
+    private JSONArray listChats(String query, boolean archived) throws Exception {
+        String q = query == null ? "" : query.trim().toLowerCase(Locale.US);
+        List<JSONObject> chats = new ArrayList<>();
+        for (JSONObject c : TitanStore.objects(new JSONArray())) { }
+        JSONObject all = TitanStore.obj(TitanStore.db(), "chats");
+        for (java.util.Iterator<String> it = all.keys(); it.hasNext();) {
+            JSONObject c = all.optJSONObject(it.next());
+            if (c == null || c.optBoolean("archived") != archived) continue;
+            if (!q.isEmpty()) {
+                String hay = c.optString("title").toLowerCase(Locale.US);
+                if (!hay.contains(q)) hay = c.optJSONArray("messages") == null ? "" : c.optJSONArray("messages").toString().toLowerCase(Locale.US);
+                if (!hay.contains(q)) continue;
+            }
+            chats.add(new JSONObject().put("id", c.optString("id")).put("title", c.optString("title"))
+                    .put("updated", c.optLong("updated")).put("created", c.optLong("created"))
+                    .put("pinned", c.optBoolean("pinned")).put("archived", c.optBoolean("archived"))
+                    .put("project", c.optString("project")).put("model", c.optString("model"))
+                    .put("count", c.optJSONArray("messages") == null ? 0 : c.optJSONArray("messages").length()));
+        }
+        TitanStore.sortByUpdated(chats);
+        JSONArray out = new JSONArray();
+        for (JSONObject c : chats) out.put(c);
+        return out;
+    }
+
+    private JSONObject sendChat(String id, JSONObject body) throws Exception {
+        JSONObject chat = getChat(id);
+        TitanRun old = runs.get(id);
+        if (old != null && !old.done) throw new ApiError("A run is already going in this chat. Wait or stop it.", 409);
+        JSONArray messages = chat.optJSONArray("messages");
+        if (messages == null) { messages = new JSONArray(); chat.put("messages", messages); }
+        String text = body.optString("text").trim();
+        JSONArray attachments = new JSONArray();
+        JSONArray rawAtts = body.optJSONArray("attachments");
+        if (rawAtts != null) {
+            for (int i = 0; i < rawAtts.length() && attachments.length() < 12; i++) {
+                JSONObject a = rawAtts.optJSONObject(i);
+                if (a == null || a.optString("path").isEmpty()) continue;
+                JSONObject clean = new JSONObject().put("path", a.optString("path"))
+                        .put("name", a.optString("name")).put("pasted", a.optBoolean("pasted"));
+                if (a.optBoolean("pasted")) {
+                    clean.put("preview", a.optString("preview"))
+                            .put("lines", a.optInt("lines", 0)).put("size", a.optInt("size", 0));
+                }
+                attachments.put(clean);
+            }
+        }
+        if (body.optBoolean("regen")) {
+            int lastUser = -1;
+            for (int i = messages.length() - 1; i >= 0; i--) {
+                JSONObject m = messages.optJSONObject(i);
+                if (m != null && "user".equals(m.optString("role"))) { lastUser = i; break; }
+            }
+            if (lastUser < 0) throw new ApiError("Nothing to regenerate");
+            JSONObject last = messages.getJSONObject(lastUser);
+            truncateMessages(messages, lastUser + 1);
+            text = last.optString("text");
+            attachments = last.optJSONArray("attachments") == null ? new JSONArray()
+                    : last.optJSONArray("attachments");
+        } else {
+            if (text.isEmpty() && attachments.length() == 0) throw new ApiError("Empty message", 400);
+            if (text.length() > 40000) throw new ApiError("Message too long (max 40000 chars)", 413);
+            if (body.has("edit_index")) {
+                int idx = body.optInt("edit_index", -1);
+                if (idx >= 0 && idx < messages.length()) truncateMessages(messages, idx);
+            }
+            JSONObject user = new JSONObject().put("id", TitanStore.id().substring(0, 10))
+                    .put("ts", TitanStore.now()).put("role", "user").put("text", text)
+                    .put("attachments", attachments);
+            messages.put(user);
+            chat.put("updated", TitanStore.now());
+            if (chat.optString("title").isEmpty()) chat.put("title", autoTitle(text));
+        }
+        chat.put("updated", TitanStore.now());
+        TitanStore.save();
+        TitanRun run = new TitanRun(id, text, attachments);
+        runs.put(id, run);
+        run.start();
+        return new JSONObject().put("ok", true).put("from", 0).put("events", run.events.size());
+    }
+
+    private static void truncateMessages(JSONArray messages, int keep) {
+        while (messages.length() > keep) messages.remove(messages.length() - 1);
+    }
+
+    private static String autoTitle(String text) {
+        String t = text.replaceAll("```.*?```", " ").replaceAll("\\s+", " ").trim();
+        if (t.length() > 52) {
+            int cut = t.lastIndexOf(' ', 52);
+            t = (cut > 10 ? t.substring(0, cut) : t.substring(0, 52)) + "…";
+        }
+        return t.isEmpty() ? "New chat" : t;
+    }
+
+    private void streamRun(Request req, OutputStream out) throws Exception {
+        if (sessionUser(req) == null) { sendJson(out, 401, error("auth")); return; }
+        String id = req.path.split("/")[3];
+        TitanRun run = runs.get(id);
+        if (run == null) { sendJson(out, 404, error("Run not found")); return; }
+        int from = 0;
+        try { from = Integer.parseInt(req.queryMap.getOrDefault("from", "0")); } catch (Exception ignored) { }
+        out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream; charset=utf-8\r\n"
+                + "Cache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+        out.flush();
+        int index = Math.max(0, from);
+        while (true) {
+            JSONObject ev;
+            synchronized (run) {
+                while (index >= run.events.size() && !run.done) {
+                    try { run.wait(30000); } catch (InterruptedException ignored) { }
+                }
+                if (index < run.events.size()) ev = run.events.get(index++);
+                else if (run.done) break;
+                else continue;
+            }
+            out.write(("data: " + ev.toString() + "\n\n").getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            if (ev.optString("k").equals("end")) break;
+        }
+    }
+
+    // ---------------- Projects and workspace ----------------
+
+    private void addProject(String name) {
+        if (name == null || name.isEmpty()) return;
+        JSONArray projects = TitanStore.arr(TitanStore.db(), "projects");
+        for (JSONObject p : TitanStore.objects(projects)) if (name.equals(p.optString("name"))) return;
+        try { projects.put(new JSONObject().put("name", name).put("created", TitanStore.now())); }
+        catch (Exception ignored) { }
+        TitanStore.save();
+    }
+
+    private JSONArray listProjects() throws Exception {
+        JSONArray chats = listChats("", false);
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (int i = 0; i < chats.length(); i++) {
+            JSONObject c = chats.optJSONObject(i);
+            String p = c.optString("project");
+            counts.put(p, counts.getOrDefault(p, 0) + 1);
+        }
+        JSONArray out = new JSONArray();
+        File base = TitanStore.projects();
+        File[] dirs = base.listFiles();
+        if (dirs != null) {
+            java.util.Arrays.sort(dirs, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
+            for (File f : dirs) {
+                if (!f.isDirectory() || f.getName().startsWith(".")) continue;
+                out.put(new JSONObject().put("name", f.getName()).put("chats", counts.getOrDefault(f.getName(), 0)));
+            }
+        }
+        return out;
+    }
+
+    private JSONObject renameProject(String old, String next) throws Exception {
+        String from = TitanStore.cleanProject(old, false), to = TitanStore.cleanProject(next, false);
+        if (from.isEmpty() || to.isEmpty()) throw new ApiError("Project name required");
+        File src = new File(TitanStore.projects(), from), dst = new File(TitanStore.projects(), to);
+        if (!src.isDirectory()) throw new ApiError("Project not found", 404);
+        if (dst.exists()) throw new ApiError("A project with this name already exists", 409);
+        if (!src.renameTo(dst)) throw new ApiError("Couldn't rename the folder");
+        JSONArray projects = TitanStore.arr(TitanStore.db(), "projects");
+        for (JSONObject p : TitanStore.objects(projects)) if (from.equals(p.optString("name"))) p.put("name", to);
+        for (JSONObject chat : TitanStore.objects(new JSONArray())) { }
+        JSONObject chats = TitanStore.obj(TitanStore.db(), "chats");
+        for (java.util.Iterator<String> it = chats.keys(); it.hasNext();) {
+            JSONObject ch = chats.optJSONObject(it.next());
+            if (ch != null && from.equals(ch.optString("project"))) ch.put("project", to);
+        }
+        TitanStore.save();
+        return new JSONObject().put("name", to);
+    }
+
+    private JSONObject deleteProject(String name, JSONObject body) throws Exception {
+        String clean = TitanStore.cleanProject(name, false);
+        JSONObject chats = TitanStore.obj(TitanStore.db(), "chats");
+        for (java.util.Iterator<String> it = chats.keys(); it.hasNext();) {
+            JSONObject ch = chats.optJSONObject(it.next());
+            if (ch != null && clean.equals(ch.optString("project"))) ch.put("project", "");
+        }
+        JSONArray projects = TitanStore.arr(TitanStore.db(), "projects");
+        for (int i = projects.length() - 1; i >= 0; i--) {
+            JSONObject p = projects.optJSONObject(i);
+            if (p != null && clean.equals(p.optString("name"))) projects.remove(i);
+        }
+        if (body == null || body.optBoolean("remove_files", true)) {
+            deleteRecursive(new File(TitanStore.projects(), clean));
+        }
+        TitanStore.save();
+        return new JSONObject().put("ok", true);
+    }
+
+    private JSONArray listFiles(String project) throws Exception {
+        File base = TitanStore.workspace(project);
+        JSONArray out = new JSONArray();
+        java.util.ArrayDeque<File> stack = new java.util.ArrayDeque<>();
+        stack.push(base);
+        while (!stack.isEmpty() && out.length() < 1500) {
+            File dir = stack.pop();
+            File[] files = dir.listFiles();
+            if (files == null) continue;
+            java.util.Arrays.sort(files, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
+            for (File f : files) {
+                if (f.getName().startsWith(".")) continue;
+                String rel = base.toURI().relativize(f.toURI()).getPath();
+                if (rel.endsWith("/")) rel = rel.substring(0, rel.length() - 1);
+                out.put(new JSONObject().put("path", rel).put("name", f.getName())
+                        .put("dir", f.isDirectory()).put("size", f.isDirectory() ? 0 : f.length())
+                        .put("mtime", f.lastModified() / 1000.0));
+                if (f.isDirectory()) stack.push(f);
+            }
+        }
+        return out;
+    }
+
+    private JSONObject readFile(String project, String path) throws Exception {
+        File f = TitanStore.safeFile(project, path);
+        if (!f.isFile()) throw new ApiError("File not found", 404);
+        String ext = extension(f.getName());
+        if (isImage(ext)) return new JSONObject().put("kind", "image").put("name", f.getName()).put("size", f.length());
+        long len = Math.min(f.length(), 400000);
+        byte[] data = new byte[(int) len];
+        FileInputStream in = new FileInputStream(f);
+        int off = 0, n;
+        while (off < len && (n = in.read(data, off, (int) len - off)) > 0) off += n;
+        in.close();
+        for (int i = 0; i < Math.min(off, 2048); i++) {
+            if (data[i] == 0) return new JSONObject().put("kind", "binary").put("name", f.getName()).put("size", f.length());
+        }
+        return new JSONObject().put("kind", "text").put("name", f.getName()).put("size", f.length())
+                .put("truncated", f.length() > len).put("text", new String(data, 0, off, StandardCharsets.UTF_8));
+    }
+
+    private void serveWorkspaceFile(Request req, OutputStream out) throws Exception {
+        File f = TitanStore.safeFile(req.queryMap.get("project"), req.queryMap.get("path"));
+        if (!f.isFile()) { sendJson(out, 404, error("File not found")); return; }
+        String type = contentType(extension(f.getName()));
+        byte[] data = new byte[(int) Math.min(f.length(), 32L * 1024 * 1024)];
+        FileInputStream in = new FileInputStream(f);
+        int off = 0, n;
+        while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+        in.close();
+        if (off < data.length) data = java.util.Arrays.copyOf(data, off);
+        sendBytes(out, 200, data, type);
+    }
+
+    private JSONObject saveUpload(JSONObject b) throws Exception {
+        byte[] raw = Base64.decode(b.optString("data"), Base64.DEFAULT);
+        if (raw.length == 0) throw new ApiError("Empty file");
+        if (raw.length > 4_500_000) throw new ApiError("File is over 4.5 MB", 413);
+        File base = TitanStore.workspace(b.optString("project"));
+        File up = new File(base, "uploads");
+        if (!up.exists()) up.mkdirs();
+        String name = new File(b.optString("name", "file")).getName().replaceAll("[^A-Za-z0-9_. \\-\\u0600-\\u06FF]", "_");
+        if (name.isEmpty()) name = "file";
+        File target = new File(up, name);
+        int i = 1;
+        while (target.exists()) {
+            int dot = name.lastIndexOf('.');
+            String stem = dot > 0 ? name.substring(0, dot) : name;
+            String ext = dot > 0 ? name.substring(dot) : "";
+            target = new File(up, stem + "-" + (i++) + ext);
+        }
+        FileOutputStream out = new FileOutputStream(target);
+        out.write(raw);
+        out.close();
+        String rel = base.toURI().relativize(target.toURI()).getPath();
+        return new JSONObject().put("path", rel).put("name", target.getName()).put("size", raw.length);
+    }
+
+    private static String extension(String name) {
+        int p = name.lastIndexOf('.');
+        return p < 0 ? "" : name.substring(p).toLowerCase(Locale.US);
+    }
+
+    private static boolean isImage(String ext) {
+        return ext.equals(".png") || ext.equals(".jpg") || ext.equals(".jpeg") || ext.equals(".gif")
+                || ext.equals(".webp") || ext.equals(".bmp") || ext.equals(".svg") || ext.equals(".ico");
+    }
+
+    private static String contentType(String ext) {
+        if (ext.equals(".png")) return "image/png";
+        if (ext.equals(".jpg") || ext.equals(".jpeg")) return "image/jpeg";
+        if (ext.equals(".gif")) return "image/gif";
+        if (ext.equals(".webp")) return "image/webp";
+        if (ext.equals(".svg")) return "image/svg+xml";
+        if (ext.equals(".html")) return "text/html; charset=utf-8";
+        if (ext.equals(".json")) return "application/json";
+        if (ext.equals(".pdf")) return "application/pdf";
+        return "text/plain; charset=utf-8";
+    }
+
+    private static void deleteRecursive(File f) {
+        if (f == null || !f.exists()) return;
+        if (f.isDirectory()) {
+            File[] kids = f.listFiles();
+            if (kids != null) for (File k : kids) deleteRecursive(k);
+        }
+        f.delete();
+    }
+
+    // ---------------- Skills, tools, MCP, env ----------------
+
+    private JSONArray builtinSkills() {
+        if (skillsCache != null) return skillsCache;
+        try {
+            skillsCache = new JSONArray(new String(readAsset("titan/skills-index.json"), StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            skillsCache = new JSONArray();
+        }
+        return skillsCache;
+    }
+
+    private JSONArray listSkills() throws Exception {
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < builtinSkills().length(); i++) out.put(builtinSkills().get(i));
+        for (JSONObject s : TitanStore.objects(TitanStore.arr(TitanStore.db(), "custom_skills"))) {
+            out.put(new JSONObject(s.toString()).put("custom", true));
+        }
+        return out;
+    }
+
+    private JSONObject getSkill(String name) throws Exception {
+        for (JSONObject s : TitanStore.objects(TitanStore.arr(TitanStore.db(), "custom_skills"))) {
+            if (name.equals(s.optString("name"))) return s;
+        }
+        for (int i = 0; i < builtinSkills().length(); i++) {
+            JSONObject s = builtinSkills().optJSONObject(i);
+            if (s != null && name.equals(s.optString("name"))) {
+                String text = SourceFiles.readAsset(c, "repos/" + s.optString("path"));
+                return new JSONObject().put("name", name).put("content", text).put("custom", false);
+            }
+        }
+        throw new ApiError("Skill not found", 404);
+    }
+
+    private JSONObject saveSkill(String name, String content) throws Exception {
+        if (!name.matches("^[a-z0-9][a-z0-9_-]{0,60}$")) throw new ApiError("Bad skill name");
+        JSONArray skills = TitanStore.arr(TitanStore.db(), "custom_skills");
+        JSONObject found = null;
+        for (int i = 0; i < skills.length(); i++) {
+            JSONObject s = skills.optJSONObject(i);
+            if (s != null && name.equals(s.optString("name"))) { found = s; break; }
+        }
+        if (found == null) {
+            found = new JSONObject().put("name", name);
+            skills.put(found);
+        }
+        String desc = "";
+        Matcher m = Pattern.compile("(?m)^description:\\s*(.+)$").matcher(content);
+        if (m.find()) desc = m.group(1).trim();
+        found.put("description", desc).put("content", content).put("size", content.length()).put("custom", true);
+        TitanStore.save();
+        return new JSONObject().put("ok", true);
+    }
+
+    private JSONObject deleteSkill(String name) throws Exception {
+        JSONArray skills = TitanStore.arr(TitanStore.db(), "custom_skills");
+        for (int i = skills.length() - 1; i >= 0; i--) {
+            JSONObject s = skills.optJSONObject(i);
+            if (s != null && name.equals(s.optString("name"))) skills.remove(i);
+        }
+        TitanStore.save();
+        return new JSONObject().put("ok", true);
+    }
+
+    private JSONArray listTools() throws Exception {
+        JSONArray out = new JSONArray();
+        for (OmegaTools.Tool t : OmegaTools.tools()) {
+            out.put(new JSONObject().put("name", t.id).put("description", t.description)
+                    .put("doc", t.repo + " · " + t.name).put("custom", false));
+        }
+        for (JSONObject t : TitanStore.objects(TitanStore.arr(TitanStore.db(), "custom_tools"))) {
+            out.put(new JSONObject().put("name", t.optString("name"))
+                    .put("description", t.optString("description", "Custom Titan tool"))
+                    .put("doc", "Custom tool").put("custom", true));
+        }
+        return out;
+    }
+
+    private JSONObject getTool(String name) throws Exception {
+        for (JSONObject t : TitanStore.objects(TitanStore.arr(TitanStore.db(), "custom_tools"))) {
+            if (name.equals(t.optString("name"))) return t;
+        }
+        OmegaTools.Tool tool = OmegaTools.byId(name);
+        if (tool != null) {
+            StringBuilder doc = new StringBuilder("# OMEGA native tool: ").append(tool.id)
+                    .append("\n# ").append(tool.description).append("\n# Repository: ").append(tool.repo).append("\n\n");
+            doc.append("Parameters:\n");
+            for (OmegaTools.Param p : tool.params) {
+                doc.append("- ").append(p.key).append(p.required ? " (required): " : " (optional): ")
+                        .append(p.hint).append("\n");
+            }
+            return new JSONObject().put("name", name).put("content", doc.toString()).put("custom", false);
+        }
+        String path = "dark-ps_Titan/interpreter/" + name + ".py";
+        try {
+            return new JSONObject().put("name", name).put("content", SourceFiles.readAsset(c, "repos/" + path)).put("custom", false);
+        } catch (Exception e) {
+            throw new ApiError("Tool not found", 404);
+        }
+    }
+
+    private JSONObject saveTool(String name, String content) throws Exception {
+        if (!name.matches("^[A-Za-z0-9][A-Za-z0-9_-]{0,50}$")) throw new ApiError("Bad tool name");
+        JSONArray tools = TitanStore.arr(TitanStore.db(), "custom_tools");
+        JSONObject found = null;
+        for (int i = 0; i < tools.length(); i++) {
+            JSONObject t = tools.optJSONObject(i);
+            if (t != null && name.equals(t.optString("name"))) { found = t; break; }
+        }
+        if (found == null) { found = new JSONObject().put("name", name); tools.put(found); }
+        found.put("content", content).put("description", firstComment(content)).put("custom", true);
+        TitanStore.save();
+        return new JSONObject().put("ok", true);
+    }
+
+    private JSONObject deleteTool(String name) throws Exception {
+        JSONArray tools = TitanStore.arr(TitanStore.db(), "custom_tools");
+        for (int i = tools.length() - 1; i >= 0; i--) {
+            JSONObject t = tools.optJSONObject(i);
+            if (t != null && name.equals(t.optString("name"))) tools.remove(i);
+        }
+        TitanStore.save();
+        return new JSONObject().put("ok", true);
+    }
+
+    private JSONArray listCustom(String key, String kind) throws Exception {
+        JSONArray out = new JSONArray();
+        for (JSONObject t : TitanStore.objects(TitanStore.arr(TitanStore.db(), key))) out.put(t);
+        return out;
+    }
+
+    private JSONObject getCustom(String key, String name) throws Exception {
+        for (JSONObject t : TitanStore.objects(TitanStore.arr(TitanStore.db(), key))) {
+            if (name.equals(t.optString("name"))) return t;
+        }
+        throw new ApiError("Not found", 404);
+    }
+
+    private JSONObject deleteCustom(String key, String name) throws Exception {
+        JSONArray a = TitanStore.arr(TitanStore.db(), key);
+        for (int i = a.length() - 1; i >= 0; i--) {
+            JSONObject t = a.optJSONObject(i);
+            if (t != null && name.equals(t.optString("name"))) a.remove(i);
+        }
+        TitanStore.save();
+        return new JSONObject().put("ok", true);
+    }
+
+    private JSONObject saveServiceFile(JSONObject b) throws Exception {
+        String name = b.optString("filename").trim();
+        if (!name.matches("^[A-Za-z0-9_-]+\\.py$")) throw new ApiError("Python filename required");
+        return saveTool(name.substring(0, name.length() - 3), b.optString("code"));
+    }
+
+    private static String firstComment(String content) {
+        for (String line : content.split("\\n")) {
+            if (line.startsWith("#")) {
+                String s = line.substring(1).trim();
+                if (!s.isEmpty()) return s;
+            }
+        }
+        return "Custom Titan tool";
+    }
+
+    private JSONArray mcpCatalog() throws Exception {
+        JSONArray catalog = new JSONArray(new String(readAsset("titan/mcp-catalog.json"), StandardCharsets.UTF_8));
+        JSONObject servers = TitanStore.obj(TitanStore.obj(TitanStore.db(), "mcp"), "servers");
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < catalog.length(); i++) {
+            JSONObject c = catalog.getJSONObject(i);
+            c.put("added", servers.has(c.optString("id"))).put("runtime_ok", false);
+            out.put(c);
+        }
+        return out;
+    }
+
+    private JSONArray listMcp() throws Exception {
+        JSONArray out = new JSONArray();
+        JSONObject servers = TitanStore.obj(TitanStore.obj(TitanStore.db(), "mcp"), "servers");
+        for (java.util.Iterator<String> it = servers.keys(); it.hasNext();) {
+            String name = it.next();
+            JSONObject s = servers.optJSONObject(name);
+            if (s == null) continue;
+            JSONObject row = new JSONObject(s.toString()).put("name", name);
+            if (!row.has("type")) row.put("type", row.optString("url").isEmpty() ? "stdio" : "http");
+            JSONObject env = row.optJSONObject("env");
+            JSONArray envKeys = new JSONArray();
+            if (env != null) for (java.util.Iterator<String> ek = env.keys(); ek.hasNext();) {
+                String key = ek.next();
+                envKeys.put(key);
+                env.put(key, mask(env.optString(key)));
+            }
+            row.put("env_keys", envKeys);
+            out.put(row);
+        }
+        return out;
+    }
+
+    private JSONObject listEnv() throws Exception {
+        JSONArray out = new JSONArray();
+        JSONObject env = TitanStore.obj(TitanStore.db(), "env");
+        List<String> keys = new ArrayList<>();
+        for (java.util.Iterator<String> it = env.keys(); it.hasNext();) keys.add(it.next());
+        Collections.sort(keys);
+        for (String k : keys) {
+            String v = env.optString(k);
+            out.put(new JSONObject().put("key", k).put("value", v.isEmpty() ? "" : "••••"
+                    + (v.length() > 4 ? v.substring(v.length() - 4) : "")).put("set", true));
+        }
+        String[][] hints = {
+                {"HF_TOKEN", "Hugging Face token for private or gated GGUF repositories"},
+                {"OPENAI_API_KEY", "OpenAI API key"},
+                {"OPENROUTER_API_KEY", "OpenRouter API key"},
+                {"ANTHROPIC_API_KEY", "Anthropic API key"},
+                {"GROQ_API_KEY", "Groq API key"},
+                {"DEEPSEEK_API_KEY", "DeepSeek API key"},
+                {"GEMINI_API_KEY", "Google Gemini API key"},
+                {"MISTRAL_API_KEY", "Mistral API key"},
+                {"XAI_API_KEY", "xAI API key"},
+                {"TOGETHER_API_KEY", "Together AI API key"}
+        };
+        JSONArray hintRows = new JSONArray();
+        for (String[] h : hints) if (!env.has(h[0])) hintRows.put(new JSONObject()
+                .put("key", h[0]).put("desc", h[1]));
+        return new JSONObject().put("vars", out).put("hints", hintRows);
+    }
+
+    // ---------------- Local models ----------------
+
+    private static final String[][] BUILTIN_LOCAL = {
+            {"iceAI", "bartowski/darkps_ice-AI-GGUF"},
+            {"deepseek-v4-flash", "ivanfioravanti/deepseek-v4-gguf"},
+            {"qwen3.6-35b", "mudler/Qwen3.6-35B-A3B-NVFP4-GGUF"},
+            {"DeepSeek-r1", "lmstudio-community/DeepSeek-R1-Distill-Qwen-32B-GGUF"},
+            {"DeepSeek-v3", "gghfez/DeepSeek-V3-0324-Opus3-Styletune-GGUF"}
+    };
+
+    private File localModelDir(String name) {
+        return new File(new File(TitanStore.root(), "models"), name);
+    }
+
+    private static boolean validGguf(File f) {
+        if (f == null || !f.isFile() || f.length() < 64L * 1024L * 1024L) return false;
+        if (f.getName().toLowerCase(Locale.US).endsWith("imatrix.gguf")) return false;
+        try {
+            FileInputStream in = new FileInputStream(f);
+            byte[] magic = new byte[4];
+            int n = in.read(magic);
+            in.close();
+            return n == 4 && magic[0] == 'G' && magic[1] == 'G' && magic[2] == 'U' && magic[3] == 'F';
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static String quantOf(String name) {
+        Matcher m = Pattern.compile("(IQ\\d_[A-Z0-9_]+|Q\\d_[A-Z0-9_]+|Q\\d|F16|F32|BF16|MXFP4)",
+                Pattern.CASE_INSENSITIVE).matcher(name);
+        return m.find() ? m.group(1).toUpperCase(Locale.US) : "?";
+    }
+
+    private static String humanBytes(long n) {
+        if (n <= 0) return "";
+        if (n >= 1073741824L) return String.format(Locale.US, "%.2f GB", n / 1073741824.0);
+        if (n >= 1048576L) return String.format(Locale.US, "%.1f MB", n / 1048576.0);
+        if (n >= 1024L) return String.format(Locale.US, "%.0f KB", n / 1024.0);
+        return n + " B";
+    }
+
+    private JSONObject localRow(String name, String repo, boolean managed) throws Exception {
+        File folder = localModelDir(name);
+        JSONObject meta = new JSONObject();
+        File mf = new File(folder, "meta.json");
+        if (mf.isFile()) {
+            try {
+                byte[] data = new byte[(int) Math.min(mf.length(), 65536)];
+                FileInputStream in = new FileInputStream(mf);
+                int n = in.read(data), off = Math.max(0, n);
+                in.close();
+                meta = new JSONObject(new String(data, 0, off, StandardCharsets.UTF_8));
+            } catch (Exception ignored) { }
+        }
+        String chosen = meta.optString("gguf_file", "");
+        File selected = chosen.isEmpty() ? null : new File(folder, chosen);
+        File found = validGguf(selected) ? selected : null;
+        if (found == null && folder.isDirectory()) {
+            File[] files = folder.listFiles();
+            if (files != null) for (File f : files) if (validGguf(f)) { found = f; break; }
+        }
+        JSONObject row = new JSONObject().put("name", name).put("repo", repo).put("managed", managed)
+                .put("downloaded", found != null).put("file", found == null ? chosen : found.getName())
+                .put("quant", meta.optString("quant", found == null ? "" : quantOf(found.getName())))
+                .put("size", meta.optString("file_size_text", found == null ? "" : humanBytes(found.length())));
+        return row;
+    }
+
+    private JSONArray localModels() throws Exception {
+        JSONArray out = new JSONArray();
+        for (String[] row : BUILTIN_LOCAL) out.put(localRow(row[0], row[1], false));
+        for (JSONObject l : TitanStore.objects(TitanStore.arr(TitanStore.db(), "local_models"))) {
+            out.put(localRow(l.optString("name"), l.optString("repo"), true));
+        }
+        return out;
+    }
+
+    private JSONObject addLocal(String name, String repo) throws Exception {
+        name = name == null ? "" : name.trim();
+        repo = repo == null ? "" : repo.trim();
+        if (!name.matches("^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")) {
+            throw new ApiError("Model name: letters, digits, - _ .");
+        }
+        if (!repo.matches("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")) {
+            throw new ApiError("Repo must be owner/repo on HuggingFace");
+        }
+        for (String[] builtin : BUILTIN_LOCAL) if (builtin[0].equals(name)) {
+            throw new ApiError("A local model with this name exists");
+        }
+        JSONArray local = TitanStore.arr(TitanStore.db(), "local_models");
+        for (JSONObject l : TitanStore.objects(local)) if (name.equals(l.optString("name"))) {
+            throw new ApiError("A local model with this name exists");
+        }
+        local.put(new JSONObject().put("name", name).put("repo", repo));
+        TitanStore.save();
+        return new JSONObject().put("ok", true);
+    }
+
+    private JSONObject deleteLocal(String name, boolean removeFiles) throws Exception {
+        for (String[] builtin : BUILTIN_LOCAL) if (builtin[0].equals(name)) {
+            throw new ApiError("Built-in model, can't delete it here", 409);
+        }
+        JSONArray local = TitanStore.arr(TitanStore.db(), "local_models");
+        boolean found = false;
+        for (int i = local.length() - 1; i >= 0; i--) {
+            JSONObject l = local.optJSONObject(i);
+            if (l != null && name.equals(l.optString("name"))) { local.remove(i); found = true; }
+        }
+        if (!found) throw new ApiError("Local model not found", 404);
+        if (removeFiles) deleteRecursive(localModelDir(name));
+        TitanStore.save();
+        return new JSONObject().put("ok", true);
+    }
+
+    private String envValue(String key) {
+        return TitanStore.obj(TitanStore.db(), "env").optString(key, "");
+    }
+
+    private JSONObject listGguf(String repo) throws Exception {
+        if (repo == null || !repo.matches("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")) throw new ApiError("Bad repo");
+        URL url = new URL("https://huggingface.co/api/models/" + repo + "?blobs=true");
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(25000);
+        conn.setRequestProperty("Accept", "application/json");
+        String token = envValue("HF_TOKEN");
+        if (!token.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + token);
+        int code = conn.getResponseCode();
+        String body = readAll(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
+        conn.disconnect();
+        if (code == 401 || code == 403) throw new ApiError("Repo needs HF_TOKEN (set it in Environment)", 401);
+        if (code == 404) throw new ApiError("Repo not found", 404);
+        if (code >= 400) throw new ApiError("Can't reach Hugging Face: HTTP " + code, 502);
+        JSONObject root = new JSONObject(body);
+        JSONArray siblings = root.optJSONArray("siblings");
+        List<JSONObject> files = new ArrayList<>();
+        if (siblings != null) for (int i = 0; i < siblings.length(); i++) {
+            JSONObject f = siblings.optJSONObject(i);
+            if (f == null) continue;
+            String name = f.optString("rfilename");
+            String low = name.toLowerCase(Locale.US);
+            if (!low.endsWith(".gguf") || low.endsWith("imatrix.gguf")) continue;
+            long size = f.optLong("size", 0);
+            files.add(new JSONObject().put("file", name).put("size", size)
+                    .put("size_text", humanBytes(size)).put("quant", quantOf(name)));
+        }
+        Collections.sort(files, Comparator.comparingLong(f -> f.optLong("size", 0)));
+        if (files.isEmpty()) throw new ApiError("No GGUF files in this repo", 404);
+        JSONArray out = new JSONArray();
+        for (JSONObject f : files) out.put(f);
+        return new JSONObject().put("files", out);
+    }
+
+    private JSONObject startLocalDownload(JSONObject b) throws Exception {
+        String name = b.optString("name"), file = b.optString("file");
+        JSONObject model = null;
+        for (JSONObject l : TitanStore.objects(TitanStore.arr(TitanStore.db(), "local_models"))) {
+            if (name.equals(l.optString("name"))) { model = l; break; }
+        }
+        if (model == null) {
+            for (String[] builtin : BUILTIN_LOCAL) if (builtin[0].equals(name)) {
+                model = new JSONObject().put("name", name).put("repo", builtin[1]);
+                break;
+            }
+        }
+        if (model == null) throw new ApiError("Local model not found", 404);
+        if (file.isEmpty() || file.contains("..") || file.startsWith("/") || file.startsWith("\\")) {
+            throw new ApiError("Bad GGUF filename");
+        }
+        for (JSONObject job : jobs.values()) {
+            if (name.equals(job.optString("name")) && "running".equals(job.optString("status"))) {
+                throw new ApiError("Already downloading", 409);
+            }
+        }
+        String repo = model.optString("repo");
+        String id = TitanStore.id();
+        JSONObject job = new JSONObject().put("id", id).put("name", name).put("file", file)
+                .put("status", "running").put("progress", 0).put("done", false)
+                .put("total", 0).put("downloaded", 0).put("speed", 0).put("error", "");
+        jobs.put(id, job);
+        JSONObject target = model;
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                String url = "https://huggingface.co/" + repo + "/resolve/main/" + file;
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setInstanceFollowRedirects(true);
+                conn.setConnectTimeout(20000);
+                conn.setReadTimeout(60000);
+                String token = envValue("HF_TOKEN");
+                if (!token.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + token);
+                File dir = localModelDir(name);
+                if (!dir.exists()) dir.mkdirs();
+                File dest = new File(dir, new File(file).getName());
+                File part = new File(dir, dest.getName() + ".part");
+                long existing = part.isFile() ? part.length() : 0;
+                if (existing > 0) conn.setRequestProperty("Range", "bytes=" + existing + "-");
+                conn.connect();
+                int code = conn.getResponseCode();
+                if (code == 401 || code == 403) throw new IOException("Needs HF_TOKEN");
+                if (code == 416) {
+                    part.delete();
+                    throw new IOException("Partial file is broken. Retry the download.");
+                }
+                if (code >= 400) throw new IOException("HTTP " + code);
+                if (existing > 0 && code != 206) existing = 0;
+                long length = conn.getContentLengthLong();
+                long total = length > 0 ? existing + length : 0;
+                job.put("total", total);
+                InputStream in = conn.getInputStream();
+                FileOutputStream out = new FileOutputStream(part, existing > 0);
+                byte[] buf = new byte[65536];
+                long done = existing;
+                long started = System.currentTimeMillis();
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    done += n;
+                    job.put("downloaded", done);
+                    if (total > 0) job.put("progress", Math.min(1.0, done / (double) total));
+                    long elapsed = System.currentTimeMillis() - started;
+                    if (elapsed > 0) job.put("speed", Math.round((done - existing) * 1000.0 / elapsed));
+                }
+                out.flush(); out.close(); in.close();
+                if (!part.renameTo(dest)) {
+                    FileInputStream copyIn = new FileInputStream(part);
+                    FileOutputStream copyOut = new FileOutputStream(dest);
+                    while ((n = copyIn.read(buf)) > 0) copyOut.write(buf, 0, n);
+                    copyIn.close(); copyOut.close(); part.delete();
+                }
+                if (!validGguf(dest)) {
+                    dest.delete();
+                    throw new IOException("Downloaded file is not a valid GGUF model");
+                }
+                JSONObject meta = new JSONObject().put("repo_id", repo).put("model_name", name)
+                        .put("gguf_file", dest.getName()).put("gguf_name", new File(file).getName())
+                        .put("quant", quantOf(file)).put("size", dest.length())
+                        .put("file_size", dest.length()).put("file_size_text", humanBytes(dest.length()))
+                        .put("saved_at", TitanStore.now());
+                FileOutputStream metaOut = new FileOutputStream(new File(dir, "meta.json"));
+                metaOut.write(meta.toString(2).getBytes(StandardCharsets.UTF_8));
+                metaOut.close();
+                target.put("downloaded", true).put("file", dest.getName()).put("size", humanBytes(dest.length()));
+                TitanStore.save();
+                job.put("status", "done").put("done", true).put("progress", 1);
+            } catch (Exception e) {
+                try {
+                    job.put("status", "error").put("error", String.valueOf(e.getMessage())).put("done", true);
+                } catch (Exception ignored) { }
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }, "titan-download-" + id).start();
+        return new JSONObject().put("ok", true).put("job", id);
+    }
+
+    private boolean localRuntimeAvailable() {
+        if (!envValue("TITAN_LOCAL_URL").isEmpty()) return true;
+        File root = new File(TitanStore.root(), "models");
+        File[] dirs = root.listFiles();
+        if (dirs == null) return false;
+        for (File dir : dirs) {
+            if (!dir.isDirectory()) continue;
+            File[] files = dir.listFiles();
+            if (files == null) continue;
+            for (File f : files) if (validGguf(f)) return true;
+        }
+        return false;
+    }
+
+    // ---------------- Titan feature cards ----------------
+
+    private JSONObject featureRoll() throws Exception {
+        JSONArray catalog = new JSONArray();
+        catalog.put(new JSONObject().put("id", "timemachine").put("name", "Time Machine").put("icon", "history")
+                .put("desc", "Snapshot the workspace and roll it back in one click"));
+        catalog.put(new JSONObject().put("id", "sweep").put("name", "Secret Sweep").put("icon", "shield-check")
+                .put("desc", "Scan the project for keys and tokens that leaked into files"));
+        catalog.put(new JSONObject().put("id", "xray").put("name", "Project X-ray").put("icon", "scan-search")
+                .put("desc", "Languages, biggest files and TODOs at a glance"));
+        catalog.put(new JSONObject().put("id", "vault").put("name", "Encrypted Backup").put("icon", "lock")
+                .put("desc", "Every chat and setting in one passphrase-locked file"));
+        return new JSONObject().put("show", true).put("items", catalog);
+    }
+
+    private JSONArray snapshotList(String project) throws Exception {
+        File dir = new File(TitanStore.snapshots(), safeProjectDir(project));
+        JSONArray out = new JSONArray();
+        File[] files = dir.listFiles();
+        if (files == null) return out;
+        java.util.Arrays.sort(files, Comparator.comparing(File::getName).reversed());
+        for (File f : files) {
+            if (!f.getName().endsWith(".zip")) continue;
+            int count = 0;
+            try { ZipFile z = new ZipFile(f); count = z.size(); z.close(); } catch (Exception ignored) { }
+            out.put(new JSONObject().put("id", f.getName().replace(".zip", ""))
+                    .put("size", f.length()).put("at", f.lastModified() / 1000.0).put("files", count));
+        }
+        return out;
+    }
+
+    private JSONObject snapshotCreate(String project) throws Exception {
+        File base = TitanStore.workspace(project);
+        File dir = new File(TitanStore.snapshots(), safeProjectDir(project));
+        if (!dir.exists()) dir.mkdirs();
+        String id = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new java.util.Date());
+        File target = new File(dir, id + ".zip");
+        int suffix = 1;
+        while (target.exists()) target = new File(dir, id + "-" + (suffix++) + ".zip");
+        ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(target));
+        addZip(base, base, zip, new long[]{0});
+        zip.close();
+        File[] old = dir.listFiles();
+        if (old != null && old.length > 20) {
+            java.util.Arrays.sort(old, Comparator.comparingLong(File::lastModified));
+            for (int i = 0; i < old.length - 20; i++) old[i].delete();
+        }
+        return new JSONObject().put("id", target.getName().replace(".zip", ""));
+    }
+
+    private void addZip(File base, File f, ZipOutputStream zip, long[] total) throws Exception {
+        if (f.isDirectory()) {
+            File[] kids = f.listFiles();
+            if (kids != null) for (File k : kids) {
+                if (k.getName().equals(".git") || k.getName().equals("node_modules")
+                        || k.getName().equals("__pycache__") || k.getName().startsWith(".darkps")) continue;
+                addZip(base, k, zip, total);
+            }
+            return;
+        }
+        if (f.length() > 25_000_000) return;
+        total[0] += f.length();
+        if (total[0] > 400_000_000) throw new IOException("Workspace is too large for a snapshot (400 MB limit)");
+        String rel = base.toURI().relativize(f.toURI()).getPath();
+        zip.putNextEntry(new ZipEntry(rel));
+        FileInputStream in = new FileInputStream(f);
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) zip.write(buf, 0, n);
+        in.close();
+        zip.closeEntry();
+    }
+
+    private JSONObject snapshotRestore(String project, String id) throws Exception {
+        if (id == null || !id.matches("^[0-9]{8}-[0-9]{6}(?:-[0-9]{1,3})?$")) throw new ApiError("Bad snapshot id", 400);
+        File zfile = new File(new File(TitanStore.snapshots(), safeProjectDir(project)), id + ".zip");
+        if (!zfile.isFile()) throw new ApiError("Snapshot not found", 404);
+        snapshotCreate(project);
+        File base = TitanStore.workspace(project);
+        ZipFile zip = new ZipFile(zfile);
+        int count = 0;
+        java.util.Enumeration<? extends ZipEntry> en = zip.entries();
+        while (en.hasMoreElements()) {
+            ZipEntry e = en.nextElement();
+            if (e.isDirectory()) continue;
+            File target = new File(base, e.getName()).getCanonicalFile();
+            String bp = base.getCanonicalPath(), tp = target.getAbsolutePath();
+            if (!(tp.equals(bp) || tp.startsWith(bp + File.separator))) continue;
+            File parent = target.getParentFile();
+            if (parent != null && !parent.exists()) parent.mkdirs();
+            InputStream in = zip.getInputStream(e);
+            FileOutputStream out = new FileOutputStream(target);
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            in.close(); out.close(); count++;
+        }
+        zip.close();
+        return new JSONObject().put("ok", true).put("restored", count);
+    }
+
+    private static String safeProjectDir(String project) {
+        try {
+            String p = TitanStore.cleanProject(project, false);
+            return p.isEmpty() ? "_shared" : p;
+        } catch (Exception e) {
+            return "_shared";
+        }
+    }
+
+    private JSONObject sweep(String project) throws Exception {
+        File base = TitanStore.workspace(project);
+        JSONArray findings = new JSONArray();
+        int[] scanned = {0};
+        sweepFiles(base, base, findings, scanned);
+        return new JSONObject().put("scanned", scanned[0]).put("findings", findings).put("truncated", findings.length() >= 300);
+    }
+
+    private void sweepFiles(File base, File f, JSONArray findings, int[] scanned) throws Exception {
+        if (findings.length() >= 300) return;
+        if (f.isDirectory()) {
+            File[] kids = f.listFiles();
+            if (kids != null) for (File k : kids) {
+                if (k.getName().equals(".git") || k.getName().equals("node_modules") || k.getName().equals("__pycache__")) continue;
+                sweepFiles(base, k, findings, scanned);
+            }
+            return;
+        }
+        String rel = base.toURI().relativize(f.toURI()).getPath();
+        String low = f.getName().toLowerCase(Locale.US);
+        if (low.equals(".env") || low.startsWith(".env.") || low.endsWith(".pem") || low.endsWith(".key")
+                || low.equals("id_rsa") || low.equals("id_ed25519") || low.contains("credentials")) {
+            findings.put(new JSONObject().put("file", rel).put("line", 0)
+                    .put("kind", "sensitive file name").put("preview", ""));
+        }
+        if (f.length() > 1_500_000) return;
+        String text;
+        try { text = OmegaSupport.read(f); } catch (Exception e) { return; }
+        scanned[0]++;
+        try {
+            String result = OmegaSecurity.secretScan(c, new JSONObject().put("source", text).put("path", rel));
+            JSONArray hits = new JSONObject(result).optJSONArray("findings");
+            if (hits != null) for (int i = 0; i < hits.length() && findings.length() < 300; i++) {
+                JSONObject h = hits.getJSONObject(i);
+                findings.put(new JSONObject().put("file", rel).put("line", h.optInt("line", 0))
+                        .put("kind", h.optString("rule", "Key / token"))
+                        .put("preview", h.optString("evidence", "…")));
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private JSONObject xray(String project) throws Exception {
+        File base = TitanStore.workspace(project);
+        Map<String, JSONObject> langs = new LinkedHashMap<>();
+        List<JSONObject> big = new ArrayList<>();
+        long[] files = {0}, bytes = {0}, lines = {0}, todos = {0};
+        xrayFiles(base, base, langs, big, files, bytes, lines, todos);
+        Collections.sort(big, (a, b) -> Long.compare(b.optLong("size"), a.optLong("size")));
+        List<JSONObject> langRows = new ArrayList<>(langs.values());
+        Collections.sort(langRows, (a, b) -> {
+            int l = Long.compare(b.optLong("lines"), a.optLong("lines"));
+            return l != 0 ? l : Long.compare(b.optLong("bytes"), a.optLong("bytes"));
+        });
+        JSONArray langsOut = new JSONArray();
+        for (int i = 0; i < Math.min(8, langRows.size()); i++) langsOut.put(langRows.get(i));
+        JSONArray bigOut = new JSONArray();
+        for (int i = 0; i < Math.min(5, big.size()); i++) bigOut.put(big.get(i));
+        return new JSONObject().put("files", files[0]).put("bytes", bytes[0])
+                .put("lines", lines[0]).put("todos", todos[0]).put("langs", langsOut).put("biggest", bigOut);
+    }
+
+    private void xrayFiles(File base, File f, Map<String, JSONObject> langs, List<JSONObject> big,
+                            long[] files, long[] bytes, long[] lines, long[] todos) throws Exception {
+        if (f.isDirectory()) {
+            File[] kids = f.listFiles();
+            if (kids != null) for (File k : kids) {
+                if (k.getName().equals(".git") || k.getName().equals("node_modules") || k.getName().equals("__pycache__")) continue;
+                xrayFiles(base, k, langs, big, files, bytes, lines, todos);
+            }
+            return;
+        }
+        files[0]++; bytes[0] += f.length();
+        String rel = base.toURI().relativize(f.toURI()).getPath();
+        big.add(new JSONObject().put("path", rel).put("size", f.length()));
+        String ext = extension(f.getName());
+        if (ext.isEmpty()) ext = "(none)";
+        JSONObject row = langs.optJSONObject(ext);
+        if (row == null) {
+            row = new JSONObject().put("ext", ext).put("files", 0).put("lines", 0).put("bytes", 0);
+            langs.put(ext, row);
+        }
+        row.put("files", row.optInt("files") + 1).put("bytes", row.optLong("bytes") + f.length());
+        if (f.length() < 1_500_000) {
+            String text;
+            try { text = OmegaSupport.read(f); } catch (Exception e) { return; }
+            int n = text.split("\\r?\\n", -1).length;
+            row.put("lines", row.optLong("lines") + n);
+            lines[0] += n;
+            java.util.regex.Matcher m = Pattern.compile("\\b(?:TODO|FIXME|HACK|XXX)\\b").matcher(text);
+            while (m.find()) todos[0]++;
+        }
+    }
+
+    private JSONObject backup(String passphrase) throws Exception {
+        if (passphrase == null || passphrase.length() < 8) throw new ApiError("Use a passphrase of at least 8 characters", 400);
+        JSONObject data = new JSONObject().put("v", 1).put("at", TitanStore.now())
+                .put("chats", TitanStore.obj(TitanStore.db(), "chats"))
+                .put("projects", TitanStore.arr(TitanStore.db(), "projects"))
+                .put("skills", TitanStore.arr(TitanStore.db(), "custom_skills"));
+        byte[] raw = data.toString().getBytes(StandardCharsets.UTF_8);
+        byte[] salt = TitanStore.randomHex(16).getBytes(StandardCharsets.US_ASCII);
+        byte[] nonce = TitanStore.randomHex(12).getBytes(StandardCharsets.US_ASCII);
+        SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+        byte[] key = factory.generateSecret(new PBEKeySpec(passphrase.toCharArray(), salt, 120000, 256)).getEncoded();
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, nonce));
+        byte[] encrypted = cipher.doFinal(raw);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write("HEROES-TITAN-BACKUP\n".getBytes(StandardCharsets.US_ASCII));
+        out.write(salt); out.write(nonce); out.write(encrypted);
+        String name = "titan-backup-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new java.util.Date()) + ".ptbk";
+        return new JSONObject().put("name", name).put("data", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
+                .put("bytes", out.size()).put("chats", TitanStore.obj(TitanStore.db(), "chats").length());
+    }
+
+    // ---------------- Agent run ----------------
+
+    private final class TitanRun {
+        final String chatId;
+        final String text;
+        final JSONArray attachments;
+        final List<JSONObject> events = new ArrayList<>();
+        final List<String> inbox = Collections.synchronizedList(new ArrayList<>());
+        volatile boolean done = false;
+        volatile boolean stop = false;
+        volatile String status = "working";
+        volatile String pendingApproval = "";
+        volatile boolean approval = false;
+        volatile boolean approvalAlways = false;
+
+        TitanRun(String chatId, String text, JSONArray attachments) {
+            this.chatId = chatId;
+            this.text = text;
+            this.attachments = attachments == null ? new JSONArray() : attachments;
+        }
+
+        void start() {
+            new Thread(this::execute, "titan-run-" + chatId).start();
+        }
+
+        synchronized void emit(String kind, JSONObject data) {
+            JSONObject ev = data == null ? new JSONObject() : data;
+            try {
+                ev.put("i", events.size()).put("k", kind);
+                events.add(ev);
+                notifyAll();
+            } catch (Exception ignored) { }
+        }
+
+        void emitStatus(String text) {
+            try { emit("status", new JSONObject().put("d", text)); } catch (Exception ignored) { }
+        }
+
+        boolean answer(JSONObject body) {
+            String id = body.optString("id");
+            if (id.isEmpty() || id.equals(pendingApproval)) {
+                approval = body.optBoolean("ok", false);
+                approvalAlways = body.optBoolean("always", false);
+                pendingApproval = "";
+                synchronized (this) { notifyAll(); }
+                return true;
+            }
+            return false;
+        }
+
+        boolean awaitApproval(String title, String detail) {
+            if (approvalAlways) return true;
+            String id = "a" + System.nanoTime();
+            pendingApproval = id;
+            approval = false;
+            try {
+                emit("approve", new JSONObject().put("id", id).put("title", title).put("detail", detail));
+            } catch (Exception ignored) { }
+            status = "waiting";
+            synchronized (this) {
+                while (!pendingApproval.isEmpty() && !stop) {
+                    try { wait(30000); } catch (InterruptedException ignored) { }
+                }
+            }
+            status = "working";
+            try { emit("approved", new JSONObject().put("id", id).put("ok", approval)); } catch (Exception ignored) { }
+            return approval;
+        }
+
+        void stop() {
+            stop = true;
+            Api.CANCEL.set(true);
+            synchronized (this) { notifyAll(); }
+        }
+
+        void execute() {
+            JSONArray blocks = new JSONArray();
+            try {
+                Api.CANCEL.set(false);
+                emitStatus("Titan is thinking…");
+                JSONObject chat = getChat(chatId);
+                String model = chat.optString("model");
+                if (model.isEmpty()) model = TitanStore.db().optString("default_model");
+                boolean localMode = "local".equalsIgnoreCase(chat.optString("mode"));
+                Provider provider = localMode ? localProvider(model) : providerForModel(model);
+                if (provider == null) throw new Exception("No model is configured. Add one in Settings → Models & APIs.");
+                String system = systemPrompt(chat);
+                String prompt = conversationPrompt(chat);
+                for (int step = 0; step < 5; step++) {
+                    if (stop) throw new Exception("GENERATION_STOPPED");
+                    while (!inbox.isEmpty()) {
+                        String steer = inbox.remove(0);
+                        prompt += "\n\nUser steering: " + steer;
+                        try { emit("steer", new JSONObject().put("d", steer)); } catch (Exception ignored) { }
+                    }
+                    String answer = chatModel(provider, system, prompt);
+                    if (stop) throw new Exception("GENERATION_STOPPED");
+                    JSONObject call = toolCall(answer);
+                    if (call == null) {
+                        try {
+                            emit("text", new JSONObject().put("d", answer));
+                            emit("close", new JSONObject());
+                        } catch (Exception ignored) { }
+                        blocks.put(new JSONObject().put("type", "text").put("text", answer));
+                        finishMessage(chat, model, answer, blocks, true, "");
+                        emitEnd(true, "");
+                        return;
+                    }
+                    String tool = call.optString("tool");
+                    JSONObject args = call.optJSONObject("args");
+                    if (args == null) args = new JSONObject();
+                    String toolId = "t" + (step + 1);
+                    String detail = args.toString();
+                    try {
+                        emit("tool", new JSONObject().put("id", toolId).put("kind", toolKind(tool))
+                                .put("label", tool).put("arg", detail).put("title", tool)
+                                .put("preview", detail.substring(0, Math.min(500, detail.length()))));
+                    } catch (Exception ignored) { }
+                    JSONObject block = new JSONObject().put("type", "tool").put("id", toolId)
+                            .put("kind", toolKind(tool)).put("label", tool).put("arg", detail)
+                            .put("status", "run");
+                    blocks.put(block);
+                    if (!chat.optBoolean("auto_approve", false) && !approvalAlways) {
+                        if (!awaitApproval("Run " + tool + "?", detail)) {
+                            block.put("status", "err").put("summary", "Denied by user");
+                            try { emit("toolend", new JSONObject().put("id", toolId).put("ok", false)
+                                    .put("summary", "Denied by user").put("result", "Tool call denied.")); }
+                            catch (Exception ignored) { }
+                            prompt += "\n\nTool request denied by user.";
+                            continue;
+                        }
+                    }
+                    String result;
+                    boolean ok = true;
+                    try {
+                        result = executeTool(tool, args);
+                    } catch (Exception e) {
+                        ok = false;
+                        result = e.getMessage() == null ? e.toString() : e.getMessage();
+                    }
+                    block.put("status", ok ? "ok" : "err").put("summary", result.length() > 120
+                            ? result.substring(0, 120) + "…" : result).put("out", cap(result, 60000));
+                    try {
+                        emit("toolend", new JSONObject().put("id", toolId).put("ok", ok)
+                                .put("summary", block.optString("summary")).put("result", cap(result, 30000)));
+                    } catch (Exception ignored) { }
+                    prompt += "\n\nAssistant requested tool: " + tool + " " + detail
+                            + "\nTool result:\n" + cap(result, 24000) + "\n\nUse the tool result to answer the user.";
+                }
+                throw new Exception("Tool step limit reached");
+            } catch (Exception e) {
+                String msg = e.getMessage() == null ? e.toString() : e.getMessage();
+                boolean stopped = stop || msg.contains("GENERATION_STOPPED");
+                try {
+                    if (stopped) emit("status", new JSONObject().put("d", "Stopped"));
+                    else emit("error", new JSONObject().put("d", msg));
+                    finishMessage(getChat(chatId), getChat(chatId).optString("model"), "",
+                            blocks, false, stopped ? "stopped" : msg);
+                    emitEnd(!stopped, stopped ? "" : msg);
+                } catch (Exception ignored) { }
+            } finally {
+                Api.CANCEL.set(false);
+            }
+        }
+
+        void finishMessage(JSONObject chat, String model, String answer, JSONArray blocks,
+                           boolean ok, String error) {
+            try {
+                JSONArray messages = chat.optJSONArray("messages");
+                JSONObject msg = new JSONObject().put("id", TitanStore.id().substring(0, 10))
+                        .put("ts", TitanStore.now()).put("role", "assistant").put("text", answer)
+                        .put("blocks", blocks);
+                if (!ok && !error.isEmpty()) msg.put("error", error);
+                messages.put(msg);
+                chat.put("updated", TitanStore.now()).put("model", model);
+                TitanStore.save();
+            } catch (Exception ignored) { }
+        }
+
+        void emitEnd(boolean ok, String error) {
+            try {
+                emit("end", new JSONObject().put("ok", ok).put("status", stop ? "stopped" : "done")
+                        .put("error", error == null ? "" : error).put("leftover", new JSONArray()));
+            } catch (Exception ignored) { }
+            done = true;
+            status = stop ? "stopped" : "done";
+            synchronized (this) { notifyAll(); }
+        }
+
+        private String executeTool(String tool, JSONObject args) throws Exception {
+            if (tool.equals("titan.shell")) {
+                String command = args.optString("command", "").trim();
+                if (command.isEmpty()) throw new Exception("command is required");
+                Process p = new ProcessBuilder("/system/bin/sh", "-c", command).redirectErrorStream(true).start();
+                String result = readAll(p.getInputStream());
+                if (!p.waitFor(45, java.util.concurrent.TimeUnit.SECONDS)) {
+                    p.destroy();
+                    throw new Exception("Command timed out");
+                }
+                return result;
+            }
+            if (tool.equals("titan.skill.read")) {
+                return getSkill(args.optString("name")).toString(2);
+            }
+            if (tool.equals("titan.workspace.search")) {
+                String q = args.optString("query", "").toLowerCase(Locale.US);
+                JSONArray files = listFiles(args.optString("project"));
+                JSONArray hits = new JSONArray();
+                for (int i = 0; i < files.length() && hits.length() < 30; i++) {
+                    JSONObject f = files.getJSONObject(i);
+                    if (f.optString("path").toLowerCase(Locale.US).contains(q)) hits.put(f);
+                }
+                return hits.toString(2);
+            }
+            if (OmegaTools.byId(tool) != null) return OmegaTools.run(c, tool, args);
+            // Titan's interpreter is Python; preserve an honest route to the source rather than pretending to execute it.
+            if (tool.startsWith("titan.interpreter.")) {
+                String name = tool.substring("titan.interpreter.".length());
+                return getTool(name).optString("content");
+            }
+            throw new Exception("Unknown tool: " + tool);
+        }
+
+        private String systemPrompt(JSONObject chat) {
+            StringBuilder sb = new StringBuilder();
+            sb.append("You are Titan, an autonomous software and research agent inside HEROESGPT on Android. ")
+                    .append("You are calm, direct and exact. You have a real local workspace and native tools. ")
+                    .append("Never claim a command, download or network action succeeded unless its tool result proves it. ")
+                    .append("Answer in the user's language. The workspace is app-private, so prefer safe file/tool operations over desktop-only instructions.\n\n");
+            sb.append("If a tool is needed, output ONLY one JSON object in a fenced block like:\n")
+                    .append("```tool\n{\"tool\":\"core.source_search\",\"args\":{\"query\":\"...\"}}\n```\n")
+                    .append("After the tool result, continue. To finish, answer normally without a tool block. ")
+                    .append("Available tools include: titan.shell {command}, titan.workspace.search {query,project}, ")
+                    .append("titan.skill.read {name}, and the OMEGA native tools below. Shell commands run in the Android app sandbox, not as root.\n\n");
+            JSONArray catalog = OmegaTools.catalogJson();
+            for (int i = 0; i < catalog.length(); i++) {
+                JSONObject t = catalog.optJSONObject(i);
+                if (t == null) continue;
+                sb.append(t.optString("id")).append(": ").append(t.optString("description")).append("\n");
+            }
+            JSONArray skills = chat.optJSONArray("skills");
+            if (skills != null) for (int i = 0; i < skills.length() && i < 8; i++) {
+                try {
+                    JSONObject s = getSkill(skills.optString(i));
+                    sb.append("\n# Skill: ").append(skills.optString(i)).append("\n")
+                            .append(cap(s.optString("content"), 14000)).append("\n");
+                } catch (Exception ignored) { }
+            }
+            return sb.toString();
+        }
+
+        private String conversationPrompt(JSONObject chat) throws Exception {
+            StringBuilder sb = new StringBuilder();
+            JSONArray messages = chat.optJSONArray("messages");
+            int start = Math.max(0, messages.length() - 22);
+            for (int i = start; i < messages.length(); i++) {
+                JSONObject m = messages.optJSONObject(i);
+                if (m == null) continue;
+                String role = m.optString("role");
+                String body = m.optString("text");
+                JSONArray atts = m.optJSONArray("attachments");
+                if (atts != null && atts.length() > 0) body += "\n[Attachments: " + atts.toString() + "]";
+                if (body.trim().isEmpty()) continue;
+                sb.append(role.equals("assistant") ? "Assistant: " : "User: ").append(body).append("\n\n");
+            }
+            return sb.toString();
+        }
+
+        private JSONObject toolCall(String answer) {
+            try {
+                Matcher m = Pattern.compile("```(?:tool|json)?\\s*(\\{.*?\\})\\s*```", Pattern.DOTALL).matcher(answer);
+                String raw = null;
+                if (m.find()) raw = m.group(1);
+                if (raw == null) {
+                    String t = answer.trim();
+                    if (t.startsWith("{") && t.endsWith("}")) raw = t;
+                }
+                if (raw == null) return null;
+                JSONObject o = new JSONObject(raw);
+                String tool = o.optString("tool", o.optString("name", ""));
+                if (tool.isEmpty() || !(o.has("args") || o.has("arguments"))) return null;
+                JSONObject args = o.optJSONObject("args");
+                if (args == null) args = o.optJSONObject("arguments");
+                return new JSONObject().put("tool", tool).put("args", args == null ? new JSONObject() : args);
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
+        private static String toolKind(String tool) {
+            if (tool.contains("search") || tool.contains("explore")) return "search";
+            if (tool.contains("file") || tool.contains("source")) return "file";
+            if (tool.contains("memory") || tool.contains("echo")) return "memory";
+            if (tool.contains("mcp")) return "mcp";
+            if (tool.contains("skill")) return "skill";
+            if (tool.contains("shell")) return "shell";
+            return "run";
+        }
+
+        private static String cap(String s, int max) {
+            return s == null ? "" : s.length() <= max ? s : s.substring(0, max) + "\n…truncated…";
+        }
+    }
+}

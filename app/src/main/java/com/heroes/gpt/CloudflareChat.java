@@ -1,0 +1,250 @@
+package com.heroes.gpt;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.EOFException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Base64;
+
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
+
+/**
+ * Titan's keyless Cloudflare Playground transport.
+ *
+ * The Python source opens a websocket and speaks Cloudflare's agent protocol;
+ * Android has no Python websocket module, so this is a small native equivalent.
+ */
+final class CloudflareChat {
+    private static final String HOST = "playground.ai.cloudflare.com";
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private CloudflareChat() { }
+
+    static String chat(String model, String system, String user) throws Exception {
+        String agentId = "playground-" + randomLower(13);
+        String requestId = "req_" + randomLower(8);
+        String key = Base64.getEncoder().encodeToString(randomBytes(16));
+        String path = "/agents/playground/" + agentId + "?_pk=" + java.util.UUID.randomUUID()
+                + "&model=" + URLEncoder.encode(model, "UTF-8");
+        SSLSocket socket = (SSLSocket) SSLSocketFactory.getDefault().createSocket(HOST, 443);
+        socket.setSoTimeout(60000);
+        socket.startHandshake();
+        OutputStream out = socket.getOutputStream();
+        String handshake = "GET " + path + " HTTP/1.1\r\n"
+                + "Host: " + HOST + "\r\n"
+                + "Upgrade: websocket\r\n"
+                + "Connection: Upgrade\r\n"
+                + "Sec-WebSocket-Key: " + key + "\r\n"
+                + "Sec-WebSocket-Version: 13\r\n"
+                + "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                + "(KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36\r\n"
+                + "Origin: https://" + HOST + "\r\n\r\n";
+        out.write(handshake.getBytes(StandardCharsets.US_ASCII));
+        out.flush();
+        BufferedInputStream in = new BufferedInputStream(socket.getInputStream());
+        String head = readHttpHead(in);
+        if (!head.startsWith("HTTP/1.1 101") && !head.startsWith("HTTP/1.0 101")) {
+            socket.close();
+            throw new Exception("Cloudflare websocket refused the connection");
+        }
+        try {
+            JSONObject identity = new JSONObject().put("name", agentId)
+                    .put("agent", "playground").put("type", "cf_agent_identity");
+            JSONObject state = state(model, system);
+            JSONObject mcp = new JSONObject().put("mcp", new JSONObject()
+                    .put("prompts", new JSONArray()).put("resources", new JSONArray())
+                    .put("servers", new JSONObject()).put("tools", new JSONArray()))
+                    .put("type", "cf_agent_mcp_servers");
+            send(out, new JSONObject().put("type", "cf_agent_stream_resume_request"));
+            send(out, identity);
+            send(out, state);
+            send(out, mcp);
+            send(out, new JSONObject().put("type", "cf_agent_stream_resume_none"));
+            // Match Titan's brief initial drain, then send the actual turn.
+            socket.setSoTimeout(450);
+            long drainUntil = System.currentTimeMillis() + 500;
+            while (System.currentTimeMillis() < drainUntil) {
+                try {
+                    String ignored = readText(in, out);
+                    if (ignored == null) break;
+                } catch (java.net.SocketTimeoutException ignored) {
+                    break;
+                }
+            }
+            socket.setSoTimeout(60000);
+            send(out, state);
+            JSONArray messages = new JSONArray();
+            JSONObject turn = new JSONObject().put("role", "user")
+                    .put("parts", new JSONArray().put(new JSONObject()
+                            .put("type", "text").put("text", user == null ? "" : user)))
+                    .put("id", "msg_0");
+            messages.put(turn);
+            JSONObject payload = new JSONObject().put("id", requestId)
+                    .put("init", new JSONObject().put("method", "POST")
+                            .put("body", new JSONObject().put("messages", messages)
+                                    .put("trigger", "submit-message").toString()))
+                    .put("type", "cf_agent_use_chat_request");
+            send(out, payload);
+            StringBuilder answer = new StringBuilder();
+            long deadline = System.currentTimeMillis() + 180000;
+            while (System.currentTimeMillis() < deadline) {
+                String raw = readText(in, out);
+                if (raw == null) break;
+                JSONObject event;
+                try { event = new JSONObject(raw); } catch (Exception ignored) { continue; }
+                String type = event.optString("type");
+                if ("cf_agent_use_chat_response".equals(type)) {
+                    String body = event.optString("body", "");
+                    if ("[DONE]".equals(body.trim())) return answer.toString();
+                    JSONObject part;
+                    try { part = new JSONObject(body); } catch (Exception ignored) { continue; }
+                    String kind = part.optString("type");
+                    if ("text-delta".equals(kind)) {
+                        String delta = part.optString("delta", "");
+                        if (!delta.isEmpty()) answer.append(delta);
+                    } else if ("finish".equals(kind)) {
+                        return answer.toString();
+                    } else if ("error".equals(kind)) {
+                        throw new Exception("Cloudflare model error: "
+                                + part.optString("errorText", part.optString("message", part.toString())));
+                    } else if ("abort".equals(kind)) {
+                        throw new Exception("Cloudflare response aborted: " + part.optString("reason"));
+                    }
+                } else if ("error".equals(type) || "cf_agent_stream_resume_error".equals(type)) {
+                    throw new Exception("Cloudflare Playground error: " + event);
+                }
+            }
+            if (answer.length() == 0) throw new Exception("Cloudflare returned an empty response");
+            return answer.toString();
+        } finally {
+            try { socket.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    private static JSONObject state(String model, String system) throws Exception {
+        return new JSONObject().put("state", new JSONObject()
+                .put("model", "@cf/zai-org/" + model)
+                .put("temperature", 0.2)
+                .put("stream", true)
+                .put("system", system == null ? "" : system)
+                .put("useExternalProvider", false)
+                .put("externalProvider", "openai")
+                .put("generativeUI", false)
+                .put("type", "cf_agent_state"));
+    }
+
+    private static String readHttpHead(InputStream in) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        int state = 0;
+        while (out.size() < 32768) {
+            int b = in.read();
+            if (b < 0) break;
+            out.write(b);
+            if ((state == 0 || state == 2) && b == '\r') state++;
+            else if ((state == 1 || state == 3) && b == '\n') {
+                state++;
+                if (state == 4) break;
+            } else state = 0;
+        }
+        return out.toString("ISO-8859-1");
+    }
+
+    /** Reads one complete websocket message, replying to pings and joining fragments. */
+    private static String readText(InputStream in, OutputStream out) throws Exception {
+        ByteArrayOutputStream message = new ByteArrayOutputStream();
+        while (true) {
+            int b0 = in.read();
+            if (b0 < 0) return message.size() == 0 ? null : message.toString("UTF-8");
+            int b1 = in.read();
+            if (b1 < 0) throw new EOFException();
+            boolean fin = (b0 & 0x80) != 0;
+            int opcode = b0 & 0x0f;
+            boolean masked = (b1 & 0x80) != 0;
+            long length = b1 & 0x7f;
+            if (length == 126) length = (readByte(in) << 8) | readByte(in);
+            else if (length == 127) {
+                length = 0;
+                for (int i = 0; i < 8; i++) length = (length << 8) | readByte(in);
+            }
+            if (length > 32L * 1024 * 1024) throw new Exception("Cloudflare frame is too large");
+            byte[] mask = masked ? readBytes(in, 4) : null;
+            byte[] payload = readBytes(in, (int) length);
+            if (masked) {
+                for (int i = 0; i < payload.length; i++)
+                    payload[i] ^= mask[i & 3];
+            }
+            if (opcode == 8) return null;
+            if (opcode == 9) {
+                writeFrame(out, 10, payload);
+                continue;
+            }
+            if (opcode == 10) continue;
+            if (opcode == 1 || opcode == 0) {
+                message.write(payload, 0, payload.length);
+                if (fin) return message.toString("UTF-8");
+            }
+        }
+    }
+
+    private static void send(OutputStream out, JSONObject json) throws Exception {
+        writeFrame(out, 1, json.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static synchronized void writeFrame(OutputStream out, int opcode, byte[] payload) throws Exception {
+        out.write(0x80 | opcode);
+        int length = payload.length;
+        if (length < 126) {
+            out.write(0x80 | length);
+        } else if (length <= 65535) {
+            out.write(0x80 | 126);
+            out.write((length >>> 8) & 0xff);
+            out.write(length & 0xff);
+        } else {
+            out.write(0x80 | 127);
+            long n = length;
+            for (int i = 7; i >= 0; i--) out.write((int) ((n >>> (i * 8)) & 0xff));
+        }
+        byte[] mask = randomBytes(4);
+        out.write(mask);
+        for (int i = 0; i < payload.length; i++) out.write(payload[i] ^ mask[i & 3]);
+        out.flush();
+    }
+
+    private static int readByte(InputStream in) throws Exception {
+        int b = in.read();
+        if (b < 0) throw new EOFException();
+        return b;
+    }
+
+    private static byte[] readBytes(InputStream in, int count) throws Exception {
+        byte[] out = new byte[count];
+        int off = 0;
+        while (off < count) {
+            int n = in.read(out, off, count - off);
+            if (n < 0) throw new EOFException();
+            off += n;
+        }
+        return out;
+    }
+
+    private static byte[] randomBytes(int count) {
+        byte[] b = new byte[count];
+        RANDOM.nextBytes(b);
+        return b;
+    }
+
+    private static String randomLower(int count) {
+        String chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+        StringBuilder out = new StringBuilder(count);
+        for (int i = 0; i < count; i++) out.append(chars.charAt(RANDOM.nextInt(chars.length())));
+        return out.toString();
+    }
+}
