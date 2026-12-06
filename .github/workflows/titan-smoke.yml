@@ -60,7 +60,9 @@ jobs:
           echo "instrumentation_rc=$TEST_RC" | tee .titan-smoke/checks.txt
 
           # The original compiled Web UI must boot to its real first-run
-          # account screen, not a blank WebView.
+          # account screen, not a blank WebView. The connected test task
+          # uninstalls its target app after instrumentation, so reinstall it.
+          adb install -r app/build/outputs/apk/debug/app-debug.apk > .titan-smoke/reinstall.txt 2>&1
           adb shell am start -W -n com.heroes.gpt/.TitanActivity > .titan-smoke/start-titan.txt 2>&1
           sleep 12
           adb exec-out screencap -p > .titan-smoke/01-titan-first-run.png
