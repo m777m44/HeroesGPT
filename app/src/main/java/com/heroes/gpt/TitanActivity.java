@@ -298,7 +298,7 @@ public class TitanActivity extends Activity {
             + "try{window.__titanBlobs.set(url,obj)}catch(e){}return url};"
             + "window.__titanSaveBlob=async function(url,name){try{"
             + "const blob=window.__titanBlobs.get(url);if(!blob){"
-            + "TitanNative.message('Download is no longer available');return}""
+            + "TitanNative.message('Download is no longer available');return}"
             + "const id=TitanNative.begin(name);if(!id)return;"
             + "const chunk=1024*1024;"
             + "for(let off=0;off<blob.size;off+=chunk){"
