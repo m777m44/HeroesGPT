@@ -117,6 +117,7 @@ public class SourceFiles {
         String p = path.startsWith("repos/") ? path.substring("repos/".length()) : path;
         String root = p.contains("/") ? p.substring(0, p.indexOf('/')) : p;
         if (root.startsWith("Sanuu7_")) return "sanu7-bundle.tar.xz";
+        if (root.equals("dark-ps_Titan")) return "titan-bundle.tar.xz";
         if (root.equals("hari8421_Echo") || root.equals("RunanywhereAI_RCLI")
                 || root.equals("EvolvingLMMs-Lab_the-harness") || root.equals("endorhq_rover")
                 || root.equals("Tencent_WeKnora") || root.equals("AI4Finance-Foundation_FinRobot")
@@ -140,7 +141,7 @@ public class SourceFiles {
                 String preferred = bundleForPath(path);
                 String[] fallbacks = new String[]{
                         preferred, "sanu7-bundle.tar.xz", "omega-bundle.tar.xz",
-                        "library-bundle.tar.xz"};
+                        "titan-bundle.tar.xz", "library-bundle.tar.xz"};
                 java.util.LinkedHashSet<String> tried = new java.util.LinkedHashSet<>();
                 for (String bundle : fallbacks) {
                     if (!tried.add(bundle)) continue;

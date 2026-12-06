@@ -11,6 +11,7 @@
         android:icon="@drawable/ic_app"
         android:theme="@style/AppTheme"
         android:allowBackup="true"
+        android:usesCleartextTraffic="true"
         android:supportsRtl="true">
 
         <activity
@@ -21,6 +22,12 @@
         <activity
             android:name=".HarnessActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".TitanActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
 
         <activity
             android:name=".OmegaActivity"

@@ -185,9 +185,10 @@ public class ConsoleActivity extends Activity {
         if (seen.isEmpty() || seen.equals(current)) return;
         new AlertDialog.Builder(this)
                 .setTitle("Updated to v" + current)
-                .setMessage("HEROESGPT NEXUS: the complete Sanuu7/AndroidHarness source vault,"
-                        + " a live keyless model fabric, NEXUS model testing, Harness workflows,"
-                        + " a new visual system, and the same 10-agent Agent Heroes team."
+                .setMessage("HEROESGPT NEXUS + Titan: the complete AndroidHarness source vault,"
+                        + " Titan's full web workspace, a live keyless model fabric,"
+                        + " local GGUF tools, 300+ skills, MCP, encrypted backups,"
+                        + " and the same 10-agent Agent Heroes team."
                         + " History remains permanent until you delete it.")
                 .setPositiveButton("Explore", null)
                 .show();
@@ -279,6 +280,7 @@ public class ConsoleActivity extends Activity {
         findViewById(R.id.side_projects).setOnClickListener(v -> openAndClose(ProjectsActivity.class));
         findViewById(R.id.side_nexus).setOnClickListener(v -> openAndClose(NexusActivity.class));
         findViewById(R.id.side_harness).setOnClickListener(v -> openAndClose(HarnessActivity.class));
+        findViewById(R.id.side_titan).setOnClickListener(v -> openAndClose(TitanActivity.class));
         findViewById(R.id.side_chat).setOnClickListener(v -> switchSection("chat"));
         findViewById(R.id.side_code).setOnClickListener(v -> switchSection("code"));
         findViewById(R.id.side_new_chat).setOnClickListener(v -> {
@@ -297,6 +299,8 @@ public class ConsoleActivity extends Activity {
                 startActivity(new Intent(this, NexusActivity.class)));
         findViewById(R.id.con_open_harness).setOnClickListener(v ->
                 startActivity(new Intent(this, HarnessActivity.class)));
+        findViewById(R.id.con_open_titan).setOnClickListener(v ->
+                startActivity(new Intent(this, TitanActivity.class)));
         findViewById(R.id.con_code).setOnClickListener(v -> useSuggestion("Build an app: "));
         findViewById(R.id.con_terminal).setOnClickListener(v -> useSuggestion("Write a script: "));
         findViewById(R.id.con_research).setOnClickListener(v -> useSuggestion("Research: "));

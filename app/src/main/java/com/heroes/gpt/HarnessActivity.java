@@ -124,6 +124,13 @@ public class HarnessActivity extends Activity {
         addAction(actions3, "AGENT CORE", NexusUi.VIOLET, v ->
                 startActivity(new Intent(this, OmegaAgentActivity.class)));
 
+        LinearLayout actions4 = NexusUi.row(this);
+        actions4.setPadding(0, NexusUi.dp(this, 8), 0, 0);
+        content.addView(actions4, NexusUi.matchWrap(this));
+        addAction(actions4, "TITAN AGENT", NexusUi.CYAN, v ->
+                startActivity(new Intent(this, TitanActivity.class)));
+        addAction(actions4, "TITAN SOURCE", NexusUi.GOLD, v -> openVault("dark-ps_Titan/", ""));
+
         content.addView(NexusUi.section(this, "PROJECT OMEGA · NINE INTEGRATED SYSTEMS"));
         TextView omegaIntro = NexusUi.text(this,
                 "AndroidHarness remains the central runtime. Echo, RCLI, The harness, Rover, WeKnora, FinRobot, cursor-security-automation and phantom-lang are connected to the same executable tool fabric, source vault, voice and model routing.",
