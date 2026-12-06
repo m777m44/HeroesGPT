@@ -639,7 +639,7 @@ final class TitanServer {
         throw new ApiError("no such endpoint", 404);
     }
 
-    private String newSession() {
+    private String newSession() throws Exception {
         String token = TitanStore.randomHex(32);
         TitanStore.obj(TitanStore.db(), "sessions").put(TitanStore.sha256(token), TitanStore.now() + 400L * 86400);
         TitanStore.save();
@@ -658,7 +658,7 @@ final class TitanServer {
         return null;
     }
 
-    private String sessionUser(Request req) {
+    private String sessionUser(Request req) throws Exception {
         String token = sessionToken(req);
         if (token == null) return null;
         JSONObject sessions = TitanStore.obj(TitanStore.db(), "sessions");
@@ -671,7 +671,7 @@ final class TitanServer {
 
     // ---------------- Providers and models ----------------
 
-    private void seedProviders() {
+    private void seedProviders() throws Exception {
         JSONObject db = TitanStore.db();
         if (db.optBoolean("seeded")) return;
         try {
@@ -2261,7 +2261,7 @@ final class TitanServer {
                 .put("bytes", blob.length).put("chats", chats.length());
     }
 
-    private JSONArray backupSkills() {
+    private JSONArray backupSkills() throws Exception {
         Map<String, JSONObject> rows = new LinkedHashMap<>();
         try {
             Map<String, String> entries = SourceFiles.readTextEntries(c,
