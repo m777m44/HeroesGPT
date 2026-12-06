@@ -63,8 +63,14 @@ jobs:
           # account screen, not a blank WebView. The connected test task
           # uninstalls its target app after instrumentation, so reinstall it.
           adb install -r app/build/outputs/apk/debug/app-debug.apk > .titan-smoke/reinstall.txt 2>&1
-          adb shell am start -W -n com.heroes.gpt/.TitanActivity > .titan-smoke/start-titan.txt 2>&1
-          sleep 12
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .titan-smoke/start-console.txt 2>&1
+          sleep 5
+          adb shell uiautomator dump /sdcard/console-ui.xml > /dev/null 2>&1
+          adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml > /dev/null 2>&1
+          XY=$(python3 .github/scripts/ui_tap.py .titan-smoke/console-ui.xml "TITAN")
+          if [ -z "$XY" ]; then echo "titan_launcher_missing=1" | tee -a .titan-smoke/checks.txt; exit 1; fi
+          adb shell input tap $XY
+          sleep 15
           adb exec-out screencap -p > .titan-smoke/01-titan-first-run.png
           adb shell uiautomator dump /sdcard/titan-ui.xml > /dev/null 2>&1
           adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml > /dev/null 2>&1
