@@ -1474,3 +1474,757 @@ REGRESSION: puter_official_auth=1
 smoke_failures=9
 + '[' 9 -ne 0 ']'
 + exit 1
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ ls -l /dev/kvm
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n heroes --package 'system-images;android-30;default;x86_64'
++ /usr/local/lib/android/sdk/emulator/emulator -list-avds
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd heroes -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 8
++ shot 01-home
++ adb exec-out screencap -p
++ dump_to .ci-screens/01-home.xml
++ local dest=.ci-screens/01-home.xml
+++ date +%s%N
++ local remote=/sdcard/ui-11179-1796558513759457396.xml
++ rm -f .ci-screens/01-home.xml
++ adb shell uiautomator dump /sdcard/ui-11179-1796558513759457396.xml
++ adb pull /sdcard/ui-11179-1796558513759457396.xml .ci-screens/01-home.xml
++ adb shell rm -f /sdcard/ui-11179-1796558513759457396.xml
++ '[' -s .ci-screens/01-home.xml ']'
++ grep -q 'NEXUS MODELS' .ci-screens/01-home.xml
++ echo home_nexus=0
++ tap_text Menu
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-11240-1796558515366518119.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-11240-1796558515366518119.xml
++ adb pull /sdcard/ui-11240-1796558515366518119.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-11240-1796558515366518119.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml Menu
++ XY='34 56'
++ '[' -n '34 56' ']'
++ adb shell input tap 34 56
++ return 0
++ sleep 2
++ tap_text '＋ New · Agent Heroes'
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-27727-1796558519508770388.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-27727-1796558519508770388.xml
++ adb pull /sdcard/ui-27727-1796558519508770388.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-27727-1796558519508770388.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml '＋ New · Agent Heroes'
++ XY='140 128'
++ '[' -n '140 128' ']'
++ adb shell input tap 140 128
++ return 0
++ sleep 4
++ shot 02-agent-heroes
++ adb exec-out screencap -p
++ dump_to .ci-screens/02-agent-heroes.xml
++ local dest=.ci-screens/02-agent-heroes.xml
+++ date +%s%N
++ local remote=/sdcard/ui-16851-1796558525702525786.xml
++ rm -f .ci-screens/02-agent-heroes.xml
++ adb shell uiautomator dump /sdcard/ui-16851-1796558525702525786.xml
++ adb pull /sdcard/ui-16851-1796558525702525786.xml .ci-screens/02-agent-heroes.xml
++ adb shell rm -f /sdcard/ui-16851-1796558525702525786.xml
++ '[' -s .ci-screens/02-agent-heroes.xml ']'
++ grep -q '10 agents' .ci-screens/02-agent-heroes.xml
++ echo agent_team_surface=0
++ tap_text 'Describe the app'
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-31405-1796558527280976327.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-31405-1796558527280976327.xml
++ adb pull /sdcard/ui-31405-1796558527280976327.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-31405-1796558527280976327.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml 'Describe the app'
++ XY='160 133'
++ '[' -n '160 133' ']'
++ adb shell input tap 160 133
++ return 0
++ adb shell input text Reply%swith%sexactly%sREADY.%sNo%sother%stext.
++ adb shell input keyevent KEYCODE_BACK
++ sleep 1
++ tap_text 'Assemble & run'
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-31181-1796558532299425955.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-31181-1796558532299425955.xml
++ adb pull /sdcard/ui-31181-1796558532299425955.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-31181-1796558532299425955.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml 'Assemble & run'
++ XY='228 194'
++ '[' -n '228 194' ']'
++ adb shell input tap 228 194
++ return 0
++ TEAM_DONE=0
+++ seq 1 60
++ for i in $(seq 1 60)
++ sleep 10
++ dump_to .ci-screens/poll.xml
++ local dest=.ci-screens/poll.xml
+++ date +%s%N
++ local remote=/sdcard/ui-26023-1796558544437593296.xml
++ rm -f .ci-screens/poll.xml
++ adb shell uiautomator dump /sdcard/ui-26023-1796558544437593296.xml
++ adb pull /sdcard/ui-26023-1796558544437593296.xml .ci-screens/poll.xml
++ adb shell rm -f /sdcard/ui-26023-1796558544437593296.xml
++ '[' -s .ci-screens/poll.xml ']'
++ grep -q '10/10 agents completed' .ci-screens/poll.xml
++ for i in $(seq 1 60)
++ sleep 10
++ dump_to .ci-screens/poll.xml
++ local dest=.ci-screens/poll.xml
+++ date +%s%N
++ local remote=/sdcard/ui-7356-1796558556045556089.xml
++ rm -f .ci-screens/poll.xml
++ adb shell uiautomator dump /sdcard/ui-7356-1796558556045556089.xml
++ adb pull /sdcard/ui-7356-1796558556045556089.xml .ci-screens/poll.xml
++ adb shell rm -f /sdcard/ui-7356-1796558556045556089.xml
++ '[' -s .ci-screens/poll.xml ']'
++ grep -q '10/10 agents completed' .ci-screens/poll.xml
++ TEAM_DONE=1
++ break
++ echo team_done=1
++ shot 03-team-finished
++ adb exec-out screencap -p
++ dump_to .ci-screens/03-team-finished.xml
++ local dest=.ci-screens/03-team-finished.xml
+++ date +%s%N
++ local remote=/sdcard/ui-1905-1796558558341821330.xml
++ rm -f .ci-screens/03-team-finished.xml
++ adb shell uiautomator dump /sdcard/ui-1905-1796558558341821330.xml
++ adb pull /sdcard/ui-1905-1796558558341821330.xml .ci-screens/03-team-finished.xml
++ adb shell rm -f /sdcard/ui-1905-1796558558341821330.xml
++ '[' -s .ci-screens/03-team-finished.xml ']'
++ echo agent_handoffs=0
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 3
++ tap_text 'How can I help you today?'
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-16376-1796558562940855783.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-16376-1796558562940855783.xml
++ adb pull /sdcard/ui-16376-1796558562940855783.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-16376-1796558562940855783.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml 'How can I help you today?'
++ XY=
++ '[' -n '' ']'
++ return 1
++ adb shell input text Hello%sAgent%sHeroes
++ tap_text Send
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-9399-1796558565080521752.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-9399-1796558565080521752.xml
++ adb pull /sdcard/ui-9399-1796558565080521752.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-9399-1796558565080521752.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml Send
++ XY=
++ '[' -n '' ']'
++ return 1
++ adb shell input keyevent KEYCODE_BACK
++ sleep 45
++ shot 04-chat
++ adb exec-out screencap -p
++ dump_to .ci-screens/04-chat.xml
++ local dest=.ci-screens/04-chat.xml
+++ date +%s%N
++ local remote=/sdcard/ui-18157-1796558612330101527.xml
++ rm -f .ci-screens/04-chat.xml
++ adb shell uiautomator dump /sdcard/ui-18157-1796558612330101527.xml
++ adb pull /sdcard/ui-18157-1796558612330101527.xml .ci-screens/04-chat.xml
++ adb shell rm -f /sdcard/ui-18157-1796558612330101527.xml
++ '[' -s .ci-screens/04-chat.xml ']'
++ grep -q 'NEXUS AUTO' .ci-screens/04-chat.xml
++ echo chat_response=0
+++ seq 1 20
++ for i in $(seq 1 20)
++ adb shell run-as com.heroes.gpt ls files/data/chats
++ grep -q '\.json' .ci-screens/chats-list.txt
++ break
++ sleep 2
++ tap_text Menu
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-1886-1796558615911830445.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-1886-1796558615911830445.xml
++ adb pull /sdcard/ui-1886-1796558615911830445.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-1886-1796558615911830445.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml Menu
++ XY='34 56'
++ '[' -n '34 56' ']'
++ adb shell input tap 34 56
++ return 0
++ sleep 2
++ scroll_to_text 'History actions'
+++ seq 1 16
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-14000-1796558620016998572.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-14000-1796558620016998572.xml
++ adb pull /sdcard/ui-14000-1796558620016998572.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-14000-1796558620016998572.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'History actions' .ci-screens/target.xml
++ return 0
++ shot 05-sidebar-recents
++ adb exec-out screencap -p
++ dump_to .ci-screens/05-sidebar-recents.xml
++ local dest=.ci-screens/05-sidebar-recents.xml
+++ date +%s%N
++ local remote=/sdcard/ui-1009-1796558621653384924.xml
++ rm -f .ci-screens/05-sidebar-recents.xml
++ adb shell uiautomator dump /sdcard/ui-1009-1796558621653384924.xml
++ adb pull /sdcard/ui-1009-1796558621653384924.xml .ci-screens/05-sidebar-recents.xml
++ adb shell rm -f /sdcard/ui-1009-1796558621653384924.xml
++ '[' -s .ci-screens/05-sidebar-recents.xml ']'
++ tap_text 'History actions'
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-22464-1796558623220448932.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-22464-1796558623220448932.xml
++ adb pull /sdcard/ui-22464-1796558623220448932.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-22464-1796558623220448932.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml 'History actions'
++ XY='255 629'
++ '[' -n '255 629' ']'
++ adb shell input tap 255 629
++ return 0
++ sleep 2
++ shot 05b-history-menu
++ adb exec-out screencap -p
++ dump_to .ci-screens/05b-history-menu.xml
++ local dest=.ci-screens/05b-history-menu.xml
+++ date +%s%N
++ local remote=/sdcard/ui-21793-1796558627394145866.xml
++ rm -f .ci-screens/05b-history-menu.xml
++ adb shell uiautomator dump /sdcard/ui-21793-1796558627394145866.xml
++ adb pull /sdcard/ui-21793-1796558627394145866.xml .ci-screens/05b-history-menu.xml
++ adb shell rm -f /sdcard/ui-21793-1796558627394145866.xml
++ '[' -s .ci-screens/05b-history-menu.xml ']'
++ grep -q Archive .ci-screens/05b-history-menu.xml
++ echo sidebar_archive=0
++ grep -q Rename .ci-screens/05b-history-menu.xml
++ echo sidebar_rename=0
++ grep -q Delete .ci-screens/05b-history-menu.xml
++ echo sidebar_delete=0
++ adb shell input keyevent KEYCODE_BACK
++ sleep 1
++ adb shell input keyevent KEYCODE_BACK
++ sleep 1
++ tap_text Menu
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-6515-1796558632025807017.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-6515-1796558632025807017.xml
++ adb pull /sdcard/ui-6515-1796558632025807017.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-6515-1796558632025807017.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml Menu
++ XY='34 56'
++ '[' -n '34 56' ']'
++ adb shell input tap 34 56
++ return 0
++ sleep 1
++ tap_text Programming
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-29803-1796558635124836516.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-29803-1796558635124836516.xml
++ adb pull /sdcard/ui-29803-1796558635124836516.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-29803-1796558635124836516.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml Programming
++ XY='140 333'
++ '[' -n '140 333' ']'
++ adb shell input tap 140 333
++ return 0
++ sleep 2
++ shot 06-programming
++ adb exec-out screencap -p
++ dump_to .ci-screens/06-programming.xml
++ local dest=.ci-screens/06-programming.xml
+++ date +%s%N
++ local remote=/sdcard/ui-2765-1796558639299831493.xml
++ rm -f .ci-screens/06-programming.xml
++ adb shell uiautomator dump /sdcard/ui-2765-1796558639299831493.xml
++ adb pull /sdcard/ui-2765-1796558639299831493.xml .ci-screens/06-programming.xml
++ adb shell rm -f /sdcard/ui-2765-1796558639299831493.xml
++ '[' -s .ci-screens/06-programming.xml ']'
++ grep -q 'Describe an app or script to build' .ci-screens/06-programming.xml
++ echo separate_programming=0
++ tap_text Menu
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-13717-1796558640854116572.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-13717-1796558640854116572.xml
++ adb pull /sdcard/ui-13717-1796558640854116572.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-13717-1796558640854116572.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml Menu
++ XY='34 56'
++ '[' -n '34 56' ']'
++ adb shell input tap 34 56
++ return 0
++ sleep 1
++ tap_text Chat
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-2569-1796558643940474110.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-2569-1796558643940474110.xml
++ adb pull /sdcard/ui-2569-1796558643940474110.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-2569-1796558643940474110.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml Chat
++ XY='140 289'
++ '[' -n '140 289' ']'
++ adb shell input tap 140 289
++ return 0
++ sleep 2
++ shot 07-chat-section
++ adb exec-out screencap -p
++ dump_to .ci-screens/07-chat-section.xml
++ local dest=.ci-screens/07-chat-section.xml
+++ date +%s%N
++ local remote=/sdcard/ui-19831-1796558648122188122.xml
++ rm -f .ci-screens/07-chat-section.xml
++ adb shell uiautomator dump /sdcard/ui-19831-1796558648122188122.xml
++ adb pull /sdcard/ui-19831-1796558648122188122.xml .ci-screens/07-chat-section.xml
++ adb shell rm -f /sdcard/ui-19831-1796558648122188122.xml
++ '[' -s .ci-screens/07-chat-section.xml ']'
++ grep -q 'How can I help you today' .ci-screens/07-chat-section.xml
++ echo separate_chat=0
++ tap_text Menu
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-7271-1796558649675673277.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-7271-1796558649675673277.xml
++ adb pull /sdcard/ui-7271-1796558649675673277.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-7271-1796558649675673277.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml Menu
++ XY='34 56'
++ '[' -n '34 56' ']'
++ adb shell input tap 34 56
++ return 0
++ sleep 1
++ scroll_to_text 'Accounts & AI services'
+++ seq 1 16
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-12963-1796558652764401875.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-12963-1796558652764401875.xml
++ adb pull /sdcard/ui-12963-1796558652764401875.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-12963-1796558652764401875.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-12547-1796558656293645343.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-12547-1796558656293645343.xml
++ adb pull /sdcard/ui-12547-1796558656293645343.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-12547-1796558656293645343.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-31193-1796558659849865925.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-31193-1796558659849865925.xml
++ adb pull /sdcard/ui-31193-1796558659849865925.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-31193-1796558659849865925.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-14160-1796558663395768235.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-14160-1796558663395768235.xml
++ adb pull /sdcard/ui-14160-1796558663395768235.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-14160-1796558663395768235.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-16768-1796558666930656282.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-16768-1796558666930656282.xml
++ adb pull /sdcard/ui-16768-1796558666930656282.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-16768-1796558666930656282.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-21298-1796558670476643835.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-21298-1796558670476643835.xml
++ adb pull /sdcard/ui-21298-1796558670476643835.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-21298-1796558670476643835.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-25146-1796558674029445191.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-25146-1796558674029445191.xml
++ adb pull /sdcard/ui-25146-1796558674029445191.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-25146-1796558674029445191.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-28592-1796558677559198304.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-28592-1796558677559198304.xml
++ adb pull /sdcard/ui-28592-1796558677559198304.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-28592-1796558677559198304.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-29696-1796558681092552086.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-29696-1796558681092552086.xml
++ adb pull /sdcard/ui-29696-1796558681092552086.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-29696-1796558681092552086.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-12823-1796558684628629623.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-12823-1796558684628629623.xml
++ adb pull /sdcard/ui-12823-1796558684628629623.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-12823-1796558684628629623.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-642-1796558688159600313.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-642-1796558688159600313.xml
++ adb pull /sdcard/ui-642-1796558688159600313.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-642-1796558688159600313.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-31060-1796558691693284558.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-31060-1796558691693284558.xml
++ adb pull /sdcard/ui-31060-1796558691693284558.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-31060-1796558691693284558.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-14803-1796558695226892781.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-14803-1796558695226892781.xml
++ adb pull /sdcard/ui-14803-1796558695226892781.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-14803-1796558695226892781.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-20733-1796558698759043994.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-20733-1796558698759043994.xml
++ adb pull /sdcard/ui-20733-1796558698759043994.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-20733-1796558698759043994.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-12095-1796558702299779118.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-12095-1796558702299779118.xml
++ adb pull /sdcard/ui-12095-1796558702299779118.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-12095-1796558702299779118.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-23315-1796558705826719910.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-23315-1796558705826719910.xml
++ adb pull /sdcard/ui-23315-1796558705826719910.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-23315-1796558705826719910.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Accounts & AI services' .ci-screens/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ return 1
++ tap_text 'Accounts & AI services'
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-11235-1796558709361276044.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-11235-1796558709361276044.xml
++ adb pull /sdcard/ui-11235-1796558709361276044.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-11235-1796558709361276044.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml 'Accounts & AI services'
++ XY='140 558'
++ '[' -n '140 558' ']'
++ adb shell input tap 140 558
++ return 0
++ sleep 4
++ shot 08-services
++ adb exec-out screencap -p
++ dump_to .ci-screens/08-services.xml
++ local dest=.ci-screens/08-services.xml
+++ date +%s%N
++ local remote=/sdcard/ui-10228-1796558715542644742.xml
++ rm -f .ci-screens/08-services.xml
++ adb shell uiautomator dump /sdcard/ui-10228-1796558715542644742.xml
++ adb pull /sdcard/ui-10228-1796558715542644742.xml .ci-screens/08-services.xml
++ adb shell rm -f /sdcard/ui-10228-1796558715542644742.xml
++ '[' -s .ci-screens/08-services.xml ']'
++ grep -q 'NEXUS Harness' .ci-screens/08-services.xml
++ echo keyless_services=0
++ adb shell input keyevent KEYCODE_BACK
++ sleep 1
++ tap_text Menu
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-15529-1796558718672170235.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-15529-1796558718672170235.xml
++ adb pull /sdcard/ui-15529-1796558718672170235.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-15529-1796558718672170235.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml Menu
++ XY='34 56'
++ '[' -n '34 56' ']'
++ adb shell input tap 34 56
++ return 0
++ sleep 1
++ scroll_to_text 'Puter Keyless AI'
+++ seq 1 16
++ for i in $(seq 1 16)
++ dump_to .ci-screens/target.xml
++ local dest=.ci-screens/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-55-1796558721765509382.xml
++ rm -f .ci-screens/target.xml
++ adb shell uiautomator dump /sdcard/ui-55-1796558721765509382.xml
++ adb pull /sdcard/ui-55-1796558721765509382.xml .ci-screens/target.xml
++ adb shell rm -f /sdcard/ui-55-1796558721765509382.xml
++ '[' -s .ci-screens/target.xml ']'
++ grep -q 'Puter Keyless AI' .ci-screens/target.xml
++ return 0
++ tap_text 'Puter Keyless AI'
++ dump_to .ci-screens/tap.xml
++ local dest=.ci-screens/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-6855-1796558723327352478.xml
++ rm -f .ci-screens/tap.xml
++ adb shell uiautomator dump /sdcard/ui-6855-1796558723327352478.xml
++ adb pull /sdcard/ui-6855-1796558723327352478.xml .ci-screens/tap.xml
++ adb shell rm -f /sdcard/ui-6855-1796558723327352478.xml
++ '[' -s .ci-screens/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .ci-screens/tap.xml 'Puter Keyless AI'
++ XY='140 602'
++ '[' -n '140 602' ']'
++ adb shell input tap 140 602
++ return 0
++ sleep 10
++ shot 09-puter
++ adb exec-out screencap -p
++ dump_to .ci-screens/09-puter.xml
++ local dest=.ci-screens/09-puter.xml
+++ date +%s%N
++ local remote=/sdcard/ui-13914-1796558735505529001.xml
++ rm -f .ci-screens/09-puter.xml
++ adb shell uiautomator dump /sdcard/ui-13914-1796558735505529001.xml
++ adb pull /sdcard/ui-13914-1796558735505529001.xml .ci-screens/09-puter.xml
++ adb shell rm -f /sdcard/ui-13914-1796558735505529001.xml
++ '[' -s .ci-screens/09-puter.xml ']'
++ grep -q Puter .ci-screens/09-puter.xml
++ echo puter_surface=0
++ grep -q 'Sign in' .ci-screens/09-puter.xml
++ echo puter_official_auth=0
++ adb logcat -d
+++ grep -c 'FATAL EXCEPTION' .ci-screens/logcat.txt
++ echo crash_lines=0
++ cat .ci-screens/checks.txt
+home_nexus=0
+agent_team_surface=0
+agent_handoffs=0
+chat_response=0
+sidebar_archive=0
+sidebar_rename=0
+sidebar_delete=0
+separate_programming=0
+separate_chat=0
+keyless_services=0
+puter_surface=0
+puter_official_auth=0
+crash_lines=0
++ failures=0
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ echo smoke_failures=0
+smoke_failures=0
++ '[' 0 -ne 0 ']'
++ exit 0

@@ -4,5 +4,5 @@ Status: ok
 LaunchState: UNKNOWN (0)
 Activity: com.heroes.gpt/.AgentHeroesActivity
 TotalTime: 0
-WaitTime: 1
+WaitTime: 2
 Complete
