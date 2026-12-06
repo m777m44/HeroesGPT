@@ -23,9 +23,15 @@ public class Api {
     public static String chat(Provider p, String system, String userContent) throws Exception {
         Exception last = null;
         for (int attempt = 0; attempt < 3; attempt++) {
+            long started = System.currentTimeMillis();
             try {
-                return chatOnce(p, system, userContent, false, null);
+                String result = chatOnce(p, system, userContent, false, null);
+                NexusTelemetry.record(App.context(), p, true, System.currentTimeMillis() - started,
+                        len(system) + len(userContent), len(result));
+                return result;
             } catch (Exception e) {
+                NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
+                        len(system) + len(userContent), 0);
                 if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = m.startsWith("HTTP 401") || m.startsWith("HTTP 403")
@@ -45,9 +51,15 @@ public class Api {
         if (live == null) return chat(p, system, userContent);
         Exception last = null;
         for (int attempt = 0; attempt < 3; attempt++) {
+            long started = System.currentTimeMillis();
             try {
-                return chatOnce(p, system, userContent, true, live);
+                String result = chatOnce(p, system, userContent, true, live);
+                NexusTelemetry.record(App.context(), p, true, System.currentTimeMillis() - started,
+                        len(system) + len(userContent), len(result));
+                return result;
             } catch (Exception e) {
+                NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
+                        len(system) + len(userContent), 0);
                 if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = m.startsWith("HTTP 401") || m.startsWith("HTTP 403")
@@ -65,6 +77,8 @@ public class Api {
         if (last.getMessage() != null && last.getMessage().startsWith("HTTP")) throw last;
         return chat(p, system, userContent);
     }
+
+    private static int len(String s) { return s == null ? 0 : s.length(); }
 
     private static Exception friendlyNetwork(Throwable e) {
         String m = String.valueOf(e.getMessage() == null ? e.toString() : e.getMessage());

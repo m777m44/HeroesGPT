@@ -89,6 +89,26 @@ public class OmegaActivity extends Activity {
                 startActivity(new Intent(this, NexusActivity.class)));
         action(secondary, "SOURCE VAULT", NexusUi.MINT, v -> openVault("", "", "OMEGA Source Vault"));
 
+        content.addView(NexusUi.section(this, "18 OMEGA MODULES · EVERY CONTROL IS LIVE"));
+        String[][] modules = {
+                {"Agent Core", "agent"}, {"Tool Fabric", "tools"},
+                {"Model Router", "route"}, {"Model Telemetry", "stats"},
+                {"Echo Memory", "echo"}, {"RCLI Doctor", "rcli"},
+                {"Harness Replay", "replay"}, {"Rover Board", "rover"},
+                {"Knowledge RAG", "knowledge"}, {"Finance Lab", "finance"},
+                {"Security Ops", "security"}, {"Phantom Lab", "phantom"},
+                {"Voice Console", "voice"}, {"Source Vault", "vault"},
+                {"Model Arena", "arena"}, {"Checkpoints", "checkpoints"},
+                {"Event Stream", "events"}, {"Model Nexus", "nexus"}
+        };
+        for (int i = 0; i < modules.length; i += 2) {
+            LinearLayout row = NexusUi.row(this);
+            row.setPadding(0, NexusUi.dp(this, 3), 0, NexusUi.dp(this, 3));
+            content.addView(row, NexusUi.matchWrap(this));
+            moduleButton(row, modules[i][0], modules[i][1]);
+            if (i + 1 < modules.length) moduleButton(row, modules[i + 1][0], modules[i + 1][1]);
+        }
+
         content.addView(NexusUi.section(this, "NINE INTEGRATED REPOSITORIES"));
         repo(content, "AndroidHarness", "CENTRAL RUNTIME", "Plan/Act/Explore/Review/Swarm, subagents, checkpoints, model routing, source vault and streaming tool events.",
                 "Sanuu7/AndroidHarness", ANDROID_COLOR, true);
@@ -130,6 +150,59 @@ public class OmegaActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         lp.setMarginEnd(NexusUi.dp(this, 6));
         row.addView(b, lp);
+    }
+
+    private void moduleButton(LinearLayout row, String label, String target) {
+        TextView b = NexusUi.button(this, label, false);
+        b.setTextSize(10);
+        b.setGravity(Gravity.CENTER);
+        b.setOnClickListener(v -> openModule(target));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        lp.setMarginEnd(NexusUi.dp(this, 5));
+        row.addView(b, lp);
+    }
+
+    private void openModule(String target) {
+        Intent i;
+        switch (target) {
+            case "agent": i = new Intent(this, OmegaAgentActivity.class); break;
+            case "tools": i = new Intent(this, OmegaToolsActivity.class); break;
+            case "route": i = runner("harness.model_route"); break;
+            case "stats": i = runner("harness.model_stats"); break;
+            case "echo": i = filtered(OmegaTools.ECHO); break;
+            case "rcli": i = runner("rcli.doctor"); break;
+            case "replay": i = runner("the_harness.replay.list"); break;
+            case "rover": i = runner("rover.board"); break;
+            case "knowledge": i = filtered(OmegaTools.WEKNORA); break;
+            case "finance": i = filtered(OmegaTools.FINROBOT); break;
+            case "security": i = filtered(OmegaTools.CURSOR_SECURITY); break;
+            case "phantom": i = filtered(OmegaTools.PHANTOM); break;
+            case "voice":
+                i = new Intent(this, OmegaAgentActivity.class);
+                i.putExtra("voice", true);
+                break;
+            case "vault": i = new Intent(this, RepoLibraryActivity.class);
+                i.putExtra("repo_title", "OMEGA Source Vault");
+                break;
+            case "arena": i = new Intent(this, ArenaActivity.class); break;
+            case "checkpoints": i = runner("harness.checkpoint.list"); break;
+            case "events": i = runner("harness.run_events"); break;
+            default: i = new Intent(this, NexusActivity.class); break;
+        }
+        startActivity(i);
+    }
+
+    private Intent runner(String tool) {
+        Intent i = new Intent(this, OmegaToolRunnerActivity.class);
+        i.putExtra("tool_id", tool);
+        return i;
+    }
+
+    private Intent filtered(String repo) {
+        Intent i = new Intent(this, OmegaToolsActivity.class);
+        i.putExtra("repo", repo);
+        return i;
     }
 
     private void repo(LinearLayout parent, String name, String role, String desc, String source,

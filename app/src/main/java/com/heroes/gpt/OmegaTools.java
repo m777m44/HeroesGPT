@@ -58,6 +58,7 @@ public final class OmegaTools {
         add("harness.tool_catalog", ANDROID_HARNESS, "Tool schemas", "Return the executable OMEGA tool registry as machine-readable JSON.");
         add("harness.model_route", ANDROID_HARNESS, "Model route", "Select a real catalog model by coding/reasoning/vision/local/cost constraints.", p("need", "coding, reasoning, vision, local or fast", false, false));
         add("harness.run_events", ANDROID_HARNESS, "Run event journal", "Read actual tool lifecycle events emitted by OMEGA.", p("limit", "Maximum events", false, false));
+        add("harness.model_stats", ANDROID_HARNESS, "Model cost/performance", "Show real latency, reliability and usage telemetry; optionally reset it.", p("reset", "true to clear after reading", false, false));
 
         add("echo.doc.create", ECHO, "Create markdown document", "Create a real markdown file in Echo's private library.", p("title", "Document title", true, false), p("content", "Markdown content", true, true), p("tags", "Comma-separated tags", false, false));
         add("echo.doc.read", ECHO, "Read document", "Read an Echo document by id or title.", p("id", "Document id or title", true, false));
@@ -182,6 +183,11 @@ public final class OmegaTools {
             case "harness.tool_catalog": return catalogJson().toString(2);
             case "harness.model_route": case "rcli.route": return OmegaOps.modelRoute(c, OmegaSupport.str(a, "need"));
             case "harness.run_events": return OmegaOps.runEvents(c, OmegaSupport.integer(a, "limit", 40));
+            case "harness.model_stats": {
+                String stats = OmegaSupport.pretty(NexusTelemetry.summary(c));
+                if (OmegaSupport.bool(a, "reset")) NexusTelemetry.reset(c);
+                return stats;
+            }
             case "echo.doc.create": return OmegaOps.echoCreate(c, a);
             case "echo.doc.read": return OmegaOps.echoRead(c, a);
             case "echo.doc.append": return OmegaOps.echoAppend(c, a);

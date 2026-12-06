@@ -1,7 +1,7 @@
-# Third-party sources bundled in HEROESGPT NEXUS v10
+# Third-party sources bundled in HEROESGPT PROJECT OMEGA v10.0
 
 HEROESGPT bundles source snapshots for inspection and interoperability. The
-application name, original Agent Heroes implementation and new NEXUS UI remain
+application name, original Agent Heroes implementation and new NEXUS/OMEGA UI remain
 HEROESGPT work. Upstream files are not relicensed by this project.
 
 ## Sanuu7 source snapshot
@@ -43,3 +43,50 @@ limits belong to each provider. Puter is offered through its official
 user-authenticated mechanism, not by extracting or selling session credentials.
 The AndroidHarness local GGUF cards expose source-backed research metadata;
 HEROESGPT v10 does not claim to embed AndroidHarness's native llama.cpp engine.
+
+## PROJECT OMEGA source snapshot
+
+Archive: `app/src/main/assets/repos/omega-bundle.tar.xz`  
+Manifest: `app/src/main/assets/repos/index.json`  
+Snapshot date: 2026-12-05 (UTC)  
+Contents: 8 repositories, 10,845 files, 107,338,970 bytes of uncompressed source,
+with source, docs, tests, configuration and license material. Binary videos,
+media, PDFs, notebooks and model artifacts are excluded from this archive. No
+upstream source file is relicensed by HEROESGPT.
+
+| Repository | Snapshot HEAD | License detected on upstream |
+|---|---|---|
+| hari8421/Echo | b59179dff0d1ed4d899e5ce1f110f3eb14af66db | No license file detected |
+| RunanywhereAI/RCLI | e2b4776183a4a088fc504e376a4bc0c7407f6962 | MIT |
+| EvolvingLMMs-Lab/the-harness | f7ce54cd8844dbe18d5930d1ea9f01804d615cc2 | MIT |
+| endorhq/rover | 165b689f84a1f74f60c4d8c0706bdfd00f132899 | Apache-2.0 |
+| Tencent/WeKnora | 2bb781eb6a25bc48c0d5b52d1d7ee259d8996a90 | MIT, with third-party notices |
+| AI4Finance-Foundation/FinRobot | 6950e9a712ec76f382b7bc34c017077a742b6fad | Apache-2.0 |
+| mcpeak/cursor-security-automation | 856e3bdd51b50f74aa5c196ff6166eb6c5eeaa62 | No license file detected |
+| alok-108/phantom | 36c1b1f8215ae5e771a13a6fe2f87c3cc163b197 | MIT |
+
+“No license file detected” is a factual statement, not a claim that reuse is
+permitted. Those snapshots are provided for source inspection and interoperability
+review. Consult the respective owners before reuse, sublicensing or republication.
+All available upstream LICENSE, NOTICE, AUTHORS and third-party notices are kept
+verbatim in the archive.
+
+## OMEGA runtime integrations
+
+The Android implementations are native, deterministic integrations inspired by
+the corresponding source projects. They do not silently install upstream desktop
+packages, start remote servers, scrape private sessions, or claim that a remote
+service is running when it is not. Source-backed functions operate on the bundled
+archives or on user-provided data:
+
+- Echo writes private on-device Markdown files and retrieves real excerpts.
+- RCLI parses commands and validates endpoint profiles; it does not execute
+  desktop installers on Android.
+- The Harness records real event/replay data and reports actual device capability.
+- Rover persists engineering tasks and states in app-private storage.
+- WeKnora chunks/ingests user documents and returns ranked, cited retrieval.
+- FinRobot performs arithmetic on explicit user assumptions and never fabricates
+  quotes, filings or investment advice.
+- Security automation redacts evidence and exports standards-shaped SARIF.
+- Phantom-compatible checks operate on supplied or bundled source and do not
+  execute untrusted instruction layers.

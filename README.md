@@ -1,48 +1,70 @@
-# HEROESGPT · NEXUS 10
+# HEROESGPT · PROJECT OMEGA 10.0
 
-**HEROESGPT** is an Arabic-first Android AI workspace that combines a persistent
-multi-agent engineering team, a keyless model fabric, and a complete source-level
-integration of the public **Sanuu7** repositories.
+**HEROESGPT** is an Arabic-first Android AI workspace. v10.0 makes
+**Sanuu7/AndroidHarness** the central agent runtime and connects eight additional
+source-backed systems to one executable tool fabric. The v9.2 feature baseline is
+retained: Agent Heroes, separate Chat and Programming, permanent history,
+voice, multi-model routing, offline Ollama endpoints, on-device Android support,
+all themes, attachments, Puter, sources, services and internal updates.
 
-## What is inside
+## Download
 
-- **Agent Heroes** — ten named specialists (Nova, Atlas, Sage, Pixel, Forge,
-  Circuit, Patch, Rocket, Quill, Nexus) with automatic handoffs and recoverable
-  sessions.
-- **NEXUS Models** — a searchable model fabric with capability filters,
-  one-tap activation, real connection tests, and live Kilo/Pollinations catalog
-  refresh. Anonymous endpoints are used without API keys; Puter models use the
-  official user-authenticated Puter.js flow.
-- **Harness Hub** — workflows and inspectable source modules derived from
-  `Sanuu7/AndroidHarness`: adaptive reasoning, fallback routing, subagents,
-  tools, CodeGraph, browser research, memory, MCP/plugins, secure execution,
-  local-model recipes, and encrypted persistence.
-- **Sanuu7 Source Vault** — all nine public repositories are bundled verbatim:
-  `AndroidHarness`, `AndroidHarnessCLI`, `9router`, `AH-GPU-Runtime`, `lindroid`,
-  `WoodyCut`, `proxy-checker-pro`, `archzshutils`, and
-  `ahdiscordbetatestbuilds`. The vault is stored as a compressed archive inside
-  the APK and can be browsed without extraction.
-- **Separate Chat and Programming**, permanent history with
-  Archive/Rename/Delete, attachments up to 300 files and 1 GB per-file local
-  inspection, source downloads, generated-file previews, and internal updates.
+- **Signed production APK:** [HeroesGPT-v10.0.apk](https://github.com/m777m44/HeroesGPT/releases/download/v10.0/HeroesGPT-v10.0.apk)
+- **Release:** [v10.0](https://github.com/m777m44/HeroesGPT/releases/tag/v10.0)
+- **Internal update manifest:** [`latest.json`](latest.json) (`versionCode 10`, `versionName 10.0.0`, `minSdk 26`, non-mandatory).
 
-## Design
+## PROJECT OMEGA
 
-NEXUS uses a deep-space navy surface, cyan/violet intelligence gradients,
-layered cards, crisp typography, animated entry states, and a unified model and
-engineering command center. The Android launcher name remains **HEROESGPT**.
+| Repository | Runtime capability in HEROESGPT |
+|---|---|
+| **Sanuu7/AndroidHarness** | Central Plan / Act / Explore / Review / Swarm runtime, parallel subagents, checkpoints, tool event journal, model routing, source-backed code intelligence and runnable original rich-text/editor sources. |
+| **hari8421/Echo** | Real private Markdown documents, append/search/delete, grounded cited Q&A, durable memory, library organization and draft-only social outbox. |
+| **RunanywhereAI/RCLI** | Wally command parsing, model routing, model catalog, validated endpoint profiles and network/storage diagnostics. |
+| **EvolvingLMMs-Lab/the-harness** | Runtime diagnostics, tool-backed environment plans, library search, events and persistent replay. |
+| **endorhq/rover** | Persistent engineering tasks, assignment, review states, history and cycle-time metrics. |
+| **Tencent/WeKnora** | Document chunking/ingestion, ranked citations, hybrid knowledge + bundled-source retrieval and term graphs. |
+| **AI4Finance-Foundation/FinRobot** | DCF, financial ratios, volatility/drawdown/Sharpe, portfolio concentration and reproducible research worksheets. |
+| **mcpeak/cursor-security-automation** | Secret scanning with redaction, finding deduplication, severity routing and SARIF 2.1.0 export. |
+| **alok-108/phantom** | Trojan Source/bidi/zero-width/Unicode-tag scans, invisible-character stripping, provenance extraction and instruction validation. |
+
+The **Tool Fabric** exposes **71 executable tools** with visible parameters and
+real output. **Model Nexus** contains **39 local/cloud models**, including
+keyless cloud routes and Ollama local model tags. Tools can be invoked manually,
+through AndroidHarness ACT, or by parallel native swarm/subagent workers. Every
+run is checkpointed. Knowledge answers cite actual ingested chunks or bundled
+source; financial outputs are deterministic calculations over user-supplied
+inputs rather than fabricated quotes or recommendations.
+
+## Source vault
+
+The APK carries compressed archives rather than tens of thousands of loose
+files:
+
+- `library-bundle.tar.xz` — the v9.2 source library (107 projects).
+- `sanu7-bundle.tar.xz` — nine Sanuu7 repositories, including complete
+  AndroidHarness source and runnable assets.
+- `omega-bundle.tar.xz` — eight additional OMEGA source snapshots, including
+  source, docs, tests and configuration.
+
+`app/src/main/assets/repos/index.json` is the archive-relative manifest. No source
+file is downloaded on first use. Binary videos, media, PDFs, notebooks and model
+artifacts are excluded from the new OMEGA archive to keep the signed APK below
+GitHub's 100 MiB per-file limit; upstream license/notice files are preserved.
+
+## Voice, offline behavior and safety
+
+Voice input uses Android speech recognition and voice replies use Android TTS.
+Cloud models require connectivity; tools, source search, checkpoints, memory,
+knowledge retrieval, finance calculations and security scans run locally. Ollama
+entries are real local endpoint configurations for a user-installed Ollama
+runtime (for example in Termux), not a claim that a native inference engine is
+embedded. Writes, deletes, task state changes and drafts are only performed after
+explicit tool invocation. Social drafts are never auto-published.
 
 ## Build
 
-The project is a native Android Java/XML app (`minSdk 24`, `targetSdk 34`).
-GitHub Actions builds and signs the release branch. Internal-update metadata is
-published in [`latest.json`](latest.json).
-
-## Source and licensing
-
-Bundled third-party sources preserve their original repositories and license
-files. AndroidHarness, AndroidHarnessCLI, 9Router, WoodyCut and Proxy Checker
-Pro include MIT licenses in the vault. Repositories without a bundled license
-remain source references and are not relicensed by HEROESGPT. Cloud model
-availability, free quotas, and rate limits are controlled by their providers and
-can change; the app does not require a paid dollar balance.
+Native Android Java/XML (`minSdk 26`, `targetSdk 34`, `versionCode 10`,
+`versionName 10.0.0`). GitHub Actions builds and signs with
+`keystore/heroes.jks`. Release assets and update metadata are published from the
+same tag. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for source and
+license details.

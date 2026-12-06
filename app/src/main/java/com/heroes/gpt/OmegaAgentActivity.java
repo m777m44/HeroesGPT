@@ -100,7 +100,7 @@ public class OmegaAgentActivity extends Activity {
 
         content.addView(label("ACT TOOL · visible tool id"));
         toolPicker = NexusUi.button(this, selectedTool + "  ▾", false);
-        toolPicker.setGravity(Gravity.CENTER_LEFT);
+        toolPicker.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         content.addView(toolPicker, NexusUi.matchWrap(this));
         toolPicker.setOnClickListener(v -> chooseTool());
 
