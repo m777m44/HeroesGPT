@@ -236,7 +236,7 @@ final class OmegaOps {
     // Echo
     private static File echoDir(Context c) { File d = new File(c.getFilesDir(), "echo_docs"); if (!d.exists()) d.mkdirs(); return d; }
     private static File echoFile(Context c, String id) throws Exception {
-        String safe = id.replaceAll("[^A-Za-z0-9_\-\u0600-\u06ff]", "");
+        String safe = id.replaceAll("[^\\p{L}\\p{N}_-]", "");
         if (safe.isEmpty()) throw new Exception("Invalid document id.");
         File f = new File(echoDir(c), safe + ".md");
         if (!f.exists()) {

@@ -117,7 +117,7 @@ final class OmegaSupport {
     }
 
     static String safeId(String title) {
-        String s = title.toLowerCase(Locale.US).replaceAll("[^a-z0-9\u0600-\u06ff]+", "-")
+        String s = title.toLowerCase(Locale.US).replaceAll("[^\\p{L}\\p{N}]+", "-")
                 .replaceAll("^-+|-+$", "");
         return s.isEmpty() ? "doc-" + System.currentTimeMillis() : s;
     }
