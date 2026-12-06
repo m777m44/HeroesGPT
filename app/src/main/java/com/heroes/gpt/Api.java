@@ -8,12 +8,18 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
+import java.util.Locale;
 
 public class Api {
 
     public interface Live {
         void onPartial(String header, String partial);
+    }
+
+    /** Optional delta listener supporting separate reasoning/thinking stream tokens (used by Titan). */
+    public interface DeltaListener {
+        void onTextDelta(String delta);
+        default void onReasoningDelta(String delta) { }
     }
 
     /** علم إلغاء عام — يضبطه زر الإيقاف لقطع البث الجاري بأمان. */
@@ -25,7 +31,7 @@ public class Api {
         for (int attempt = 0; attempt < 3; attempt++) {
             long started = System.currentTimeMillis();
             try {
-                String result = chatOnce(p, system, userContent, false, null);
+                String result = chatOnce(p, system, userContent, false, null, null);
                 NexusTelemetry.record(App.context(), p, true, System.currentTimeMillis() - started,
                         len(system) + len(userContent), len(result));
                 return result;
@@ -35,7 +41,8 @@ public class Api {
                 if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = m.startsWith("HTTP 401") || m.startsWith("HTTP 403")
-                        || m.startsWith("HTTP 404") || m.startsWith("HTTP 400");
+                        || m.startsWith("HTTP 404") || m.startsWith("HTTP 400")
+                        || m.contains("🔑") || m.contains("OpenCode");
                 boolean retryable = !httpNoRetry;
                 last = retryable && !m.startsWith("HTTP") ? new Exception(friendlyNetwork(e)) : e;
                 if (!retryable || attempt == 2) break;
@@ -53,7 +60,7 @@ public class Api {
         for (int attempt = 0; attempt < 3; attempt++) {
             long started = System.currentTimeMillis();
             try {
-                String result = chatOnce(p, system, userContent, true, live);
+                String result = chatOnce(p, system, userContent, true, live, null);
                 NexusTelemetry.record(App.context(), p, true, System.currentTimeMillis() - started,
                         len(system) + len(userContent), len(result));
                 return result;
@@ -63,7 +70,8 @@ public class Api {
                 if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = m.startsWith("HTTP 401") || m.startsWith("HTTP 403")
-                        || m.startsWith("HTTP 404") || m.startsWith("HTTP 400");
+                        || m.startsWith("HTTP 404") || m.startsWith("HTTP 400")
+                        || m.contains("🔑") || m.contains("OpenCode");
                 if (!httpNoRetry) {
                     last = m.startsWith("HTTP") ? e : new Exception(friendlyNetwork(e));
                     if (attempt == 2) break;
@@ -78,10 +86,30 @@ public class Api {
         return chat(p, system, userContent);
     }
 
+    /** Real-time delta stream used by Titan's SSE agent loop (emits reasoning + text deltas). */
+    public static String chatDeltas(Provider p, String system, String userContent,
+                                    DeltaListener deltas) throws Exception {
+        long started = System.currentTimeMillis();
+        try {
+            String result = chatOnce(p, system, userContent, true, null, deltas);
+            NexusTelemetry.record(App.context(), p, true, System.currentTimeMillis() - started,
+                    len(system) + len(userContent), len(result));
+            return result;
+        } catch (Exception e) {
+            NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
+                    len(system) + len(userContent), 0);
+            throw e;
+        }
+    }
+
     private static int len(String s) { return s == null ? 0 : s.length(); }
 
     private static Exception friendlyNetwork(Throwable e) {
         String m = String.valueOf(e.getMessage() == null ? e.toString() : e.getMessage());
+        if (m.contains("Cloudflare") || m.contains("⏳") || m.contains("🔑")
+                || m.contains("🔍") || m.contains("🛠") || m.contains("OpenCode")) {
+            return e instanceof Exception ? (Exception) e : new Exception(m);
+        }
         if (m.contains("abort") || m.contains("reset") || m.contains("ECONN")) {
             return new Exception("📶 انقطع الاتصال بالخادم أثناء التوليد — جارٍ إعادة المحاولة تلقائيًا…");
         }
@@ -121,25 +149,65 @@ public class Api {
         return 3000L;
     }
 
+    static boolean usesResponsesApi(String base, String model) {
+        String b = base == null ? "" : base.trim().toLowerCase(Locale.US);
+        String m = model == null ? "" : model.trim().toLowerCase(Locale.US);
+        if (b.endsWith("/responses")) return true;
+        return b.contains("opencode.ai") && m.startsWith("muse-spark");
+    }
+
     private static String chatOnce(Provider p, String system, String userContent,
-                                   boolean stream, Live live) throws Exception {
-        String kind = p.kind == null ? "" : p.kind;
+                                   boolean stream, Live live, DeltaListener deltas) throws Exception {
+        String kind = p.kind == null ? "" : p.kind.trim();
+        if ("cloudflare".equalsIgnoreCase(kind)
+                || (p.base != null && p.base.contains("playground.ai.cloudflare.com"))) {
+            if (deltas != null) {
+                return CloudflareChat.chatStream(p.model, system, userContent,
+                        new CloudflareChat.StreamListener() {
+                            @Override public void onText(String delta) { deltas.onTextDelta(delta); }
+                            @Override public void onThinking(String delta) { deltas.onReasoningDelta(delta); }
+                        });
+            }
+            return stream && live != null
+                    ? CloudflareChat.chatLive(p.model, system, userContent, live)
+                    : CloudflareChat.chat(p.model, system, userContent);
+        }
         if ("qwen_guest".equalsIgnoreCase(kind)) {
             android.content.Context c = App.context();
-            return QwenGuest.chat(c, p, system, userContent, live);
+            String res = QwenGuest.chat(c, p, system, userContent, live);
+            if (deltas != null && res != null && !res.isEmpty()) deltas.onTextDelta(res);
+            return res;
+        }
+        if ("anthropic".equalsIgnoreCase(kind)) {
+            return anthropicChat(p, system, userContent, stream, live, deltas);
         }
         if ("simple".equalsIgnoreCase(kind)) {
-            return simpleChat(p, system, userContent, live);
+            String res = simpleChat(p, system, userContent, live);
+            if (deltas != null && res != null && !res.isEmpty()) deltas.onTextDelta(res);
+            return res;
         }
-        String base = p.base.trim();
+
+        String base = p.base == null ? "" : p.base.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        String modelId = p.model == null ? "" : p.model.trim();
+        if (base.contains("opencode.ai") && modelId.startsWith("opencode/")) {
+            modelId = modelId.substring("opencode/".length());
+        }
+        if (usesResponsesApi(base, modelId)) {
+            return openAiResponsesChat(p, base, modelId, system, userContent, stream, live, deltas);
+        }
+
         String url = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
         boolean isPollinations = base.contains("pollinations.ai");
-        boolean freePoll = isPollinations && (p.noKeyNeeded || p.key.trim().isEmpty());
+        boolean isOpenCode = base.contains("opencode.ai");
+        boolean isLlm7 = base.contains("api.llm7.io");
+        boolean isKilo = base.contains("api.kilo.ai");
+        boolean isOpenRouter = base.contains("openrouter.ai");
+        boolean freePoll = isPollinations && (p.noKeyNeeded || p.key == null || p.key.trim().isEmpty());
         if (isPollinations) url += (url.contains("?") ? "&" : "?") + "referrer=heroesgpt";
 
         JSONObject body = new JSONObject();
-        body.put("model", p.model.trim());
+        body.put("model", modelId);
         if (stream) body.put("stream", true);
         JSONArray msgs = new JSONArray();
         if (system != null && !system.trim().isEmpty()) {
@@ -150,7 +218,7 @@ public class Api {
         }
         JSONObject u = new JSONObject();
         u.put("role", "user");
-        u.put("content", userContent);
+        u.put("content", userContent == null ? "" : userContent);
         msgs.put(u);
         body.put("messages", msgs);
 
@@ -160,23 +228,26 @@ public class Api {
         conn.setReadTimeout(240000);
         conn.setDoOutput(true);
         conn.setRequestProperty("Content-Type", "application/json");
-        boolean isKilo = base.contains("api.kilo.ai");
-        boolean isOpenCode = base.contains("opencode.ai");
-        conn.setRequestProperty("User-Agent", isKilo || isOpenCode
-                ? "AndroidHarness" : "HeroesGPT/10.0 (Android)");
+        conn.setRequestProperty("Accept", stream ? "text/event-stream, application/json" : "application/json");
+        conn.setRequestProperty("User-Agent", isKilo ? "AndroidHarness"
+                : isOpenCode ? "opencode/1.0 (Android; mobile)"
+                : "HeroesGPT/11.0 (Android)");
         if (isPollinations) conn.setRequestProperty("Referer", "https://github.com/m777m44/HeroesGPT");
-        if (isKilo || isOpenCode) {
-            conn.setRequestProperty("HTTP-Referer", "https://github.com/Sanuu7/AndroidHarness");
+        if (isKilo || isOpenCode || isOpenRouter) {
+            conn.setRequestProperty("HTTP-Referer", "https://github.com/m777m44/HeroesGPT");
             conn.setRequestProperty("X-Title", "HEROESGPT");
         }
         if (isOpenCode) {
-            conn.setRequestProperty("x-opencode-session", java.util.UUID.randomUUID().toString());
-            conn.setRequestProperty("x-opencode-request", java.util.UUID.randomUUID().toString());
-            conn.setRequestProperty("x-opencode-client", "harness");
+            conn.setRequestProperty("x-opencode-session", "ses_" + java.util.UUID.randomUUID().toString().replace("-", ""));
+            conn.setRequestProperty("x-opencode-request", "req_" + java.util.UUID.randomUUID().toString().replace("-", ""));
+            conn.setRequestProperty("x-opencode-client", "mobile");
             conn.setRequestProperty("x-opencode-project", "default");
         }
-        if (p.key != null && !p.key.trim().isEmpty()) {
-            conn.setRequestProperty("Authorization", "Bearer " + p.key.trim());
+        String key = p.key == null ? "" : p.key.trim();
+        if (key.isEmpty() && isLlm7) key = "unused";
+        if (key.isEmpty() && isOpenCode) key = "public";
+        if (!key.isEmpty()) {
+            conn.setRequestProperty("Authorization", "Bearer " + key);
         }
 
         if (freePoll) waitFreeSlot();
@@ -191,7 +262,7 @@ public class Api {
         String serverType = conn.getHeaderField("Content-Type");
 
         if (stream && code < 400 && serverType != null && serverType.contains("text/event-stream")) {
-            String text = readStreaming(is, live);
+            String text = readStreaming(is, live, deltas);
             conn.disconnect();
             if (text.isEmpty()) throw new Exception("استجابة بث فارغة");
             return text;
@@ -200,15 +271,21 @@ public class Api {
         conn.disconnect();
 
         if (code >= 400) {
-            throw new Exception(friendly(code, response));
+            throw new Exception(friendly(code, response, isOpenCode));
         }
 
         JSONObject res = new JSONObject(response);
         JSONArray choices = res.optJSONArray("choices");
         if (choices != null && choices.length() > 0) {
-            String content = extractChoiceContent(choices.getJSONObject(0));
+            JSONObject c0 = choices.getJSONObject(0);
+            JSONObject msg = c0.optJSONObject("message");
+            String reasoning = msg == null ? "" : msg.optString("reasoning_content",
+                    msg.optString("reasoning", ""));
+            if (deltas != null && !reasoning.isEmpty()) deltas.onReasoningDelta(reasoning);
+            String content = extractChoiceContent(c0);
             if (!content.isEmpty()) {
                 if (live != null) live.onPartial("", content);
+                if (deltas != null) deltas.onTextDelta(content);
                 return content;
             }
         }
@@ -217,6 +294,249 @@ public class Api {
             throw new Exception(err.optString("message", "استجابة غير متوقعة"));
         }
         throw new Exception("استجابة غير متوقعة من الخادم: " + trim(response));
+    }
+
+    /** OpenAI Responses API handler (required by OpenCode Zen models such as muse-spark-*-free). */
+    private static String openAiResponsesChat(Provider p, String base, String modelId,
+                                              String system, String userContent,
+                                              boolean stream, Live live, DeltaListener deltas) throws Exception {
+        String url = base.endsWith("/responses") ? base : base + "/responses";
+        boolean isOpenCode = base.contains("opencode.ai");
+        JSONObject body = new JSONObject();
+        body.put("model", modelId);
+        if (system != null && !system.trim().isEmpty()) {
+            body.put("instructions", system.trim());
+        }
+        body.put("input", userContent == null ? "" : userContent);
+        if (stream) body.put("stream", true);
+
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setRequestMethod("POST");
+        conn.setConnectTimeout(30000);
+        conn.setReadTimeout(240000);
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type", "application/json");
+        conn.setRequestProperty("Accept", stream ? "text/event-stream, application/json" : "application/json");
+        conn.setRequestProperty("User-Agent", isOpenCode
+                ? "opencode/1.0 (Android; mobile)" : "HeroesGPT/11.0 (Android)");
+        if (isOpenCode) {
+            conn.setRequestProperty("x-opencode-session", "ses_" + java.util.UUID.randomUUID().toString().replace("-", ""));
+            conn.setRequestProperty("x-opencode-request", "req_" + java.util.UUID.randomUUID().toString().replace("-", ""));
+            conn.setRequestProperty("x-opencode-client", "mobile");
+            conn.setRequestProperty("x-opencode-project", "default");
+        }
+        String key = p.key == null ? "" : p.key.trim();
+        if (key.isEmpty() && isOpenCode) key = "public";
+        if (!key.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + key);
+
+        OutputStream out = conn.getOutputStream();
+        out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        out.close();
+
+        int code = conn.getResponseCode();
+        InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        String serverType = conn.getHeaderField("Content-Type");
+        if (stream && code < 400 && serverType != null && serverType.contains("text/event-stream")) {
+            String text = readResponsesStreaming(is, live, deltas);
+            conn.disconnect();
+            if (!text.isEmpty()) return text;
+            throw new Exception("استجابة بث فارغة من /responses");
+        }
+        String response = read(is);
+        conn.disconnect();
+        if (code >= 400) throw new Exception(friendly(code, response, isOpenCode));
+
+        JSONObject res = new JSONObject(response);
+        String text = res.optString("output_text", "");
+        if (text.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+            JSONArray output = res.optJSONArray("output");
+            if (output != null) {
+                for (int i = 0; i < output.length(); i++) {
+                    JSONObject item = output.optJSONObject(i);
+                    if (item == null) continue;
+                    JSONArray content = item.optJSONArray("content");
+                    if (content == null) continue;
+                    for (int k = 0; k < content.length(); k++) {
+                        JSONObject block = content.optJSONObject(k);
+                        if (block == null) continue;
+                        String t = block.optString("text", "");
+                        if (!t.isEmpty()) sb.append(t);
+                    }
+                }
+            }
+            text = sb.toString();
+        }
+        if (text.isEmpty()) throw new Exception("استجابة فارغة من /responses: " + trim(response));
+        if (live != null) live.onPartial("", text);
+        if (deltas != null) deltas.onTextDelta(text);
+        return text;
+    }
+
+    private static String readResponsesStreaming(InputStream is, Live live,
+                                                 DeltaListener deltas) throws Exception {
+        byte[] buf = new byte[8192];
+        StringBuilder raw = new StringBuilder();
+        StringBuilder text = new StringBuilder();
+        long lastEmit = 0;
+        int n;
+        while ((n = is.read(buf)) > 0) {
+            if (CANCEL.get()) {
+                is.close();
+                throw new java.io.IOException("GENERATION_STOPPED");
+            }
+            raw.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+            int sep;
+            while ((sep = raw.indexOf("\n")) >= 0) {
+                String line = raw.substring(0, sep).trim();
+                raw.delete(0, sep + 1);
+                if (!line.startsWith("data:")) continue;
+                String data = line.substring(5).trim();
+                if (data.equals("[DONE]")) {
+                    if (live != null && text.length() > 0) live.onPartial("", text.toString());
+                    is.close();
+                    return text.toString();
+                }
+                try {
+                    JSONObject o = new JSONObject(data);
+                    String type = o.optString("type", "");
+                    if ("response.output_text.delta".equals(type)) {
+                        String d = o.optString("delta", "");
+                        if (!d.isEmpty()) {
+                            text.append(d);
+                            if (deltas != null) deltas.onTextDelta(d);
+                        }
+                    } else if ("response.reasoning_summary_text.delta".equals(type)
+                            || "response.reasoning.delta".equals(type)) {
+                        String d = o.optString("delta", "");
+                        if (!d.isEmpty() && deltas != null) deltas.onReasoningDelta(d);
+                    } else if ("response.completed".equals(type) && text.length() == 0) {
+                        JSONObject resp = o.optJSONObject("response");
+                        if (resp != null) {
+                            String ot = resp.optString("output_text", "");
+                            if (!ot.isEmpty()) {
+                                text.append(ot);
+                                if (deltas != null) deltas.onTextDelta(ot);
+                            }
+                        }
+                    }
+                } catch (Exception ignored) { }
+                long now = System.currentTimeMillis();
+                if (live != null && text.length() > 0 && now - lastEmit > EMIT_GAP_MS) {
+                    lastEmit = now;
+                    live.onPartial("", text.toString());
+                }
+            }
+        }
+        is.close();
+        if (live != null && text.length() > 0) live.onPartial("", text.toString());
+        return text.toString();
+    }
+
+    /** Native Anthropic Messages API client supporting both blocking and SSE streaming replies. */
+    private static String anthropicChat(Provider p, String system, String userContent,
+                                        boolean stream, Live live, DeltaListener deltas) throws Exception {
+        String base = p.base == null || p.base.trim().isEmpty()
+                ? "https://api.anthropic.com" : p.base.trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        if (base.endsWith("/v1")) base = base.substring(0, base.length() - 3);
+        JSONObject body = new JSONObject()
+                .put("model", p.model == null ? "" : p.model.trim())
+                .put("max_tokens", 8192)
+                .put("messages", new JSONArray().put(new JSONObject()
+                        .put("role", "user").put("content", userContent == null ? "" : userContent)));
+        if (system != null && !system.trim().isEmpty()) body.put("system", system.trim());
+        if (stream) body.put("stream", true);
+
+        HttpURLConnection conn = (HttpURLConnection) new URL(base + "/v1/messages").openConnection();
+        conn.setRequestMethod("POST");
+        conn.setConnectTimeout(30000);
+        conn.setReadTimeout(240000);
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type", "application/json");
+        conn.setRequestProperty("Accept", stream ? "text/event-stream, application/json" : "application/json");
+        conn.setRequestProperty("anthropic-version", "2023-06-01");
+        if (p.key != null && !p.key.trim().isEmpty()) {
+            conn.setRequestProperty("x-api-key", p.key.trim());
+        }
+        OutputStream out = conn.getOutputStream();
+        out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        out.close();
+        int code = conn.getResponseCode();
+        InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        String serverType = conn.getHeaderField("Content-Type");
+        if (stream && code < 400 && serverType != null && serverType.contains("text/event-stream")) {
+            byte[] buf = new byte[8192];
+            StringBuilder raw = new StringBuilder();
+            StringBuilder text = new StringBuilder();
+            long lastEmit = 0;
+            int n;
+            while ((n = is.read(buf)) > 0) {
+                if (CANCEL.get()) {
+                    is.close();
+                    conn.disconnect();
+                    throw new java.io.IOException("GENERATION_STOPPED");
+                }
+                raw.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+                int sep;
+                while ((sep = raw.indexOf("\n")) >= 0) {
+                    String line = raw.substring(0, sep).trim();
+                    raw.delete(0, sep + 1);
+                    if (!line.startsWith("data:")) continue;
+                    String data = line.substring(5).trim();
+                    try {
+                        JSONObject ev = new JSONObject(data);
+                        if ("content_block_delta".equals(ev.optString("type"))) {
+                            JSONObject d = ev.optJSONObject("delta");
+                            if (d == null) continue;
+                            String dt = d.optString("type");
+                            if ("text_delta".equals(dt)) {
+                                String chunk = d.optString("text", "");
+                                if (!chunk.isEmpty()) {
+                                    text.append(chunk);
+                                    if (deltas != null) deltas.onTextDelta(chunk);
+                                }
+                            } else if ("thinking_delta".equals(dt)) {
+                                String chunk = d.optString("thinking", "");
+                                if (!chunk.isEmpty() && deltas != null) deltas.onReasoningDelta(chunk);
+                            }
+                        }
+                    } catch (Exception ignored) { }
+                    long now = System.currentTimeMillis();
+                    if (live != null && text.length() > 0 && now - lastEmit > EMIT_GAP_MS) {
+                        lastEmit = now;
+                        live.onPartial("", text.toString());
+                    }
+                }
+            }
+            is.close();
+            conn.disconnect();
+            if (text.length() == 0) throw new Exception("Empty response from Anthropic");
+            if (live != null) live.onPartial("", text.toString());
+            return text.toString();
+        }
+        String response = read(is);
+        conn.disconnect();
+        if (code >= 400) throw new Exception(friendly(code, response, false));
+        JSONObject result = new JSONObject(response);
+        JSONArray content = result.optJSONArray("content");
+        StringBuilder text = new StringBuilder();
+        if (content != null) {
+            for (int i = 0; i < content.length(); i++) {
+                JSONObject block = content.optJSONObject(i);
+                if (block == null) continue;
+                String bt = block.optString("type");
+                if ("text".equals(bt)) text.append(block.optString("text"));
+                else if ("thinking".equals(bt) && deltas != null) {
+                    String th = block.optString("thinking", "");
+                    if (!th.isEmpty()) deltas.onReasoningDelta(th);
+                }
+            }
+        }
+        if (text.length() == 0) throw new Exception("Empty response from Anthropic");
+        if (live != null) live.onPartial("", text.toString());
+        if (deltas != null) deltas.onTextDelta(text.toString());
+        return text.toString();
     }
 
     private static String simpleChat(Provider p, String system, String userContent,
@@ -231,11 +551,11 @@ public class Api {
         conn.setRequestMethod("GET");
         conn.setConnectTimeout(30000);
         conn.setReadTimeout(240000);
-        conn.setRequestProperty("User-Agent", "HeroesGPT/6.0 (Android)");
+        conn.setRequestProperty("User-Agent", "HeroesGPT/11.0 (Android)");
         int code = conn.getResponseCode();
         String response = read(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
         conn.disconnect();
-        if (code >= 400) throw new Exception(friendly(code, response));
+        if (code >= 400) throw new Exception(friendly(code, response, false));
 
         String reply = response.trim();
         if (reply.startsWith("{")) {
@@ -253,16 +573,18 @@ public class Api {
     private static String extractChoiceContent(JSONObject choice) {
         JSONObject msg = choice.optJSONObject("message");
         String content = msg == null ? "" : msg.optString("content", "");
+        if ("null".equals(content)) content = "";
         if (content.isEmpty()) content = choice.optString("text", "");
+        if ("null".equals(content)) content = "";
         return content;
     }
 
-    /** فجوة البث للواجهة الحية (مللي ثانية) — متاح للعملاء الآخرين مثل QwenGuest. */
+    /** فجوة البث للواجهة الحية (مللي ثانية) — متاح للعملاء الآخرين مثل QwenGuest وCloudflareChat. */
     public static final long EMIT_GAP_MS_PUBLIC = 110L;
 
     private static final long EMIT_GAP_MS = 110L;
 
-    private static String readStreaming(InputStream is, Live live) throws Exception {
+    private static String readStreaming(InputStream is, Live live, DeltaListener deltas) throws Exception {
         byte[] buf = new byte[8192];
         StringBuilder raw = new StringBuilder();
         StringBuilder text = new StringBuilder();
@@ -294,10 +616,22 @@ public class Api {
                     JSONObject c0 = choices.getJSONObject(0);
                     JSONObject delta = c0.optJSONObject("delta");
                     if (delta != null) {
-                        text.append(delta.optString("content", ""));
+                        String rc = delta.optString("reasoning_content",
+                                delta.optString("reasoning", ""));
+                        if (!rc.isEmpty() && !"null".equals(rc) && deltas != null) {
+                            deltas.onReasoningDelta(rc);
+                        }
+                        String piece = delta.optString("content", "");
+                        if (!piece.isEmpty() && !"null".equals(piece)) {
+                            text.append(piece);
+                            if (deltas != null) deltas.onTextDelta(piece);
+                        }
                     } else {
                         String inline = extractChoiceContent(c0);
-                        if (!inline.isEmpty()) text.append(inline);
+                        if (!inline.isEmpty()) {
+                            text.append(inline);
+                            if (deltas != null) deltas.onTextDelta(inline);
+                        }
                     }
                 } catch (Exception ignored) {
                 }
@@ -309,21 +643,27 @@ public class Api {
             }
         }
         is.close();
+        if (live != null && text.length() > 0) live.onPartial("", text.toString());
         return text.toString();
     }
 
-    private static String friendly(int code, String body) {
+    private static String friendly(int code, String body, boolean isOpenCode) {
         String b = body == null ? "" : body;
-        String lc = b.toLowerCase();
+        String lc = b.toLowerCase(Locale.US);
+        if (isOpenCode && (lc.contains("freeusagelimiterror") || lc.contains("only be used in opencode")
+                || code == 429 || code == 402)) {
+            return "⏳ OpenCode Zen: تم بلوغ الحد اليومي أو يتطلب مفتاح OpenCode Console مجاني (opencode.ai/console). "
+                    + "جرّب نموذجًا مجانيًا آخر مثل kilo-auto/free أو glm-4.7-flash (Titan Cloudflare) أو أضف مفتاح OPENCODE_API_KEY.";
+        }
         if (lc.contains("free_limit") || lc.contains("rate") || code == 429 || code == 402) {
             String w = extract(b, "Retry after ", "s");
             return "⏳ الحد المجاني للخدمة: انتظر " + (w.isEmpty() ? "ربع دقيقة" : w + " ثانية")
-                    + " وحاول مجددًا. لحد أعلى مجانًا: احصل على مفتاح من enter.pollinations.ai وضعه في قسم المصادر.";
+                    + " وحاول مجددًا. يمكنك التبديل فورًا إلى kilo-auto/free أو glm-4.7-flash أو إضافة مفتاح مجاني في المصادر.";
         }
         if (code == 401 || code == 403) {
-            return "🔑 هذا المصدر يحتاج مفتاح API — افتح قسم «المصادر» وأضف مفتاحك. مفتاح Pollinations مجاني من enter.pollinations.ai";
+            return "🔑 هذا المصدر يحتاج مفتاح API مجاني — افتح قسم «المصادر» أو إعدادات Titan وأضف مفتاحك.";
         }
-        if (code == 404) return "🔍 المسار أو النموذج غير موجود في هذا المصدر — تحقق من اسم النموذج في قسم «المصادر».";
+        if (code == 404) return "🔍 المسار أو النموذج غير موجود في هذا المصدر — حدّث كتالوج NEXUS أو تحقق من اسم النموذج.";
         if (code >= 500) return "🛠 خادم المصدر مشغول مؤقتًا (" + code + ") — سيحاول التطبيق التبديل إلى مصدر آخر تلقائيًا.";
         return "HTTP " + code + " — " + trim(b);
     }

@@ -56,7 +56,7 @@ public class OmegaActivity extends Activity {
         hc.setOrientation(LinearLayout.VERTICAL);
         hero.addView(hc, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView eyebrow = NexusUi.text(this, "CENTRAL AGENT RUNTIME · v10.0", 10,
+        TextView eyebrow = NexusUi.text(this, "CENTRAL AGENT RUNTIME · v11.0", 10,
                 NexusUi.MINT, true);
         eyebrow.setLetterSpacing(0.12f);
         hc.addView(eyebrow);

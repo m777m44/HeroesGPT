@@ -185,11 +185,13 @@ public class ConsoleActivity extends Activity {
         if (seen.isEmpty() || seen.equals(current)) return;
         new AlertDialog.Builder(this)
                 .setTitle("Updated to v" + current)
-                .setMessage("HEROESGPT NEXUS + Titan: the complete AndroidHarness source vault,"
-                        + " Titan's full web workspace, a live keyless model fabric,"
-                        + " local GGUF tools, 300+ skills, MCP, encrypted backups,"
-                        + " and the same 10-agent Agent Heroes team."
-                        + " History remains permanent until you delete it.")
+                .setMessage("HEROESGPT v11.0 · TITAN × PROJECT OMEGA: full dark-ps/Titan web workspace"
+                        + " (23 languages, RTL, 10 animations, 1,002 skills, Time Machine, X-ray, Secret Sweep,"
+                        + " PTB2 encrypted backup & AES-256-GCM key vault), 19 native Titan tools + 72 OMEGA tools,"
+                        + " live HTTP/SSE MCP, curl API Builder, Titan Cloudflare Playground WebSocket,"
+                        + " OpenCode Zen / Mobile keyless free models (big-pickle, glm-5.3-flash-free, deepseek-v4.1-flash-free,"
+                        + " nemotron, muse-spark via /responses), live OpenRouter :free & models.dev catalog,"
+                        + " and the 10-agent Agent Heroes team.")
                 .setPositiveButton("Explore", null)
                 .show();
     }

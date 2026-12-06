@@ -1,8 +1,26 @@
-# Third-party sources bundled in HEROESGPT PROJECT OMEGA v10.0
+# Third-party sources bundled in HEROESGPT v11.0 · TITAN × PROJECT OMEGA
 
 HEROESGPT bundles source snapshots for inspection and interoperability. The
 application name, original Agent Heroes implementation and new NEXUS/OMEGA UI remain
 HEROESGPT work. Upstream files are not relicensed by this project.
+
+## dark-ps/Titan source & web workspace snapshot
+
+Archives / assets:
+- `app/src/main/assets/repos/titan-bundle.tar.xz` (1,194 files, 14,664,309 bytes uncompressed)
+- `app/src/main/assets/titan/` (compiled `static/app.js`, `static/app.css`, logo, fonts, 10 `.tgs` animations, 23 `i18/*.json` locales, `skills-index.json` with 1,002 skills, `mcp-catalog.json` with 10 entries, and `index.html`)
+
+| Repository | Default branch | Snapshot commit | License detected on upstream |
+|---|---|---|---|
+| dark-ps/Titan | main | ab4916f | Dual license: **Apache-2.0** outside `webui/`; **DarkPs NonCommercial License 1.0** inside `webui/` |
+
+Upstream `LICENSE` and `webui/LICENSE` files are preserved verbatim inside `titan-bundle.tar.xz`. The `webui/` frontend assets (`static/app.js`, `static/app.css`, `index.html`, fonts, animations, translations) remain subject to the **DarkPs NonCommercial License 1.0** and are **not** relicensed under Apache-2.0 or commercial terms by HEROESGPT.
+
+Runtime notes for Titan & external endpoints:
+- Titan's Cloudflare Playground WebSocket route connects to `wss://playground.ai.cloudflare.com`.
+- Optional remote interpreter tools (`sandbox` -> `https://runlet.codealong.live/execute`, `upload_catbox` -> `https://catbox.moe/user/api.php`) contact third-party public services only when explicitly invoked by the user/approved tool call.
+- **OpenCode Zen / Mobile** (`https://opencode.ai/zen/v1`) and **models.dev** (`https://models.dev/api.json`) are queried for live `$0` free models and metadata; unauthenticated usage may encounter provider `429 FreeUsageLimitError` rate limits and users may optionally supply their own `OPENCODE_API_KEY`.
+- `FREE KEY` cards (OpenRouter `:free`, Groq, Cerebras, Google Gemini, GitHub Models, NVIDIA NIM, Hugging Face Router, Z.ai) represent provider-documented free tiers that require the user's own free API key.
 
 ## Sanuu7 source snapshot
 
