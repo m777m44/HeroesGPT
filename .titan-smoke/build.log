@@ -16,18 +16,11 @@ Daemon will be stopped at the end of the build
 > Task :app:parseDebugLocalResources
 > Task :app:processDebugManifest
 > Task :app:mergeDebugShaders
+> Task :app:processDebugManifestForPackage
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
-> Task :app:mergeDebugAssets
-> Task :app:desugarDebugFileDependencies
-> Task :app:processDebugJavaRes NO-SOURCE
-> Task :app:processDebugManifestForPackage
-> Task :app:checkDebugDuplicateClasses
-> Task :app:mergeDebugStartupProfile
 > Task :app:processDebugResources
-> Task :app:mergeDebugJavaResource
-> Task :app:compressDebugAssets
-> Task :app:mergeExtDexDebug
+> Task :app:mergeDebugAssets
 
 > Task :app:compileDebugJavaWithJavac
 Note: Some input files use or override a deprecated API.
@@ -35,48 +28,71 @@ Note: Recompile with -Xlint:deprecation for details.
 Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
 
+> Task :app:desugarDebugFileDependencies
+> Task :app:compressDebugAssets
 > Task :app:dexBuilderDebug
+> Task :app:processDebugJavaRes NO-SOURCE
 > Task :app:mergeDebugGlobalSynthetics
-> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugStartupProfile
+> Task :app:checkDebugDuplicateClasses
 > Task :app:mergeDebugJniLibFolders
+> Task :app:mergeLibDexDebug
 > Task :app:mergeDebugNativeLibs NO-SOURCE
 > Task :app:stripDebugDebugSymbols NO-SOURCE
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
+> Task :app:bundleDebugClassesToCompileJar
 > Task :app:preDebugAndroidTestBuild SKIPPED
 > Task :app:javaPreCompileDebugAndroidTest
-> Task :app:bundleDebugClassesToCompileJar
+> Task :app:mergeDebugJavaResource
 > Task :app:mergeProjectDexDebug
-> Task :app:checkDebugAndroidTestAarMetadata FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796591350732.json
+> Task :app:mergeExtDexDebug
+> Task :app:checkDebugAndroidTestAarMetadata
+> Task :app:generateDebugAndroidTestResValues
+> Task :app:mapDebugAndroidTestSourceSetPaths
+> Task :app:generateDebugAndroidTestResources
+> Task :app:mergeDebugAndroidTestResources
+> Task :app:processDebugAndroidTestManifest
+> Task :app:mergeDebugAndroidTestShaders
+> Task :app:compileDebugAndroidTestShaders NO-SOURCE
+> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergeDebugAndroidTestAssets
+> Task :app:compressDebugAndroidTestAssets
+> Task :app:desugarDebugAndroidTestFileDependencies
+> Task :app:processDebugAndroidTestJavaRes NO-SOURCE
+> Task :app:processDebugAndroidTestResources
+> Task :app:mergeDebugAndroidTestJavaResource
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+
+> Task :app:compileDebugAndroidTestJavaWithJavac FAILED
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:64: error: cannot find symbol
+            fail(method + " " + path + " expected " + expected + " but got " + code + ": " + reply.text());
+            ^
+  symbol:   method fail(String)
+  location: class TitanIntegrationTest
+1 error
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796591546510.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/HeroesGPT/HeroesGPT/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':app:checkDebugAndroidTestAarMetadata' (registered by plugin 'com.android.internal.application').
-> Configuration `:app:debugAndroidTestRuntimeClasspath` contains AndroidX dependencies, but the `android.useAndroidX` property is not enabled, which may cause runtime issues.
-  Set `android.useAndroidX=true` in the `gradle.properties` file and retry.
-  The following AndroidX dependencies are detected:
-  :app:debugAndroidTestRuntimeClasspath -> androidx.test:core:1.5.0
-  :app:debugAndroidTestRuntimeClasspath -> androidx.test.ext:junit:1.1.5 -> androidx.annotation:annotation:1.2.0
-  :app:debugAndroidTestRuntimeClasspath -> androidx.test.ext:junit:1.1.5 -> androidx.test:monitor:1.6.1
-  :app:debugAndroidTestRuntimeClasspath -> androidx.test:runner:1.5.2 -> androidx.test:annotation:1.0.1
-  :app:debugAndroidTestRuntimeClasspath -> androidx.test:runner:1.5.2 -> androidx.test:annotation:1.0.1 -> androidx.annotation:annotation-experimental:1.1.0
-  :app:debugAndroidTestRuntimeClasspath -> androidx.test:core:1.5.0 -> androidx.tracing:tracing:1.0.0
-  :app:debugAndroidTestRuntimeClasspath -> androidx.test:core:1.5.0 -> androidx.test.services:storage:1.4.2
-  :app:debugAndroidTestRuntimeClasspath -> androidx.test:core:1.5.0 -> androidx.lifecycle:lifecycle-common:2.3.1
-  :app:debugAndroidTestRuntimeClasspath -> androidx.test:core:1.5.0 -> androidx.concurrent:concurrent-futures:1.1.0
-  :app:debugAndroidTestRuntimeClasspath -> androidx.test.ext:junit:1.1.5
-  :app:debugAndroidTestRuntimeClasspath -> androidx.test:runner:1.5.2
+Execution failed for task ':app:compileDebugAndroidTestJavaWithJavac' (registered by plugin 'com.android.internal.application').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:64: error: cannot find symbol
+              fail(method + " " + path + " expected " + expected + " but got " + code + ": " + reply.text());
+              ^
+    symbol:   method fail(String)
+    location: class TitanIntegrationTest
+  1 error
 
 * Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
+> Check your code and dependencies to fix the compilation error(s)
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
-> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
 
@@ -84,5 +100,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 26s
-34 actionable tasks: 34 executed
+BUILD FAILED in 36s
+48 actionable tasks: 48 executed
