@@ -22,21 +22,10 @@ Daemon will be stopped at the end of the build
 > Task :app:desugarDebugFileDependencies
 > Task :app:processDebugJavaRes NO-SOURCE
 > Task :app:processDebugManifestForPackage
-> Task :app:mergeDebugJavaResource
-> Task :app:mergeDebugStartupProfile
-> Task :app:mergeDebugJniLibFolders
 > Task :app:checkDebugDuplicateClasses
-> Task :app:mergeDebugNativeLibs NO-SOURCE
-> Task :app:mergeLibDexDebug
-> Task :app:stripDebugDebugSymbols NO-SOURCE
-> Task :app:validateSigningDebug
-> Task :app:writeDebugAppMetadata
-> Task :app:writeDebugSigningConfigVersions
-> Task :app:preDebugAndroidTestBuild SKIPPED
-> Task :app:javaPreCompileDebugAndroidTest
-> Task :app:checkDebugAndroidTestAarMetadata
+> Task :app:mergeDebugStartupProfile
 > Task :app:processDebugResources
-> Task :app:generateDebugAndroidTestResValues
+> Task :app:mergeDebugJavaResource
 > Task :app:compressDebugAssets
 > Task :app:mergeExtDexDebug
 
@@ -48,303 +37,46 @@ Note: Recompile with -Xlint:unchecked for details.
 
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugGlobalSynthetics
-> Task :app:mapDebugAndroidTestSourceSetPaths
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:javaPreCompileDebugAndroidTest
 > Task :app:bundleDebugClassesToCompileJar
-> Task :app:generateDebugAndroidTestResources
-> Task :app:mergeDebugAndroidTestResources
-> Task :app:processDebugAndroidTestManifest
-> Task :app:mergeDebugAndroidTestShaders
-> Task :app:compileDebugAndroidTestShaders NO-SOURCE
-> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
-> Task :app:mergeDebugAndroidTestAssets
-> Task :app:compressDebugAndroidTestAssets
-> Task :app:desugarDebugAndroidTestFileDependencies
-> Task :app:processDebugAndroidTestJavaRes NO-SOURCE
-> Task :app:checkDebugAndroidTestDuplicateClasses
-> Task :app:mergeDebugAndroidTestJavaResource
-> Task :app:mergeExtDexDebugAndroidTest
-> Task :app:mergeDebugAndroidTestJniLibFolders
-> Task :app:mergeLibDexDebugAndroidTest
-> Task :app:processDebugAndroidTestResources
-> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
 > Task :app:mergeProjectDexDebug
-
-> Task :app:compileDebugAndroidTestJavaWithJavac FAILED
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:19: error: package android.test does not exist
-public class TitanIntegrationTest extends android.test.InstrumentationTestCase {
-                                                      ^
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:53: error: cannot find symbol
-            fail(method + " " + path + " expected " + expected + " but got " + code + ": " + reply.text());
-            ^
-  symbol:   method fail(String)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:89: error: cannot find symbol
-        Context c = getInstrumentation().getTargetContext();
-                    ^
-  symbol:   method getInstrumentation()
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:102: error: cannot find symbol
-        assertEquals("alive", TitanStore.db().optString("probe"));
-        ^
-  symbol:   method assertEquals(String,String)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:103: error: cannot find symbol
-        assertTrue(TitanStore.db().optString("blob").length() > 16 * 1024 * 1024);
-        ^
-  symbol:   method assertTrue(boolean)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:115: error: cannot find symbol
-        assertFalse(session.isEmpty());
-        ^
-  symbol:   method assertFalse(boolean)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:118: error: cannot find symbol
-        assertTrue(boot.getJSONObject("engine").getBoolean("ready"));
-        ^
-  symbol:   method assertTrue(boolean)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:123: error: cannot find symbol
-                assertEquals("none", row.optString("runtime"));
-                ^
-  symbol:   method assertEquals(String,String)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:126: error: incompatible types: JSONObject cannot be converted to JSONArray
-        JSONArray providers = json("GET", "/api/providers", null);
-                                  ^
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:130: error: cannot find symbol
-                assertEquals("qwen_guest", provider.optString("kind"));
-                ^
-  symbol:   method assertEquals(String,String)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:136: error: cannot find symbol
-        assertEquals("TitanSmoke", project);
-        ^
-  symbol:   method assertEquals(String,String)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:144: error: incompatible types: JSONObject cannot be converted to JSONArray
-        JSONArray files = json("GET", "/api/files?project=" + project, null);
-                              ^
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:145: error: cannot find symbol
-        assertNotNull(find(files, "path", notePath));
-        ^
-  symbol:   method assertNotNull(JSONObject)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:148: error: cannot find symbol
-        assertEquals(text, readFile.optString("text"));
-        ^
-  symbol:   method assertEquals(String,String)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:151: error: cannot find symbol
-        assertEquals(text, new String(raw.body, StandardCharsets.UTF_8));
-        ^
-  symbol:   method assertEquals(String,String)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:160: error: incompatible types: JSONObject cannot be converted to JSONArray
-        files = json("GET", "/api/files?project=" + project, null);
-                    ^
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:161: error: cannot find symbol
-        assertNotNull(find(files, "path", notePath));
-        ^
-  symbol:   method assertNotNull(JSONObject)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:162: error: cannot find symbol
-        assertNull(find(files, "path", "uploads/later.txt"));
-        ^
-  symbol:   method assertNull(JSONObject)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:164: error: cannot find symbol
-        assertTrue(sweep.getInt("scanned") >= 1);
-        ^
-  symbol:   method assertTrue(boolean)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:166: error: cannot find symbol
-        assertTrue(xray.getLong("files") >= 1);
-        ^
-  symbol:   method assertTrue(boolean)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:170: error: cannot find symbol
-        assertTrue(backupBytes.length > 32);
-        ^
-  symbol:   method assertTrue(boolean)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:171: error: cannot find symbol
-        assertEquals("PTB2", new String(backupBytes, 0, 4, StandardCharsets.US_ASCII));
-        ^
-  symbol:   method assertEquals(String,String)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:176: error: incompatible types: JSONObject cannot be converted to JSONArray
-        files = json("GET", "/api/files?project=" + project, null);
-                    ^
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:177: error: cannot find symbol
-        assertNotNull(find(files, "path", notePath));
-        ^
-  symbol:   method assertNotNull(JSONObject)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:193: error: cannot find symbol
-        assertEquals(bigLength, bigReply.body.length);
-        ^
-  symbol:   method assertEquals(int,int)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:196: error: cannot find symbol
-        assertTrue(json("GET", "/api/skills", null).length() > 0);
-        ^
-  symbol:   method assertTrue(boolean)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:197: error: cannot find symbol
-        assertTrue(json("GET", "/api/tools", null).length() > 0);
-        ^
-  symbol:   method assertTrue(boolean)
-  location: class TitanIntegrationTest
-/home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:201: error: cannot find symbol
-        assertEquals(chatId, json("GET", "/api/chats/" + chatId, null).getString("id"));
-        ^
-  symbol:   method assertEquals(String,String)
-  location: class TitanIntegrationTest
-28 errors
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796591209293.json
+> Task :app:checkDebugAndroidTestAarMetadata FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796591350732.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/HeroesGPT/HeroesGPT/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':app:compileDebugAndroidTestJavaWithJavac' (registered by plugin 'com.android.internal.application').
-> Compilation failed; see the compiler output below.
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:19: error: package android.test does not exist
-  public class TitanIntegrationTest extends android.test.InstrumentationTestCase {
-                                                        ^
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:53: error: cannot find symbol
-              fail(method + " " + path + " expected " + expected + " but got " + code + ": " + reply.text());
-              ^
-    symbol:   method fail(String)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:89: error: cannot find symbol
-          Context c = getInstrumentation().getTargetContext();
-                      ^
-    symbol:   method getInstrumentation()
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:102: error: cannot find symbol
-          assertEquals("alive", TitanStore.db().optString("probe"));
-          ^
-    symbol:   method assertEquals(String,String)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:103: error: cannot find symbol
-          assertTrue(TitanStore.db().optString("blob").length() > 16 * 1024 * 1024);
-          ^
-    symbol:   method assertTrue(boolean)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:115: error: cannot find symbol
-          assertFalse(session.isEmpty());
-          ^
-    symbol:   method assertFalse(boolean)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:118: error: cannot find symbol
-          assertTrue(boot.getJSONObject("engine").getBoolean("ready"));
-          ^
-    symbol:   method assertTrue(boolean)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:123: error: cannot find symbol
-                  assertEquals("none", row.optString("runtime"));
-                  ^
-    symbol:   method assertEquals(String,String)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:126: error: incompatible types: JSONObject cannot be converted to JSONArray
-          JSONArray providers = json("GET", "/api/providers", null);
-                                    ^
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:130: error: cannot find symbol
-                  assertEquals("qwen_guest", provider.optString("kind"));
-                  ^
-    symbol:   method assertEquals(String,String)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:136: error: cannot find symbol
-          assertEquals("TitanSmoke", project);
-          ^
-    symbol:   method assertEquals(String,String)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:144: error: incompatible types: JSONObject cannot be converted to JSONArray
-          JSONArray files = json("GET", "/api/files?project=" + project, null);
-                                ^
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:145: error: cannot find symbol
-          assertNotNull(find(files, "path", notePath));
-          ^
-    symbol:   method assertNotNull(JSONObject)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:148: error: cannot find symbol
-          assertEquals(text, readFile.optString("text"));
-          ^
-    symbol:   method assertEquals(String,String)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:151: error: cannot find symbol
-          assertEquals(text, new String(raw.body, StandardCharsets.UTF_8));
-          ^
-    symbol:   method assertEquals(String,String)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:160: error: incompatible types: JSONObject cannot be converted to JSONArray
-          files = json("GET", "/api/files?project=" + project, null);
-                      ^
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:161: error: cannot find symbol
-          assertNotNull(find(files, "path", notePath));
-          ^
-    symbol:   method assertNotNull(JSONObject)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:162: error: cannot find symbol
-          assertNull(find(files, "path", "uploads/later.txt"));
-          ^
-    symbol:   method assertNull(JSONObject)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:164: error: cannot find symbol
-          assertTrue(sweep.getInt("scanned") >= 1);
-          ^
-    symbol:   method assertTrue(boolean)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:166: error: cannot find symbol
-          assertTrue(xray.getLong("files") >= 1);
-          ^
-    symbol:   method assertTrue(boolean)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:170: error: cannot find symbol
-          assertTrue(backupBytes.length > 32);
-          ^
-    symbol:   method assertTrue(boolean)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:171: error: cannot find symbol
-          assertEquals("PTB2", new String(backupBytes, 0, 4, StandardCharsets.US_ASCII));
-          ^
-    symbol:   method assertEquals(String,String)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:176: error: incompatible types: JSONObject cannot be converted to JSONArray
-          files = json("GET", "/api/files?project=" + project, null);
-                      ^
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:177: error: cannot find symbol
-          assertNotNull(find(files, "path", notePath));
-          ^
-    symbol:   method assertNotNull(JSONObject)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:193: error: cannot find symbol
-          assertEquals(bigLength, bigReply.body.length);
-          ^
-    symbol:   method assertEquals(int,int)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:196: error: cannot find symbol
-          assertTrue(json("GET", "/api/skills", null).length() > 0);
-          ^
-    symbol:   method assertTrue(boolean)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:197: error: cannot find symbol
-          assertTrue(json("GET", "/api/tools", null).length() > 0);
-          ^
-    symbol:   method assertTrue(boolean)
-    location: class TitanIntegrationTest
-  /home/runner/work/HeroesGPT/HeroesGPT/app/src/androidTest/java/com/heroes/gpt/TitanIntegrationTest.java:201: error: cannot find symbol
-          assertEquals(chatId, json("GET", "/api/chats/" + chatId, null).getString("id"));
-          ^
-    symbol:   method assertEquals(String,String)
-    location: class TitanIntegrationTest
-  28 errors
+Execution failed for task ':app:checkDebugAndroidTestAarMetadata' (registered by plugin 'com.android.internal.application').
+> Configuration `:app:debugAndroidTestRuntimeClasspath` contains AndroidX dependencies, but the `android.useAndroidX` property is not enabled, which may cause runtime issues.
+  Set `android.useAndroidX=true` in the `gradle.properties` file and retry.
+  The following AndroidX dependencies are detected:
+  :app:debugAndroidTestRuntimeClasspath -> androidx.test:core:1.5.0
+  :app:debugAndroidTestRuntimeClasspath -> androidx.test.ext:junit:1.1.5 -> androidx.annotation:annotation:1.2.0
+  :app:debugAndroidTestRuntimeClasspath -> androidx.test.ext:junit:1.1.5 -> androidx.test:monitor:1.6.1
+  :app:debugAndroidTestRuntimeClasspath -> androidx.test:runner:1.5.2 -> androidx.test:annotation:1.0.1
+  :app:debugAndroidTestRuntimeClasspath -> androidx.test:runner:1.5.2 -> androidx.test:annotation:1.0.1 -> androidx.annotation:annotation-experimental:1.1.0
+  :app:debugAndroidTestRuntimeClasspath -> androidx.test:core:1.5.0 -> androidx.tracing:tracing:1.0.0
+  :app:debugAndroidTestRuntimeClasspath -> androidx.test:core:1.5.0 -> androidx.test.services:storage:1.4.2
+  :app:debugAndroidTestRuntimeClasspath -> androidx.test:core:1.5.0 -> androidx.lifecycle:lifecycle-common:2.3.1
+  :app:debugAndroidTestRuntimeClasspath -> androidx.test:core:1.5.0 -> androidx.concurrent:concurrent-futures:1.1.0
+  :app:debugAndroidTestRuntimeClasspath -> androidx.test.ext:junit:1.1.5
+  :app:debugAndroidTestRuntimeClasspath -> androidx.test:runner:1.5.2
 
 * Try:
-> Check your code and dependencies to fix the compilation error(s)
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
 
@@ -352,5 +84,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 25s
-50 actionable tasks: 50 executed
+BUILD FAILED in 26s
+34 actionable tasks: 34 executed
