@@ -26,8 +26,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build app and instrumentation tests
         run: |
+          mkdir -p .titan-smoke
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          gradle assembleDebug assembleDebugAndroidTest --no-daemon
+          set -o pipefail
+          gradle assembleDebug assembleDebugAndroidTest --no-daemon 2>&1 | tee .titan-smoke/build.log
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
