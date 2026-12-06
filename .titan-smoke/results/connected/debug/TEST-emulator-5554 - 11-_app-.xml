@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuite name="com.heroes.gpt.TitanIntegrationTest" tests="1" failures="0" errors="0" skipped="0" time="2.026" timestamp="2026-12-06T21:20:59" hostname="localhost">
+<testsuite name="com.heroes.gpt.TitanIntegrationTest" tests="1" failures="0" errors="0" skipped="0" time="2.973" timestamp="2026-12-06T21:25:47" hostname="localhost">
   <properties>
     <property name="device" value="emulator-5554 - 11" />
     <property name="flavor" value="" />
     <property name="project" value=":app" />
   </properties>
-  <testcase name="testTitanAdapterAgainstAndroidRuntime" classname="com.heroes.gpt.TitanIntegrationTest" time="1.356" />
+  <testcase name="testTitanAdapterAgainstAndroidRuntime" classname="com.heroes.gpt.TitanIntegrationTest" time="2.208" />
 </testsuite>

@@ -1,27 +1,15 @@
-12-06 21:20:56.629  2374  2394 I TestRunner: started: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
-12-06 21:20:56.699  2374  2386 I com.heroes.gpt: Background young concurrent copying GC freed 90868(4252KB) AllocSpace objects, 9(63MB) LOS objects, 19% free, 98MB/122MB, paused 11.580ms total 52.963ms
-12-06 21:20:57.527  2374  2414 I com.heroes.gpt: Waiting for a blocking GC Alloc
-12-06 21:20:57.531  2374  2414 I com.heroes.gpt: Starting a blocking GC Alloc
-12-06 21:20:57.727   509   646 E WifiScoringParams: Invalid frequency(-1), using 5G as default rssi array
-12-06 21:20:57.728   509   646 E WifiHealthMonitor:  Hit PackageManager exception
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: android.content.pm.PackageManager$NameNotFoundException: com.google.android.wifi
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at android.app.ApplicationPackageManager.getPackageInfoAsUser(ApplicationPackageManager.java:206)
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at android.app.ApplicationPackageManager.getPackageInfo(ApplicationPackageManager.java:178)
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.extractCurrentSoftwareBuildInfo(WifiHealthMonitor.java:545)
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.postBootSwBuildCheck(WifiHealthMonitor.java:477)
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.postBootDetectionHandler(WifiHealthMonitor.java:468)
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.access$200(WifiHealthMonitor.java:70)
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor$2.onAlarm(WifiHealthMonitor.java:163)
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at android.app.AlarmManager$ListenerWrapper.run(AlarmManager.java:239)
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at android.os.Handler.handleCallback(Handler.java:938)
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at android.os.Handler.dispatchMessage(Handler.java:99)
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at android.os.Looper.loop(Looper.java:223)
-12-06 21:20:57.728   509   646 E WifiHealthMonitor: 	at android.os.HandlerThread.run(HandlerThread.java:67)
-12-06 21:20:57.735   509   646 W system_server: Core platform API violation: Lsun/misc/Unsafe;->allocateInstance(Ljava/lang/Class;)Ljava/lang/Object; from /apex/com.android.wifi/javalib/service-wifi.jar using linking
-12-06 21:20:57.735   509   646 W UnsafeUtil: platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
-12-06 21:20:57.911  2374  2394 I com.heroes.gpt: Waiting for a blocking GC Alloc
-12-06 21:20:57.924  2374  2394 I com.heroes.gpt: WaitForGcToComplete blocked Alloc on ClassLinker for 12.465ms
-12-06 21:20:57.924  2374  2394 I com.heroes.gpt: Starting a blocking GC Alloc
-12-06 21:20:57.963  2374  2394 I chatty  : uid=10130(com.heroes.gpt) roidJUnitRunner identical 1 line
-12-06 21:20:57.963  2374  2394 I com.heroes.gpt: Starting a blocking GC Alloc
-12-06 21:20:58.015  2374  2394 I TestRunner: finished: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-06 21:25:44.648  2435  2455 I TestRunner: started: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-06 21:25:44.780  2435  2447 I com.heroes.gpt: Background young concurrent copying GC freed 94586(4379KB) AllocSpace objects, 9(63MB) LOS objects, 13% free, 147MB/171MB, paused 17.881ms total 97.708ms
+12-06 21:25:44.882  2435  2455 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:25:44.882  2435  2455 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:25:44.888  2435  2455 I com.heroes.gpt: Alloc concurrent copying GC freed 86(30KB) AllocSpace objects, 2(48MB) LOS objects, 15% free, 131MB/155MB, paused 8us total 5.979ms
+12-06 21:25:44.888  2435  2447 I com.heroes.gpt: WaitForGcToComplete blocked Background on ClassLinker for 6.142ms
+12-06 21:25:46.128  2435  2475 I com.heroes.gpt: Waiting for a blocking GC Alloc
+12-06 21:25:46.131  2435  2475 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:25:46.131  2435  2475 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:25:46.139  2435  2475 I com.heroes.gpt: Alloc concurrent copying GC freed 3(16KB) AllocSpace objects, 2(54MB) LOS objects, 16% free, 120MB/144MB, paused 7us total 7.278ms
+12-06 21:25:46.850  2435  2455 I com.heroes.gpt: Waiting for a blocking GC Alloc
+12-06 21:25:46.852  2435  2455 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:25:46.852  2435  2455 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:25:46.859  2435  2455 I com.heroes.gpt: Alloc concurrent copying GC freed 125(28KB) AllocSpace objects, 3(48MB) LOS objects, 15% free, 131MB/155MB, paused 7us total 7.018ms
+12-06 21:25:46.924  2435  2455 I TestRunner: finished: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
