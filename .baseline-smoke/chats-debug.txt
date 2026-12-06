@@ -4,6 +4,9 @@
 ./files
 ./files/data
 ./files/data/chats
+./files/data/chats/1796593605042_7290.json
 ./files/data/providers.json
 ./files/data/settings.json
 ./files/data/keys.json
+./shared_prefs
+./shared_prefs/omega_store.xml
