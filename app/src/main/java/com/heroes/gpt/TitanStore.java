@@ -113,13 +113,13 @@ final class TitanStore {
         arr(d, "custom_skills");
         arr(d, "custom_tools");
         obj(d, "mcp");
-        obj(d, "mcp").put("servers", obj(obj(d, "mcp"), "servers"));
+        put(obj(d, "mcp"), "servers", obj(obj(d, "mcp"), "servers"));
         obj(d, "env");
         obj(d, "chats");
         arr(d, "projects");
         obj(d, "modalities");
-        if (!d.has("default_model")) d.put("default_model", "");
-        if (!d.has("seeded")) d.put("seeded", false);
+        if (!d.has("default_model")) put(d, "default_model", "");
+        if (!d.has("seeded")) put(d, "seeded", false);
     }
 
     static JSONObject db() {
@@ -158,11 +158,15 @@ final class TitanStore {
         }
     }
 
+    private static void put(JSONObject parent, String key, Object value) {
+        try { parent.put(key, value); } catch (Exception ignored) { }
+    }
+
     static JSONObject obj(JSONObject parent, String key) {
         JSONObject o = parent.optJSONObject(key);
         if (o == null) {
             o = new JSONObject();
-            parent.put(key, o);
+            put(parent, key, o);
         }
         return o;
     }
@@ -171,7 +175,7 @@ final class TitanStore {
         JSONArray a = parent.optJSONArray(key);
         if (a == null) {
             a = new JSONArray();
-            parent.put(key, a);
+            put(parent, key, a);
         }
         return a;
     }
