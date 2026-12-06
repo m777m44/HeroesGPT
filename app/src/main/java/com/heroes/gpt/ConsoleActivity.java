@@ -162,7 +162,7 @@ public class ConsoleActivity extends Activity {
         new Thread(() -> {
             try {
                 Updater.Info info = Updater.check();
-                if (info.versionCode <= Updater.currentVersionCode(this)) return;
+                if (!Updater.isNewer(this, info)) return;
                 ui.post(() -> {
                     if (isFinishing()) return;
                     new AlertDialog.Builder(this)

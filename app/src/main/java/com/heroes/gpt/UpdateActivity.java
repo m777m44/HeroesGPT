@@ -48,10 +48,9 @@ public class UpdateActivity extends Activity {
         new Thread(() -> {
             try {
                 Updater.Info info = Updater.check();
-                int cur = Updater.currentVersionCode(this);
                 ui.post(() -> {
                     notes.setText(info.notes == null ? "" : info.notes);
-                    if (info.versionCode > cur) {
+                    if (Updater.isNewer(UpdateActivity.this, info)) {
                         newVer.setText(info.versionName);
                         status.setText(getString(R.string.update_available, info.versionName, ""));
                         installBtn.setVisibility(View.VISIBLE);
