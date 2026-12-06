@@ -28,7 +28,7 @@ all themes, attachments, Puter, sources, services and internal updates.
 | **alok-108/phantom** | Trojan Source/bidi/zero-width/Unicode-tag scans, invisible-character stripping, provenance extraction and instruction validation. |
 
 The **Tool Fabric** exposes **72 executable tools** with visible parameters and
-real output. **Model Nexus** contains **39 local/cloud models**, including
+real output. **Model Nexus** contains **38 bundled local/cloud models**, including
 keyless cloud routes and Ollama local model tags. Tools can be invoked manually,
 through AndroidHarness ACT, or by parallel native swarm/subagent workers. Every
 run is checkpointed. Knowledge answers cite actual ingested chunks or bundled

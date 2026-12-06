@@ -5,7 +5,7 @@
   "mandatory": false,
   "apk": "https://github.com/m777m44/HeroesGPT/releases/download/v10.0/HeroesGPT-v10.0.apk",
   "url": "https://github.com/m777m44/HeroesGPT/releases/download/v10.0/HeroesGPT-v10.0.apk",
-  "notes": "HEROESGPT v10.0 · PROJECT OMEGA — AndroidHarness-centered Plan/Act/Explore/Review/Swarm runtime with parallel subagents, checkpoints and streaming tool events. Nine source integrations: AndroidHarness, Echo, RCLI, The harness, Rover, WeKnora, FinRobot, cursor-security-automation and phantom-lang. 72 executable tools, 39 local/cloud models, cited offline knowledge, Echo memory/library, Rover task board, financial calculators, secret/Trojan Source scanning, Phantom validation, SARIF export, free voice input/output, and the complete v9.2 module/theme/voice/provider baseline. Signed production APK; bundled compressed source vaults include the runnable AndroidHarness originals.",
+  "notes": "HEROESGPT v10.0 · PROJECT OMEGA — AndroidHarness-centered Plan/Act/Explore/Review/Swarm runtime with parallel subagents, checkpoints and streaming tool events. Nine source integrations: AndroidHarness, Echo, RCLI, The harness, Rover, WeKnora, FinRobot, cursor-security-automation and phantom-lang. 72 executable tools, 38 bundled local/cloud models, cited offline knowledge, Echo memory/library, Rover task board, financial calculators, secret/Trojan Source scanning, Phantom validation, SARIF export, free voice input/output, and the complete v9.2 module/theme/voice/provider baseline. Signed production APK; bundled compressed source vaults include the runnable AndroidHarness originals.",
   "integrations": [
     "Sanuu7/AndroidHarness",
     "hari8421/Echo",
