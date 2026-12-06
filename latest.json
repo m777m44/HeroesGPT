@@ -3,10 +3,12 @@
   "versionName": "11.0.0",
   "minSdk": 26,
   "mandatory": false,
+  "size": 91367217,
+  "sha256": "27df4f2b75b8d3e2b9867c3c65878000f260f1c721d0fd81c6e3673331b130f2",
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v11.0/HeroesGPT-v11.0.apk",
   "apk": "https://github.com/m777m44/HeroesGPT/releases/download/v11.0/HeroesGPT-v11.0.apk",
   "url": "https://github.com/m777m44/HeroesGPT/releases/download/v11.0/HeroesGPT-v11.0.apk",
-  "notes": "HEROESGPT v11.0 · TITAN × PROJECT OMEGA — دمج كامل لمستودع dark-ps/Titan (ab4916f) بواجهته الأصلية (23 لغة مع دعم العربية RTL و10 رسوم TGS)، محرك Cloudflare Workers AI WebSocket المُصلح (glm-4.7-flash وglm-5.2 ونماذج @cf/*)، 1,002 مهارة مدمجة، 19 أداة Titan أصلية (ملفات، بحث ويب DuckDuckGo/Wikipedia/GitHub، Hugging Face، Runlet sandbox، Catbox، shell، X-ray، Secret Sweep، Time Machine) + 72 أداة OMEGA، عميل MCP حيّ عبر HTTP/SSE (بروتوكول 2025-06-18)، محلّل curl لبناء مزوّدي API، خزنة مفاتيح AES-256-GCM ونسخ يومية مشفّرة ومصادقة scrypt ونسخ PTB2 احتياطي متوافق مع Titan. إضافة نماذج مجانية جديدة أبرزها OpenCode Zen / Mobile (big-pickle وglm-5.3-flash-free وdeepseek-v4.1-flash-free وmimo-v2.6-flash-free وnemotron وmuse-spark عبر /responses) مع تحديث حيّ من opencode.ai/zen/v1 وmodels.dev/api.json وOpenRouter :free وفلاتر NEXUS جديدة ومحدّث داخلي ديناميكي.",
+  "notes": "HEROESGPT v11.0 · TITAN × PROJECT OMEGA — دمج كامل لمستودع dark-ps/Titan (ab4916f) بواجهته الأصلية (23 لغة مع دعم العربية RTL و10 رسوم TGS)، محرك Cloudflare Workers AI WebSocket المُصلح (glm-4.7-flash وglm-5.2 ونماذج @cf/*)، 1,002 مهارة مدمجة، 19 أداة Titan أصلية + 72 أداة OMEGA، عميل MCP حيّ عبر HTTP/SSE (2025-06-18)، محلّل curl لبناء مزوّدي API، خزنة مفاتيح AES-256-GCM ونسخ يومية مشفّرة ومصادقة scrypt ونسخ PTB2 احتياطي متوافق مع Titan. إضافة نماذج مجانية جديدة أبرزها OpenCode Zen / Mobile (big-pickle وglm-5.3-flash-free وdeepseek-v4.1-flash-free وmimo-v2.6-flash-free وnemotron وmuse-spark عبر /responses) مع تحديث حيّ من opencode.ai/zen/v1 وmodels.dev/api.json وOpenRouter :free (104 نماذج / 72 بلا مفتاح) ومحدّث داخلي ديناميكي. ملاحظة لمستخدمي v10.0: ثبّت v11.0 مرة واحدة من الرابط https://github.com/m777m44/HeroesGPT/releases/download/v11.0/HeroesGPT-v11.0.apk لتفعيل التحديث الداخلي الديناميكي لكل الإصدارات القادمة.",
   "integrations": [
     "dark-ps/Titan",
     "OpenCode Zen / Mobile",
