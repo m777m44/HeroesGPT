@@ -20,7 +20,74 @@ public class Api {
     public static final java.util.concurrent.atomic.AtomicBoolean CANCEL =
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
+    /**
+     * Per-run cancellation for isolated agents such as Titan.  The legacy global
+     * flag remains for the original screens; a scope lets one run stop its own
+     * HTTP request without interrupting unrelated streaming chats.
+     */
+    public static final class CancelScope {
+        private volatile boolean cancelled = false;
+        private volatile HttpURLConnection connection;
+        private volatile InputStream input;
+
+        public void cancel() {
+            cancelled = true;
+            HttpURLConnection c = connection;
+            InputStream in = input;
+            if (in != null) try { in.close(); } catch (Exception ignored) { }
+            if (c != null) try { c.disconnect(); } catch (Exception ignored) { }
+        }
+    }
+
+    private static final ThreadLocal<CancelScope> CANCEL_SCOPE = new ThreadLocal<>();
+
+    public static CancelScope openCancelScope() {
+        CancelScope scope = new CancelScope();
+        CANCEL_SCOPE.set(scope);
+        return scope;
+    }
+
+    public static void closeCancelScope(CancelScope scope) {
+        if (scope == null) return;
+        if (CANCEL_SCOPE.get() == scope) CANCEL_SCOPE.remove();
+        scope.connection = null;
+        scope.input = null;
+    }
+
+    public static boolean cancelRequested() {
+        CancelScope scope = CANCEL_SCOPE.get();
+        return scope != null && scope.cancelled;
+    }
+
+    public static boolean cancelScopeActive() {
+        return CANCEL_SCOPE.get() != null;
+    }
+
+    /** Used by transport clients that own their connection (for example Qwen). */
+    public static void attachConnection(HttpURLConnection connection) {
+        CancelScope scope = CANCEL_SCOPE.get();
+        if (scope != null) scope.connection = connection;
+    }
+
+    public static void attachInput(InputStream input) {
+        CancelScope scope = CANCEL_SCOPE.get();
+        if (scope != null) scope.input = input;
+    }
+
+    public static void throwIfCancelled() throws java.io.IOException {
+        if (cancelRequested()) throw new java.io.IOException("GENERATION_STOPPED");
+    }
+
     public static String chat(Provider p, String system, String userContent) throws Exception {
+        return chatRequest(p, system, userContent);
+    }
+
+    /** OpenAI-compatible multimodal request (text + image_url content parts). */
+    public static String chatParts(Provider p, String system, JSONArray content) throws Exception {
+        return chatRequest(p, system, content);
+    }
+
+    private static String chatRequest(Provider p, String system, Object userContent) throws Exception {
         Exception last = null;
         for (int attempt = 0; attempt < 3; attempt++) {
             long started = System.currentTimeMillis();
@@ -32,7 +99,11 @@ public class Api {
             } catch (Exception e) {
                 NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
                         len(system) + len(userContent), 0);
-                if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
+                if (cancelRequested() || String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                    if (!String.valueOf(e.getMessage()).contains("GENERATION_STOPPED"))
+                        throw new java.io.IOException("GENERATION_STOPPED");
+                    throw e;
+                }
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = m.startsWith("HTTP 401") || m.startsWith("HTTP 403")
                         || m.startsWith("HTTP 404") || m.startsWith("HTTP 400");
@@ -60,7 +131,11 @@ public class Api {
             } catch (Exception e) {
                 NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
                         len(system) + len(userContent), 0);
-                if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
+                if (cancelRequested() || String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                    if (!String.valueOf(e.getMessage()).contains("GENERATION_STOPPED"))
+                        throw new java.io.IOException("GENERATION_STOPPED");
+                    throw e;
+                }
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = m.startsWith("HTTP 401") || m.startsWith("HTTP 403")
                         || m.startsWith("HTTP 404") || m.startsWith("HTTP 400");
@@ -78,7 +153,10 @@ public class Api {
         return chat(p, system, userContent);
     }
 
-    private static int len(String s) { return s == null ? 0 : s.length(); }
+    private static int len(Object s) {
+        if (s == null) return 0;
+        return s instanceof String ? ((String) s).length() : s.toString().length();
+    }
 
     private static Exception friendlyNetwork(Throwable e) {
         String m = String.valueOf(e.getMessage() == null ? e.toString() : e.getMessage());
@@ -121,7 +199,7 @@ public class Api {
         return 3000L;
     }
 
-    private static String chatOnce(Provider p, String system, String userContent,
+    private static String chatOnce(Provider p, String system, Object userContent,
                                    boolean stream, Live live) throws Exception {
         String kind = p.kind == null ? "" : p.kind;
         if ("qwen_guest".equalsIgnoreCase(kind)) {
@@ -129,7 +207,7 @@ public class Api {
             return QwenGuest.chat(c, p, system, userContent, live);
         }
         if ("simple".equalsIgnoreCase(kind)) {
-            return simpleChat(p, system, userContent, live);
+            return simpleChat(p, system, userContent == null ? "" : userContent.toString(), live);
         }
         String base = p.base.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
@@ -155,6 +233,7 @@ public class Api {
         body.put("messages", msgs);
 
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        attachConnection(conn);
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(30000);
         conn.setReadTimeout(240000);
@@ -188,7 +267,9 @@ public class Api {
         if (freePoll) markFreeCall();
         int code = conn.getResponseCode();
         InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        attachInput(is);
         String serverType = conn.getHeaderField("Content-Type");
+        throwIfCancelled();
 
         if (stream && code < 400 && serverType != null && serverType.contains("text/event-stream")) {
             String text = readStreaming(is, live);
@@ -228,12 +309,15 @@ public class Api {
         url += "?prompt=" + java.net.URLEncoder.encode(prompt, "UTF-8");
 
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        attachConnection(conn);
         conn.setRequestMethod("GET");
         conn.setConnectTimeout(30000);
         conn.setReadTimeout(240000);
         conn.setRequestProperty("User-Agent", "HeroesGPT/6.0 (Android)");
         int code = conn.getResponseCode();
-        String response = read(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
+        InputStream replyStream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        attachInput(replyStream);
+        String response = read(replyStream);
         conn.disconnect();
         if (code >= 400) throw new Exception(friendly(code, response));
 
@@ -269,7 +353,7 @@ public class Api {
         long lastEmit = 0;
         int n;
         while ((n = is.read(buf)) > 0) {
-            if (CANCEL.get()) {
+            if (CANCEL.get() || cancelRequested()) {
                 is.close();
                 throw new java.io.IOException("GENERATION_STOPPED");
             }
@@ -353,6 +437,7 @@ public class Api {
         StringBuilder sb = new StringBuilder();
         int n;
         while ((n = is.read(buf)) > 0) {
+            throwIfCancelled();
             sb.append(new String(buf, 0, n, StandardCharsets.UTF_8));
         }
         is.close();

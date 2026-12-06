@@ -29,6 +29,7 @@ final class TitanStore {
     private static final Pattern PROJECT = Pattern.compile("^[^\\x00-\\x1f<>:\"/\\\\|?*]{1,60}$");
     private static JSONObject db;
     private static Context app;
+    private static volatile boolean storageHealthy = true;
 
     private TitanStore() { }
 
@@ -80,7 +81,7 @@ final class TitanStore {
         try {
             File encrypted = vaultFile();
             if (encrypted.isFile()) {
-                byte[] sealed = readBytes(encrypted, 32L * 1024 * 1024);
+                byte[] sealed = readWhole(encrypted);
                 return new JSONObject(new String(TitanVault.openDatabase(app, sealed),
                         StandardCharsets.UTF_8));
             }
@@ -88,11 +89,23 @@ final class TitanStore {
             // wrote plaintext JSON before the encrypted store was introduced.
             File legacy = dbFile();
             if (!legacy.exists()) return new JSONObject();
-            byte[] data = readBytes(legacy, 16L * 1024 * 1024);
+            byte[] data = readWhole(legacy);
             return new JSONObject(new String(data, StandardCharsets.UTF_8));
         } catch (Exception e) {
+            // Never replace an unreadable or oversized database with an empty
+            // one on the next save. Keep the original bytes untouched so a
+            // future build can recover/migrate them.
+            storageHealthy = false;
             return new JSONObject();
         }
+    }
+
+    private static byte[] readWhole(File f) throws Exception {
+        long length = f.length();
+        if (length > 64L * 1024 * 1024) {
+            throw new java.io.IOException("Titan database is too large to open safely");
+        }
+        return readBytes(f, length);
     }
 
     private static byte[] readBytes(File f, long limit) throws Exception {
@@ -135,6 +148,7 @@ final class TitanStore {
 
     static void save() {
         synchronized (LOCK) {
+            if (!storageHealthy) return;
             try {
                 ensureShape(db);
                 byte[] sealed = TitanVault.sealDatabase(app,

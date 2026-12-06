@@ -73,6 +73,7 @@ public class QwenGuest {
         String wua = cfg(c, "qwen_wua", DEF_WUA_NEW);
 
         HttpURLConnection conn = (HttpURLConnection) new URL(BASE + "/chats/new").openConnection();
+        Api.attachConnection(conn);
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(20000);
         conn.setReadTimeout(30000);
@@ -167,6 +168,7 @@ public class QwenGuest {
 
         HttpURLConnection conn = (HttpURLConnection) new URL(
                 BASE + "/chat/completions?chat_id=" + chatId).openConnection();
+        Api.attachConnection(conn);
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(30000);
         conn.setReadTimeout(240000);
@@ -196,6 +198,7 @@ public class QwenGuest {
         }
 
         InputStream is = conn.getInputStream();
+        Api.attachInput(is);
         StringBuilder answer = new StringBuilder();
         StringBuilder raw = new StringBuilder();
         StringBuilder lastThink = new StringBuilder();
@@ -204,7 +207,10 @@ public class QwenGuest {
         int n;
         try {
             while ((n = is.read(buf)) > 0) {
-                if (Api.CANCEL.get()) throw new java.io.IOException("GENERATION_STOPPED");
+                if ((Api.cancelScopeActive() && Api.cancelRequested())
+                        || (!Api.cancelScopeActive() && Api.CANCEL.get())) {
+                    throw new java.io.IOException("GENERATION_STOPPED");
+                }
                 raw.append(new String(buf, 0, n, StandardCharsets.UTF_8));
                 int sep;
                 while ((sep = raw.indexOf("\n")) >= 0) {

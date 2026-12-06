@@ -469,7 +469,12 @@ final class TitanServer {
             String project = req.queryMap.get("project"), path = req.queryMap.get("path");
             if (req.method.equals("GET")) return readFile(project, path);
             if (req.method.equals("DELETE")) {
+                if (path == null || path.trim().isEmpty() || path.trim().equals(".")
+                        || path.trim().equals("./")) {
+                    throw new ApiError("Choose a file inside the project", 400);
+                }
                 File f = TitanStore.safeFile(project, path);
+                if (!f.isFile()) throw new ApiError("File not found", 404);
                 deleteRecursive(f);
                 return new JSONObject().put("ok", true);
             }
@@ -673,7 +678,10 @@ final class TitanServer {
 
     private void seedProviders() throws Exception {
         JSONObject db = TitanStore.db();
-        if (db.optBoolean("seeded")) return;
+        if (db.optBoolean("seeded")) {
+            migrateProviderKinds();
+            return;
+        }
         try {
             List<Provider> providers = Stores.providers(c);
             NexusCatalog.ensureCoreProviders(c);
@@ -686,7 +694,7 @@ final class TitanServer {
                 String name = safeProviderName(p.name) + (i++ > 0 ? "_" + i : "");
                 while (pj.has(name)) name += "x";
                 JSONObject cfg = new JSONObject();
-                cfg.put("kind", "qwen_guest".equals(p.kind) ? "openai" : p.kind);
+                cfg.put("kind", p.kind == null || p.kind.isEmpty() ? "openai" : p.kind);
                 cfg.put("base_url", p.base).put("api_key", p.key == null ? "" : p.key)
                         .put("label", p.name).put("headers", new JSONObject())
                         .put("no_key", p.noKeyNeeded);
@@ -699,6 +707,23 @@ final class TitanServer {
         } catch (Exception ignored) { }
         db.put("seeded", true);
         TitanStore.save();
+    }
+
+    /** Repair early Titan imports that flattened Qwen Guest into OpenAI. */
+    private void migrateProviderKinds() throws Exception {
+        JSONObject all = TitanStore.obj(TitanStore.db(), "providers");
+        boolean changed = false;
+        for (java.util.Iterator<String> it = all.keys(); it.hasNext();) {
+            JSONObject cfg = all.optJSONObject(it.next());
+            if (cfg == null) continue;
+            String base = cfg.optString("base_url", "");
+            String kind = cfg.optString("kind", "openai");
+            if (base.contains("chat.qwen.ai") && "openai".equals(kind)) {
+                cfg.put("kind", "qwen_guest");
+                changed = true;
+            }
+        }
+        if (changed) TitanStore.save();
     }
 
     private static String safeProviderName(String raw) {
@@ -741,10 +766,16 @@ final class TitanServer {
         String name = b.optString("name").trim();
         if (!name.matches("^[A-Za-z_][A-Za-z0-9_]{0,40}$")) throw new ApiError("Invalid provider name");
         String kind = b.optString("kind", "openai");
-        if (!kind.equals("openai") && !kind.equals("anthropic")) throw new ApiError("Unsupported type");
+        JSONObject existing = providerConfig(name);
+        String oldKind = existing == null ? "" : existing.optString("kind", "openai");
+        boolean preservedNative = kind.equals(oldKind) && "qwen_guest".equals(kind);
+        if (!kind.equals("openai") && !kind.equals("anthropic") && !preservedNative) {
+            throw new ApiError("Unsupported type");
+        }
         String base = b.optString("base_url").trim();
         if (!base.isEmpty() && !base.matches("^https?://.*")) throw new ApiError("URL must start with http:// or https://");
         JSONObject old = providerConfig(name);
+        if (preservedNative) kind = oldKind;
         String key = b.optString("api_key");
         if (key.isEmpty() || key.startsWith("••••")) key = old == null ? "" : old.optString("api_key");
         JSONObject cfg = new JSONObject().put("kind", kind).put("base_url", base)
@@ -898,7 +929,7 @@ final class TitanServer {
         int downloaded = 0;
         for (int i = 0; i < local.length(); i++) {
             JSONObject l = local.optJSONObject(i);
-            if (l != null && l.optBoolean("downloaded")) downloaded++;
+            if (l != null && l.optBoolean("runnable")) downloaded++;
         }
         JSONObject counts = new JSONObject()
                 .put("models", TitanStore.arr(db, "models").length())
@@ -1050,19 +1081,42 @@ final class TitanServer {
         }
         if (!downloaded) throw new Exception("Download this GGUF model first in Settings → Models & APIs.");
         String base = envValue("TITAN_LOCAL_URL");
-        if (base.isEmpty()) base = "http://127.0.0.1:11434/v1";
+        if (base.isEmpty()) {
+            throw new Exception("This GGUF is downloaded, but Android has no embedded llama.cpp runtime. "
+                    + "Set TITAN_LOCAL_URL in Settings → Environment to an Ollama or llama.cpp "
+                    + "OpenAI-compatible server that serves this model, then try again.");
+        }
         Provider p = Provider.make("Local GGUF", base, model, "", true);
         p.kind = "openai";
         return p;
     }
 
     private String chatModel(Provider provider, String system, String user) throws Exception {
+        return chatModel(provider, system, user, null);
+    }
+
+    private String chatModel(Provider provider, String system, String user,
+                             JSONArray visionParts) throws Exception {
         if (provider == null) throw new Exception("No model is configured. Add one in Settings → Models & APIs.");
         String kind = provider.kind == null ? "openai" : provider.kind;
         if ("cloudflare".equalsIgnoreCase(kind)) {
             return CloudflareChat.chat(provider.model, system, user);
         }
-        if (!"anthropic".equalsIgnoreCase(kind)) return Api.chat(provider, system, user);
+        if (!"anthropic".equalsIgnoreCase(kind)) {
+            if (visionParts != null && visionParts.length() > 0
+                    && ("openai".equalsIgnoreCase(kind) || kind.isEmpty())) {
+                try {
+                    return Api.chatParts(provider, system, visionParts);
+                } catch (Exception e) {
+                    if (Api.cancelRequested()) throw e;
+                    String note = "\n\n[Image attachments could not be sent to this model ("
+                            + (e.getMessage() == null ? e.toString() : e.getMessage())
+                            + "). The answer below uses filenames and available text only.]";
+                    return Api.chat(provider, system, user + note);
+                }
+            }
+            return Api.chat(provider, system, user);
+        }
         String base = provider.base == null ? "https://api.anthropic.com" : provider.base.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
         if (base.endsWith("/v1")) base = base.substring(0, base.length() - 3);
@@ -1371,6 +1425,7 @@ final class TitanServer {
 
     private JSONObject deleteProject(String name, JSONObject body) throws Exception {
         String clean = TitanStore.cleanProject(name, false);
+        if (clean.isEmpty()) throw new ApiError("Project name required", 400);
         JSONObject chats = TitanStore.obj(TitanStore.db(), "chats");
         for (java.util.Iterator<String> it = chats.keys(); it.hasNext();) {
             JSONObject ch = chats.optJSONObject(it.next());
@@ -1382,7 +1437,14 @@ final class TitanServer {
             if (p != null && clean.equals(p.optString("name"))) projects.remove(i);
         }
         if (body == null || body.optBoolean("remove_files", true)) {
-            deleteRecursive(new File(TitanStore.projects(), clean));
+            File base = TitanStore.projects().getCanonicalFile();
+            File target = new File(base, clean).getCanonicalFile();
+            if (!target.equals(base)
+                    && target.getAbsolutePath().startsWith(base.getAbsolutePath() + File.separator)) {
+                deleteRecursive(target);
+            } else {
+                throw new ApiError("Refusing to delete the projects folder", 400);
+            }
         }
         TitanStore.save();
         return new JSONObject().put("ok", true);
@@ -1433,13 +1495,35 @@ final class TitanServer {
         File f = TitanStore.safeFile(req.queryMap.get("project"), req.queryMap.get("path"));
         if (!f.isFile()) { sendJson(out, 404, error("File not found")); return; }
         String type = contentType(extension(f.getName()));
-        byte[] data = new byte[(int) Math.min(f.length(), 32L * 1024 * 1024)];
+        if (req.queryMap.containsKey("dl")) type = "application/octet-stream";
+        long length = f.length();
+        StringBuilder head = new StringBuilder("HTTP/1.1 200 OK\r\n");
+        head.append("Content-Type: ").append(type).append("\r\n");
+        head.append("Content-Length: ").append(length).append("\r\n");
+        head.append("Cache-Control: no-store\r\n");
+        if (req.queryMap.containsKey("dl")) {
+            String safeName = f.getName().replace("\\", "_").replace("\"", "_")
+                    .replace("\r", "_").replace("\n", "_");
+            head.append("Content-Disposition: attachment; filename*=UTF-8''")
+                    .append(java.net.URLEncoder.encode(safeName, "UTF-8")).append("\r\n");
+        }
+        head.append("\r\n");
+        out.write(head.toString().getBytes(StandardCharsets.US_ASCII));
         FileInputStream in = new FileInputStream(f);
-        int off = 0, n;
-        while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
-        in.close();
-        if (off < data.length) data = java.util.Arrays.copyOf(data, off);
-        sendBytes(out, 200, data, type);
+        byte[] buf = new byte[65536];
+        long remaining = length;
+        try {
+            while (remaining > 0) {
+                int n = in.read(buf, 0, (int) Math.min(buf.length, remaining));
+                if (n < 0) break;
+                out.write(buf, 0, n);
+                remaining -= n;
+            }
+        } finally {
+            in.close();
+        }
+        out.flush();
+        if (remaining != 0) throw new IOException("File changed while it was being served");
     }
 
     private JSONObject saveUpload(JSONObject b) throws Exception {
@@ -1490,6 +1574,12 @@ final class TitanServer {
 
     private static void deleteRecursive(File f) {
         if (f == null || !f.exists()) return;
+        try {
+            if (java.nio.file.Files.isSymbolicLink(f.toPath())) {
+                f.delete();
+                return;
+            }
+        } catch (Exception ignored) { }
         if (f.isDirectory()) {
             File[] kids = f.listFiles();
             if (kids != null) for (File k : kids) deleteRecursive(k);
@@ -1825,8 +1915,12 @@ final class TitanServer {
             File[] files = folder.listFiles();
             if (files != null) for (File f : files) if (validGguf(f)) { found = f; break; }
         }
+        boolean runtimeConfigured = !envValue("TITAN_LOCAL_URL").isEmpty();
         JSONObject row = new JSONObject().put("name", name).put("repo", repo).put("managed", managed)
-                .put("downloaded", found != null).put("file", found == null ? chosen : found.getName())
+                .put("downloaded", found != null)
+                .put("runnable", found != null && runtimeConfigured)
+                .put("runtime", runtimeConfigured ? "external" : "none")
+                .put("file", found == null ? chosen : found.getName())
                 .put("quant", meta.optString("quant", found == null ? "" : quantOf(found.getName())))
                 .put("size", meta.optString("file_size_text", found == null ? "" : humanBytes(found.length())));
         return row;
@@ -2021,17 +2115,10 @@ final class TitanServer {
     }
 
     private boolean localRuntimeAvailable() {
-        if (!envValue("TITAN_LOCAL_URL").isEmpty()) return true;
-        File root = new File(TitanStore.root(), "models");
-        File[] dirs = root.listFiles();
-        if (dirs == null) return false;
-        for (File dir : dirs) {
-            if (!dir.isDirectory()) continue;
-            File[] files = dir.listFiles();
-            if (files == null) continue;
-            for (File f : files) if (validGguf(f)) return true;
-        }
-        return false;
+        // The Android adapter does not embed a GGUF inference engine.  A
+        // downloaded file becomes usable only when the user points
+        // TITAN_LOCAL_URL at a compatible external runtime.
+        return !envValue("TITAN_LOCAL_URL").isEmpty();
     }
 
     // ---------------- Titan feature cards ----------------
@@ -2113,14 +2200,16 @@ final class TitanServer {
         if (!zfile.isFile()) throw new ApiError("Snapshot not found", 404);
         snapshotCreate(project);
         File base = TitanStore.workspace(project);
+        File canonicalBase = base.getCanonicalFile();
         ZipFile zip = new ZipFile(zfile);
         int count = 0;
+        java.util.Set<String> restoredPaths = new java.util.HashSet<>();
         java.util.Enumeration<? extends ZipEntry> en = zip.entries();
         while (en.hasMoreElements()) {
             ZipEntry e = en.nextElement();
             if (e.isDirectory()) continue;
             File target = new File(base, e.getName()).getCanonicalFile();
-            String bp = base.getCanonicalPath(), tp = target.getAbsolutePath();
+            String bp = canonicalBase.getAbsolutePath(), tp = target.getAbsolutePath();
             if (!(tp.equals(bp) || tp.startsWith(bp + File.separator))) continue;
             File parent = target.getParentFile();
             if (parent != null && !parent.exists()) parent.mkdirs();
@@ -2130,9 +2219,38 @@ final class TitanServer {
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             in.close(); out.close(); count++;
+            restoredPaths.add(target.getAbsolutePath());
         }
         zip.close();
+        removePostSnapshotFiles(canonicalBase, restoredPaths);
         return new JSONObject().put("ok", true).put("restored", count);
+    }
+
+    /** Remove files that were added after the snapshot, matching restore=rollback. */
+    private static void removePostSnapshotFiles(File base, java.util.Set<String> restored) {
+        java.util.ArrayDeque<File> stack = new java.util.ArrayDeque<>();
+        stack.push(base);
+        while (!stack.isEmpty()) {
+            File dir = stack.pop();
+            File[] kids = dir.listFiles();
+            if (kids == null) continue;
+            for (File f : kids) {
+                if (f.isDirectory()) {
+                    if (f.getName().equals(".git") || f.getName().equals("node_modules")
+                            || f.getName().equals("__pycache__") || f.getName().startsWith(".darkps")) {
+                        continue;
+                    }
+                    stack.push(f);
+                    continue;
+                }
+                // Files skipped by the snapshot writer (too large) are not
+                // treated as post-snapshot additions.
+                if (f.length() > 25_000_000) continue;
+                try {
+                    if (!restored.contains(f.getCanonicalFile().getAbsolutePath())) f.delete();
+                } catch (Exception ignored) { }
+            }
+        }
     }
 
     private static String safeProjectDir(String project) {
@@ -2298,6 +2416,7 @@ final class TitanServer {
         final List<String> inbox = Collections.synchronizedList(new ArrayList<>());
         volatile boolean done = false;
         volatile boolean stop = false;
+        volatile Api.CancelScope cancelScope;
         volatile String status = "working";
         volatile String pendingApproval = "";
         volatile boolean approval = false;
@@ -2359,14 +2478,16 @@ final class TitanServer {
 
         void stop() {
             stop = true;
-            Api.CANCEL.set(true);
+            Api.CancelScope scope = cancelScope;
+            if (scope != null) scope.cancel();
             synchronized (this) { notifyAll(); }
         }
 
         void execute() {
             JSONArray blocks = new JSONArray();
+            Api.CancelScope scope = Api.openCancelScope();
+            cancelScope = scope;
             try {
-                Api.CANCEL.set(false);
                 emitStatus("Titan is thinking…");
                 JSONObject chat = getChat(chatId);
                 String model = chat.optString("model");
@@ -2376,6 +2497,7 @@ final class TitanServer {
                 if (provider == null) throw new Exception("No model is configured. Add one in Settings → Models & APIs.");
                 String system = systemPrompt(chat);
                 String prompt = conversationPrompt(chat);
+                JSONArray visionParts = visionParts(prompt, chat, attachments);
                 for (int step = 0; step < 5; step++) {
                     if (stop) throw new Exception("GENERATION_STOPPED");
                     while (!inbox.isEmpty()) {
@@ -2383,7 +2505,10 @@ final class TitanServer {
                         prompt += "\n\nUser steering: " + steer;
                         try { emit("steer", new JSONObject().put("d", steer)); } catch (Exception ignored) { }
                     }
-                    String answer = chatModel(provider, system, prompt);
+                    String answer = chatModel(provider, system, prompt, visionParts);
+                    // Images are part of the initial user turn; later tool
+                    // iterations can continue from the textual transcript.
+                    visionParts = null;
                     if (stop) throw new Exception("GENERATION_STOPPED");
                     JSONObject call = toolCall(answer);
                     if (call == null) {
@@ -2449,7 +2574,8 @@ final class TitanServer {
                     emitEnd(!stopped, stopped ? "" : msg);
                 } catch (Exception ignored) { }
             } finally {
-                Api.CANCEL.set(false);
+                cancelScope = null;
+                Api.closeCancelScope(scope);
             }
         }
 
@@ -2482,12 +2608,27 @@ final class TitanServer {
                 String command = args.optString("command", "").trim();
                 if (command.isEmpty()) throw new Exception("command is required");
                 Process p = new ProcessBuilder("/system/bin/sh", "-c", command).redirectErrorStream(true).start();
-                String result = readAll(p.getInputStream());
+                java.util.concurrent.FutureTask<String> reader =
+                        new java.util.concurrent.FutureTask<>(() -> readAll(p.getInputStream()));
+                Thread drain = new Thread(reader, "titan-shell-output");
+                drain.setDaemon(true);
+                drain.start();
                 if (!p.waitFor(45, java.util.concurrent.TimeUnit.SECONDS)) {
                     p.destroy();
+                    if (!p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly();
+                    reader.cancel(true);
+                    try { p.getInputStream().close(); } catch (Exception ignored) { }
                     throw new Exception("Command timed out");
                 }
-                return result;
+                try {
+                    return reader.get(5, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (java.util.concurrent.TimeoutException e) {
+                    reader.cancel(true);
+                    throw new Exception("Command output did not close");
+                } catch (java.util.concurrent.ExecutionException e) {
+                    Throwable cause = e.getCause();
+                    throw new Exception(cause == null ? "Command failed" : cause.getMessage());
+                }
             }
             if (tool.equals("titan.skill.read")) {
                 return getSkill(args.optString("name")).toString(2);
@@ -2542,6 +2683,7 @@ final class TitanServer {
         private String conversationPrompt(JSONObject chat) throws Exception {
             StringBuilder sb = new StringBuilder();
             JSONArray messages = chat.optJSONArray("messages");
+            int[] attachmentBudget = {400000};
             int start = Math.max(0, messages.length() - 22);
             for (int i = start; i < messages.length(); i++) {
                 JSONObject m = messages.optJSONObject(i);
@@ -2549,11 +2691,135 @@ final class TitanServer {
                 String role = m.optString("role");
                 String body = m.optString("text");
                 JSONArray atts = m.optJSONArray("attachments");
-                if (atts != null && atts.length() > 0) body += "\n[Attachments: " + atts.toString() + "]";
+                StringBuilder message = new StringBuilder(body);
+                if (atts != null && atts.length() > 0) {
+                    appendAttachments(message, chat, atts, attachmentBudget);
+                }
+                body = message.toString();
                 if (body.trim().isEmpty()) continue;
                 sb.append(role.equals("assistant") ? "Assistant: " : "User: ").append(body).append("\n\n");
             }
             return sb.toString();
+        }
+
+        private void appendAttachments(StringBuilder out, JSONObject chat,
+                                       JSONArray attachments, int[] budget) {
+            for (int i = 0; i < attachments.length(); i++) {
+                JSONObject a = attachments.optJSONObject(i);
+                if (a == null) continue;
+                String name = a.optString("name", a.optString("path", "attachment"));
+                String path = a.optString("path", "");
+                String ext = extension(name);
+                if (isImage(ext)) {
+                    out.append("\n[Attached image: ").append(name)
+                            .append(" (").append(ext.replace(".", "").toUpperCase(Locale.US))
+                            .append("). It is included in the model request when the provider supports vision.]\n");
+                    continue;
+                }
+                String text = null;
+                File file = findAttachment(chat, path);
+                if (file != null && file.isFile()) {
+                    if (file.length() > 32L * 1024 * 1024) {
+                        out.append("\n[Attached file ").append(name)
+                                .append(" is too large to inline; use titan.workspace tools to inspect it.]\n");
+                        continue;
+                    }
+                    text = readAttachmentText(file, budget[0]);
+                }
+                if (text == null && a.optBoolean("pasted")) {
+                    text = a.optString("preview", "");
+                }
+                if (text == null || text.isEmpty()) {
+                    out.append("\n[Attached file: ").append(name)
+                            .append(" (binary or unsupported content; use workspace tools if needed).]\n");
+                    continue;
+                }
+                if (text.length() > budget[0]) text = text.substring(0, Math.max(0, budget[0]));
+                budget[0] -= text.length();
+                out.append("\n--- Attachment: ").append(name).append(" ---\n");
+                out.append(text);
+                out.append("\n--- End attachment: ").append(name).append(" ---\n");
+                if (budget[0] <= 0) {
+                    out.append("\n[Further attachment content omitted to fit the context budget.]\n");
+                    break;
+                }
+            }
+        }
+
+        private File findAttachment(JSONObject chat, String path) {
+            if (path == null || path.trim().isEmpty()) return null;
+            String project = chat == null ? "" : chat.optString("project", "");
+            try {
+                File f = TitanStore.safeFile(project, path);
+                if (f.isFile()) return f;
+            } catch (Exception ignored) { }
+            try {
+                File f = TitanStore.safeFile("", path);
+                if (f.isFile()) return f;
+            } catch (Exception ignored) { }
+            File root = TitanStore.projects();
+            File[] dirs = root.listFiles();
+            if (dirs == null) return null;
+            for (File dir : dirs) {
+                if (!dir.isDirectory()) continue;
+                try {
+                    File f = TitanStore.safeFile(dir.getName(), path);
+                    if (f.isFile()) return f;
+                } catch (Exception ignored) { }
+            }
+            return null;
+        }
+
+        private String readAttachmentText(File file, int budget) {
+            int limit = (int) Math.min(file.length(), Math.max(0, Math.min(budget, 120000)));
+            if (limit <= 0) return "";
+            try {
+                byte[] data = new byte[limit];
+                FileInputStream in = new FileInputStream(file);
+                int off = 0, n;
+                while (off < limit && (n = in.read(data, off, limit - off)) > 0) off += n;
+                in.close();
+                for (int i = 0; i < Math.min(off, 4096); i++) {
+                    if (data[i] == 0) return null;
+                }
+                String text = new String(data, 0, off, StandardCharsets.UTF_8);
+                if (off < file.length()) text += "\n… attachment truncated …";
+                return text;
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
+        private JSONArray visionParts(String prompt, JSONObject chat, JSONArray attachments) {
+            if (attachments == null || attachments.length() == 0) return null;
+            JSONArray parts = new JSONArray();
+            try {
+                parts.put(new JSONObject().put("type", "text").put("text", prompt));
+                int images = 0;
+                for (int i = 0; i < attachments.length() && images < 2; i++) {
+                    JSONObject a = attachments.optJSONObject(i);
+                    if (a == null) continue;
+                    String name = a.optString("name", a.optString("path", ""));
+                    String ext = extension(name);
+                    if (!(ext.equals(".png") || ext.equals(".jpg") || ext.equals(".jpeg")
+                            || ext.equals(".webp") || ext.equals(".gif"))) continue;
+                    File file = findAttachment(chat, a.optString("path", ""));
+                    if (file == null || !file.isFile() || file.length() > 3L * 1024 * 1024) continue;
+                    byte[] raw = new byte[(int) file.length()];
+                    FileInputStream in = new FileInputStream(file);
+                    int off = 0, n;
+                    while (off < raw.length && (n = in.read(raw, off, raw.length - off)) > 0) off += n;
+                    in.close();
+                    String mime = ext.equals(".jpg") ? "image/jpeg" : "image/" + ext.substring(1);
+                    String url = "data:" + mime + ";base64," + Base64.encodeToString(raw, Base64.NO_WRAP);
+                    parts.put(new JSONObject().put("type", "image_url")
+                            .put("image_url", new JSONObject().put("url", url)));
+                    images++;
+                }
+                return images == 0 ? null : parts;
+            } catch (Exception e) {
+                return null;
+            }
         }
 
         private JSONObject toolCall(String answer) {
