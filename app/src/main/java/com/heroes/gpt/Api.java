@@ -203,8 +203,11 @@ public class Api {
                                    boolean stream, Live live) throws Exception {
         String kind = p.kind == null ? "" : p.kind;
         if ("qwen_guest".equalsIgnoreCase(kind)) {
+            if (!(userContent instanceof String)) {
+                throw new Exception("Qwen Guest does not accept multimodal content");
+            }
             android.content.Context c = App.context();
-            return QwenGuest.chat(c, p, system, userContent, live);
+            return QwenGuest.chat(c, p, system, (String) userContent, live);
         }
         if ("simple".equalsIgnoreCase(kind)) {
             return simpleChat(p, system, userContent == null ? "" : userContent.toString(), live);

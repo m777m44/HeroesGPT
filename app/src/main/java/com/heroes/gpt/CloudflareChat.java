@@ -96,6 +96,7 @@ final class CloudflareChat {
             StringBuilder answer = new StringBuilder();
             long deadline = System.currentTimeMillis() + 180000;
             while (System.currentTimeMillis() < deadline) {
+                Api.throwIfCancelled();
                 String raw = readText(in, out);
                 if (raw == null) break;
                 JSONObject event;

@@ -1009,7 +1009,9 @@ final class TitanServer {
             conn.setRequestProperty(k, headers.optString(k));
         }
         int code = conn.getResponseCode();
-        String body = readAll(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
+        InputStream responseStream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        Api.attachInput(responseStream);
+        String body = readAll(responseStream);
         conn.disconnect();
         if (code >= 400) throw new ApiError("HTTP " + code + ": " + body.substring(0, Math.min(300, body.length())), 502);
         JSONObject root = new JSONObject(body);
@@ -1033,7 +1035,10 @@ final class TitanServer {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n;
-        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        while ((n = in.read(buf)) > 0) {
+            Api.throwIfCancelled();
+            out.write(buf, 0, n);
+        }
         return new String(out.toByteArray(), StandardCharsets.UTF_8);
     }
 
@@ -1126,6 +1131,7 @@ final class TitanServer {
                         .put("role", "user").put("content", user == null ? "" : user)));
         if (system != null && !system.trim().isEmpty()) body.put("system", system.trim());
         HttpURLConnection conn = (HttpURLConnection) new URL(base + "/v1/messages").openConnection();
+        Api.attachConnection(conn);
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(30000);
         conn.setReadTimeout(240000);
@@ -1140,7 +1146,9 @@ final class TitanServer {
         out.write(body.toString().getBytes(StandardCharsets.UTF_8));
         out.close();
         int code = conn.getResponseCode();
-        String response = readAll(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
+        InputStream responseStream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        Api.attachInput(responseStream);
+        String response = readAll(responseStream);
         conn.disconnect();
         if (code >= 400) throw new Exception("HTTP " + code + ": "
                 + response.substring(0, Math.min(500, response.length())));

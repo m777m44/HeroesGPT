@@ -90,3 +90,30 @@ archives or on user-provided data:
 - Security automation redacts evidence and exports standards-shaped SARIF.
 - Phantom-compatible checks operate on supplied or bundled source and do not
   execute untrusted instruction layers.
+
+## dark-ps/Titan integration
+
+Snapshot: `app/src/main/assets/repos/titan-bundle.tar.xz`  
+Upstream: `https://github.com/dark-ps/Titan` (commit
+`ab4916f5755947571f319857a6d3a666d2240e67`, 2026-12-06)  
+Bundled files: 1,222 archive entries including the complete Python source,
+frontend source, compiled Web UI, fonts, animations and license files.
+
+Titan uses two distinct upstream license notices, both preserved verbatim in the
+archive:
+
+- `dark-ps_Titan/LICENSE` — Apache License 2.0, copyright 2027 Mr Dark, covering
+  the Titan core. A copy of the Apache-2.0 text is included at that archive path.
+- `dark-ps_Titan/webui/LICENSE` — Ps NonCommercial License 1.0 (`Ps-NC-1.0`),
+  copyright 2026 DarkPs / FanuonAI, covering the Web UI and associated AI
+  material. The Web UI credit is also visible in its interface.
+
+HEROESGPT's Android adapter (`TitanServer`, `TitanStore`, `TitanVault`,
+`TitanActivity`, native provider/transport bridges) is a separate integration
+layer. It replaces Titan's desktop Python server with a loopback-only Android
+service, retains the original compiled interface, adds encrypted app-private
+storage, and routes supported features through existing HEROESGPT providers and
+OMEGA tools. These modifications are identified here as required by the upstream
+licenses; no upstream file is relicensed by HEROESGPT. The Web UI remains subject
+to its noncommercial terms. No Titan Python runtime, desktop MCP process or
+native GGUF engine is claimed to run inside the Android app.
