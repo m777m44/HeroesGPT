@@ -69,18 +69,20 @@ final class Scrypt {
             x[8] ^= rotate(x[4] + x[0], 9);
             x[12] ^= rotate(x[8] + x[4], 13);
             x[0] ^= rotate(x[12] + x[8], 18);
-            x[5] ^= rotate(x[1] + x[13], 7);
-            x[9] ^= rotate(x[5] + x[1], 9);
-            x[13] ^= rotate(x[9] + x[5], 13);
-            x[1] ^= rotate(x[13] + x[9], 18);
-            x[6] ^= rotate(x[2] + x[14], 7);
-            x[10] ^= rotate(x[6] + x[2], 9);
-            x[14] ^= rotate(x[10] + x[6], 13);
-            x[2] ^= rotate(x[14] + x[10], 18);
-            x[7] ^= rotate(x[3] + x[15], 7);
-            x[11] ^= rotate(x[7] + x[3], 9);
-            x[15] ^= rotate(x[11] + x[7], 13);
-            x[3] ^= rotate(x[15] + x[11], 18);
+            // Salsa20/8 column rounds, in the diagonal order used by
+            // the scrypt reference (RFC 7914 section 3).
+            x[9] ^= rotate(x[5] + x[1], 7);
+            x[13] ^= rotate(x[9] + x[5], 9);
+            x[1] ^= rotate(x[13] + x[9], 13);
+            x[5] ^= rotate(x[1] + x[13], 18);
+            x[14] ^= rotate(x[10] + x[6], 7);
+            x[2] ^= rotate(x[14] + x[10], 9);
+            x[6] ^= rotate(x[2] + x[14], 13);
+            x[10] ^= rotate(x[6] + x[2], 18);
+            x[3] ^= rotate(x[15] + x[11], 7);
+            x[7] ^= rotate(x[3] + x[15], 9);
+            x[11] ^= rotate(x[7] + x[3], 13);
+            x[15] ^= rotate(x[11] + x[7], 18);
             x[1] ^= rotate(x[0] + x[3], 7);
             x[2] ^= rotate(x[1] + x[0], 9);
             x[3] ^= rotate(x[2] + x[1], 13);
