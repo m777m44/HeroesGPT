@@ -1,0 +1,3 @@
+instrumentation_rc=0
+fatal_crashes=0
+titan_ui_boot=1

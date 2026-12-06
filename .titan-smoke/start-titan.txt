@@ -1,0 +1,3 @@
+Starting: Intent { cmp=com.heroes.gpt/.TitanActivity }
+Error type 3
+Error: Activity class {com.heroes.gpt/com.heroes.gpt.TitanActivity} does not exist.

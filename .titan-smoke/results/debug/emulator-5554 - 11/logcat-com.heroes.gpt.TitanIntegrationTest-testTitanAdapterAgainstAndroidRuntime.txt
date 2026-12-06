@@ -1,0 +1,26 @@
+12-06 21:16:37.831  2418  2438 I TestRunner: started: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-06 21:16:38.573   505   638 E WifiScoringParams: Invalid frequency(-1), using 5G as default rssi array
+12-06 21:16:38.574   505   638 E WifiHealthMonitor:  Hit PackageManager exception
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: android.content.pm.PackageManager$NameNotFoundException: com.google.android.wifi
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at android.app.ApplicationPackageManager.getPackageInfoAsUser(ApplicationPackageManager.java:206)
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at android.app.ApplicationPackageManager.getPackageInfo(ApplicationPackageManager.java:178)
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.extractCurrentSoftwareBuildInfo(WifiHealthMonitor.java:545)
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.postBootSwBuildCheck(WifiHealthMonitor.java:477)
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.postBootDetectionHandler(WifiHealthMonitor.java:468)
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.access$200(WifiHealthMonitor.java:70)
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor$2.onAlarm(WifiHealthMonitor.java:163)
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at android.app.AlarmManager$ListenerWrapper.run(AlarmManager.java:239)
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at android.os.Looper.loop(Looper.java:223)
+12-06 21:16:38.574   505   638 E WifiHealthMonitor: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-06 21:16:38.581   505   638 W system_server: Core platform API violation: Lsun/misc/Unsafe;->allocateInstance(Ljava/lang/Class;)Ljava/lang/Object; from /apex/com.android.wifi/javalib/service-wifi.jar using linking
+12-06 21:16:38.582   505   638 W UnsafeUtil: platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
+12-06 21:16:38.728  2305  2324 I receiver.modul: Waiting for a blocking GC ProfileSaver
+12-06 21:16:38.771  2418  2458 I com.heroes.gpt: Waiting for a blocking GC Alloc
+12-06 21:16:38.774  2418  2458 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:16:39.196  2418  2438 I com.heroes.gpt: Waiting for a blocking GC Alloc
+12-06 21:16:39.200  2418  2438 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:16:39.200  2418  2438 I chatty  : uid=10130(com.heroes.gpt) roidJUnitRunner identical 1 line
+12-06 21:16:39.202  2418  2438 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:16:39.253  2418  2438 I TestRunner: finished: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
