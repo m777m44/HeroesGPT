@@ -2,8 +2,12 @@ package com.heroes.gpt;
 
 import android.content.Context;
 
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.junit.runner.RunWith;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -16,7 +20,8 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /** End-to-end checks for the native Titan adapter on a real Android runtime. */
-public class TitanIntegrationTest extends android.test.InstrumentationTestCase {
+@RunWith(AndroidJUnit4.class)
+public class TitanIntegrationTest {
     private String token;
     private String session = "";
     private String base;
@@ -59,6 +64,30 @@ public class TitanIntegrationTest extends android.test.InstrumentationTestCase {
         return request(method, path, body, 200).json();
     }
 
+    private JSONArray jsonArray(String method, String path, JSONObject body) throws Exception {
+        return new JSONArray(request(method, path, body, 200).text());
+    }
+
+    private static void assertTrue(boolean value) {
+        org.junit.Assert.assertTrue(value);
+    }
+
+    private static void assertFalse(boolean value) {
+        org.junit.Assert.assertFalse(value);
+    }
+
+    private static void assertNotNull(Object value) {
+        org.junit.Assert.assertNotNull(value);
+    }
+
+    private static void assertNull(Object value) {
+        org.junit.Assert.assertNull(value);
+    }
+
+    private static void assertEquals(Object expected, Object actual) {
+        org.junit.Assert.assertEquals(expected, actual);
+    }
+
     private static byte[] read(InputStream in) throws Exception {
         if (in == null) return new byte[0];
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -85,8 +114,9 @@ public class TitanIntegrationTest extends android.test.InstrumentationTestCase {
         return null;
     }
 
+    @org.junit.Test
     public void testTitanAdapterAgainstAndroidRuntime() throws Exception {
-        Context c = getInstrumentation().getTargetContext();
+        Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
         // A pre-existing plaintext DB larger than the old 16 MiB read cap must
         // be parsed intact, then safely migrated without destroying its data.
@@ -123,7 +153,7 @@ public class TitanIntegrationTest extends android.test.InstrumentationTestCase {
                 assertEquals("none", row.optString("runtime"));
             }
         }
-        JSONArray providers = json("GET", "/api/providers", null);
+        JSONArray providers = jsonArray("GET", "/api/providers", null);
         for (int i = 0; i < providers.length(); i++) {
             JSONObject provider = providers.getJSONObject(i);
             if (provider.optString("base_url").contains("chat.qwen.ai")) {
@@ -141,7 +171,7 @@ public class TitanIntegrationTest extends android.test.InstrumentationTestCase {
                 .put("project", project).put("name", "note.txt").put("data", encoded));
         String notePath = upload.getString("path");
 
-        JSONArray files = json("GET", "/api/files?project=" + project, null);
+        JSONArray files = jsonArray("GET", "/api/files?project=" + project, null);
         assertNotNull(find(files, "path", notePath));
         JSONObject readFile = json("GET", "/api/file?project=" + project
                 + "&path=" + java.net.URLEncoder.encode(notePath, "UTF-8"), null);
@@ -157,7 +187,7 @@ public class TitanIntegrationTest extends android.test.InstrumentationTestCase {
         json("POST", "/api/upload", new JSONObject().put("project", project)
                 .put("name", "later.txt").put("data", encoded));
         json("POST", "/api/features/restore", new JSONObject().put("project", project).put("id", snapshot));
-        files = json("GET", "/api/files?project=" + project, null);
+        files = jsonArray("GET", "/api/files?project=" + project, null);
         assertNotNull(find(files, "path", notePath));
         assertNull(find(files, "path", "uploads/later.txt"));
         JSONObject sweep = json("POST", "/api/features/sweep", new JSONObject().put("project", project));
@@ -173,7 +203,7 @@ public class TitanIntegrationTest extends android.test.InstrumentationTestCase {
         // Empty/root file deletion must be rejected instead of removing the
         // whole project.
         request("DELETE", "/api/file?project=" + project + "&path=", null, 400);
-        files = json("GET", "/api/files?project=" + project, null);
+        files = jsonArray("GET", "/api/files?project=" + project, null);
         assertNotNull(find(files, "path", notePath));
 
         // Stream a file larger than the old 32 MiB truncation limit and verify
@@ -193,8 +223,8 @@ public class TitanIntegrationTest extends android.test.InstrumentationTestCase {
         assertEquals(bigLength, bigReply.body.length);
         big.delete();
 
-        assertTrue(json("GET", "/api/skills", null).length() > 0);
-        assertTrue(json("GET", "/api/tools", null).length() > 0);
+        assertTrue(jsonArray("GET", "/api/skills", null).length() > 0);
+        assertTrue(jsonArray("GET", "/api/tools", null).length() > 0);
         JSONObject chat = json("POST", "/api/chats", new JSONObject()
                 .put("project", project).put("model", "").put("mode", ""));
         String chatId = chat.getString("id");
