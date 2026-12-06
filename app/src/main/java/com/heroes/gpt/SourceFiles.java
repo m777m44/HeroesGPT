@@ -4,6 +4,10 @@ import android.content.Context;
 
 import org.json.JSONObject;
 
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
+
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -108,8 +112,58 @@ public class SourceFiles {
         return out;
     }
 
+    public static String bundleForPath(String path) {
+        if (path == null) return "library-bundle.tar.xz";
+        String p = path.startsWith("repos/") ? path.substring("repos/".length()) : path;
+        String root = p.contains("/") ? p.substring(0, p.indexOf('/')) : p;
+        if (root.startsWith("Sanuu7_")) return "sanu7-bundle.tar.xz";
+        if (root.equals("hari8421_Echo") || root.equals("RunanywhereAI_RCLI")
+                || root.equals("EvolvingLMMs-Lab_the-harness") || root.equals("endorhq_rover")
+                || root.equals("Tencent_WeKnora") || root.equals("AI4Finance-Foundation_FinRobot")
+                || root.equals("mcpeak_cursor-security-automation") || root.equals("alok-108_phantom")) {
+            return "omega-bundle.tar.xz";
+        }
+        return "library-bundle.tar.xz";
+    }
+
     public static String readAsset(Context c, String path) throws Exception {
-        InputStream in = c.getAssets().open(path);
+        InputStream in = null;
+        Exception directFailure = null;
+        try {
+            in = c.getAssets().open(path);
+        } catch (Exception missing) {
+            directFailure = missing;
+            // Source vaults are stored as compressed tar.xz archives to keep the APK
+            // below GitHub's 100 MiB per-asset limit. Select the archive by root.
+            if (path != null && path.startsWith("repos/")) {
+                String wanted = path.substring("repos/".length());
+                String preferred = bundleForPath(path);
+                String[] fallbacks = new String[]{
+                        preferred, "sanu7-bundle.tar.xz", "omega-bundle.tar.xz",
+                        "library-bundle.tar.xz"};
+                java.util.LinkedHashSet<String> tried = new java.util.LinkedHashSet<>();
+                for (String bundle : fallbacks) {
+                    if (!tried.add(bundle)) continue;
+                    TarArchiveInputStream tar = null;
+                    try {
+                        tar = new TarArchiveInputStream(new XZCompressorInputStream(
+                                c.getAssets().open("repos/" + bundle)));
+                        TarArchiveEntry entry;
+                        while ((entry = tar.getNextTarEntry()) != null) {
+                            if (wanted.equals(entry.getName()) && entry.isFile()) {
+                                in = tar;
+                                break;
+                            }
+                        }
+                    } catch (Exception ignored) { }
+                    if (in != null) break;
+                    if (tar != null) try { tar.close(); } catch (Exception ignored) { }
+                }
+                if (in == null) throw directFailure;
+            } else {
+                throw missing;
+            }
+        }
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n;

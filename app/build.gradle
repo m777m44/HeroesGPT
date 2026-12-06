@@ -2,6 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
+// NEXUS direct source viewer + persistent history release marker
 android {
     namespace 'com.heroes.gpt'
     compileSdk 34
@@ -21,10 +22,10 @@ android {
 
     defaultConfig {
         applicationId "com.heroes.gpt"
-        minSdk 24
+        minSdk 26
         targetSdk 34
-        versionCode 31
-        versionName "9.0"
+        versionCode 10
+        versionName "10.0.0"
     }
 
     buildTypes {
@@ -41,4 +42,9 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    implementation 'org.tukaani:xz:1.9'
+    implementation 'org.apache.commons:commons-compress:1.26.2'
 }

@@ -1,0 +1,9 @@
+.
+./cache
+./code_cache
+./files
+./files/data
+./files/data/chats
+./files/data/providers.json
+./files/data/settings.json
+./files/data/keys.json

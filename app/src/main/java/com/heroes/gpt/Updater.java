@@ -17,7 +17,7 @@ public class Updater {
     public static final String MANIFEST_URL =
             "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/latest.json";
     public static final String APK_URL =
-            "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT.apk";
+            "https://github.com/m777m44/HeroesGPT/releases/download/v10.0/HeroesGPT-v10.0.apk";
     public static final String APK_NAME = "HeroesGPT.apk";
 
     public static class Info {
@@ -44,6 +44,45 @@ public class Updater {
         i.versionName = o.optString("versionName", "");
         i.notes = o.optString("notes", "");
         return i;
+    }
+
+    /**
+     * Decide whether the manifest describes a real upgrade, not a downgrade.
+     * Version codes were reset for the 10.0 line, so compare semantic names
+     * first and only use the integer code when the names are equivalent.
+     */
+    public static boolean isNewer(Context ctx, Info info) {
+        if (info == null) return false;
+        int byName = compareVersionNames(info.versionName, currentVersionName(ctx));
+        if (byName != 0) return byName > 0;
+        return info.versionCode > currentVersionCode(ctx);
+    }
+
+    public static int compareVersionNames(String a, String b) {
+        int[] av = versionParts(a), bv = versionParts(b);
+        int n = Math.max(av.length, bv.length);
+        if (n == 0) return 0;
+        for (int i = 0; i < n; i++) {
+            int x = i < av.length ? av[i] : 0;
+            int y = i < bv.length ? bv[i] : 0;
+            if (x != y) return x > y ? 1 : -1;
+        }
+        return 0;
+    }
+
+    private static int[] versionParts(String value) {
+        if (value == null) return new int[0];
+        String[] raw = value.trim().split("[^0-9]+");
+        int count = 0;
+        int[] tmp = new int[raw.length];
+        for (String part : raw) {
+            if (part.isEmpty()) continue;
+            try { tmp[count++] = Integer.parseInt(part); }
+            catch (NumberFormatException ignored) { return new int[0]; }
+        }
+        int[] out = new int[count];
+        System.arraycopy(tmp, 0, out, 0, count);
+        return out;
     }
 
     public static int currentVersionCode(Context ctx) {

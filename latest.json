@@ -1,7 +1,20 @@
 {
-  "versionCode": 31,
-  "versionName": "9.0",
-  "apk": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT.apk",
-  "url": "https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT-v9.0.apk",
-  "notes": "v9.0 — 🦸 Agent Heroes: فريق من 10 وكلاء بأسماء وتخصصات مختلفة (متطلبات، تحليل، تخطيط، تصميم، برمجة، اختبار، إصلاح، نشر، توثيق، قيادة) يفكرون ضمن أدوارهم ويسلّمون العمل تلقائيًا حتى التسليم النهائي. أقسام مستقلة للمحادثة Chat والبرمجة Programming، سجل دائم يُحفظ تلقائيًا مع قائمة ⋮ للأرشفة والحذف وإعادة التسمية، ومدخل New لتشغيل الفريق كاملًا. ربط قانوني بلا API keys: Qwen guest وPollinations وLLM7 مدمجون مع تبديل تلقائي، وPuter.js الرسمي GPT/GLM/Qwen/Gemini بعد تسجيل دخول المستخدم، ودليل صريح لـ Arena AI وVibe AI وMonkeyCode وFLLM دون ادّعاء وصول غير حقيقي. مرفقات حتى 300 ملف وفحص محلي حتى 1 GB للملف. واجهة داكنة متحركة، فحص تحديث داخلي تلقائي، وتحسينات ثبات وأداء."
+  "versionCode": 10,
+  "versionName": "10.0.0",
+  "minSdk": 26,
+  "mandatory": false,
+  "apk": "https://github.com/m777m44/HeroesGPT/releases/download/v10.0/HeroesGPT-v10.0.apk",
+  "url": "https://github.com/m777m44/HeroesGPT/releases/download/v10.0/HeroesGPT-v10.0.apk",
+  "notes": "HEROESGPT v10.0 · PROJECT OMEGA — AndroidHarness-centered Plan/Act/Explore/Review/Swarm runtime with parallel subagents, checkpoints and streaming tool events. Nine source integrations: AndroidHarness, Echo, RCLI, The harness, Rover, WeKnora, FinRobot, cursor-security-automation and phantom-lang. 72 executable tools, 39 local/cloud models, cited offline knowledge, Echo memory/library, Rover task board, financial calculators, secret/Trojan Source scanning, Phantom validation, SARIF export, free voice input/output, and the complete v9.2 module/theme/voice/provider baseline. Signed production APK; bundled compressed source vaults include the runnable AndroidHarness originals.",
+  "integrations": [
+    "Sanuu7/AndroidHarness",
+    "hari8421/Echo",
+    "RunanywhereAI/RCLI",
+    "EvolvingLMMs-Lab/the-harness",
+    "endorhq/rover",
+    "Tencent/WeKnora",
+    "AI4Finance-Foundation/FinRobot",
+    "mcpeak/cursor-security-automation",
+    "alok-108/phantom"
+  ]
 }

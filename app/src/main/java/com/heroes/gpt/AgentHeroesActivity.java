@@ -77,6 +77,13 @@ public class AgentHeroesActivity extends Activity implements AgentTeam.Listener 
         });
         String loadId = getIntent().getStringExtra("chat_id");
         if (loadId != null && !loadId.isEmpty()) loadSaved(loadId);
+        String prefill = getIntent().getStringExtra("prefill");
+        if (prefill != null && !prefill.trim().isEmpty()) {
+            goalInput.setText(prefill);
+            goalInput.setSelection(goalInput.getText().length());
+            Toast.makeText(this, "Harness brief loaded into Agent Heroes",
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void buildRoster() {
@@ -178,9 +185,15 @@ public class AgentHeroesActivity extends Activity implements AgentTeam.Listener 
 
     @Override
     public void onAgentPartial(int index, AgentTeam.Agent agent, String text) {
+        if (index < 0 || index >= rows.size()) return;
         String tail = text == null ? "" : text;
         if (tail.length() > 220) tail = "…" + tail.substring(tail.length() - 220);
-        renderRow(index, "Working…", 1, tail);
+        TextView state = rows.get(index).findViewById(R.id.agent_state);
+        state.setText("Working…");
+        state.setTextColor(getColor(R.color.accent2));
+        TextView pv = rows.get(index).findViewById(R.id.agent_preview);
+        pv.setVisibility(View.VISIBLE);
+        pv.setText(tail);
     }
 
     @Override

@@ -31,53 +31,154 @@ jobs:
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+          sudo udevadm control --reload-rules || true
+          sudo udevadm trigger --name-match=kvm || true
       - name: Run emulator smoke test
-        timeout-minutes: 18
+        timeout-minutes: 35
         run: |
           set +e
           mkdir -p .ci-screens
+          exec > >(tee -a .ci-screens/session.log) 2>&1
+          set -x
+          dump_to() {
+            local dest="$1"
+            local remote="/sdcard/ui-$RANDOM-$(date +%s%N).xml"
+            rm -f "$dest"
+            adb shell uiautomator dump "$remote" > /dev/null 2>&1
+            adb pull "$remote" "$dest" > /dev/null 2>&1
+            adb shell rm -f "$remote" > /dev/null 2>&1
+            [ -s "$dest" ]
+          }
+          tap_text() {
+            dump_to .ci-screens/tap.xml
+            XY=$(python3 .github/scripts/ui_tap.py .ci-screens/tap.xml "$1")
+            if [ -n "$XY" ]; then adb shell input tap $XY; return 0; fi
+            return 1
+          }
+          shot() {
+            adb exec-out screencap -p > ".ci-screens/$1.png"
+            dump_to ".ci-screens/$1.xml"
+          }
+          scroll_to_text() {
+            for i in $(seq 1 16); do
+              dump_to .ci-screens/target.xml
+              if grep -q "$1" .ci-screens/target.xml; then return 0; fi
+              adb shell input swipe 145 565 145 405 450
+              sleep 1
+            done
+            return 1
+          }
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          ls -l /dev/kvm > .ci-screens/kvm.txt 2>&1
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-30;default;x86_64" > .ci-screens/sdkmanager.log 2>&1
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n heroes --package 'system-images;android-30;default;x86_64' --device 'pixel' > .ci-screens/avd.log 2>&1
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n heroes --package 'system-images;android-30;default;x86_64' > .ci-screens/avd.log 2>&1
+          "$ANDROID_HOME/emulator/emulator" -list-avds > .ci-screens/avd-list.txt 2>&1
           nohup "$ANDROID_HOME/emulator/emulator" -avd heroes -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > .ci-screens/emulator.log 2>&1 &
           adb wait-for-device
-          timeout 600 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
-          adb shell getprop sys.boot_completed > .ci-screens/boot.txt 2>&1
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
           adb install -r app/build/outputs/apk/debug/app-debug.apk > .ci-screens/install.txt 2>&1
           adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .ci-screens/start.txt 2>&1
           sleep 8
-          adb exec-out screencap -p > .ci-screens/01-home.png
-          adb shell uiautomator dump /sdcard/ui.xml
-          adb pull /sdcard/ui.xml .ci-screens/01-home.xml
-          adb shell input tap 65 100
+          shot 01-home
+          grep -q "NEXUS MODELS" .ci-screens/01-home.xml; echo "home_nexus=$?" > .ci-screens/checks.txt
+
+          # Agent Heroes: a short deterministic task lets all ten specialists
+          # finish while still exercising every automatic handoff.
+          tap_text "Menu"; sleep 2
+          tap_text "＋ New · Agent Heroes"; sleep 4
+          shot 02-agent-heroes
+          grep -q "10 agents" .ci-screens/02-agent-heroes.xml; echo "agent_team_surface=$?" >> .ci-screens/checks.txt
+          tap_text "Describe the app"
+          adb shell input text 'Reply%swith%sexactly%sREADY.%sNo%sother%stext.'
+          adb shell input keyevent KEYCODE_BACK
+          sleep 1
+          tap_text "Assemble & run"
+          TEAM_DONE=0
+          for i in $(seq 1 60); do
+            sleep 10
+            dump_to .ci-screens/poll.xml
+            if grep -q "10/10 agents completed" .ci-screens/poll.xml; then TEAM_DONE=1; break; fi
+          done
+          echo "team_done=$TEAM_DONE" > .ci-screens/team-status.txt
+          shot 03-team-finished
+          echo "agent_handoffs=$((1-TEAM_DONE))" >> .ci-screens/checks.txt
+
+          # Separate Chat section and automatic persistent save.
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .ci-screens/start-console.txt 2>&1
+          sleep 3
+          tap_text "How can I help you today?"
+          adb shell input text 'Hello%sAgent%sHeroes'
+          tap_text "Send"
+          # Dismiss the IME so the sidebar opens at full height.
+          adb shell input keyevent KEYCODE_BACK
+          sleep 45
+          shot 04-chat
+          grep -q "NEXUS AUTO" .ci-screens/04-chat.xml; echo "chat_response=$?" >> .ci-screens/checks.txt
+          for i in $(seq 1 20); do
+            adb shell run-as com.heroes.gpt ls files/data/chats > .ci-screens/chats-list.txt 2>&1
+            if grep -q '\.json' .ci-screens/chats-list.txt; then break; fi
+            sleep 1
+          done
           sleep 2
-          adb exec-out screencap -p > .ci-screens/02-sidebar.png
-          adb shell uiautomator dump /sdcard/ui2.xml
-          adb pull /sdcard/ui2.xml .ci-screens/02-sidebar.xml
-          adb shell input tap 280 300
-          sleep 3
-          adb exec-out screencap -p > .ci-screens/03-agent-heroes.png
-          adb shell uiautomator dump /sdcard/ui3.xml
-          adb pull /sdcard/ui3.xml .ci-screens/03-agent-heroes.xml
-          adb shell input keyevent KEYCODE_BACK
-          sleep 1
-          adb shell input keyevent KEYCODE_BACK
-          sleep 1
-          adb shell am start -W -n com.heroes.gpt/.ServicesActivity
-          sleep 3
-          adb exec-out screencap -p > .ci-screens/04-services.png
-          adb shell am start -W -n com.heroes.gpt/.PuterActivity
-          sleep 8
-          adb exec-out screencap -p > .ci-screens/05-puter.png
-          adb logcat -d > .ci-screens/logcat.txt
-          adb shell pidof com.heroes.gpt > .ci-screens/pid.txt
+          tap_text "Menu"; sleep 2
+          scroll_to_text "History actions"
+          shot 05-sidebar-recents
+          tap_text "History actions"; sleep 2
+          shot 05b-history-menu
+          grep -q "Archive" .ci-screens/05b-history-menu.xml; echo "sidebar_archive=$?" >> .ci-screens/checks.txt
+          grep -q "Rename" .ci-screens/05b-history-menu.xml; echo "sidebar_rename=$?" >> .ci-screens/checks.txt
+          grep -q "Delete" .ci-screens/05b-history-menu.xml; echo "sidebar_delete=$?" >> .ci-screens/checks.txt
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+
+          # Chat and Programming remain independent surfaces.
+          tap_text "Menu"; sleep 1
+          tap_text "Programming"; sleep 2
+          shot 06-programming
+          grep -q "Describe an app or script to build" .ci-screens/06-programming.xml
+          echo "separate_programming=$?" >> .ci-screens/checks.txt
+          tap_text "Menu"; sleep 1
+          tap_text "Chat"; sleep 2
+          shot 07-chat-section
+          grep -q "How can I help you today" .ci-screens/07-chat-section.xml
+          echo "separate_chat=$?" >> .ci-screens/checks.txt
+
+          # Keyless services and the official Puter runtime.
+          tap_text "Menu"; sleep 1
+          scroll_to_text "Accounts & AI services"
+          tap_text "Accounts & AI services"; sleep 4
+          shot 08-services
+          grep -q "NEXUS Harness" .ci-screens/08-services.xml; echo "keyless_services=$?" >> .ci-screens/checks.txt
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          tap_text "Menu"; sleep 1
+          scroll_to_text "Puter Keyless AI"
+          tap_text "Puter Keyless AI"; sleep 10
+          shot 09-puter
+          grep -q "Puter" .ci-screens/09-puter.xml; echo "puter_surface=$?" >> .ci-screens/checks.txt
+          grep -q "Sign in" .ci-screens/09-puter.xml; echo "puter_official_auth=$?" >> .ci-screens/checks.txt
+
+          adb logcat -d > .ci-screens/logcat.txt 2>&1
+          echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .ci-screens/logcat.txt)" >> .ci-screens/checks.txt
+          cat .ci-screens/checks.txt
+          failures=0
+          while IFS='=' read -r name value; do
+            if [ "$value" != "0" ]; then
+              echo "REGRESSION: $name=$value"
+              failures=$((failures + 1))
+            fi
+          done < .ci-screens/checks.txt
+          echo "smoke_failures=$failures"
+          if [ "$failures" -ne 0 ]; then exit 1; fi
           exit 0
       - name: Commit smoke artifacts
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .ci-screens || true
+          git add -f .ci-screens || true
           git commit -m "test: emulator smoke artifacts [skip ci]" || true
-          git push origin HEAD:${GITHUB_REF_NAME} || true
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin HEAD:"${GITHUB_REF_NAME}" || true

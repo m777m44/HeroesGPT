@@ -1,0 +1,188 @@
+name: Baseline Feature Smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ 'arena/**' ]
+    paths: [ '.github/workflows/baseline-smoke.yml', 'app/**' ]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle assembleDebug --no-daemon
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules || true
+          sudo udevadm trigger --name-match=kvm || true
+      - name: Verify baseline features
+        timeout-minutes: 12
+        run: |
+          set +e
+          mkdir -p .baseline-smoke
+          exec > >(tee -a .baseline-smoke/session.log) 2>&1
+          set -x
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-30;default;x86_64" > .baseline-smoke/sdkmanager.log 2>&1
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n baseline --package 'system-images;android-30;default;x86_64' > .baseline-smoke/avd.log 2>&1
+          nohup "$ANDROID_HOME/emulator/emulator" -avd baseline -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > .baseline-smoke/emulator.log 2>&1 &
+          adb wait-for-device
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+          adb install -r app/build/outputs/apk/debug/app-debug.apk > .baseline-smoke/install.txt 2>&1
+          dump_to() {
+            local dest="$1"
+            local remote="/sdcard/ui-$RANDOM-$(date +%s%N).xml"
+            rm -f "$dest"
+            adb shell uiautomator dump "$remote" > /dev/null 2>&1
+            adb pull "$remote" "$dest" > /dev/null 2>&1
+            adb shell rm -f "$remote" > /dev/null 2>&1
+            [ -s "$dest" ]
+          }
+          tap_text() {
+            dump_to .baseline-smoke/tap.xml
+            XY=$(python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml "$1")
+            if [ -n "$XY" ]; then adb shell input tap $XY; return 0; fi
+            return 1
+          }
+          long_text() {
+            dump_to .baseline-smoke/tap.xml
+            XY=$(python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml "$1")
+            if [ -n "$XY" ]; then adb shell input swipe $XY $XY 800; return 0; fi
+            return 1
+          }
+          shot() {
+            adb exec-out screencap -p > ".baseline-smoke/$1.png"
+            dump_to ".baseline-smoke/$1.xml"
+          }
+          scroll_sidebar_to() {
+            # Small, low-velocity scrolls keep RECENTS and its three-dot action
+            # inside the accessible hierarchy instead of skipping over them.
+            for i in $(seq 1 14); do
+              dump_to .baseline-smoke/target.xml
+              if grep -q "$1" .baseline-smoke/target.xml; then return 0; fi
+              adb shell input swipe 145 565 145 405 450
+              sleep 1
+            done
+            return 1
+          }
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .baseline-smoke/start.txt 2>&1
+          sleep 8
+          shot 01-home
+          tap_text "How can I help you today?"; sleep 1
+          adb shell input text 'BASELINE%sSMOKE'
+          tap_text "Send"
+          # Keep the soft keyboard from shrinking the drawer and moving
+          # RECENTS outside the visible/interactive region.
+          adb shell input keyevent KEYCODE_BACK
+          sleep 45
+          shot 02-chat
+          # The final streamed UI update and the automatic history write are
+          # separate main-thread posts; wait for the durable JSON before the
+          # sidebar is opened instead of racing the save.
+          for i in $(seq 1 20); do
+            adb shell run-as com.heroes.gpt ls files/data/chats > .baseline-smoke/chats-list.txt 2>&1
+            if grep -q '\.json' .baseline-smoke/chats-list.txt; then break; fi
+            sleep 1
+          done
+          sleep 2
+          adb shell run-as com.heroes.gpt sh -c 'find files/data -maxdepth 4 -type f -print -exec head -c 180 {} \;' > .baseline-smoke/chats-debug.txt 2>&1
+          tap_text "Menu"; sleep 2
+          scroll_sidebar_to "History actions"
+          shot 02b-sidebar-recents
+          tap_text "History actions"; sleep 2
+          shot 02c-sidebar-actions
+          if ! grep -q "Archive" .baseline-smoke/02c-sidebar-actions.xml; then
+            echo "SIDEBAR_HISTORY_MENU_NOT_OPEN"
+          fi
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          tap_text "Menu"; sleep 2
+          tap_text "All history"; sleep 3
+          shot 03-history-list
+          long_text "BASELINE"; sleep 2
+          shot 04-history-actions
+          tap_text "Rename"; sleep 2
+          adb shell input text 'Renamed%sSmoke'
+          tap_text "Save"; sleep 2
+          shot 05-renamed
+          long_text "Renamed"; sleep 2
+          tap_text "Archive"; sleep 2
+          shot 06-archived-action
+          : > .baseline-smoke/archived-data.json
+          for f in $(cat .baseline-smoke/chats-list.txt); do
+            echo "FILE:$f" >> .baseline-smoke/archived-data.json
+            adb shell run-as com.heroes.gpt cat "files/data/chats/$f" >> .baseline-smoke/archived-data.json 2>&1
+            echo >> .baseline-smoke/archived-data.json
+          done
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          tap_text "Menu"; sleep 2
+          scroll_sidebar_to "Programming"
+          tap_text "Programming"; sleep 2
+          shot 08-programming
+          tap_text "Menu"; sleep 2
+          tap_text "Chat"; sleep 2
+          shot 09-chat-section
+          tap_text "Menu"; sleep 2
+          scroll_sidebar_to "AI services"
+          tap_text "Accounts & AI services"; sleep 4
+          shot 10-services
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          tap_text "Menu"; sleep 2
+          scroll_sidebar_to "Puter Keyless AI"
+          tap_text "Puter Keyless AI"; sleep 10
+          shot 11-puter
+          adb logcat -d > .baseline-smoke/logcat.txt 2>&1
+          exit 0
+      - name: Audit captured screens
+        if: always()
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          : > .baseline-smoke/checks.txt
+          for check in             'chat_response|BASELINE|02-chat.xml'             'persistent_history|BASELINE|03-history-list.xml'             'archive_action|Archive|04-history-actions.xml'             'rename_action|Rename|04-history-actions.xml'             'delete_action|حذف السجل|04-history-actions.xml'             'rename_saved|Renamed|05-renamed.xml'             'sidebar_archive|Archive|02c-sidebar-actions.xml'             'sidebar_rename|Rename|02c-sidebar-actions.xml'             'sidebar_delete|Delete|02c-sidebar-actions.xml'             'separate_programming|Programming|08-programming.xml'             'keyless_services|NEXUS Harness|10-services.xml'             'puter_surface|Puter|11-puter.xml'             'puter_official_auth|Sign in|11-puter.xml'; do
+            name=${check%%|*}; rest=${check#*|}; pattern=${rest%%|*}; file=${rest##*|}
+            if [ -f ".baseline-smoke/$file" ] && grep -Eiq "$pattern" ".baseline-smoke/$file"; then rc=0; else rc=1; fi
+            echo "$name=$rc" >> .baseline-smoke/checks.txt
+          done
+          if grep -q '"archived":true' .baseline-smoke/archived-data.json 2>/dev/null; then arc=0; else arc=1; fi
+          echo "archive_kept=$arc" >> .baseline-smoke/checks.txt
+          if grep -q 'BASELINE SMOKE' .baseline-smoke/06-archived-action.xml 2>/dev/null; then gone=1; else gone=0; fi
+          echo "archive_removed_from_active=$gone" >> .baseline-smoke/checks.txt
+          echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .baseline-smoke/logcat.txt 2>/dev/null)" >> .baseline-smoke/checks.txt
+          cat .baseline-smoke/checks.txt
+          failures=0
+          while IFS='=' read -r name value; do
+            if [ "$value" != "0" ]; then
+              echo "REGRESSION: $name=$value"
+              failures=$((failures + 1))
+            fi
+          done < .baseline-smoke/checks.txt
+          echo "smoke_failures=$failures"
+          if [ "$failures" -ne 0 ]; then exit 1; fi
+      - name: Commit baseline artifacts
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f .baseline-smoke || true
+          git commit -m "test: baseline emulator smoke artifacts [skip ci]" || true
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin HEAD:"${GITHUB_REF_NAME}" || true

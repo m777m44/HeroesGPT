@@ -26,7 +26,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Ps Titan"
+                android:text="HEROESGPT"
                 android:textColor="@color/text"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -35,8 +35,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Agent Heroes ready"
-                android:textColor="@color/accent2"
+                android:text="NEXUS intelligence · Agent Heroes"
+                android:textColor="@color/accent"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -174,6 +174,36 @@
                 android:paddingStart="12dp"
                 android:paddingEnd="10dp"
                 android:text="Projects"
+                android:textColor="@color/text_dim"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/side_nexus"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_grid"
+                android:drawablePadding="14dp"
+                android:drawableTint="@color/accent"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="10dp"
+                android:text="NEXUS Models"
+                android:textColor="@color/text_dim"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/side_harness"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_terminal_small"
+                android:drawablePadding="14dp"
+                android:drawableTint="@color/accent2"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="10dp"
+                android:text="Harness Hub"
                 android:textColor="@color/text_dim"
                 android:textSize="14sp" />
 

@@ -48,7 +48,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Ps Titan — واجهة موحّدة بتصميم مرجعي داكن.
+ * HEROESGPT — واجهة موحّدة بتصميم مرجعي داكن.
  * محادثة + برمجة + بناء تطبيقات + فريق داخلي، مع درج جانبي
  * ونوافذ المرفقات والنماذج والأدوات والملفات.
  */
@@ -152,6 +152,7 @@ public class ConsoleActivity extends Activity {
         }
         KeyVault.autoRestoreIfEmpty(this);
         Stores.ensureRecommendedFreeProviders(this);
+        NexusCatalog.ensureCoreProviders(this);
         KeyConfig.refreshFromGithubAsync(this);
         checkForInternalUpdate();
         showVersionNotesOnce();
@@ -161,7 +162,7 @@ public class ConsoleActivity extends Activity {
         new Thread(() -> {
             try {
                 Updater.Info info = Updater.check();
-                if (info.versionCode <= Updater.currentVersionCode(this)) return;
+                if (!Updater.isNewer(this, info)) return;
                 ui.post(() -> {
                     if (isFinishing()) return;
                     new AlertDialog.Builder(this)
@@ -184,9 +185,10 @@ public class ConsoleActivity extends Activity {
         if (seen.isEmpty() || seen.equals(current)) return;
         new AlertDialog.Builder(this)
                 .setTitle("Updated to v" + current)
-                .setMessage("Agent Heroes is ready: a 10-agent team, separate Chat and Programming,"
-                        + " permanent manageable history, keyless Puter connection,"
-                        + " and up to 300 attachments with 1 GB inspection.")
+                .setMessage("HEROESGPT NEXUS: the complete Sanuu7/AndroidHarness source vault,"
+                        + " a live keyless model fabric, NEXUS model testing, Harness workflows,"
+                        + " a new visual system, and the same 10-agent Agent Heroes team."
+                        + " History remains permanent until you delete it.")
                 .setPositiveButton("Explore", null)
                 .show();
     }
@@ -214,10 +216,23 @@ public class ConsoleActivity extends Activity {
             updateSectionUi();
         }
         if (chatId != null && !chatId.isEmpty()) openSavedChat(chatId);
+        String selectedProvider = Stores.setting(this, "selected_provider");
+        if (!selectedProvider.isEmpty()) agent.providerId = selectedProvider;
+        updateModelLabel();
+        String prefill = intent.getStringExtra("prefill");
+        if (prefill != null && !prefill.trim().isEmpty()) {
+            showHome();
+            EditText input = findViewById(R.id.con_input);
+            input.setText(prefill);
+            input.setSelection(input.getText().length());
+            intent.removeExtra("prefill");
+            Toast.makeText(this, "Harness workflow loaded — review and send",
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void setup() {
-        agent = Hero.make("⚡", "Ps Titan", "");
+        agent = Hero.make("✦", "HEROESGPT", "");
         agent.id = "heroesgpt";
         String savedProvider = Stores.setting(this, "selected_provider");
         agent.providerId = savedProvider.isEmpty() ? "auto" : savedProvider;
@@ -262,6 +277,8 @@ public class ConsoleActivity extends Activity {
             startActivity(i);
         });
         findViewById(R.id.side_projects).setOnClickListener(v -> openAndClose(ProjectsActivity.class));
+        findViewById(R.id.side_nexus).setOnClickListener(v -> openAndClose(NexusActivity.class));
+        findViewById(R.id.side_harness).setOnClickListener(v -> openAndClose(HarnessActivity.class));
         findViewById(R.id.side_chat).setOnClickListener(v -> switchSection("chat"));
         findViewById(R.id.side_code).setOnClickListener(v -> switchSection("code"));
         findViewById(R.id.side_new_chat).setOnClickListener(v -> {
@@ -276,6 +293,10 @@ public class ConsoleActivity extends Activity {
         findViewById(R.id.side_puter).setOnClickListener(v -> openAndClose(PuterActivity.class));
         findViewById(R.id.side_updates).setOnClickListener(v -> openAndClose(UpdateActivity.class));
 
+        findViewById(R.id.con_open_nexus).setOnClickListener(v ->
+                startActivity(new Intent(this, NexusActivity.class)));
+        findViewById(R.id.con_open_harness).setOnClickListener(v ->
+                startActivity(new Intent(this, HarnessActivity.class)));
         findViewById(R.id.con_code).setOnClickListener(v -> useSuggestion("Build an app: "));
         findViewById(R.id.con_terminal).setOnClickListener(v -> useSuggestion("Write a script: "));
         findViewById(R.id.con_research).setOnClickListener(v -> useSuggestion("Research: "));
@@ -357,6 +378,19 @@ public class ConsoleActivity extends Activity {
         findViewById(R.id.con_title_chevron).setVisibility(View.GONE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
+        View logo = findViewById(R.id.con_logo);
+        logo.setScaleX(0.86f);
+        logo.setScaleY(0.86f);
+        logo.setAlpha(0f);
+        logo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(460).start();
+        findViewById(R.id.con_open_nexus).setTranslationY(8f);
+        findViewById(R.id.con_open_nexus).setAlpha(0f);
+        findViewById(R.id.con_open_nexus).animate().translationY(0f).alpha(1f)
+                .setStartDelay(120).setDuration(320).start();
+        findViewById(R.id.con_open_harness).setTranslationY(8f);
+        findViewById(R.id.con_open_harness).setAlpha(0f);
+        findViewById(R.id.con_open_harness).animate().translationY(0f).alpha(1f)
+                .setStartDelay(190).setDuration(320).start();
         EditText input = findViewById(R.id.con_input);
         input.setHint(section.equals("code")
                 ? "Describe an app or script to build…" : "How can I help you today?");
@@ -410,7 +444,7 @@ public class ConsoleActivity extends Activity {
         ((TextView) findViewById(R.id.con_title)).setText(
                 section.equals("code") ? "New build" : "New chat");
         ((EditText) findViewById(R.id.con_input)).setHint(
-                section.equals("code") ? "Reply to the programming team" : "Reply to Ps Titan");
+                section.equals("code") ? "Reply to the programming team" : "Reply to HEROESGPT");
     }
 
     private void refreshRecents() {
@@ -598,7 +632,7 @@ public class ConsoleActivity extends Activity {
                 String first = m[1] == null ? "" : m[1];
                 title = first.length() > 34 ? first.substring(0, 34) + "…" : first;
             }
-            transcript.append(m[0].equals("user") ? "You:\n" : "Ps Titan:\n")
+            transcript.append(m[0].equals("user") ? "You:\n" : "HEROESGPT:\n")
                     .append(m[1]).append("\n\n");
         }
         if (title == null || title.trim().isEmpty()) title = "Untitled chat";
@@ -670,12 +704,14 @@ public class ConsoleActivity extends Activity {
             dialog.dismiss();
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
             i.setType("image/*");
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             launchForResult(i, REQ_PHOTOS);
         });
         view.findViewById(R.id.attach_files).setOnClickListener(v -> {
             dialog.dismiss();
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.setType("*/*");
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             launchForResult(i, REQ_FILES);
         });
@@ -847,11 +883,15 @@ public class ConsoleActivity extends Activity {
         View view = LayoutInflater.from(this).inflate(R.layout.sheet_models, null);
         Dialog dialog = makeSheet(view);
         view.findViewById(R.id.models_close).setOnClickListener(v -> dialog.dismiss());
+        view.findViewById(R.id.models_open_nexus).setOnClickListener(v -> {
+            dialog.dismiss();
+            startActivity(new Intent(this, NexusActivity.class));
+        });
 
         List<Provider> items = new ArrayList<>();
         Provider auto = new Provider();
         auto.id = "auto";
-        auto.name = "Automatic provider routing";
+        auto.name = "NEXUS · smart routing";
         auto.model = "Auto";
         items.add(auto);
         items.addAll(Stores.providers(this));
@@ -870,7 +910,7 @@ public class ConsoleActivity extends Activity {
                 Provider p = items.get(position);
                 ((TextView) row.findViewById(R.id.model_name)).setText(
                         p.model == null || p.model.trim().isEmpty() ? p.name : p.model);
-                String subtitle = p.id.equals("auto") ? "Automatic provider routing" : p.name;
+                String subtitle = p.id.equals("auto") ? "NEXUS · keyless smart routing" : p.name;
                 if (!p.id.equals("auto") && !p.noKeyNeeded && (p.key == null || p.key.trim().isEmpty())) {
                     subtitle += " • API key required";
                 }
@@ -893,7 +933,7 @@ public class ConsoleActivity extends Activity {
     private void updateModelLabel() {
         TextView label = findViewById(R.id.con_model);
         if ("auto".equals(agent.providerId)) {
-            label.setText("glm-4.7-flash");
+            label.setText("NEXUS AUTO");
             return;
         }
         for (Provider p : Stores.providers(this)) {
@@ -904,7 +944,7 @@ public class ConsoleActivity extends Activity {
             }
         }
         agent.providerId = "auto";
-        label.setText("glm-4.7-flash");
+        label.setText("NEXUS AUTO");
     }
 
     private void showToolsSheet() {
@@ -1085,7 +1125,7 @@ public class ConsoleActivity extends Activity {
         }
         StringBuilder sb = new StringBuilder();
         for (String[] m : messages) {
-            sb.append(m[0].equals("user") ? "You:\n" : "Ps Titan:\n")
+            sb.append(m[0].equals("user") ? "You:\n" : "HEROESGPT:\n")
               .append(m[1]).append("\n\n");
         }
         persistConversation();
@@ -1195,7 +1235,7 @@ public class ConsoleActivity extends Activity {
                 && position == messages.size() - 1;
         if (canRegen) opts.add(getString(R.string.con_regen));
         new AlertDialog.Builder(this)
-                .setTitle(isAi ? "Ps Titan" : "Your message")
+                .setTitle(isAi ? "HEROESGPT" : "Your message")
                 .setItems(opts.toArray(new String[0]), (d, w) -> {
                     if (opts.get(w).equals(getString(R.string.con_regen))) {
                         regenerate();
@@ -1282,11 +1322,11 @@ public class ConsoleActivity extends Activity {
     private String systemFor() {
         StringBuilder sb = new StringBuilder();
         if (section.equals("code")) {
-            sb.append("أنت Ps Titan ⚡ في قسم Programming المستقل — فريق برمجة وبناء تطبيقات متكامل. ")
+            sb.append("أنت HEROESGPT ⚡ في قسم Programming المستقل — فريق برمجة وبناء تطبيقات متكامل. ")
               .append("حوّل الفكرة إلى بنية ملفات وكود كامل قابل للتشغيل، مع التصميم والاختبار وخطوات النشر. ")
               .append("ردّ بلغة المستخدم، واستخدم كتل ``` مع مسار كل ملف، ولا تترك placeholders.");
         } else {
-            sb.append("أنت Ps Titan ⚡ — وكيل ذكاء اصطناعي متطور يعمل داخل تطبيق Ps Titan في قسم Chat المستقل. ")
+            sb.append("أنت HEROESGPT ⚡ — وكيل ذكاء اصطناعي متطور يعمل داخل تطبيق HEROESGPT في قسم Chat المستقل. ")
               .append("تردد بلغة المستخدم نفسها (العربية غالبًا)، بإجابات دقيقة ومنظمة واحترافية بدون حشو. ")
               .append("عند كتابة كود، ضعه داخل كتل ``` بشكل صحيح مع تحديد اللغة.");
         }
@@ -1314,14 +1354,14 @@ public class ConsoleActivity extends Activity {
                 && messages.get(end - 1)[1].equals(latest)) end--;
         for (int i = 0; i < end; i++) {
             String[] m = messages.get(i);
-            if (m[0].equals("ai") && m[1].startsWith("⚡ Ps Titan • ")) continue;
-            sb.append(m[0].equals("user") ? "المستخدم: " : "Ps Titan: ")
+            if (m[0].equals("ai") && m[1].startsWith("⚡ HEROESGPT • ")) continue;
+            sb.append(m[0].equals("user") ? "المستخدم: " : "HEROESGPT: ")
               .append(m[1].length() > 2000 ? m[1].substring(0, 2000) + "…" : m[1])
               .append("\n\n");
             if (sb.length() > 12000) break;
         }
         sb.append("المستخدم: ").append(latest)
-          .append("\n\nردّ على آخر رسالة للمستخدم ردًّا مباشرًا كـ Ps Titan.");
+          .append("\n\nردّ على آخر رسالة للمستخدم ردًّا مباشرًا كـ HEROESGPT.");
         return sb.toString();
     }
 
@@ -1368,7 +1408,7 @@ public class ConsoleActivity extends Activity {
             prompt.append("سياق العمل:\n").append(ctx).append("\n");
         }
         prompt.append("\nدورك: ").append(rolePrompt)
-              .append("\nأنت الآن ").append(h.name).append(" في فريق Ps Titan الداخلي. أنجز دورك بأعلى جودة وبنفس لغة المستخدم.")
+              .append("\nأنت الآن ").append(h.name).append(" في فريق HEROESGPT الداخلي. أنجز دورك بأعلى جودة وبنفس لغة المستخدم.")
               .append(modeStyle);
 
         String out = null;
@@ -1442,7 +1482,7 @@ public class ConsoleActivity extends Activity {
     }
 
     private String currentModelLabel() {
-        if ("auto".equals(agent.providerId)) return "glm-4.7-flash";
+        if ("auto".equals(agent.providerId)) return "NEXUS AUTO";
         for (Provider p : Stores.providers(this)) {
             if (p.id.equals(agent.providerId)) {
                 return p.model == null || p.model.trim().isEmpty() ? p.name : p.model;
@@ -1479,8 +1519,8 @@ public class ConsoleActivity extends Activity {
 
     private static String displayAiText(String text) {
         if (text == null) return "";
-        return text.replace("⚡ Ps Titan • يفكّر…", "Thinking…")
-                .replace("⚡ Ps Titan • ⏳ يكتب الآن…\n\n", "");
+        return text.replace("⚡ HEROESGPT • يفكّر…", "Thinking…")
+                .replace("⚡ HEROESGPT • ⏳ يكتب الآن…\n\n", "");
     }
 
     private class ConsoleAdapter extends BaseAdapter {

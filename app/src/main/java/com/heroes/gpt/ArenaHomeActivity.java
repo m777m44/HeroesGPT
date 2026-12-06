@@ -541,7 +541,7 @@ public class ArenaHomeActivity extends Activity {
         new Thread(() -> {
             try {
                 Updater.Info info = Updater.check();
-                if (info.versionCode > Updater.currentVersionCode(ArenaHomeActivity.this)) {
+                if (Updater.isNewer(ArenaHomeActivity.this, info)) {
                     ui.post(() -> {
                         Button b = findViewById(R.id.header_update);
                         b.setText(R.string.update_available_badge);

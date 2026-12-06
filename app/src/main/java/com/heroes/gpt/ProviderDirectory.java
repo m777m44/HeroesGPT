@@ -37,6 +37,13 @@ public final class ProviderDirectory {
 
     public static List<Entry> all() {
         List<Entry> out = new ArrayList<>();
+        out.add(new Entry("NEXUS Harness — Kilo Anonymous",
+                "مدمج · بلا حساب أو مفتاح",
+                "كتالوج NEXUS يجلب نماذج Kilo المجانية المعلنة ويدعم الأدوات"
+                        + " مع موجّه kilo-auto/free المستوحى من AndroidHarness."
+                        + " حدود تقريبية 200 طلب/ساعة لكل IP وقد تتغير availability."
+                        + " يمكن اختبار كل نموذج قبل تفعيله.",
+                "https://kilo.ai", NATIVE, true));
         out.add(new Entry("Qwen — ضيف رسمي",
                 "مدمج · بلا حساب أو مفتاح",
                 "يعمل داخل Agent Heroes والمحادثة عبر وضع الضيف الرسمي في chat.qwen.ai."
@@ -52,6 +59,12 @@ public final class ProviderDirectory {
                 "بوابة مجانية تقبل الرمز الموثّق «unused» دون تسجيل."
                         + " تُستخدم تلقائيًا عند فشل الخدمات الأخرى.",
                 "https://llm7.io", NATIVE, true));
+        out.add(new Entry("OVHcloud AI Endpoints",
+                "مدمج · مجهول بلا مفتاح",
+                "نقطة OpenAI-compatible مجهولة تقدّم GPT-OSS بحد معلن"
+                        + " (طلبان/دقيقة لكل IP)."
+                        + " تدخل في تدوير الفريق عند تعذّر المصادر الأخرى.",
+                "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/", NATIVE, true));
         out.add(new Entry("GPT · GLM · Gemini · Claude عبر Puter",
                 "اتصال رسمي · حساب المستخدم",
                 "Puter.js يتيح نماذج GPT وGLM وQwen وGemini وغيرها دون أي API key"

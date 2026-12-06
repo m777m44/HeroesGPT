@@ -1,5 +1,0 @@
-openai
-fire
-tenacity
-httpx
-rich

@@ -23,9 +23,15 @@ public class Api {
     public static String chat(Provider p, String system, String userContent) throws Exception {
         Exception last = null;
         for (int attempt = 0; attempt < 3; attempt++) {
+            long started = System.currentTimeMillis();
             try {
-                return chatOnce(p, system, userContent, false, null);
+                String result = chatOnce(p, system, userContent, false, null);
+                NexusTelemetry.record(App.context(), p, true, System.currentTimeMillis() - started,
+                        len(system) + len(userContent), len(result));
+                return result;
             } catch (Exception e) {
+                NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
+                        len(system) + len(userContent), 0);
                 if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = m.startsWith("HTTP 401") || m.startsWith("HTTP 403")
@@ -45,9 +51,15 @@ public class Api {
         if (live == null) return chat(p, system, userContent);
         Exception last = null;
         for (int attempt = 0; attempt < 3; attempt++) {
+            long started = System.currentTimeMillis();
             try {
-                return chatOnce(p, system, userContent, true, live);
+                String result = chatOnce(p, system, userContent, true, live);
+                NexusTelemetry.record(App.context(), p, true, System.currentTimeMillis() - started,
+                        len(system) + len(userContent), len(result));
+                return result;
             } catch (Exception e) {
+                NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
+                        len(system) + len(userContent), 0);
                 if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = m.startsWith("HTTP 401") || m.startsWith("HTTP 403")
@@ -66,6 +78,8 @@ public class Api {
         return chat(p, system, userContent);
     }
 
+    private static int len(String s) { return s == null ? 0 : s.length(); }
+
     private static Exception friendlyNetwork(Throwable e) {
         String m = String.valueOf(e.getMessage() == null ? e.toString() : e.getMessage());
         if (m.contains("abort") || m.contains("reset") || m.contains("ECONN")) {
@@ -78,7 +92,7 @@ public class Api {
     }
 
     private static volatile long lastFreePollAt = 0L;
-    private static final long FREE_GAP_MS = 46000L;
+    private static final long FREE_GAP_MS = 16000L;
 
     private static void waitFreeSlot() {
         long since = System.currentTimeMillis() - lastFreePollAt;
@@ -146,8 +160,21 @@ public class Api {
         conn.setReadTimeout(240000);
         conn.setDoOutput(true);
         conn.setRequestProperty("Content-Type", "application/json");
-        conn.setRequestProperty("User-Agent", "HeroesGPT/6.0 (Android)");
+        boolean isKilo = base.contains("api.kilo.ai");
+        boolean isOpenCode = base.contains("opencode.ai");
+        conn.setRequestProperty("User-Agent", isKilo || isOpenCode
+                ? "AndroidHarness" : "HeroesGPT/10.0 (Android)");
         if (isPollinations) conn.setRequestProperty("Referer", "https://github.com/m777m44/HeroesGPT");
+        if (isKilo || isOpenCode) {
+            conn.setRequestProperty("HTTP-Referer", "https://github.com/Sanuu7/AndroidHarness");
+            conn.setRequestProperty("X-Title", "HEROESGPT");
+        }
+        if (isOpenCode) {
+            conn.setRequestProperty("x-opencode-session", java.util.UUID.randomUUID().toString());
+            conn.setRequestProperty("x-opencode-request", java.util.UUID.randomUUID().toString());
+            conn.setRequestProperty("x-opencode-client", "harness");
+            conn.setRequestProperty("x-opencode-project", "default");
+        }
         if (p.key != null && !p.key.trim().isEmpty()) {
             conn.setRequestProperty("Authorization", "Bearer " + p.key.trim());
         }

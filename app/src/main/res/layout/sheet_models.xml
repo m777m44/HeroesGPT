@@ -39,4 +39,16 @@
         android:dividerHeight="5dp"
         android:paddingBottom="8dp"
         android:scrollbars="none" />
+
+    <TextView
+        android:id="@+id/models_open_nexus"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_glow_button"
+        android:gravity="center"
+        android:text="OPEN NEXUS MODEL FABRIC  ↗"
+        android:textColor="#FF05080F"
+        android:textSize="11sp"
+        android:textStyle="bold" />
 </LinearLayout>

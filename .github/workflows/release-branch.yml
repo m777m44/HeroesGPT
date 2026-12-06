@@ -30,6 +30,11 @@ jobs:
           set -o pipefail
           gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/release-build.log
           ls -la app/build/outputs/apk/release/
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs \
+            app/build/outputs/apk/release/app-release.apk
+          APK_SIZE=$(stat -c %s app/build/outputs/apk/release/app-release.apk)
+          echo "Signed APK size: $APK_SIZE bytes"
+          test "$APK_SIZE" -le 104857600
 
       - name: Capture release failure
         if: failure()
@@ -46,8 +51,10 @@ jobs:
         run: |
           VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle)
           mkdir -p apk
+          SHORT_VERSION=$(printf '%s' "$VERSION" | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')
           cp app/build/outputs/apk/release/app-release.apk apk/HeroesGPT.apk
           cp app/build/outputs/apk/release/app-release.apk "apk/HeroesGPT-v${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "apk/HeroesGPT-v${SHORT_VERSION}.apk"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add apk

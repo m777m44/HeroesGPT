@@ -1,1 +1,0 @@
-Prove that $\sqrt{2}$ is irrational.
