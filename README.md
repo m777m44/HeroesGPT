@@ -27,7 +27,7 @@ all themes, attachments, Puter, sources, services and internal updates.
 | **mcpeak/cursor-security-automation** | Secret scanning with redaction, finding deduplication, severity routing and SARIF 2.1.0 export. |
 | **alok-108/phantom** | Trojan Source/bidi/zero-width/Unicode-tag scans, invisible-character stripping, provenance extraction and instruction validation. |
 
-The **Tool Fabric** exposes **71 executable tools** with visible parameters and
+The **Tool Fabric** exposes **72 executable tools** with visible parameters and
 real output. **Model Nexus** contains **39 local/cloud models**, including
 keyless cloud routes and Ollama local model tags. Tools can be invoked manually,
 through AndroidHarness ACT, or by parallel native swarm/subagent workers. Every
