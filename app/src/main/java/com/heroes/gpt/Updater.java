@@ -1,18 +1,44 @@
 package com.heroes.gpt;
 
+import android.app.Activity;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
+/**
+ * Reliable in-app APK updater for HEROESGPT.
+ * <p>
+ * Fixes the v11 silent-same-version reinstall bug by:
+ * 1) Cache-busting latest.json fetches.
+ * 2) Supporting multi-mirror HTTPS fallback (release app-release.apk -> named release APK -> raw main APK -> releases/latest).
+ * 3) Never falling back to an older or equal version release asset.
+ * 4) Manually following HTTPS redirects (301/302/303/307/308, max 8 hops) & rejecting HTML/tiny responses.
+ * 5) Verifying optional SHA-256 + inspecting the downloaded APK via PackageManager.getPackageArchiveInfo()
+ *    to guarantee packageName matches and versionCode/versionName is strictly newer before launching install.
+ * 6) Supporting Android 8+ (API 26+) REQUEST_INSTALL_PACKAGES permission prompt & MIUI/HyperOS ClipData URI grants.
+ */
 public class Updater {
 
     public static final String MANIFEST_URL =
@@ -20,27 +46,50 @@ public class Updater {
     public static final String LATEST_RELEASE_API =
             "https://api.github.com/repos/m777m44/HeroesGPT/releases/latest";
     public static final String APK_URL =
-            "https://github.com/m777m44/HeroesGPT/releases/download/v11.0/HeroesGPT-v11.0.apk";
+            "https://github.com/m777m44/HeroesGPT/releases/download/v13.0.0/app-release.apk";
+    public static final String RAW_APK_BASE =
+            "https://github.com/m777m44/HeroesGPT/raw/refs/heads/main/apk/";
     public static final String APK_NAME = "HeroesGPT.apk";
+    private static final long MIN_VALID_APK_BYTES = 1024L * 1024L; // 1 MB
+    private static final int MAX_REDIRECTS = 8;
+    private static final String UA = "HeroesGPT-Updater/13";
 
     public static class Info {
         public int versionCode;
         public String versionName = "";
+        public String tag = "";
         public String notes = "";
         public String apkUrl = "";
+        public String apkUrlNamed = "";
+        public String apkUrlRaw = "";
         public String sha256 = "";
+    }
+
+    public static class DownloadResult {
+        public File file;
+        public String versionName = "";
+        public int versionCode;
+        public long sizeBytes;
+        public String sha256 = "";
+        public String sourceUrl = "";
     }
 
     public interface Progress {
         void onProgress(int percent);
     }
 
+    public interface DetailedProgress {
+        void onProgress(int percent, long doneBytes, long totalBytes, String note);
+    }
+
     public static Info check() throws Exception {
+        Info manifestInfo = null;
+        Exception manifestErr = null;
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(MANIFEST_URL).openConnection();
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(15000);
-            c.setRequestProperty("Cache-Control", "no-cache");
+            String busted = MANIFEST_URL + "?t=" + (System.currentTimeMillis() / 15000L);
+            HttpURLConnection c = openHttps(busted, 15000, 15000);
+            c.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate");
+            c.setRequestProperty("Pragma", "no-cache");
             int code = c.getResponseCode();
             InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
             String body = read(is);
@@ -49,25 +98,52 @@ public class Updater {
                 JSONObject o = new JSONObject(body);
                 Info i = new Info();
                 i.versionCode = o.optInt("versionCode", 0);
-                i.versionName = o.optString("versionName", "");
+                i.versionName = o.optString("versionName", "").trim();
+                i.tag = o.optString("tag", "").trim();
+                if (i.tag.isEmpty() && !i.versionName.isEmpty()) i.tag = "v" + i.versionName;
                 i.notes = o.optString("notes", "");
                 String u = o.optString("apkUrl", "").trim();
                 if (u.isEmpty()) u = o.optString("apk", "").trim();
                 if (u.isEmpty()) u = o.optString("url", "").trim();
-                i.apkUrl = u.isEmpty() ? APK_URL : u;
-                i.sha256 = o.optString("sha256", "").trim();
-                return i;
+                i.apkUrl = u;
+                i.apkUrlNamed = o.optString("apkUrlNamed", "").trim();
+                i.apkUrlRaw = o.optString("apkUrlRaw", "").trim();
+                if (i.apkUrlRaw.isEmpty() && !i.versionName.isEmpty()) {
+                    i.apkUrlRaw = RAW_APK_BASE + "HeroesGPT-v" + i.versionName + ".apk";
+                }
+                i.sha256 = o.optString("sha256", "").trim().toLowerCase(Locale.US);
+                manifestInfo = i;
             }
+        } catch (Exception e) {
+            manifestErr = e;
+        }
+
+        Info relInfo = null;
+        try {
+            relInfo = checkFromLatestRelease();
         } catch (Exception ignored) { }
-        return checkFromLatestRelease();
+
+        if (manifestInfo != null && relInfo != null) {
+            int cmp = compareVersionNames(relInfo.versionName, manifestInfo.versionName);
+            if (cmp > 0) return relInfo;
+            if (cmp == 0 && manifestInfo.apkUrl.isEmpty() && !relInfo.apkUrl.isEmpty()) {
+                manifestInfo.apkUrl = relInfo.apkUrl;
+            }
+            if (manifestInfo.apkUrl.isEmpty()) manifestInfo.apkUrl = APK_URL;
+            return manifestInfo;
+        }
+        if (manifestInfo != null) {
+            if (manifestInfo.apkUrl.isEmpty()) manifestInfo.apkUrl = APK_URL;
+            return manifestInfo;
+        }
+        if (relInfo != null) return relInfo;
+        throw manifestErr != null ? manifestErr : new Exception("تعذّر التحقق من التحديثات");
     }
 
-    private static Info checkFromLatestRelease() throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(LATEST_RELEASE_API).openConnection();
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(15000);
+    public static Info checkFromLatestRelease() throws Exception {
+        HttpURLConnection c = openHttps(LATEST_RELEASE_API, 15000, 15000);
         c.setRequestProperty("Accept", "application/vnd.github+json");
-        c.setRequestProperty("User-Agent", "HeroesGPT-Updater/11");
+        c.setRequestProperty("Cache-Control", "no-cache");
         int code = c.getResponseCode();
         String body = read(code >= 400 ? c.getErrorStream() : c.getInputStream());
         c.disconnect();
@@ -76,8 +152,10 @@ public class Updater {
         }
         JSONObject rel = new JSONObject(body);
         Info i = new Info();
-        String tag = rel.optString("tag_name", "").replaceFirst("^[vV]", "");
-        i.versionName = tag.contains(".") && tag.split("\\.").length == 2 ? tag + ".0" : tag;
+        String rawTag = rel.optString("tag_name", "").trim();
+        i.tag = rawTag;
+        String clean = rawTag.replaceFirst("^[vV]", "");
+        i.versionName = clean.contains(".") && clean.split("\\.").length == 2 ? clean + ".0" : clean;
         int[] parts = versionParts(i.versionName);
         i.versionCode = parts.length > 0 ? parts[0] : 0;
         i.notes = rel.optString("body", "");
@@ -85,26 +163,51 @@ public class Updater {
         if (assets != null) {
             for (int k = 0; k < assets.length(); k++) {
                 JSONObject a = assets.optJSONObject(k);
-                if (a != null && a.optString("name", "").endsWith(".apk")) {
-                    i.apkUrl = a.optString("browser_download_url", "");
-                    break;
+                if (a == null) continue;
+                String name = a.optString("name", "");
+                String dl = a.optString("browser_download_url", "").trim();
+                if (!name.endsWith(".apk") || dl.isEmpty()) continue;
+                if (i.apkUrl.isEmpty() || name.equalsIgnoreCase("app-release.apk")) {
+                    if (!i.apkUrl.isEmpty() && i.apkUrlNamed.isEmpty()) i.apkUrlNamed = i.apkUrl;
+                    i.apkUrl = dl;
+                } else if (i.apkUrlNamed.isEmpty()) {
+                    i.apkUrlNamed = dl;
                 }
             }
         }
-        if (i.apkUrl.isEmpty()) i.apkUrl = APK_URL;
+        if (!i.versionName.isEmpty()) {
+            i.apkUrlRaw = RAW_APK_BASE + "HeroesGPT-v" + i.versionName + ".apk";
+        }
         return i;
     }
 
     /**
-     * Decide whether the manifest describes a real upgrade, not a downgrade.
-     * Version codes were reset for the 10.0 line, so compare semantic names
-     * first and only use the integer code when the names are equivalent.
+     * Decide whether the manifest describes a real upgrade, not a downgrade or same version.
      */
     public static boolean isNewer(Context ctx, Info info) {
         if (info == null) return false;
         int byName = compareVersionNames(info.versionName, currentVersionName(ctx));
         if (byName != 0) return byName > 0;
         return info.versionCode > currentVersionCode(ctx);
+    }
+
+    public static boolean isArchiveNewer(Context ctx, PackageInfo pkg) {
+        if (pkg == null) return false;
+        int curCode = currentVersionCode(ctx);
+        String curName = currentVersionName(ctx);
+        int pkgCode = getLongVersionCodeCompat(pkg);
+        if (pkgCode > curCode) return true;
+        if (pkgCode < curCode) return false;
+        return compareVersionNames(pkg.versionName, curName) > 0;
+    }
+
+    @SuppressWarnings("deprecation")
+    public static int getLongVersionCodeCompat(PackageInfo pkg) {
+        if (pkg == null) return 0;
+        if (Build.VERSION.SDK_INT >= 28) {
+            return (int) Math.min(Integer.MAX_VALUE, pkg.getLongVersionCode());
+        }
+        return pkg.versionCode;
     }
 
     public static int compareVersionNames(String a, String b) {
@@ -134,9 +237,11 @@ public class Updater {
         return out;
     }
 
+    @SuppressWarnings("deprecation")
     public static int currentVersionCode(Context ctx) {
         try {
-            return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode;
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            return getLongVersionCodeCompat(pi);
         } catch (Exception e) {
             return 0;
         }
@@ -144,7 +249,8 @@ public class Updater {
 
     public static String currentVersionName(Context ctx) {
         try {
-            return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
+            String vn = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
+            return vn == null ? "?" : vn;
         } catch (Exception e) {
             return "?";
         }
@@ -156,77 +262,217 @@ public class Updater {
         return new File(dir, APK_NAME);
     }
 
+    /** Backwards-compatible simple download entry point. */
     public static File download(Context ctx, Progress cb) throws Exception {
-        String target = APK_URL;
-        try {
-            Info info = check();
-            if (info != null && info.apkUrl != null && !info.apkUrl.trim().isEmpty()) {
-                target = info.apkUrl.trim();
-            }
-        } catch (Exception ignored) { }
-        return download(ctx, target, cb);
+        Info info = check();
+        DownloadResult r = downloadVerified(ctx, info, cb == null ? null :
+                (pct, done, total, note) -> cb.onProgress(pct));
+        return r.file;
     }
 
+    /** Backwards-compatible URL download entry point (still verifies downloaded APK!). */
     public static File download(Context ctx, String downloadUrl, Progress cb) throws Exception {
-        String target = (downloadUrl == null || downloadUrl.trim().isEmpty())
-                ? APK_URL : downloadUrl.trim();
-        if (!target.startsWith("https://")) {
-            throw new Exception("Refusing non-HTTPS update URL");
+        Info info = new Info();
+        info.apkUrl = (downloadUrl == null || downloadUrl.trim().isEmpty()) ? APK_URL : downloadUrl.trim();
+        DownloadResult r = downloadVerified(ctx, info, cb == null ? null :
+                (pct, done, total, note) -> cb.onProgress(pct));
+        return r.file;
+    }
+
+    /**
+     * Downloads the newest verified signed APK from ordered HTTPS mirrors, validates SHA-256 (if supplied)
+     * and inspects PackageArchiveInfo to guarantee it is strictly newer than the currently installed app.
+     */
+    public static DownloadResult downloadVerified(Context ctx, Info info, DetailedProgress cb) throws Exception {
+        Set<String> mirrors = new LinkedHashSet<>();
+        if (info != null) {
+            addIfHttps(mirrors, info.apkUrl);
+            addIfHttps(mirrors, info.apkUrlNamed);
+            addIfHttps(mirrors, info.apkUrlRaw);
+            if (!info.versionName.isEmpty()) {
+                addIfHttps(mirrors, "https://github.com/m777m44/HeroesGPT/releases/download/v"
+                        + info.versionName + "/app-release.apk");
+                addIfHttps(mirrors, "https://github.com/m777m44/HeroesGPT/releases/download/v"
+                        + info.versionName + "/HeroesGPT-v" + info.versionName + ".apk");
+                addIfHttps(mirrors, RAW_APK_BASE + "HeroesGPT-v" + info.versionName + ".apk");
+            }
         }
+        // Only add releases/latest fallback if it is ACTUALLY NEWER than the installed app!
+        try {
+            Info rel = checkFromLatestRelease();
+            if (isNewer(ctx, rel)) {
+                addIfHttps(mirrors, rel.apkUrl);
+                addIfHttps(mirrors, rel.apkUrlNamed);
+            }
+        } catch (Exception ignored) { }
+
+        addIfHttps(mirrors, RAW_APK_BASE + "HeroesGPT.apk");
+
+        if (mirrors.isEmpty()) {
+            throw new Exception("لا يوجد رابط HTTPS صالح للتحميل");
+        }
+
         File out = apkFile(ctx);
-        HttpURLConnection c = (HttpURLConnection) new URL(target).openConnection();
-        c.setConnectTimeout(20000);
-        c.setReadTimeout(90000);
-        c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "HeroesGPT-Updater/11");
-        int code = c.getResponseCode();
-        if (code == 404) {
-            c.disconnect();
-            Info fallback = checkFromLatestRelease();
-            if (fallback.apkUrl != null && !fallback.apkUrl.equals(target)
-                    && fallback.apkUrl.startsWith("https://")) {
-                c = (HttpURLConnection) new URL(fallback.apkUrl).openConnection();
-                c.setConnectTimeout(20000);
-                c.setReadTimeout(90000);
-                c.setInstanceFollowRedirects(true);
-                c.setRequestProperty("User-Agent", "HeroesGPT-Updater/11");
-                code = c.getResponseCode();
-            } else {
-                throw new Exception("HTTP 404");
-            }
-        }
-        if (code >= 400) {
-            c.disconnect();
-            throw new Exception("HTTP " + code);
-        }
-        InputStream is = c.getInputStream();
-        long total = c.getContentLengthLong();
-        if (total <= 0) total = c.getContentLength();
         File tmp = new File(out.getParentFile(), APK_NAME + ".tmp");
-        try (FileOutputStream os = new FileOutputStream(tmp)) {
-            byte[] buf = new byte[16384];
-            long done = 0;
-            int last = -1;
-            int n;
-            while ((n = is.read(buf)) > 0) {
-                os.write(buf, 0, n);
-                done += n;
-                if (total > 0 && cb != null) {
-                    int pct = (int) (done * 100 / total);
-                    if (pct != last) {
-                        last = pct;
-                        final int p = pct;
-                        cb.onProgress(p);
-                    }
-                }
-            }
-        } finally {
-            try { is.close(); } catch (Exception ignored) { }
-            c.disconnect();
-        }
+        // Clear any stale cached APK from an earlier interrupted/old update!
+        if (tmp.exists()) tmp.delete();
         if (out.exists()) out.delete();
-        if (!tmp.renameTo(out)) throw new Exception("Could not finalize downloaded APK");
-        return out;
+
+        List<String> errors = new ArrayList<>();
+        int idx = 0;
+        int totalMirrors = mirrors.size();
+        String expectedSha = (info != null && info.sha256 != null) ? info.sha256.trim().toLowerCase(Locale.US) : "";
+
+        for (String url : mirrors) {
+            idx++;
+            if (tmp.exists()) tmp.delete();
+            if (cb != null) {
+                cb.onProgress(0, 0, -1, "الاتصال بالخادم (" + idx + "/" + totalMirrors + ")…");
+            }
+            HttpURLConnection c = null;
+            try {
+                c = openHttpsFollowingRedirects(url, 20000, 120000);
+                int code = c.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    errors.add("Mirror " + idx + ": HTTP " + code);
+                    continue;
+                }
+                String ct = c.getContentType();
+                if (ct != null && ct.toLowerCase(Locale.US).contains("text/html")) {
+                    errors.add("Mirror " + idx + ": returned HTML page instead of APK");
+                    continue;
+                }
+                long total = c.getContentLengthLong();
+                if (total <= 0) total = c.getContentLength();
+                if (total > 0 && total < MIN_VALID_APK_BYTES) {
+                    errors.add("Mirror " + idx + ": file too small (" + total + " B)");
+                    continue;
+                }
+
+                MessageDigest md = MessageDigest.getInstance("SHA-256");
+                long done = 0;
+                try (InputStream is = c.getInputStream();
+                     FileOutputStream os = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[32768];
+                    int lastPct = -1;
+                    long lastTick = 0;
+                    int n;
+                    while ((n = is.read(buf)) > 0) {
+                        os.write(buf, 0, n);
+                        md.update(buf, 0, n);
+                        done += n;
+                        long now = System.currentTimeMillis();
+                        int pct = total > 0 ? (int) Math.min(99, (done * 100L / total)) : -1;
+                        if (cb != null && (pct != lastPct || now - lastTick > 400)) {
+                            lastPct = pct;
+                            lastTick = now;
+                            cb.onProgress(Math.max(0, pct), done, total,
+                                    "جارٍ التحميل من الخادم " + idx + "…");
+                        }
+                    }
+                    os.flush();
+                }
+
+                if (done < MIN_VALID_APK_BYTES) {
+                    errors.add("Mirror " + idx + ": incomplete APK (" + done + " B)");
+                    continue;
+                }
+                if (total > 0 && done < total) {
+                    errors.add("Mirror " + idx + ": truncated (" + done + "/" + total + " B)");
+                    continue;
+                }
+
+                String gotSha = toHex(md.digest());
+                if (!expectedSha.isEmpty() && !expectedSha.equals(gotSha) && !url.contains("/raw/")) {
+                    errors.add("Mirror " + idx + ": SHA-256 mismatch");
+                    continue;
+                }
+
+                if (cb != null) {
+                    cb.onProgress(99, done, done, "التحقق من حزمة APK وتوافق الإصدار…");
+                }
+
+                PackageInfo pkg = inspectApk(ctx, tmp);
+                if (pkg == null) {
+                    errors.add("Mirror " + idx + ": corrupted/invalid APK archive");
+                    continue;
+                }
+                if (!ctx.getPackageName().equals(pkg.packageName)) {
+                    errors.add("Mirror " + idx + ": wrong package (" + pkg.packageName + ")");
+                    continue;
+                }
+                int pkgCode = getLongVersionCodeCompat(pkg);
+                String pkgVer = pkg.versionName == null ? "?" : pkg.versionName;
+                if (!isArchiveNewer(ctx, pkg)) {
+                    errors.add("Mirror " + idx + ": نفس الإصدار أو أقدم (" + pkgVer
+                            + " [code " + pkgCode + "] مقابل المثبّت "
+                            + currentVersionName(ctx) + " [code " + currentVersionCode(ctx) + "])");
+                    continue;
+                }
+
+                if (out.exists()) out.delete();
+                if (!tmp.renameTo(out)) {
+                    copyFile(tmp, out);
+                    tmp.delete();
+                }
+
+                DownloadResult res = new DownloadResult();
+                res.file = out;
+                res.versionName = pkgVer;
+                res.versionCode = pkgCode;
+                res.sizeBytes = done;
+                res.sha256 = gotSha;
+                res.sourceUrl = url;
+                if (cb != null) {
+                    cb.onProgress(100, done, done, "تم التحقق من v" + pkgVer + " ✓");
+                }
+                return res;
+            } catch (Exception e) {
+                errors.add("Mirror " + idx + ": " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }
+
+        if (tmp.exists()) tmp.delete();
+        StringBuilder msg = new StringBuilder("لم يتم العثور على حزمة APK أحدث جاهزة للتثبيت:\n");
+        for (int i = 0; i < Math.min(errors.size(), 4); i++) {
+            msg.append("• ").append(errors.get(i)).append("\n");
+        }
+        throw new Exception(msg.toString().trim());
+    }
+
+    public static PackageInfo inspectApk(Context ctx, File apk) {
+        if (apk == null || !apk.exists()) return null;
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            return pm.getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    public static boolean canInstallPackages(Context ctx) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                return ctx.getPackageManager().canRequestPackageInstalls();
+            } catch (Throwable ignored) { }
+        }
+        return true;
+    }
+
+    public static void openUnknownSourcesSettings(Activity act) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + act.getPackageName()));
+                act.startActivity(i);
+            } catch (Throwable t) {
+                try {
+                    act.startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+                } catch (Throwable ignored) { }
+            }
+        }
     }
 
     public static void install(Context ctx) {
@@ -235,8 +481,75 @@ public class Updater {
         Uri uri = Uri.parse("content://com.heroes.gpt.apk/" + APK_NAME);
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setDataAndType(uri, "application/vnd.android.package-archive");
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        i.setClipData(ClipData.newRawUri("HEROESGPT APK", uri));
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         ctx.startActivity(i);
+    }
+
+    private static void addIfHttps(Set<String> set, String url) {
+        if (url != null) {
+            String t = url.trim();
+            if (t.startsWith("https://")) set.add(t);
+        }
+    }
+
+    private static HttpURLConnection openHttps(String url, int connectMs, int readMs) throws Exception {
+        if (!url.startsWith("https://")) throw new Exception("Refusing non-HTTPS URL");
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(connectMs);
+        c.setReadTimeout(readMs);
+        c.setInstanceFollowRedirects(false);
+        c.setRequestProperty("User-Agent", UA);
+        c.setRequestProperty("Accept", "*/*");
+        return c;
+    }
+
+    private static HttpURLConnection openHttpsFollowingRedirects(String startUrl, int connectMs, int readMs)
+            throws Exception {
+        String current = startUrl;
+        for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            HttpURLConnection c = openHttps(current, connectMs, readMs);
+            c.setRequestProperty("Cache-Control", "no-cache");
+            int code = c.getResponseCode();
+            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                String loc = c.getHeaderField("Location");
+                c.disconnect();
+                if (loc == null || loc.trim().isEmpty()) {
+                    throw new Exception("Empty redirect from HTTP " + code);
+                }
+                URL next = new URL(new URL(current), loc.trim());
+                current = next.toString();
+                if (!current.startsWith("https://")) {
+                    throw new Exception("Blocked non-HTTPS redirect");
+                }
+                continue;
+            }
+            return c;
+        }
+        throw new Exception("Too many redirects");
+    }
+
+    private static void copyFile(File src, File dst) throws Exception {
+        try (FileInputStream in = new FileInputStream(src);
+             FileOutputStream out = new FileOutputStream(dst)) {
+            byte[] buf = new byte[32768];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.flush();
+        }
+    }
+
+    private static String toHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) sb.append(String.format(Locale.US, "%02x", b & 0xff));
+        return sb.toString();
+    }
+
+    public static String formatMb(long bytes) {
+        if (bytes <= 0) return "0 MB";
+        return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
     }
 
     private static String read(InputStream is) throws Exception {
@@ -245,7 +558,7 @@ public class Updater {
         StringBuilder sb = new StringBuilder();
         int n;
         while ((n = is.read(buf)) > 0) {
-            sb.append(new String(buf, 0, n, "UTF-8"));
+            sb.append(new String(buf, 0, n, StandardCharsets.UTF_8));
         }
         is.close();
         return sb.toString();

@@ -9,6 +9,8 @@ on:
       - "build.gradle"
       - "settings.gradle"
       - "gradle.properties"
+      - "latest.json"
+      - ".github/workflows/apk-build.yml"
     tags:
       - "v*"
   workflow_dispatch:
@@ -33,8 +35,9 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
 
+      - uses: gradle/actions/setup-gradle@v4
+
       - name: Decode optional signing keystore from secret
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
@@ -48,6 +51,7 @@ jobs:
 
       - name: Build debug APK
         run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew || true
           if [ -f gradlew ]; then
             ./gradlew assembleDebug --no-daemon
@@ -55,41 +59,121 @@ jobs:
             gradle assembleDebug --no-daemon || (sudo apt-get update -y && sudo apt-get install -y gradle && gradle assembleDebug --no-daemon)
           fi
 
-      - name: Upload APK artifact
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: HeroesGPT-APK
           path: app/build/outputs/apk/debug/*.apk
 
-      - name: Build signed release APK
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Build & verify signed release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew || true
           if [ -f gradlew ]; then
             ./gradlew clean assembleRelease --no-daemon
           else
             gradle clean assembleRelease --no-daemon || (sudo apt-get update -y && sudo apt-get install -y gradle && gradle clean assembleRelease --no-daemon)
           fi
+          APK="app/build/outputs/apk/release/app-release.apk"
           ls -lh app/build/outputs/apk/release/
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
-          cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/HeroesGPT-${GITHUB_REF_NAME}.apk"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
 
-      - name: Publish release APK
-        if: startsWith(github.ref, 'refs/tags/v')
+          VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle)
+          VCODE=$(grep -oP 'versionCode\s+\K[0-9]+' app/build.gradle)
+          BADGING=$("$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$APK" | head -n 5)
+          echo "$BADGING"
+          echo "$BADGING" | grep -q "name='com.heroes.gpt'"
+          echo "$BADGING" | grep -q "versionCode='${VCODE}'"
+          echo "$BADGING" | grep -q "versionName='${VERSION}'"
+
+          APK_SIZE=$(stat -c %s "$APK")
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "VCODE=$VCODE" >> "$GITHUB_ENV"
+          echo "APK_SIZE=$APK_SIZE" >> "$GITHUB_ENV"
+          echo "APK_SHA256=$SHA" >> "$GITHUB_ENV"
+          echo "Verified com.heroes.gpt v${VERSION} (code ${VCODE}), ${APK_SIZE} bytes, sha256=${SHA}"
+
+      - name: Auto-publish signed GitHub Release & sync mirrors
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          SRC="app/build/outputs/apk/release/app-release.apk"
-          if [ ! -f "$SRC" ] && [ -f "apk/HeroesGPT-${TAG}.apk" ]; then
-            SRC="apk/HeroesGPT-${TAG}.apk"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v${VERSION}"
           fi
+          SHORT_VERSION=$(printf '%s' "$VERSION" | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')
+          SRC="app/build/outputs/apk/release/app-release.apk"
           cp "$SRC" "/tmp/app-release.apk"
           cp "$SRC" "/tmp/HeroesGPT-${TAG}.apk"
           sha256sum "/tmp/app-release.apk" "/tmp/HeroesGPT-${TAG}.apk"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "HEROESGPT $TAG" --generate-notes
-          gh release upload "$TAG" "/tmp/app-release.apk" "/tmp/HeroesGPT-${TAG}.apk" --clobber
+
+          NOTES_FILE="/tmp/release-notes.md"
+          cat > "$NOTES_FILE" <<EOF
+          ## HEROESGPT ${TAG} (versionCode ${VCODE})
+
+          - **Package:** \`com.heroes.gpt\`
+          - **Version:** \`${VERSION}\` (\`versionCode ${VCODE}\`)
+          - **APK Size:** \`${APK_SIZE}\` bytes
+          - **SHA-256:** \`${APK_SHA256}\`
+          - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
+
+          ### Direct APK Downloads
+          - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
+          - [\`app-release.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk)
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "/tmp/app-release.apk" "/tmp/HeroesGPT-${TAG}.apk" --clobber
+            gh release edit "$TAG" --title "HEROESGPT ${TAG}" --notes-file "$NOTES_FILE" --latest
+          else
+            gh release create "$TAG" "/tmp/app-release.apk" "/tmp/HeroesGPT-${TAG}.apk" \
+              --title "HEROESGPT ${TAG}" \
+              --notes-file "$NOTES_FILE" \
+              --target "${GITHUB_SHA}" \
+              --latest
+          fi
+
+          # Verify HTTP 200/302 on both release download URLs
+          for ASSET in "app-release.apk" "HeroesGPT-${TAG}.apk"; do
+            URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
+            CODE=$(curl -sS -o /dev/null -w "%{http_code}" -I "$URL")
+            echo "Verify $URL -> HTTP $CODE"
+            test "$CODE" -eq 200 -o "$CODE" -eq 302
+          done
+
+          # Sync main apk/ & latest.json sha256 so all mirrors match the exact release bytes
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$APK_SIZE" -le 104857600 ]; then
+            mkdir -p apk
+            cp "$SRC" apk/HeroesGPT.apk
+            cp "$SRC" "apk/HeroesGPT-v${VERSION}.apk"
+            cp "$SRC" "apk/HeroesGPT-v${SHORT_VERSION}.apk"
+            python3 - "$APK_SHA256" "$VERSION" "$VCODE" "$TAG" "$GITHUB_REPOSITORY" <<'PY'
+          import json, sys, pathlib
+          sha, ver, vcode, tag, repo = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5]
+          p = pathlib.Path("latest.json")
+          data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+          data["versionCode"] = vcode
+          data["versionName"] = ver
+          data["tag"] = tag
+          data["apkUrl"] = f"https://github.com/{repo}/releases/download/{tag}/app-release.apk"
+          data["apkUrlNamed"] = f"https://github.com/{repo}/releases/download/{tag}/HeroesGPT-{tag}.apk"
+          data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
+          data["sha256"] = sha
+          p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add apk/HeroesGPT.apk "apk/HeroesGPT-v${VERSION}.apk" "apk/HeroesGPT-v${SHORT_VERSION}.apk" latest.json
+            if ! git diff --cached --quiet; then
+              git commit -m "release: sync v${VERSION} APK & sha256 [skip ci]"
+              git pull --rebase origin main || true
+              git push origin HEAD:main
+            fi
+          fi

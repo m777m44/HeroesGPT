@@ -16,10 +16,10 @@
         android:drawablePadding="8dp"
         android:drawableTint="@color/text_faint"
         android:gravity="center_vertical"
-        android:paddingStart="0dp"
-        android:paddingTop="5dp"
+        android:paddingStart="4dp"
+        android:paddingTop="4dp"
         android:paddingEnd="6dp"
-        android:paddingBottom="5dp"
+        android:paddingBottom="4dp"
         android:text="Thought process"
         android:textColor="@color/text_faint"
         android:textSize="12sp" />
@@ -28,13 +28,16 @@
         android:id="@+id/msg_reasoning"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:lineSpacingExtra="4dp"
-        android:paddingStart="6dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="8dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="6dp"
+        android:background="@drawable/bg_buddy_card"
+        android:fontFamily="monospace"
+        android:lineSpacingExtra="3dp"
+        android:padding="10dp"
         android:text="Reasoning is not available for this response."
-        android:textColor="@color/text_faint"
-        android:textSize="13sp"
+        android:textColor="@color/text_dim"
+        android:textSize="11.5sp"
         android:visibility="gone" />
 
     <TextView
@@ -43,7 +46,7 @@
         android:layout_height="wrap_content"
         android:lineSpacingExtra="5dp"
         android:paddingStart="6dp"
-        android:paddingTop="7dp"
+        android:paddingTop="6dp"
         android:paddingEnd="8dp"
         android:textColor="@color/text"
         android:textIsSelectable="true"
@@ -54,12 +57,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="6dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="9dp"
         android:layout_marginEnd="8dp"
         android:background="@drawable/bg_file_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="12dp"
+        android:padding="11dp"
         android:visibility="gone">
 
         <ImageView
@@ -73,7 +76,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="11dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -98,23 +101,89 @@
         <TextView
             android:id="@+id/msg_file_open"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
+            android:layout_height="32dp"
             android:background="@drawable/bg_icon_button"
             android:gravity="center"
-            android:paddingStart="13dp"
-            android:paddingEnd="13dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:text="Open"
             android:textColor="@color/text"
             android:textSize="12sp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/msg_meta"
-        android:layout_width="wrap_content"
+    <!-- Inline quick action bar + metadata -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="6dp"
-        android:paddingTop="8dp"
-        android:textColor="@color/text_faint"
-        android:textSize="11sp"
-        android:visibility="gone" />
+        android:paddingTop="7dp"
+        android:paddingEnd="6dp">
+
+        <TextView
+            android:id="@+id/msg_meta"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:textColor="@color/text_faint"
+            android:textSize="10.5sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/msg_act_run"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_buddy_pill"
+            android:gravity="center"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:text="▶ Run"
+            android:textColor="@color/ok"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/msg_act_copy"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_buddy_pill"
+            android:gravity="center"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="Copy"
+            android:textColor="@color/text_dim"
+            android:textSize="10.5sp" />
+
+        <TextView
+            android:id="@+id/msg_act_speak"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_buddy_pill"
+            android:gravity="center"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:text="🔊"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/msg_act_share"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_buddy_pill"
+            android:gravity="center"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:text="↗"
+            android:textColor="@color/text_dim"
+            android:textSize="11.5sp" />
+    </LinearLayout>
 </LinearLayout>

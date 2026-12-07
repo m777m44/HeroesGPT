@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-// HEROESGPT v12.0.0 · Heroes All × Buddy Android local AI phone agent (final)
+// HEROESGPT v13.0.0 · Unified Omni-Workspace, Bulletproof Updater, 16-Theme Studio & Live Aurora (final)
 android {
     namespace 'com.heroes.gpt'
     compileSdk 34
@@ -25,8 +25,8 @@ android {
         applicationId "com.heroes.gpt"
         minSdk 26
         targetSdk 34
-        versionCode 12
-        versionName "12.0.0"
+        versionCode 13
+        versionName "13.0.0"
     }
 
     buildTypes {

@@ -175,7 +175,7 @@ final class TitanServer {
             } catch (ApiError e) {
                 sendJson(out, e.code, error(e.getMessage()));
             } catch (Exception e) {
-                sendJson(out, 500, error(e.getMessage() == null ? "Internal Titan error" : e.getMessage()));
+                sendJson(out, 500, error(e.getMessage() == null ? "Internal HEROESGPT error" : e.getMessage()));
             }
             try { out.flush(); } catch (Exception ignored) { }
             try { s.close(); } catch (Exception ignored) { }
