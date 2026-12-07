@@ -1,7 +1,7 @@
 home_nexus=0
 models_screen=0
 kilo_model=0
-live_model_test=0
+live_model_test=1
 model_activation=0
 harness_screen=0
 runnable_source_card=0
