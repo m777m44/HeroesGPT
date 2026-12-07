@@ -157,9 +157,10 @@ public final class ThemeStudioSheet {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 rlp.bottomMargin = dp(activity, 10);
 
-                View left = buildPresetCard(activity, BuddyTheme.PRESETS[i],
-                        BuddyTheme.PRESETS[i].id.equals(activeId), () -> {
-                            BuddyTheme.setPreset(activity, BuddyTheme.PRESETS[i].id);
+                final BuddyTheme.Preset leftP = BuddyTheme.PRESETS[i];
+                View left = buildPresetCard(activity, leftP,
+                        leftP.id.equals(activeId), () -> {
+                            BuddyTheme.setPreset(activity, leftP.id);
                             BuddyTheme.applyWindowBars(activity);
                             if (onChanged != null) onChanged.run();
                             rebuildRef[0].run();
