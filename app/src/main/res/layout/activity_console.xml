@@ -51,11 +51,11 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center_vertical"
-                    android:maxWidth="104dp"
+                    android:maxWidth="96dp"
                     android:maxLines="1"
-                    android:paddingEnd="4dp"
+                    android:paddingEnd="3dp"
                     android:textColor="@color/text"
-                    android:textSize="12.5sp"
+                    android:textSize="12sp"
                     android:visibility="gone" />
 
                 <ImageView
@@ -729,18 +729,18 @@
                         android:layout_weight="1"
                         android:background="?android:attr/selectableItemBackground"
                         android:drawableEnd="@drawable/ic_chevron_down"
-                        android:drawablePadding="2dp"
+                        android:drawablePadding="1dp"
                         android:drawableTint="@color/text_faint"
                         android:ellipsize="end"
                         android:gravity="end|center_vertical"
                         android:maxLines="1"
-                        android:paddingStart="2dp"
+                        android:paddingStart="1dp"
                         android:paddingTop="5dp"
-                        android:paddingEnd="4dp"
+                        android:paddingEnd="2dp"
                         android:paddingBottom="5dp"
                         android:text="NEXUS AUTO"
                         android:textColor="@color/text_faint"
-                        android:textSize="10.5sp" />
+                        android:textSize="9.5sp" />
 
                     <ImageButton
                         android:id="@+id/con_mic"

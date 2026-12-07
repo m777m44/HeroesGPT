@@ -858,6 +858,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (bs != null) bs.setVisibility(View.GONE);
         View bk = findViewById(R.id.con_btn_keys);
         if (bk != null) bk.setVisibility(View.GONE);
+        View bst = findViewById(R.id.con_btn_settings);
+        if (bst != null) bst.setVisibility(View.GONE);
         buildModeStrip();
         ensureInlineStudioLoaded();
     }
@@ -1059,6 +1061,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (bs != null) bs.setVisibility(View.VISIBLE);
         View bk = findViewById(R.id.con_btn_keys);
         if (bk != null) bk.setVisibility(View.VISIBLE);
+        View bst = findViewById(R.id.con_btn_settings);
+        if (bst != null) bst.setVisibility(View.VISIBLE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
         View logo = findViewById(R.id.con_logo);
@@ -1131,6 +1135,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (bs != null) bs.setVisibility(View.GONE);
         View bk = findViewById(R.id.con_btn_keys);
         if (bk != null) bk.setVisibility(View.GONE);
+        View bst = findViewById(R.id.con_btn_settings);
+        if (bst != null) bst.setVisibility(View.GONE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
         ((TextView) findViewById(R.id.con_title)).setText(
