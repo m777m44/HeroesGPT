@@ -5,6 +5,6 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v13.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v13.0.0/HeroesGPT-v13.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v13.0.0.apk",
-  "sha256": "",
+  "sha256": "1aca69ecd681e275e1de0d3806c5c8b7d9a141a30b266be1c8996b99f10df5b7",
   "notes": "HEROESGPT v13.0.0 · تحديث شامل موحّد: إصلاح جذري للتحديث الداخلي (التحقق من رقم الإصدار واسم الحزمة وSHA-256، إعادة المحاولة عبر 4 مرايا، دعم أذونات MIUI/HyperOS وOpenableColumns، النشر التلقائي لإصدارات GitHub) + دمج جميع الميزات وبيئة Studio داخل الشاشة الرئيسية الموحّدة مع شريط الأوضاع السريع وإعادة التسمية الكاملة إلى HEROESGPT + استوديو الثيمات (16 ثيم من جميع المصادر بما فيها Live Aurora Prism، 4 خلفيات متحركة 60fps، 4 أسطح، 4 أشكال بطاقات، الوضع الليلي والنهاري) + سحب من اليسار لليمين لفتح القائمة الجانبية 1:1 + تفعيل البحث الحي عبر 9 محركات من زر الكرة الأرضية + قراءة محتوى المرفقات النصية والبرمجية + استخراج خطوات التفكير <think> + أزرار سريعة لكل رد (تشغيل/نسخ/نطق/مشاركة) + ربط تلقائي لجميع مفاتيح keys.json."
 }
