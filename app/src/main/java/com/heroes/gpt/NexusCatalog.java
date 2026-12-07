@@ -486,7 +486,7 @@ public final class NexusCatalog {
         List<Provider> ps = Stores.providers(c);
         boolean changed = false;
         if (!hasModel(ps, "kilo-auto/free")) {
-            ps.add(0, m("kilo-auto/free", "Harness · Kilo", KILO_BASE,
+            ps.add(0, m("kilo-auto/free", "HEROES · Kilo", KILO_BASE,
                     "AndroidHarness keyless router", true, false, true, 0).toProvider());
             changed = true;
         }
@@ -669,7 +669,7 @@ public final class NexusCatalog {
             if (ctx == 0) ctx = o.optLong("context_window", 0);
             JSONObject window = o.optJSONObject("context_window");
             if (ctx == 0 && window != null) ctx = window.optLong("tokens", 0);
-            NexusModel m = m(id, "Harness · Kilo", KILO_BASE,
+            NexusModel m = m(id, "HEROES · Kilo", KILO_BASE,
                     "Kilo · مجاني" + (tools ? " · أدوات ووكلاء" : " · محادثة")
                             + " · ~200 طلب/ساعة", reasoning, vision, tools, ctx);
             out.add(m);

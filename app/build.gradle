@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-// HEROESGPT v15.0.0 · HEROES AGENTS (Unified Multi-Agent Auto-Relay, Mahdi Editor, App Emulator, 45+ Lang Runner, Nadir Cloud CLI & Fast APK Builder)
+// HEROESGPT v15.0.0 · HEROES AGENTS (Unified Multi-Agent Auto-Relay, Mahdi Editor, App Emulator, 45+ Lang Runner, Nadir Cloud CLI & Fast APK Builder — final)
 android {
     namespace 'com.heroes.gpt'
     compileSdk 34

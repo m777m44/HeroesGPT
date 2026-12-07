@@ -105,7 +105,7 @@ public class NexusActivity extends Activity {
         heroContent.setOrientation(LinearLayout.VERTICAL);
         hero.addView(heroContent, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView eyebrow = NexusUi.text(this, "HEROESGPT v14.0 · © 2026 HEROESGPT", 10,
+        TextView eyebrow = NexusUi.text(this, "HEROESGPT v15.0 · © 2026 HEROESGPT", 10,
                 NexusUi.CYAN, true);
         eyebrow.setLetterSpacing(0.13f);
         heroContent.addView(eyebrow);
