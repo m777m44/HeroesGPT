@@ -127,6 +127,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private final List<String[]> messages = new ArrayList<>(); // {role: user|ai, text, meta}
     private final Set<Integer> expandedThoughts = new HashSet<>();
     private final Map<Integer, String> reasoningByPos = new HashMap<>();
+    private final Set<String> expandedArtifacts = new HashSet<>();
+    private final Set<String> dismissedArtifacts = new HashSet<>();
+    private final Map<String, String> editedArtifacts = new HashMap<>();
+    private final Map<Integer, CodeArtifacts.ParsedMessage> parsedCache = new HashMap<>();
+    private final Map<Integer, Integer> parsedHashCache = new HashMap<>();
+    private boolean projectBarDismissed = false;
     private final Set<String> selectedSkills = new LinkedHashSet<>();
     private final List<String> workspaceFiles = new ArrayList<>();
     private final Map<String, String> workspaceContents = new HashMap<>();
@@ -443,29 +449,41 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         });
         findViewById(R.id.side_services).setOnClickListener(v -> openAndClose(ServicesActivity.class));
         findViewById(R.id.side_puter).setOnClickListener(v -> openAndClose(PuterActivity.class));
+        View sideApk = findViewById(R.id.side_apk_builder);
+        if (sideApk != null) sideApk.setOnClickListener(v -> {
+            closeDrawer();
+            openProjectBuildSheet();
+        });
         findViewById(R.id.side_updates).setOnClickListener(v -> openAndClose(UpdateActivity.class));
 
-        // Top minimalist toolbar buttons
+        // Top minimalist toolbar buttons (4 clean items total for small-screen comfort)
         View bTheme = findViewById(R.id.con_btn_theme);
         if (bTheme != null) bTheme.setOnClickListener(v -> ThemeStudioSheet.show(this, this::onThemeChanged));
-        View bSearch = findViewById(R.id.con_btn_search);
-        if (bSearch != null) bSearch.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
-        View bKeys = findViewById(R.id.con_btn_keys);
-        if (bKeys != null) bKeys.setOnClickListener(v -> startActivity(new Intent(this, ProvidersActivity.class)));
         View bBubble = findViewById(R.id.con_btn_bubble);
         if (bBubble != null) bBubble.setOnClickListener(v -> toggleFloatingBubble());
-        View bSettings = findViewById(R.id.con_btn_settings);
-        if (bSettings != null) bSettings.setOnClickListener(v -> startActivity(new Intent(this, BuddyControlActivity.class)));
         View bStatus = findViewById(R.id.con_buddy_status);
         if (bStatus != null) bStatus.setOnClickListener(v -> startActivity(new Intent(this, BuddyControlActivity.class)));
 
-        View thinkChip = findViewById(R.id.con_think_chip);
-        if (thinkChip != null) thinkChip.setOnClickListener(v -> toggleDeepThink());
-        View teamChip = findViewById(R.id.con_team_chip);
-        if (teamChip != null) teamChip.setOnClickListener(v -> cycleTeamMode());
         View teamClose = findViewById(R.id.con_team_panel_close);
         if (teamClose != null) teamClose.setOnClickListener(v ->
                 findViewById(R.id.con_team_panel).setVisibility(View.GONE));
+        View studioClose = findViewById(R.id.con_studio_close);
+        if (studioClose != null) studioClose.setOnClickListener(v -> exitStudioMode());
+        View autoPill = findViewById(R.id.con_auto_pill);
+        if (autoPill != null) autoPill.setOnClickListener(v -> showToolsSheet());
+
+        // Merged project files quick bar above composer
+        View projPreview = findViewById(R.id.con_project_preview);
+        if (projPreview != null) projPreview.setOnClickListener(v -> previewLatestProject());
+        View projBuild = findViewById(R.id.con_project_build);
+        if (projBuild != null) projBuild.setOnClickListener(v -> openProjectBuildSheet());
+        View projClear = findViewById(R.id.con_project_clear);
+        if (projClear != null) projClear.setOnClickListener(v -> {
+            projectBarDismissed = true;
+            View bar = findViewById(R.id.con_project_bar);
+            if (bar != null) bar.setVisibility(View.GONE);
+        });
+
         View micBtn = findViewById(R.id.con_mic);
         if (micBtn != null) micBtn.setOnClickListener(v -> startVoiceInput());
 
@@ -473,39 +491,69 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 startActivity(new Intent(this, NexusActivity.class)));
         findViewById(R.id.con_open_harness).setOnClickListener(v ->
                 startActivity(new Intent(this, HarnessActivity.class)));
-        View openStudioBtn = findViewById(R.id.con_open_titan);
-        openStudioBtn.setOnClickListener(v -> enterStudioMode());
-        openStudioBtn.setOnLongClickListener(v -> {
-            startActivity(new Intent(this, TitanActivity.class));
-            return true;
-        });
-        findViewById(R.id.con_code).setOnClickListener(v -> useSuggestion("Read my screen and help me: "));
-        findViewById(R.id.con_terminal).setOnClickListener(v -> showAppBuilderPicker());
-        findViewById(R.id.con_research).setOnClickListener(v ->
-                startActivity(new Intent(this, SearchActivity.class)));
 
         findViewById(R.id.con_attach).setOnClickListener(v -> showAttachSheet());
         View toolsBtn = findViewById(R.id.con_tools);
         toolsBtn.setOnClickListener(v -> showToolsSheet());
         toolsBtn.setOnLongClickListener(v -> { toggleQuickTray(); return true; });
-        findViewById(R.id.con_web).setOnClickListener(v -> {
-            webEnabled = !webEnabled;
-            updateWebChipUi();
-            Toast.makeText(this, webEnabled ? "🌐 البحث الحي مفعّل (9 محركات)" : "تم إيقاف البحث الحي",
-                    Toast.LENGTH_SHORT).show();
-        });
         findViewById(R.id.con_model).setOnClickListener(v -> showModelSheet());
         findViewById(R.id.con_send).setOnClickListener(v -> onSend());
         findViewById(R.id.con_stop).setOnClickListener(v -> onStopClicked());
 
         buildModeStrip();
         buildQuickTray();
-        updateThinkChipUi();
-        updateWebChipUi();
+        updateAutoOverridePill();
         updateModelLabel();
+        applyResponsiveSmallScreen();
         refreshRecents();
         showHome();
         startLogoBreathing();
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyResponsiveSmallScreen();
+    }
+
+    private void applyResponsiveSmallScreen() {
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        float wDp = dm.widthPixels / Math.max(1f, dm.density);
+        float hDp = dm.heightPixels / Math.max(1f, dm.density);
+        boolean narrow = wDp <= 345f;
+        boolean shortH = hDp <= 590f;
+
+        View topbar = findViewById(R.id.con_topbar);
+        if (topbar != null && topbar.getLayoutParams() != null) {
+            topbar.getLayoutParams().height = dp(shortH ? 46 : 52);
+            topbar.requestLayout();
+        }
+        View logo = findViewById(R.id.con_logo);
+        if (logo != null && logo.getLayoutParams() != null) {
+            int sz = dp(shortH ? 44 : (narrow ? 52 : 60));
+            logo.getLayoutParams().width = sz;
+            logo.getLayoutParams().height = sz;
+            logo.requestLayout();
+        }
+        TextView greeting = findViewById(R.id.con_greeting);
+        if (greeting != null) greeting.setTextSize(shortH ? 19f : (narrow ? 21f : 24f));
+        TextView sub = findViewById(R.id.con_subtitle);
+        if (sub != null) sub.setTextSize(narrow ? 11f : 12f);
+        TextView modelTv = findViewById(R.id.con_model);
+        if (modelTv != null) {
+            modelTv.setMaxWidth(dp(narrow ? 116 : 152));
+            modelTv.setTextSize(narrow ? 9.5f : 10f);
+        }
+        TextView titleTv = findViewById(R.id.con_title);
+        if (titleTv != null) titleTv.setMaxWidth(dp(narrow ? 102 : 148));
+        EditText inp = findViewById(R.id.con_input);
+        if (inp != null) inp.setMaxHeight(dp(shortH ? 82 : 112));
+        View side = findViewById(R.id.con_sidebar);
+        if (side != null && side.getLayoutParams() != null) {
+            int targetW = Math.min(dp(268), (int) (dm.widthPixels * 0.82f));
+            side.getLayoutParams().width = Math.max(dp(210), targetW);
+            side.requestLayout();
+        }
     }
 
     private void openAndClose(Class<? extends Activity> target) {
@@ -817,20 +865,39 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void updateThinkChipUi() {
-        TextView tv = findViewById(R.id.con_think_chip);
-        if (tv == null) return;
-        tv.setAlpha(deepThinkEnabled ? 1f : 0.62f);
-        tv.setBackground(deepThinkEnabled
-                ? BuddyTheme.round(BuddyTheme.withAlpha(BuddyTheme.accent(this), 55),
-                        BuddyTheme.accent(this), dp(99), dp(1))
-                : BuddyTheme.round(BuddyTheme.surface2(this), BuddyTheme.border(this), dp(99), dp(1)));
+        updateAutoOverridePill();
     }
 
     private void updateWebChipUi() {
-        ImageView wv = findViewById(R.id.con_web);
-        if (wv == null) return;
-        wv.setAlpha(webEnabled ? 1f : 0.55f);
-        wv.setColorFilter(webEnabled ? BuddyTheme.accent(this) : BuddyTheme.textDim(this));
+        updateAutoOverridePill();
+    }
+
+    private void updateAutoOverridePill() {
+        View bar = findViewById(R.id.con_auto_pill_bar);
+        TextView tv = findViewById(R.id.con_auto_pill);
+        if (bar == null || tv == null) return;
+        StringBuilder sb = new StringBuilder();
+        if (webEnabled) sb.append("🌐 Web ");
+        if (deepThinkEnabled) sb.append("🤔 Deep ");
+        if (!HeroesAllAgent.TEAM_SOLO.equals(teamMode)) {
+            sb.append("🤝 ").append(HeroesAllAgent.teamLabel(teamMode)).append(" ");
+        }
+        if ("code".equals(section)) sb.append("💻 Code ");
+        String s = sb.toString().trim();
+        if (s.isEmpty() || studioVisible) {
+            bar.setVisibility(View.GONE);
+        } else {
+            tv.setText("AUTO + " + s);
+            tv.setTextColor(BuddyTheme.accent(this));
+            tv.setBackground(BuddyTheme.round(BuddyTheme.withAlpha(BuddyTheme.accent(this), 26),
+                    BuddyTheme.withAlpha(BuddyTheme.accent(this), 95), dp(99), dp(1)));
+            bar.setVisibility(View.VISIBLE);
+        }
+        ImageView toolsIv = findViewById(R.id.con_tools);
+        if (toolsIv != null) {
+            boolean anyOn = webEnabled || deepThinkEnabled || !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
+            toolsIv.setColorFilter(anyOn ? BuddyTheme.accent(this) : BuddyTheme.textDim(this));
+        }
     }
 
     private void enterStudioMode() {
@@ -847,20 +914,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (pane != null) {
             pane.setAlpha(0f);
             pane.setVisibility(View.VISIBLE);
-            pane.animate().alpha(1f).setDuration(BuddyTheme.animMs(this, 200L)).start();
+            pane.animate().alpha(1f).setDuration(BuddyTheme.animMs(this, 180L)).start();
         }
         TextView title = findViewById(R.id.con_title);
         if (title != null) {
             title.setText("HEROESGPT Studio");
             title.setVisibility(View.VISIBLE);
         }
-        View bs = findViewById(R.id.con_btn_search);
-        if (bs != null) bs.setVisibility(View.GONE);
-        View bk = findViewById(R.id.con_btn_keys);
-        if (bk != null) bk.setVisibility(View.GONE);
-        View bst = findViewById(R.id.con_btn_settings);
-        if (bst != null) bst.setVisibility(View.GONE);
-        buildModeStrip();
+        updateAutoOverridePill();
         ensureInlineStudioLoaded();
     }
 
@@ -1053,35 +1114,31 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void showHome() {
         chatStarted = false;
         findViewById(R.id.con_home).setVisibility(View.VISIBLE);
-        findViewById(R.id.con_suggestions).setVisibility(View.VISIBLE);
         findViewById(R.id.con_list).setVisibility(View.GONE);
         findViewById(R.id.con_title).setVisibility(View.GONE);
         findViewById(R.id.con_title_chevron).setVisibility(View.GONE);
-        View bs = findViewById(R.id.con_btn_search);
-        if (bs != null) bs.setVisibility(View.VISIBLE);
-        View bk = findViewById(R.id.con_btn_keys);
-        if (bk != null) bk.setVisibility(View.VISIBLE);
-        View bst = findViewById(R.id.con_btn_settings);
-        if (bst != null) bst.setVisibility(View.VISIBLE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
+        View projBar = findViewById(R.id.con_project_bar);
+        if (projBar != null) projBar.setVisibility(View.GONE);
         View logo = findViewById(R.id.con_logo);
-        logo.setScaleX(0.86f);
-        logo.setScaleY(0.86f);
+        logo.setScaleX(0.90f);
+        logo.setScaleY(0.90f);
         logo.setAlpha(0f);
-        logo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(460).start();
-        findViewById(R.id.con_open_nexus).setTranslationY(8f);
+        logo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(320).start();
+        findViewById(R.id.con_open_nexus).setTranslationY(6f);
         findViewById(R.id.con_open_nexus).setAlpha(0f);
         findViewById(R.id.con_open_nexus).animate().translationY(0f).alpha(1f)
-                .setStartDelay(120).setDuration(320).start();
-        findViewById(R.id.con_open_harness).setTranslationY(8f);
+                .setStartDelay(80).setDuration(240).start();
+        findViewById(R.id.con_open_harness).setTranslationY(6f);
         findViewById(R.id.con_open_harness).setAlpha(0f);
         findViewById(R.id.con_open_harness).animate().translationY(0f).alpha(1f)
-                .setStartDelay(190).setDuration(320).start();
+                .setStartDelay(130).setDuration(240).start();
         EditText input = findViewById(R.id.con_input);
         input.setHint(section.equals("code")
                 ? "Describe an app or script to build…" : "How can I help you today?");
         updateSectionUi();
+        updateAutoOverridePill();
     }
 
     private void switchSection(String target) {
@@ -1127,22 +1184,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (chatStarted) return;
         chatStarted = true;
         findViewById(R.id.con_home).setVisibility(View.GONE);
-        findViewById(R.id.con_suggestions).setVisibility(View.GONE);
         findViewById(R.id.con_list).setVisibility(View.VISIBLE);
         findViewById(R.id.con_title).setVisibility(View.VISIBLE);
         findViewById(R.id.con_title_chevron).setVisibility(View.VISIBLE);
-        View bs = findViewById(R.id.con_btn_search);
-        if (bs != null) bs.setVisibility(View.GONE);
-        View bk = findViewById(R.id.con_btn_keys);
-        if (bk != null) bk.setVisibility(View.GONE);
-        View bst = findViewById(R.id.con_btn_settings);
-        if (bst != null) bst.setVisibility(View.GONE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
         ((TextView) findViewById(R.id.con_title)).setText(
                 section.equals("code") ? "New build" : "New chat");
         ((EditText) findViewById(R.id.con_input)).setHint(
                 section.equals("code") ? "Reply to the programming team" : "Reply to HEROESGPT");
+        refreshProjectBar();
     }
 
     private void refreshRecents() {
@@ -1685,54 +1736,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void showModelSheet() {
-        View view = LayoutInflater.from(this).inflate(R.layout.sheet_models, null);
-        Dialog dialog = makeSheet(view);
-        view.findViewById(R.id.models_close).setOnClickListener(v -> dialog.dismiss());
-        view.findViewById(R.id.models_open_nexus).setOnClickListener(v -> {
-            dialog.dismiss();
-            startActivity(new Intent(this, NexusActivity.class));
-        });
-
-        List<Provider> items = new ArrayList<>();
-        Provider auto = new Provider();
-        auto.id = "auto";
-        auto.name = "NEXUS · smart routing";
-        auto.model = "Auto";
-        items.add(auto);
-        items.addAll(Stores.providers(this));
-
-        ListView list = view.findViewById(R.id.models_list);
-        list.setAdapter(new BaseAdapter() {
-            @Override public int getCount() { return items.size(); }
-            @Override public Object getItem(int position) { return items.get(position); }
-            @Override public long getItemId(int position) { return position; }
-
-            @Override
-            public View getView(int position, View convertView, ViewGroup parent) {
-                View row = convertView;
-                if (row == null) row = LayoutInflater.from(ConsoleActivity.this)
-                        .inflate(R.layout.item_model, parent, false);
-                Provider p = items.get(position);
-                ((TextView) row.findViewById(R.id.model_name)).setText(
-                        p.model == null || p.model.trim().isEmpty() ? p.name : p.model);
-                String subtitle = p.id.equals("auto") ? "NEXUS · keyless smart routing" : p.name;
-                if (!p.id.equals("auto") && !p.noKeyNeeded && (p.key == null || p.key.trim().isEmpty())) {
-                    subtitle += " • API key required";
-                }
-                ((TextView) row.findViewById(R.id.model_provider)).setText(subtitle);
-                row.findViewById(R.id.model_check).setVisibility(
-                        p.id.equals(agent.providerId) ? View.VISIBLE : View.INVISIBLE);
-                return row;
-            }
-        });
-        list.setOnItemClickListener((parent, view1, position, id) -> {
-            Provider selected = items.get(position);
-            agent.providerId = selected.id;
-            Stores.setSetting(this, "selected_provider", selected.id);
+        ModelPickerSheet.show(this, agent.providerId, (providerId, displayLabel) -> {
+            agent.providerId = providerId;
+            Stores.setSetting(this, "selected_provider", providerId);
             updateModelLabel();
-            dialog.dismiss();
         });
-        dialog.show();
     }
 
     private void updateModelLabel() {
@@ -1756,6 +1764,126 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         View view = LayoutInflater.from(this).inflate(R.layout.sheet_tools, null);
         Dialog dialog = makeSheet(view);
         view.findViewById(R.id.tools_close).setOnClickListener(v -> dialog.dismiss());
+
+        // Inject unified automatic modes & quick tools grid right inside the clean Tools sheet
+        if (view instanceof LinearLayout) {
+            LinearLayout root = (LinearLayout) view;
+            int s2 = BuddyTheme.surface2(this);
+            int br = BuddyTheme.border(this);
+            int acc = BuddyTheme.accent(this);
+            int acc2 = BuddyTheme.accent2(this);
+            int txt = BuddyTheme.text(this);
+            int dim = BuddyTheme.textDim(this);
+            int st = dp(1);
+            int r = dp(12);
+
+            LinearLayout grid = new LinearLayout(this);
+            grid.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            glp.topMargin = dp(10);
+            grid.setLayoutParams(glp);
+
+            TextView modeHint = new TextView(this);
+            modeHint.setText("⚡ الأوضاع موحّدة وتعمل تلقائيًا كفريق — أو ثبّت خيارًا يدويًا:");
+            modeHint.setTextColor(dim);
+            modeHint.setTextSize(11f);
+            modeHint.setPadding(dp(2), 0, dp(2), dp(6));
+            grid.addView(modeHint);
+
+            LinearLayout row1 = new LinearLayout(this);
+            row1.setOrientation(LinearLayout.HORIZONTAL);
+            TextView btnWeb = makeToolTile(webEnabled ? "🌐 بحث حي: ON" : "🌐 بحث حي (9)",
+                    webEnabled ? BuddyTheme.withAlpha(acc, 45) : s2,
+                    webEnabled ? acc : br, webEnabled ? acc : txt, r, st);
+            btnWeb.setOnClickListener(v -> {
+                webEnabled = !webEnabled;
+                updateWebChipUi();
+                btnWeb.setText(webEnabled ? "🌐 بحث حي: ON" : "🌐 بحث حي (9)");
+                btnWeb.setTextColor(webEnabled ? acc : txt);
+                btnWeb.setBackground(BuddyTheme.round(
+                        webEnabled ? BuddyTheme.withAlpha(acc, 45) : s2,
+                        webEnabled ? acc : br, r, st));
+            });
+            TextView btnThink = makeToolTile(deepThinkEnabled ? "🤔 تفكير: ON" : "🤔 تفكير عميق",
+                    deepThinkEnabled ? BuddyTheme.withAlpha(acc, 45) : s2,
+                    deepThinkEnabled ? acc : br, deepThinkEnabled ? acc : txt, r, st);
+            btnThink.setOnClickListener(v -> {
+                toggleDeepThink();
+                btnThink.setText(deepThinkEnabled ? "🤔 تفكير: ON" : "🤔 تفكير عميق");
+                btnThink.setTextColor(deepThinkEnabled ? acc : txt);
+                btnThink.setBackground(BuddyTheme.round(
+                        deepThinkEnabled ? BuddyTheme.withAlpha(acc, 45) : s2,
+                        deepThinkEnabled ? acc : br, r, st));
+            });
+            row1.addView(btnWeb);
+            row1.addView(makeHSpacer(dp(6)));
+            row1.addView(btnThink);
+            grid.addView(row1);
+
+            LinearLayout row2 = new LinearLayout(this);
+            row2.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams r2lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            r2lp.topMargin = dp(6);
+            row2.setLayoutParams(r2lp);
+            boolean teamOn = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
+            TextView btnTeam = makeToolTile("🤝 " + (teamOn ? HeroesAllAgent.teamLabel(teamMode) : "فريق تلقائي"),
+                    teamOn ? BuddyTheme.withAlpha(acc, 45) : s2,
+                    teamOn ? acc : br, teamOn ? acc : txt, r, st);
+            btnTeam.setOnClickListener(v -> {
+                cycleTeamMode();
+                boolean on = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
+                btnTeam.setText("🤝 " + (on ? HeroesAllAgent.teamLabel(teamMode) : "فريق تلقائي"));
+                btnTeam.setTextColor(on ? acc : txt);
+                btnTeam.setBackground(BuddyTheme.round(
+                        on ? BuddyTheme.withAlpha(acc, 45) : s2,
+                        on ? acc : br, r, st));
+            });
+            TextView btnStudio = makeToolTile("⚡ Studio المدمج", s2, BuddyTheme.withAlpha(acc, 110), acc, r, st);
+            btnStudio.setOnClickListener(v -> { dialog.dismiss(); enterStudioMode(); });
+            row2.addView(btnTeam);
+            row2.addView(makeHSpacer(dp(6)));
+            row2.addView(btnStudio);
+            grid.addView(row2);
+
+            LinearLayout row3 = new LinearLayout(this);
+            row3.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams r3lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            r3lp.topMargin = dp(6);
+            row3.setLayoutParams(r3lp);
+            TextView btnApk = makeToolTile("🚀 دمج وبناء APK", acc, 0, 0xFFFFFFFF, r, 0);
+            btnApk.setBackground(BuddyTheme.gradientRound(acc, acc2, 0, r, 0));
+            btnApk.setOnClickListener(v -> { dialog.dismiss(); openProjectBuildSheet(); });
+            TextView btnCtrl = makeToolTile("🎛 التحكم والهاتف", s2, br, txt, r, st);
+            btnCtrl.setOnClickListener(v -> { dialog.dismiss(); startActivity(new Intent(this, BuddyControlActivity.class)); });
+            row3.addView(btnApk);
+            row3.addView(makeHSpacer(dp(6)));
+            row3.addView(btnCtrl);
+            grid.addView(row3);
+
+            LinearLayout row4 = new LinearLayout(this);
+            row4.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams r4lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            r4lp.topMargin = dp(6);
+            row4.setLayoutParams(r4lp);
+            TextView btnKeys = makeToolTile("🔑 المفاتيح والمزودات", s2, br, dim, r, st);
+            btnKeys.setOnClickListener(v -> { dialog.dismiss(); startActivity(new Intent(this, ProvidersActivity.class)); });
+            TextView btnSearch = makeToolTile("🔍 مركز البحث", s2, br, dim, r, st);
+            btnSearch.setOnClickListener(v -> { dialog.dismiss(); startActivity(new Intent(this, SearchActivity.class)); });
+            TextView btnAppB = makeToolTile("📱 قوالب تطبيق", s2, br, dim, r, st);
+            btnAppB.setOnClickListener(v -> { dialog.dismiss(); showAppBuilderPicker(); });
+            row4.addView(btnKeys);
+            row4.addView(makeHSpacer(dp(5)));
+            row4.addView(btnSearch);
+            row4.addView(makeHSpacer(dp(5)));
+            row4.addView(btnAppB);
+            grid.addView(row4);
+
+            root.addView(grid, Math.min(1, root.getChildCount()));
+        }
 
         Switch auto = view.findViewById(R.id.tools_auto);
         auto.setChecked("1".equals(Stores.setting(this, "auto_approve")));
@@ -1953,12 +2081,19 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         lastWasTeam = false;
         currentChatId = null;
         pendingAttachments.clear();
+        expandedArtifacts.clear();
+        dismissedArtifacts.clear();
+        editedArtifacts.clear();
+        parsedCache.clear();
+        parsedHashCache.clear();
+        projectBarDismissed = false;
         updateAttachmentPreview();
         adapter.notifyDataSetChanged();
+        refreshProjectBar();
         showHome();
     }
 
-    // ===== Sending / generation =====
+    // ===== Sending / generation (Unified Automatic Omni-Team Pipeline) =====
 
     private void onSend() {
         if (busy) {
@@ -1968,6 +2103,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         EditText input = findViewById(R.id.con_input);
         String text = input.getText().toString().trim();
         if (text.isEmpty() && pendingAttachments.isEmpty()) return;
+        if ("/studio".equalsIgnoreCase(text)) {
+            input.setText("");
+            enterStudioMode();
+            return;
+        }
+        if ("/apk".equalsIgnoreCase(text) || "/build".equalsIgnoreCase(text)) {
+            input.setText("");
+            openProjectBuildSheet();
+            return;
+        }
         if (text.isEmpty()) text = pendingAttachments.size() > 1
                 ? "Review the attached files." : "Review the attached file.";
         final List<Attachment> sentAttachments = new ArrayList<>(pendingAttachments);
@@ -1986,6 +2131,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
         input.setText("");
         pendingAttachments.clear();
+        projectBarDismissed = false;
         updateAttachmentPreview();
 
         showChat();
@@ -2006,8 +2152,29 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             runInternalTeam(text);
         } else {
             lastWasTeam = false;
-            runDirect(text, sentAttachments);
+            boolean autoWeb = webEnabled || shouldAutoSearchWeb(text);
+            boolean autoDeep = deepThinkEnabled || shouldAutoDeepThink(text);
+            runDirect(text, sentAttachments, autoWeb, autoDeep);
         }
+    }
+
+    private static boolean shouldAutoSearchWeb(String text) {
+        if (text == null || text.length() < 8) return false;
+        String lo = text.toLowerCase(Locale.ROOT);
+        if (lo.contains("smoke") || lo.contains("test")) return false;
+        return lo.contains("اخبار") || lo.contains("أخبار") || lo.contains("سعر ")
+                || lo.contains("اسعار") || lo.contains("أسعار") || lo.contains("طقس")
+                || lo.contains("الطقس") || lo.contains("ابحث عن") || lo.contains("ابحث في")
+                || lo.contains("latest news") || lo.contains("today's weather")
+                || lo.contains("current price") || lo.contains("search the web");
+    }
+
+    private static boolean shouldAutoDeepThink(String text) {
+        if (text == null || text.length() < 16) return false;
+        String lo = text.toLowerCase(Locale.ROOT);
+        return lo.contains("فكر بعمق") || lo.contains("فكّر بعمق") || lo.contains("حلل بالتفصيل")
+                || lo.contains("حلّل بالتفصيل") || lo.contains("برهن")
+                || lo.contains("analyze deeply") || lo.contains("architecture review");
     }
 
     private void runBuddyAgent(final String prompt) {
@@ -2116,6 +2283,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             }
                             if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                             adapter.notifyDataSetChanged();
+                            refreshProjectBar();
                             scrollChat();
                             persistConversation();
                         });
@@ -2142,14 +2310,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void updateTeamChipLabel() {
-        TextView chip = findViewById(R.id.con_team_chip);
-        if (chip == null) return;
-        String shortLbl = HeroesAllAgent.TEAM_SOLO.equals(teamMode) ? "Solo"
-                : HeroesAllAgent.TEAM_LEADER.equals(teamMode) ? "Team:L+W"
-                : HeroesAllAgent.TEAM_PIPELINE.equals(teamMode) ? "Team:Pipe" : "Team:D+C";
-        chip.setText(shortLbl);
-        boolean active = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
-        chip.setTextColor(active ? BuddyTheme.accent(this) : BuddyTheme.textDim(this));
+        updateAutoOverridePill();
     }
 
     private void toggleFloatingBubble() {
@@ -2260,14 +2421,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (conTitle != null) conTitle.setTextColor(text);
         ImageView menuIv = findViewById(R.id.con_menu);
         if (menuIv != null) menuIv.setColorFilter(text);
-        int[] toolbarMuted = {R.id.con_btn_search, R.id.con_btn_keys, R.id.con_btn_settings};
-        for (int id : toolbarMuted) {
-            ImageView iv = findViewById(id);
-            if (iv != null) {
-                iv.setBackground(BuddyTheme.round(surf, border, pillR, stroke));
-                iv.setColorFilter(dim);
-            }
-        }
         ImageView themeIv = findViewById(R.id.con_btn_theme);
         if (themeIv != null) {
             themeIv.setBackground(BuddyTheme.round(surf, BuddyTheme.withAlpha(acc, 110), pillR, stroke));
@@ -2298,21 +2451,19 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             harnessBtn.setBackground(BuddyTheme.round(surf, border, pillR, stroke));
             harnessBtn.setTextColor(text);
         }
-        TextView studioBtn = findViewById(R.id.con_open_titan);
-        if (studioBtn != null) {
-            studioBtn.setBackground(BuddyTheme.round(surf, BuddyTheme.withAlpha(acc, 135), pillR, stroke));
-            studioBtn.setTextColor(acc);
-        }
 
-        // Quick suggestion chips
-        int[] sugIds = {R.id.con_code, R.id.con_terminal, R.id.con_research};
-        for (int id : sugIds) {
-            TextView tv = findViewById(id);
-            if (tv != null) {
-                tv.setBackground(BuddyTheme.round(surf, border, pillR, stroke));
-                tv.setTextColor(dim);
-            }
+        // Merged project bar styling
+        View projBar = findViewById(R.id.con_project_bar);
+        if (projBar != null) projBar.setBackground(BuddyTheme.round(surf, BuddyTheme.withAlpha(acc, 95), dp(14), stroke));
+        TextView projCnt = findViewById(R.id.con_project_count);
+        if (projCnt != null) projCnt.setTextColor(text);
+        TextView projPrev = findViewById(R.id.con_project_preview);
+        if (projPrev != null) {
+            projPrev.setBackground(BuddyTheme.round(surf2, border, pillR, stroke));
+            projPrev.setTextColor(text);
         }
+        View projBuild = findViewById(R.id.con_project_build);
+        if (projBuild != null) projBuild.setBackground(BuddyTheme.gradientRound(acc, acc2, 0, pillR, 0));
 
         // Composer & action buttons
         View comp = findViewById(R.id.con_composer);
@@ -2325,7 +2476,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             inp.setHintTextColor(faint);
         }
         TextView modelTv = findViewById(R.id.con_model);
-        if (modelTv != null) modelTv.setTextColor(faint);
+        if (modelTv != null) {
+            modelTv.setTextColor(dim);
+            modelTv.setBackground(BuddyTheme.round(surf2, border, pillR, stroke));
+        }
         ImageView micIv = findViewById(R.id.con_mic);
         if (micIv != null) micIv.setColorFilter(dim);
         View send = findViewById(R.id.con_send);
@@ -2341,35 +2495,39 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (bubBtn != null) {
             bubBtn.setBackground(BuddyTheme.gradientRound(acc, acc2, 0, pillR, 0));
         }
-        View teamChip = findViewById(R.id.con_team_chip);
-        if (teamChip != null) {
-            teamChip.setBackground(BuddyTheme.round(surf2, border, pillR, stroke));
-        }
         View teamPanel = findViewById(R.id.con_team_panel);
         if (teamPanel != null) {
             teamPanel.setBackground(BuddyTheme.round(surf, border, cardR, stroke));
         }
+        View studioClose = findViewById(R.id.con_studio_close);
+        if (studioClose != null) studioClose.setBackground(BuddyTheme.round(surf2, border, pillR, stroke));
+        TextView sideCopy = findViewById(R.id.side_copyright);
+        if (sideCopy != null) sideCopy.setTextColor(faint);
+        TextView sideApk = findViewById(R.id.side_apk_builder);
+        if (sideApk != null) sideApk.setTextColor(text);
         ThinkingView th = findViewById(R.id.con_thinking);
         if (th != null) th.refreshColors();
-        updateThinkChipUi();
-        updateWebChipUi();
-        updateTeamChipLabel();
-        buildModeStrip();
+        updateAutoOverridePill();
+        refreshBuddyStatusPill();
         if (adapter != null) adapter.notifyDataSetChanged();
     }
 
     private void refreshBuddyStatusPill() {
-        TextView pill = findViewById(R.id.con_buddy_status);
-        if (pill == null) return;
+        TextView label = findViewById(R.id.con_status_text);
+        View dot = findViewById(R.id.con_status_dot);
+        if (label == null) return;
         boolean acc = BuddyAccessibilityService.isConnected();
         boolean bub = FloatingBubbleService.isRunning();
         boolean mcp = BuddyMcpServer.isRunning();
-        String s = (mcp ? "● MCP :8765" : "○ MCP")
-                + (acc ? " · Phone ON" : " · Phone OFF")
-                + (bub ? " · Bubble ON" : "")
-                + " · Setup";
-        pill.setText(s);
-        pill.setTextColor(acc ? BuddyTheme.ok(this) : BuddyTheme.textDim(this));
+        String s = (mcp ? "فريق تلقائي · MCP :8765" : "فريق تلقائي جاهز")
+                + (acc ? " · Phone ON" : "")
+                + (bub ? " · Bubble ON" : "");
+        label.setText(s);
+        label.setTextColor(acc ? BuddyTheme.ok(this) : BuddyTheme.textFaint(this));
+        if (dot != null) {
+            dot.setBackground(BuddyTheme.round(
+                    acc ? BuddyTheme.ok(this) : BuddyTheme.accent(this), 0, dp(99), 0));
+        }
     }
 
     // ---- BuddyGuard.ApprovalUi (inline NEEDS YOUR OK card) ----
@@ -2499,14 +2657,17 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     // ===== Direct chat =====
 
     private void runDirect(String text) {
-        runDirect(text, null);
+        runDirect(text, null, webEnabled, deepThinkEnabled);
     }
 
     private void runDirect(String text, List<Attachment> attachments) {
+        runDirect(text, attachments, webEnabled, deepThinkEnabled);
+    }
+
+    private void runDirect(String text, List<Attachment> attachments, boolean doWeb, boolean doDeep) {
         beginThinking();
         final long startedAt = System.currentTimeMillis();
         final int ph = addAi("Thinking…");
-        final boolean doWeb = webEnabled;
         final List<Attachment> attSnap = attachments == null ? null : new ArrayList<>(attachments);
         final TextView stepsTv = findViewById(R.id.con_steps_strip);
         new Thread(() -> {
@@ -2574,7 +2735,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 });
             }
 
-            String sys = systemFor();
+            String sys = systemFor(doDeep);
             String ctx = buildChatContext(text + extraContext.toString());
             String lastErr = null;
             String out = null;
@@ -2609,7 +2770,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             }
             final String metaLine = currentModelLabel() + " · " + elapsed(startedAt)
                     + (doWeb ? " · 🌐 web" : "")
-                    + (deepThinkEnabled ? " · 🤔 deep" : "");
+                    + (doDeep ? " · 🤔 deep" : "");
             ui.post(() -> {
                 if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                 if (ph >= 0 && ph < messages.size()) {
@@ -2619,6 +2780,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 }
                 endThinking();
                 adapter.notifyDataSetChanged();
+                refreshProjectBar();
                 scrollChat();
                 persistConversation();
             });
@@ -2652,20 +2814,22 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private String systemFor() {
+        return systemFor(deepThinkEnabled);
+    }
+
+    private String systemFor(boolean forceDeep) {
         StringBuilder sb = new StringBuilder();
+        sb.append("أنت HEROESGPT ⚡ — منصة ذكاء اصطناعي موحّدة وتلقائية تعمل كفريق متكامل (دردشة، تفكير، بحث، برمجة، وبناء تطبيقات). ")
+          .append("ردّ بلغة المستخدم بدقة واحترافية واختصار منظّم. ")
+          .append("عند كتابة أي كود أو سكربت أو ملف تطبيق، ضع كل ملف في كتلة ``` منفصلة مع تحديد اللغة واسم الملف مباشرة مثل ```html index.html أو ```java MainActivity.java أو ```python main.py ليظهر تلقائيًا داخل بطاقة ملف جاهزة للنسخ والمعاينة وبناء APK، واكتب كودًا كاملاً قابلاً للتشغيل بلا اختصار أو placeholders.");
         if (section.equals("code")) {
-            sb.append("أنت HEROESGPT ⚡ في قسم Programming المستقل — فريق برمجة وبناء تطبيقات متكامل. ")
-              .append("حوّل الفكرة إلى بنية ملفات وكود كامل قابل للتشغيل، مع التصميم والاختبار وخطوات النشر. ")
-              .append("ردّ بلغة المستخدم، واستخدم كتل ``` مع مسار كل ملف، ولا تترك placeholders.");
-        } else {
-            sb.append("أنت HEROESGPT ⚡ — وكيل ذكاء اصطناعي متطور يعمل داخل تطبيق HEROESGPT في قسم Chat المستقل. ")
-              .append("تردد بلغة المستخدم نفسها (العربية غالبًا)، بإجابات دقيقة ومنظمة واحترافية بدون حشو. ")
-              .append("عند كتابة كود، ضعه داخل كتل ``` بشكل صحيح مع تحديد اللغة.");
+            sb.append(" الأولوية الآن لبناء مشروع برمجي متكامل متعدد الملفات جاهز للمعاينة الحية أو التحويل إلى APK.");
         }
         if (!selectedSkills.isEmpty()) {
             sb.append("\n\nEnabled skills for this chat: ").append(joinSkills()).append(".");
         }
-        sb.append(styleFor(Orchestrator.currentMode(this)));
+        String mode = forceDeep ? Orchestrator.MODE_DEEP : Orchestrator.currentMode(this);
+        sb.append(styleFor(mode));
         return sb.toString();
     }
 
@@ -2784,6 +2948,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             updateAi(ph, out);
             endThinking();
             adapter.notifyDataSetChanged();
+            refreshProjectBar();
             scrollChat();
             persistConversation();
         });
@@ -2905,7 +3070,27 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             TextView meta = row.findViewById(R.id.msg_meta);
             TextView reasoning = row.findViewById(R.id.msg_reasoning);
             final String display = displayAiText(m[1]);
-            body.setText(display);
+            boolean isPlaceholder = "Thinking…".equals(display) || display.isEmpty();
+
+            // Parse fenced code blocks / structured scripts into tidy collapsible File Box Cards
+            CodeArtifacts.ParsedMessage parsed = isPlaceholder ? null : getParsedForMessage(position, display);
+            List<CodeArtifacts.Artifact> visibleArts = new ArrayList<>();
+            if (parsed != null && !parsed.artifacts.isEmpty()) {
+                for (CodeArtifacts.Artifact a : parsed.artifacts) {
+                    if (dismissedArtifacts.contains(a.id)) continue;
+                    String edited = editedArtifacts.get(a.id);
+                    if (edited != null) {
+                        a.content = edited;
+                        a.lines = CodeArtifacts.countLines(edited);
+                        a.sizeBytes = edited.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                    }
+                    visibleArts.add(a);
+                }
+            }
+
+            boolean hadAnyArtifact = parsed != null && (!parsed.artifacts.isEmpty() || parsed.streamingFileName != null);
+            String bodyText = hadAnyArtifact ? parsed.prose : display;
+            body.setText(bodyText);
             body.setTextColor(textCol);
 
             String reasonText = reasoningByPos.get(position);
@@ -2916,12 +3101,274 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             reasoning.setTextColor(dimCol);
             reasoning.setBackground(BuddyTheme.round(surfCol, borderCol, dp(12), stroke));
             reasoning.setVisibility(expandedThoughts.contains(position) ? View.VISIBLE : View.GONE);
-            body.setVisibility(View.VISIBLE);
+            body.setVisibility(bodyText == null || bodyText.trim().isEmpty() ? View.GONE : View.VISIBLE);
             thought.setOnClickListener(v -> {
                 if (expandedThoughts.contains(position)) expandedThoughts.remove(position);
                 else expandedThoughts.add(position);
                 notifyDataSetChanged();
             });
+
+            // Live streaming unclosed-fence indicator
+            View streamCard = row.findViewById(R.id.msg_streaming_card);
+            TextView streamTv = row.findViewById(R.id.msg_streaming_text);
+            if (streamCard != null && streamTv != null) {
+                if (parsed != null && parsed.streamingFileName != null) {
+                    streamCard.setVisibility(View.VISIBLE);
+                    streamCard.setBackground(BuddyTheme.round(
+                            BuddyTheme.surface2(ConsoleActivity.this),
+                            BuddyTheme.withAlpha(BuddyTheme.accent(ConsoleActivity.this), 130),
+                            dp(14), stroke));
+                    streamTv.setText("⚡ جارٍ كتابة " + parsed.streamingFileName
+                            + " (" + parsed.streamingLines + " سطر)…");
+                    streamTv.setTextColor(BuddyTheme.accent(ConsoleActivity.this));
+                } else {
+                    streamCard.setVisibility(View.GONE);
+                }
+            }
+
+            // Tidy Collapsible File / Script Cards (language auto-name, Copy, tap-to-reveal, top ✕ cancel!)
+            LinearLayout artsBox = row.findViewById(R.id.msg_artifacts_container);
+            View bundleBar = row.findViewById(R.id.msg_bundle_bar);
+            if (artsBox != null) {
+                artsBox.removeAllViews();
+                if (!visibleArts.isEmpty()) {
+                    artsBox.setVisibility(View.VISIBLE);
+                    int surf2Col = BuddyTheme.surface2(ConsoleActivity.this);
+                    int accCol = BuddyTheme.accent(ConsoleActivity.this);
+                    int acc2Col = BuddyTheme.accent2(ConsoleActivity.this);
+                    int dangerCol = BuddyTheme.danger(ConsoleActivity.this);
+                    int bgDeep = BuddyTheme.bg(ConsoleActivity.this);
+
+                    for (int ai = 0; ai < visibleArts.size(); ai++) {
+                        final CodeArtifacts.Artifact art = visibleArts.get(ai);
+                        final boolean isExpanded = expandedArtifacts.contains(art.id);
+
+                        if (!workspaceFiles.contains(art.fileName)) workspaceFiles.add(art.fileName);
+                        workspaceContents.put(art.fileName, art.content);
+
+                        LinearLayout card = new LinearLayout(ConsoleActivity.this);
+                        card.setOrientation(LinearLayout.VERTICAL);
+                        card.setBackground(BuddyTheme.round(surfCol,
+                                isExpanded ? BuddyTheme.withAlpha(art.badgeColor, 175) : borderCol,
+                                dp(14), stroke));
+                        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                        if (ai > 0) clp.topMargin = dp(7);
+                        card.setLayoutParams(clp);
+
+                        // Top header bar (LTR): [LANG badge] [filename + lines/size] [✕ cancel button]
+                        LinearLayout hdr = new LinearLayout(ConsoleActivity.this);
+                        hdr.setOrientation(LinearLayout.HORIZONTAL);
+                        hdr.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                        hdr.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                        hdr.setPadding(dp(10), dp(8), dp(8), dp(6));
+
+                        TextView langBadge = new TextView(ConsoleActivity.this);
+                        langBadge.setText(art.icon + " " + art.language);
+                        langBadge.setTextColor(0xFFFFFFFF);
+                        langBadge.setTextSize(9.5f);
+                        langBadge.setTypeface(BuddyTheme.mono(ConsoleActivity.this), android.graphics.Typeface.BOLD);
+                        langBadge.setPadding(dp(7), dp(3), dp(7), dp(3));
+                        langBadge.setBackground(BuddyTheme.round(art.badgeColor, 0, dp(7), 0));
+                        hdr.addView(langBadge);
+
+                        LinearLayout infoCol = new LinearLayout(ConsoleActivity.this);
+                        infoCol.setOrientation(LinearLayout.VERTICAL);
+                        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                        ilp.leftMargin = dp(8);
+                        ilp.rightMargin = dp(6);
+                        infoCol.setLayoutParams(ilp);
+
+                        TextView nameTv = new TextView(ConsoleActivity.this);
+                        nameTv.setText(CodeArtifacts.shortName(art.fileName));
+                        nameTv.setTextColor(textCol);
+                        nameTv.setTextSize(12.5f);
+                        nameTv.setTypeface(BuddyTheme.mono(ConsoleActivity.this), android.graphics.Typeface.BOLD);
+                        nameTv.setSingleLine(true);
+                        nameTv.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+                        infoCol.addView(nameTv);
+
+                        TextView statsTv = new TextView(ConsoleActivity.this);
+                        String szStr = art.sizeBytes >= 1024
+                                ? String.format(Locale.US, "%.1f KB", art.sizeBytes / 1024.0)
+                                : (art.sizeBytes + " B");
+                        statsTv.setText(art.lines + " سطر · " + szStr + (isExpanded ? " · اضغط للإخفاء" : " · اضغط لعرض النص"));
+                        statsTv.setTextColor(faintCol);
+                        statsTv.setTextSize(9.8f);
+                        statsTv.setSingleLine(true);
+                        statsTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        infoCol.addView(statsTv);
+                        hdr.addView(infoCol);
+
+                        // Top ✕ button to cancel/dismiss this file box immediately
+                        TextView closeBtn = new TextView(ConsoleActivity.this);
+                        closeBtn.setText("✕");
+                        closeBtn.setTextColor(dangerCol);
+                        closeBtn.setTextSize(12f);
+                        closeBtn.setTypeface(null, android.graphics.Typeface.BOLD);
+                        closeBtn.setGravity(android.view.Gravity.CENTER);
+                        closeBtn.setContentDescription("Remove file " + art.fileName);
+                        closeBtn.setBackground(BuddyTheme.round(
+                                BuddyTheme.withAlpha(dangerCol, 28),
+                                BuddyTheme.withAlpha(dangerCol, 95), dp(99), stroke));
+                        LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(dp(26), dp(26));
+                        closeBtn.setLayoutParams(xlp);
+                        closeBtn.setOnClickListener(v -> {
+                            dismissedArtifacts.add(art.id);
+                            expandedArtifacts.remove(art.id);
+                            notifyDataSetChanged();
+                            refreshProjectBar();
+                            Toast.makeText(ConsoleActivity.this, "تم إلغاء الملف: " + art.fileName,
+                                    Toast.LENGTH_SHORT).show();
+                        });
+                        hdr.addView(closeBtn);
+
+                        // Tapping header toggles inline script reveal smoothly!
+                        hdr.setOnClickListener(v -> {
+                            if (expandedArtifacts.contains(art.id)) expandedArtifacts.remove(art.id);
+                            else expandedArtifacts.add(art.id);
+                            notifyDataSetChanged();
+                        });
+                        card.addView(hdr);
+
+                        // Compact action pill strip inside box: [Show/Hide] [Copy] [Preview/Edit]
+                        LinearLayout actStrip = new LinearLayout(ConsoleActivity.this);
+                        actStrip.setOrientation(LinearLayout.HORIZONTAL);
+                        actStrip.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                        actStrip.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                        actStrip.setPadding(dp(10), 0, dp(10), dp(8));
+
+                        TextView btnToggle = makeMiniCardBtn(isExpanded ? "▲ إخفاء" : "▼ عرض النص",
+                                surf2Col, borderCol, textCol, pillR, stroke);
+                        btnToggle.setOnClickListener(v -> {
+                            if (expandedArtifacts.contains(art.id)) expandedArtifacts.remove(art.id);
+                            else expandedArtifacts.add(art.id);
+                            notifyDataSetChanged();
+                        });
+                        actStrip.addView(btnToggle);
+                        actStrip.addView(makeHSpacer(dp(5)));
+
+                        TextView btnCopy = makeMiniCardBtn("📋 نسخ",
+                                surf2Col, borderCol, dimCol, pillR, stroke);
+                        btnCopy.setOnClickListener(v -> {
+                            Utils.copy(ConsoleActivity.this, art.content);
+                            btnCopy.setText("✓ تم النسخ");
+                            btnCopy.setTextColor(BuddyTheme.ok(ConsoleActivity.this));
+                            ui.postDelayed(() -> {
+                                btnCopy.setText("📋 نسخ");
+                                btnCopy.setTextColor(dimCol);
+                            }, 1300);
+                        });
+                        actStrip.addView(btnCopy);
+                        actStrip.addView(makeHSpacer(dp(5)));
+
+                        TextView btnOpen = makeMiniCardBtn(art.previewable ? "👁 معاينة" : "✏ فتح",
+                                BuddyTheme.withAlpha(accCol, 32),
+                                BuddyTheme.withAlpha(accCol, 120), accCol, pillR, stroke);
+                        btnOpen.setOnClickListener(v -> openArtifactSheet(art, art.previewable));
+                        actStrip.addView(btnOpen);
+
+                        if (art.runnable) {
+                            actStrip.addView(makeHSpacer(dp(5)));
+                            TextView btnRun = makeMiniCardBtn("▶ تشغيل",
+                                    BuddyTheme.withAlpha(BuddyTheme.ok(ConsoleActivity.this), 26),
+                                    BuddyTheme.withAlpha(BuddyTheme.ok(ConsoleActivity.this), 115),
+                                    BuddyTheme.ok(ConsoleActivity.this), pillR, stroke);
+                            btnRun.setOnClickListener(v -> {
+                                Intent ri = new Intent(ConsoleActivity.this, ScriptRunnerActivity.class);
+                                ri.putExtra("code", art.content);
+                                startActivity(ri);
+                            });
+                            actStrip.addView(btnRun);
+                        }
+                        card.addView(actStrip);
+
+                        // Collapsible inline script viewer revealed on tap
+                        if (isExpanded) {
+                            View divider = new View(ConsoleActivity.this);
+                            divider.setBackgroundColor(borderCol);
+                            card.addView(divider, new LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT, stroke));
+
+                            String previewSrc = art.content == null ? "" : art.content;
+                            String[] linesArr = previewSrc.split("\n", -1);
+                            boolean truncated = linesArr.length > 55;
+                            if (truncated) {
+                                StringBuilder tb = new StringBuilder();
+                                for (int li = 0; li < 55; li++) {
+                                    if (li > 0) tb.append('\n');
+                                    tb.append(linesArr[li]);
+                                }
+                                previewSrc = tb.toString() + "\n… (+" + (linesArr.length - 55) + " سطر إضافي)";
+                            }
+
+                            android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(ConsoleActivity.this);
+                            hsv.setHorizontalScrollBarEnabled(true);
+                            hsv.setBackground(BuddyTheme.round(bgDeep, 0, dp(10), 0));
+                            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                            hlp.setMargins(dp(8), dp(6), dp(8), dp(8));
+                            hsv.setLayoutParams(hlp);
+
+                            TextView codeTv = new TextView(ConsoleActivity.this);
+                            codeTv.setText(previewSrc);
+                            codeTv.setTextColor(textCol);
+                            codeTv.setTextSize(10.8f);
+                            codeTv.setTypeface(BuddyTheme.mono(ConsoleActivity.this));
+                            codeTv.setTextIsSelectable(true);
+                            codeTv.setLineSpacing(dp(2), 1f);
+                            codeTv.setPadding(dp(10), dp(8), dp(10), dp(8));
+                            hsv.addView(codeTv);
+                            card.addView(hsv);
+
+                            if (truncated) {
+                                TextView fullBtn = new TextView(ConsoleActivity.this);
+                                fullBtn.setText("فتح الملف كاملاً / تعديل ومعاينة حيّة ←");
+                                fullBtn.setTextColor(accCol);
+                                fullBtn.setTextSize(11f);
+                                fullBtn.setGravity(android.view.Gravity.CENTER);
+                                fullBtn.setPadding(dp(8), dp(4), dp(8), dp(9));
+                                fullBtn.setOnClickListener(v -> openArtifactSheet(art, false));
+                                card.addView(fullBtn);
+                            }
+                        }
+
+                        artsBox.addView(card);
+                    }
+
+                    // Show quick bundle Preview / Merge & Build APK bar
+                    if (bundleBar != null) {
+                        bundleBar.setVisibility(View.VISIBLE);
+                        TextView bp = row.findViewById(R.id.msg_bundle_preview);
+                        TextView ba = row.findViewById(R.id.msg_bundle_apk);
+                        CodeArtifacts.Artifact firstPrev = null;
+                        for (CodeArtifacts.Artifact a : visibleArts) {
+                            if (a.previewable) { firstPrev = a; break; }
+                        }
+                        if (bp != null) {
+                            bp.setVisibility(firstPrev != null ? View.VISIBLE : View.GONE);
+                            bp.setBackground(BuddyTheme.round(surf2Col, borderCol, pillR, stroke));
+                            bp.setTextColor(textCol);
+                            final CodeArtifacts.Artifact targetPrev = firstPrev;
+                            bp.setOnClickListener(v -> {
+                                if (targetPrev != null) openArtifactSheet(targetPrev, true);
+                            });
+                        }
+                        if (ba != null) {
+                            ba.setBackground(BuddyTheme.gradientRound(accCol, acc2Col, 0, pillR, 0));
+                            int totalCount = collectAllArtifacts().size();
+                            ba.setText(totalCount > 1
+                                    ? ("🚀 دمج " + totalCount + " ملف · APK / GitHub")
+                                    : "🚀 بناء APK / رفع GitHub");
+                            ba.setOnClickListener(v -> openProjectBuildSheet());
+                        }
+                    }
+                } else {
+                    artsBox.setVisibility(View.GONE);
+                    if (bundleBar != null) bundleBar.setVisibility(View.GONE);
+                }
+            }
 
             String metaText = m.length > 2 && m[2] != null ? m[2] : "";
             meta.setText(metaText);
@@ -2929,7 +3376,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             meta.setVisibility(metaText.isEmpty() ? View.GONE : View.VISIBLE);
 
             // Inline quick actions on AI message
-            boolean isPlaceholder = "Thinking…".equals(display) || display.isEmpty();
             TextView actCopy = row.findViewById(R.id.msg_act_copy);
             TextView actSpeak = row.findViewById(R.id.msg_act_speak);
             TextView actShare = row.findViewById(R.id.msg_act_share);
@@ -2974,7 +3420,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 }
             }
 
-            String fileName = detectFileName(m[1]);
+            String fileName = visibleArts.isEmpty() ? detectFileName(m[1]) : null;
             View fileCard = row.findViewById(R.id.msg_file_card);
             if (fileName != null) {
                 fileCard.setVisibility(View.VISIBLE);
@@ -3006,5 +3452,158 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     .setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f))
                     .start();
         }
+    }
+
+    // ===== Artifact & Project Packager Helpers (v14.0) =====
+
+    private CodeArtifacts.ParsedMessage getParsedForMessage(int position, String text) {
+        if (text == null) return null;
+        int hash = text.hashCode();
+        Integer cachedH = parsedHashCache.get(position);
+        CodeArtifacts.ParsedMessage cached = parsedCache.get(position);
+        if (cached != null && cachedH != null && cachedH == hash) return cached;
+        CodeArtifacts.ParsedMessage p = CodeArtifacts.parse(text, "m" + position);
+        parsedHashCache.put(position, hash);
+        parsedCache.put(position, p);
+        return p;
+    }
+
+    private List<CodeArtifacts.Artifact> collectAllArtifacts() {
+        List<CodeArtifacts.Artifact> out = new ArrayList<>();
+        for (int i = 0; i < messages.size(); i++) {
+            String[] m = messages.get(i);
+            if (m == null || !"ai".equals(m[0]) || m.length < 2) continue;
+            String disp = displayAiText(m[1]);
+            if (disp.isEmpty() || "Thinking…".equals(disp)) continue;
+            CodeArtifacts.ParsedMessage pm = getParsedForMessage(i, disp);
+            if (pm == null || pm.artifacts.isEmpty()) continue;
+            for (CodeArtifacts.Artifact a : pm.artifacts) {
+                if (dismissedArtifacts.contains(a.id)) continue;
+                String edited = editedArtifacts.get(a.id);
+                if (edited != null) {
+                    a.content = edited;
+                    a.lines = CodeArtifacts.countLines(edited);
+                    a.sizeBytes = edited.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                }
+                out.add(a);
+            }
+        }
+        return out;
+    }
+
+    private void refreshProjectBar() {
+        View bar = findViewById(R.id.con_project_bar);
+        if (bar == null) return;
+        if (!chatStarted || studioVisible || projectBarDismissed) {
+            bar.setVisibility(View.GONE);
+            return;
+        }
+        List<CodeArtifacts.Artifact> all = collectAllArtifacts();
+        if (all.isEmpty()) {
+            bar.setVisibility(View.GONE);
+            return;
+        }
+        bar.setVisibility(View.VISIBLE);
+        TextView cnt = findViewById(R.id.con_project_count);
+        if (cnt != null) {
+            cnt.setText("📁 " + all.size() + (all.size() == 1 ? " ملف جاهز" : " ملفات مدمجة"));
+        }
+        View prev = findViewById(R.id.con_project_preview);
+        if (prev != null) {
+            boolean hasPrev = false;
+            for (CodeArtifacts.Artifact a : all) if (a.previewable) { hasPrev = true; break; }
+            prev.setVisibility(hasPrev ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void previewLatestProject() {
+        List<CodeArtifacts.Artifact> all = collectAllArtifacts();
+        if (all.isEmpty()) {
+            Toast.makeText(this, "لا توجد ملفات كود للمعاينة بعد", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        CodeArtifacts.Artifact focus = all.get(all.size() - 1);
+        for (CodeArtifacts.Artifact a : all) {
+            if ("html".equals(a.ext) || "htm".equals(a.ext)) { focus = a; break; }
+        }
+        openArtifactSheet(focus, focus.previewable);
+    }
+
+    private void openArtifactSheet(CodeArtifacts.Artifact art, boolean previewTab) {
+        if (art == null) return;
+        ArtifactPreviewSheet.show(this, art, collectAllArtifacts(), previewTab,
+                new ArtifactPreviewSheet.Callbacks() {
+                    @Override public void onDeleteArtifact(CodeArtifacts.Artifact a) {
+                        dismissedArtifacts.add(a.id);
+                        expandedArtifacts.remove(a.id);
+                        if (adapter != null) adapter.notifyDataSetChanged();
+                        refreshProjectBar();
+                    }
+                    @Override public void onSaveArtifact(CodeArtifacts.Artifact a, String newContent) {
+                        editedArtifacts.put(a.id, newContent);
+                        a.content = newContent;
+                        a.lines = CodeArtifacts.countLines(newContent);
+                        a.sizeBytes = newContent.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                        workspaceContents.put(a.fileName, newContent);
+                        if (adapter != null) adapter.notifyDataSetChanged();
+                        Toast.makeText(ConsoleActivity.this, "✓ تم حفظ التعديلات: " + a.fileName,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                    @Override public void onOpenPackager() {
+                        openProjectBuildSheet();
+                    }
+                });
+    }
+
+    private void openProjectBuildSheet() {
+        List<CodeArtifacts.Artifact> all = collectAllArtifacts();
+        String suggested = (lastUserText != null && !lastUserText.trim().isEmpty())
+                ? lastUserText.trim().substring(0, Math.min(28, lastUserText.trim().length()))
+                : "HeroesApp";
+        ProjectBuildSheet.show(this, all, suggested, new ProjectBuildSheet.Callbacks() {
+            @Override public void onPreviewArtifact(CodeArtifacts.Artifact a, boolean previewMode) {
+                openArtifactSheet(a, previewMode);
+            }
+            @Override public void onDeleteArtifact(CodeArtifacts.Artifact a) {
+                dismissedArtifacts.add(a.id);
+                expandedArtifacts.remove(a.id);
+                if (adapter != null) adapter.notifyDataSetChanged();
+                refreshProjectBar();
+            }
+        });
+    }
+
+    private TextView makeToolTile(String label, int fill, int strokeCol, int textCol, int radiusPx, int strokePx) {
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextColor(textCol);
+        tv.setTextSize(11.5f);
+        tv.setTypeface(null, android.graphics.Typeface.BOLD);
+        tv.setGravity(android.view.Gravity.CENTER);
+        tv.setSingleLine(true);
+        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tv.setPadding(dp(8), dp(9), dp(8), dp(9));
+        tv.setBackground(BuddyTheme.round(fill, strokeCol, radiusPx, strokePx));
+        tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return tv;
+    }
+
+    private TextView makeMiniCardBtn(String label, int fill, int strokeCol, int textCol, int radiusPx, int strokePx) {
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextColor(textCol);
+        tv.setTextSize(10f);
+        tv.setTypeface(null, android.graphics.Typeface.BOLD);
+        tv.setGravity(android.view.Gravity.CENTER);
+        tv.setSingleLine(true);
+        tv.setPadding(dp(9), dp(4), dp(9), dp(4));
+        tv.setBackground(BuddyTheme.round(fill, strokeCol, radiusPx, strokePx));
+        return tv;
+    }
+
+    private View makeHSpacer(int widthPx) {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(widthPx, 1));
+        return v;
     }
 }

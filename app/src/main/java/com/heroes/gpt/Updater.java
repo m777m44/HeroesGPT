@@ -46,7 +46,7 @@ public class Updater {
     public static final String LATEST_RELEASE_API =
             "https://api.github.com/repos/m777m44/HeroesGPT/releases/latest";
     public static final String APK_URL =
-            "https://github.com/m777m44/HeroesGPT/releases/download/v13.0.0/app-release.apk";
+            "https://github.com/m777m44/HeroesGPT/releases/download/v14.0.0/app-release.apk";
     public static final String RAW_APK_BASE =
             "https://github.com/m777m44/HeroesGPT/raw/refs/heads/main/apk/";
     public static final String APK_NAME = "HeroesGPT.apk";
