@@ -10713,3 +10713,631 @@ SIDEBAR_HISTORY_MENU_NOT_OPEN
 + '[' -s .baseline-smoke/11-puter.xml ']'
 + adb logcat -d
 + exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n baseline --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd baseline -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 8
++ shot 01-home
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/01-home.xml
++ local dest=.baseline-smoke/01-home.xml
+++ date +%s%N
++ local remote=/sdcard/ui-1145-1796683011747469894.xml
++ rm -f .baseline-smoke/01-home.xml
++ adb shell uiautomator dump /sdcard/ui-1145-1796683011747469894.xml
++ adb pull /sdcard/ui-1145-1796683011747469894.xml .baseline-smoke/01-home.xml
++ adb shell rm -f /sdcard/ui-1145-1796683011747469894.xml
++ '[' -s .baseline-smoke/01-home.xml ']'
++ tap_text 'How can I help you today?'
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-32473-1796683013445797180.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-32473-1796683013445797180.xml
++ adb pull /sdcard/ui-32473-1796683013445797180.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-32473-1796683013445797180.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml 'How can I help you today?'
++ XY='160 573'
++ '[' -n '160 573' ']'
++ adb shell input tap 160 573
++ return 0
++ sleep 1
++ adb shell input text BASELINE%sSMOKE
++ tap_text Send
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-13067-1796683017864937329.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-13067-1796683017864937329.xml
++ adb pull /sdcard/ui-13067-1796683017864937329.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-13067-1796683017864937329.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Send
++ XY='286 363'
++ '[' -n '286 363' ']'
++ adb shell input tap 286 363
++ return 0
++ adb shell input keyevent KEYCODE_BACK
++ sleep 45
++ shot 02-chat
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/02-chat.xml
++ local dest=.baseline-smoke/02-chat.xml
+++ date +%s%N
++ local remote=/sdcard/ui-25400-1796683065895795998.xml
++ rm -f .baseline-smoke/02-chat.xml
++ adb shell uiautomator dump /sdcard/ui-25400-1796683065895795998.xml
++ adb pull /sdcard/ui-25400-1796683065895795998.xml .baseline-smoke/02-chat.xml
++ adb shell rm -f /sdcard/ui-25400-1796683065895795998.xml
++ '[' -s .baseline-smoke/02-chat.xml ']'
+++ seq 1 20
++ for i in $(seq 1 20)
++ adb shell run-as com.heroes.gpt ls files/data/chats
++ grep -q '\.json' .baseline-smoke/chats-list.txt
++ break
++ sleep 2
++ adb shell run-as com.heroes.gpt sh -c 'find files/data -maxdepth 4 -type f -print -exec head -c 180 {} \;'
++ tap_text Menu
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-9855-1796683069597737519.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-9855-1796683069597737519.xml
++ adb pull /sdcard/ui-9855-1796683069597737519.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-9855-1796683069597737519.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Menu
++ XY='29 51'
++ '[' -n '29 51' ']'
++ adb shell input tap 29 51
++ return 0
++ sleep 2
++ scroll_sidebar_to 'History actions'
+++ seq 1 22
++ for i in $(seq 1 22)
++ dump_to .baseline-smoke/target.xml
++ local dest=.baseline-smoke/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-3288-1796683073717981189.xml
++ rm -f .baseline-smoke/target.xml
++ adb shell uiautomator dump /sdcard/ui-3288-1796683073717981189.xml
++ adb pull /sdcard/ui-3288-1796683073717981189.xml .baseline-smoke/target.xml
++ adb shell rm -f /sdcard/ui-3288-1796683073717981189.xml
++ '[' -s .baseline-smoke/target.xml ']'
++ grep -q 'History actions' .baseline-smoke/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 22)
++ dump_to .baseline-smoke/target.xml
++ local dest=.baseline-smoke/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-32242-1796683077371181790.xml
++ rm -f .baseline-smoke/target.xml
++ adb shell uiautomator dump /sdcard/ui-32242-1796683077371181790.xml
++ adb pull /sdcard/ui-32242-1796683077371181790.xml .baseline-smoke/target.xml
++ adb shell rm -f /sdcard/ui-32242-1796683077371181790.xml
++ '[' -s .baseline-smoke/target.xml ']'
++ grep -q 'History actions' .baseline-smoke/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 22)
++ dump_to .baseline-smoke/target.xml
++ local dest=.baseline-smoke/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-15893-1796683080934752550.xml
++ rm -f .baseline-smoke/target.xml
++ adb shell uiautomator dump /sdcard/ui-15893-1796683080934752550.xml
++ adb pull /sdcard/ui-15893-1796683080934752550.xml .baseline-smoke/target.xml
++ adb shell rm -f /sdcard/ui-15893-1796683080934752550.xml
++ '[' -s .baseline-smoke/target.xml ']'
++ grep -q 'History actions' .baseline-smoke/target.xml
++ return 0
++ shot 02b-sidebar-recents
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/02b-sidebar-recents.xml
++ local dest=.baseline-smoke/02b-sidebar-recents.xml
+++ date +%s%N
++ local remote=/sdcard/ui-18941-1796683082626492002.xml
++ rm -f .baseline-smoke/02b-sidebar-recents.xml
++ adb shell uiautomator dump /sdcard/ui-18941-1796683082626492002.xml
++ adb pull /sdcard/ui-18941-1796683082626492002.xml .baseline-smoke/02b-sidebar-recents.xml
++ adb shell rm -f /sdcard/ui-18941-1796683082626492002.xml
++ '[' -s .baseline-smoke/02b-sidebar-recents.xml ']'
++ tap_text 'History actions'
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-2253-1796683084304617438.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-2253-1796683084304617438.xml
++ adb pull /sdcard/ui-2253-1796683084304617438.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-2253-1796683084304617438.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml 'History actions'
++ XY='237 526'
++ '[' -n '237 526' ']'
++ adb shell input tap 237 526
++ return 0
++ sleep 2
++ shot 02c-sidebar-actions
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/02c-sidebar-actions.xml
++ local dest=.baseline-smoke/02c-sidebar-actions.xml
+++ date +%s%N
++ local remote=/sdcard/ui-13433-1796683088629325726.xml
++ rm -f .baseline-smoke/02c-sidebar-actions.xml
++ adb shell uiautomator dump /sdcard/ui-13433-1796683088629325726.xml
++ adb pull /sdcard/ui-13433-1796683088629325726.xml .baseline-smoke/02c-sidebar-actions.xml
++ adb shell rm -f /sdcard/ui-13433-1796683088629325726.xml
++ '[' -s .baseline-smoke/02c-sidebar-actions.xml ']'
++ grep -q Archive .baseline-smoke/02c-sidebar-actions.xml
++ adb shell input keyevent KEYCODE_BACK
++ sleep 1
++ adb shell input keyevent KEYCODE_BACK
++ sleep 1
++ tap_text Menu
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-19991-1796683093378539470.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-19991-1796683093378539470.xml
++ adb pull /sdcard/ui-19991-1796683093378539470.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-19991-1796683093378539470.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Menu
++ XY='29 51'
++ '[' -n '29 51' ']'
++ adb shell input tap 29 51
++ return 0
++ sleep 2
++ tap_text 'All history'
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-11153-1796683097512195075.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-11153-1796683097512195075.xml
++ adb pull /sdcard/ui-11153-1796683097512195075.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-11153-1796683097512195075.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml 'All history'
++ XY='131 327'
++ '[' -n '131 327' ']'
++ adb shell input tap 131 327
++ return 0
++ sleep 3
++ shot 03-history-list
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/03-history-list.xml
++ local dest=.baseline-smoke/03-history-list.xml
+++ date +%s%N
++ local remote=/sdcard/ui-32181-1796683102710905449.xml
++ rm -f .baseline-smoke/03-history-list.xml
++ adb shell uiautomator dump /sdcard/ui-32181-1796683102710905449.xml
++ adb pull /sdcard/ui-32181-1796683102710905449.xml .baseline-smoke/03-history-list.xml
++ adb shell rm -f /sdcard/ui-32181-1796683102710905449.xml
++ '[' -s .baseline-smoke/03-history-list.xml ']'
++ long_text BASELINE
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-14194-1796683104270989609.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-14194-1796683104270989609.xml
++ adb pull /sdcard/ui-14194-1796683104270989609.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-14194-1796683104270989609.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml BASELINE
++ XY='160 232'
++ '[' -n '160 232' ']'
++ adb shell input swipe 160 232 160 232 800
++ return 0
++ sleep 2
++ shot 04-history-actions
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/04-history-actions.xml
++ local dest=.baseline-smoke/04-history-actions.xml
+++ date +%s%N
++ local remote=/sdcard/ui-6880-1796683109227127346.xml
++ rm -f .baseline-smoke/04-history-actions.xml
++ adb shell uiautomator dump /sdcard/ui-6880-1796683109227127346.xml
++ adb pull /sdcard/ui-6880-1796683109227127346.xml .baseline-smoke/04-history-actions.xml
++ adb shell rm -f /sdcard/ui-6880-1796683109227127346.xml
++ '[' -s .baseline-smoke/04-history-actions.xml ']'
++ tap_text Rename
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-17652-1796683110788123007.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-17652-1796683110788123007.xml
++ adb pull /sdcard/ui-17652-1796683110788123007.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-17652-1796683110788123007.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Rename
++ XY='160 355'
++ '[' -n '160 355' ']'
++ adb shell input tap 160 355
++ return 0
++ sleep 2
++ adb shell input text Renamed%sSmoke
++ tap_text Save
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-16534-1796683115381370017.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-16534-1796683115381370017.xml
++ adb pull /sdcard/ui-16534-1796683115381370017.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-16534-1796683115381370017.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Save
++ XY='260 383'
++ '[' -n '260 383' ']'
++ adb shell input tap 260 383
++ return 0
++ sleep 2
++ shot 05-renamed
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/05-renamed.xml
++ local dest=.baseline-smoke/05-renamed.xml
+++ date +%s%N
++ local remote=/sdcard/ui-27211-1796683119543069272.xml
++ rm -f .baseline-smoke/05-renamed.xml
++ adb shell uiautomator dump /sdcard/ui-27211-1796683119543069272.xml
++ adb pull /sdcard/ui-27211-1796683119543069272.xml .baseline-smoke/05-renamed.xml
++ adb shell rm -f /sdcard/ui-27211-1796683119543069272.xml
++ '[' -s .baseline-smoke/05-renamed.xml ']'
++ long_text Renamed
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-8868-1796683121106737075.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-8868-1796683121106737075.xml
++ adb pull /sdcard/ui-8868-1796683121106737075.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-8868-1796683121106737075.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Renamed
++ XY='160 232'
++ '[' -n '160 232' ']'
++ adb shell input swipe 160 232 160 232 800
++ return 0
++ sleep 2
++ tap_text Archive
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-12900-1796683125948670032.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-12900-1796683125948670032.xml
++ adb pull /sdcard/ui-12900-1796683125948670032.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-12900-1796683125948670032.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Archive
++ XY='160 412'
++ '[' -n '160 412' ']'
++ adb shell input tap 160 412
++ return 0
++ sleep 2
++ shot 06-archived-action
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/06-archived-action.xml
++ local dest=.baseline-smoke/06-archived-action.xml
+++ date +%s%N
++ local remote=/sdcard/ui-21835-1796683130125140766.xml
++ rm -f .baseline-smoke/06-archived-action.xml
++ adb shell uiautomator dump /sdcard/ui-21835-1796683130125140766.xml
++ adb pull /sdcard/ui-21835-1796683130125140766.xml .baseline-smoke/06-archived-action.xml
++ adb shell rm -f /sdcard/ui-21835-1796683130125140766.xml
++ '[' -s .baseline-smoke/06-archived-action.xml ']'
++ :
+++ cat .baseline-smoke/chats-list.txt
++ for f in $(cat .baseline-smoke/chats-list.txt)
++ echo FILE:1796683023868_9556.json
++ adb shell run-as com.heroes.gpt cat files/data/chats/1796683023868_9556.json
++ echo
++ adb shell input keyevent KEYCODE_BACK
++ sleep 1
++ tap_text Menu
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-7210-1796683133197740671.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-7210-1796683133197740671.xml
++ adb pull /sdcard/ui-7210-1796683133197740671.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-7210-1796683133197740671.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Menu
++ XY='29 51'
++ '[' -n '29 51' ']'
++ adb shell input tap 29 51
++ return 0
++ sleep 2
++ scroll_sidebar_to Programming
+++ seq 1 22
++ for i in $(seq 1 22)
++ dump_to .baseline-smoke/target.xml
++ local dest=.baseline-smoke/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-25689-1796683137366196916.xml
++ rm -f .baseline-smoke/target.xml
++ adb shell uiautomator dump /sdcard/ui-25689-1796683137366196916.xml
++ adb pull /sdcard/ui-25689-1796683137366196916.xml .baseline-smoke/target.xml
++ adb shell rm -f /sdcard/ui-25689-1796683137366196916.xml
++ '[' -s .baseline-smoke/target.xml ']'
++ grep -q Programming .baseline-smoke/target.xml
++ return 0
++ tap_text Programming
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-16014-1796683139029911242.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-16014-1796683139029911242.xml
++ adb pull /sdcard/ui-16014-1796683139029911242.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-16014-1796683139029911242.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Programming
++ XY='131 287'
++ '[' -n '131 287' ']'
++ adb shell input tap 131 287
++ return 0
++ sleep 2
++ shot 08-programming
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/08-programming.xml
++ local dest=.baseline-smoke/08-programming.xml
+++ date +%s%N
++ local remote=/sdcard/ui-18945-1796683143302321319.xml
++ rm -f .baseline-smoke/08-programming.xml
++ adb shell uiautomator dump /sdcard/ui-18945-1796683143302321319.xml
++ adb pull /sdcard/ui-18945-1796683143302321319.xml .baseline-smoke/08-programming.xml
++ adb shell rm -f /sdcard/ui-18945-1796683143302321319.xml
++ '[' -s .baseline-smoke/08-programming.xml ']'
++ tap_text Menu
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-4108-1796683144947256964.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-4108-1796683144947256964.xml
++ adb pull /sdcard/ui-4108-1796683144947256964.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-4108-1796683144947256964.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Menu
++ XY='29 51'
++ '[' -n '29 51' ']'
++ adb shell input tap 29 51
++ return 0
++ sleep 2
++ tap_text Chat
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-3316-1796683149081047208.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-3316-1796683149081047208.xml
++ adb pull /sdcard/ui-3316-1796683149081047208.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-3316-1796683149081047208.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Chat
++ XY='131 247'
++ '[' -n '131 247' ']'
++ adb shell input tap 131 247
++ return 0
++ sleep 2
++ shot 09-chat-section
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/09-chat-section.xml
++ local dest=.baseline-smoke/09-chat-section.xml
+++ date +%s%N
++ local remote=/sdcard/ui-30069-1796683153432312523.xml
++ rm -f .baseline-smoke/09-chat-section.xml
++ adb shell uiautomator dump /sdcard/ui-30069-1796683153432312523.xml
++ adb pull /sdcard/ui-30069-1796683153432312523.xml .baseline-smoke/09-chat-section.xml
++ adb shell rm -f /sdcard/ui-30069-1796683153432312523.xml
++ '[' -s .baseline-smoke/09-chat-section.xml ']'
++ tap_text Menu
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-2222-1796683155013679209.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-2222-1796683155013679209.xml
++ adb pull /sdcard/ui-2222-1796683155013679209.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-2222-1796683155013679209.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Menu
++ XY='29 51'
++ '[' -n '29 51' ']'
++ adb shell input tap 29 51
++ return 0
++ sleep 2
++ scroll_sidebar_to 'AI services'
+++ seq 1 22
++ for i in $(seq 1 22)
++ dump_to .baseline-smoke/target.xml
++ local dest=.baseline-smoke/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-1252-1796683159178076118.xml
++ rm -f .baseline-smoke/target.xml
++ adb shell uiautomator dump /sdcard/ui-1252-1796683159178076118.xml
++ adb pull /sdcard/ui-1252-1796683159178076118.xml .baseline-smoke/target.xml
++ adb shell rm -f /sdcard/ui-1252-1796683159178076118.xml
++ '[' -s .baseline-smoke/target.xml ']'
++ grep -q 'AI services' .baseline-smoke/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 22)
++ dump_to .baseline-smoke/target.xml
++ local dest=.baseline-smoke/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-25324-1796683162787141095.xml
++ rm -f .baseline-smoke/target.xml
++ adb shell uiautomator dump /sdcard/ui-25324-1796683162787141095.xml
++ adb pull /sdcard/ui-25324-1796683162787141095.xml .baseline-smoke/target.xml
++ adb shell rm -f /sdcard/ui-25324-1796683162787141095.xml
++ '[' -s .baseline-smoke/target.xml ']'
++ grep -q 'AI services' .baseline-smoke/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 22)
++ dump_to .baseline-smoke/target.xml
++ local dest=.baseline-smoke/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-30211-1796683166420411629.xml
++ rm -f .baseline-smoke/target.xml
++ adb shell uiautomator dump /sdcard/ui-30211-1796683166420411629.xml
++ adb pull /sdcard/ui-30211-1796683166420411629.xml .baseline-smoke/target.xml
++ adb shell rm -f /sdcard/ui-30211-1796683166420411629.xml
++ '[' -s .baseline-smoke/target.xml ']'
++ grep -q 'AI services' .baseline-smoke/target.xml
++ return 0
++ tap_text 'Accounts & AI services'
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-3908-1796683168070763097.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-3908-1796683168070763097.xml
++ adb pull /sdcard/ui-3908-1796683168070763097.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-3908-1796683168070763097.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml 'Accounts & AI services'
++ XY='131 626'
++ '[' -n '131 626' ']'
++ adb shell input tap 131 626
++ return 0
++ sleep 4
++ shot 10-services
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/10-services.xml
++ local dest=.baseline-smoke/10-services.xml
+++ date +%s%N
++ local remote=/sdcard/ui-1912-1796683174326912191.xml
++ rm -f .baseline-smoke/10-services.xml
++ adb shell uiautomator dump /sdcard/ui-1912-1796683174326912191.xml
++ adb pull /sdcard/ui-1912-1796683174326912191.xml .baseline-smoke/10-services.xml
++ adb shell rm -f /sdcard/ui-1912-1796683174326912191.xml
++ '[' -s .baseline-smoke/10-services.xml ']'
++ adb shell input keyevent KEYCODE_BACK
++ sleep 1
++ tap_text Menu
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-23216-1796683177391368109.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-23216-1796683177391368109.xml
++ adb pull /sdcard/ui-23216-1796683177391368109.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-23216-1796683177391368109.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml Menu
++ XY='29 51'
++ '[' -n '29 51' ']'
++ adb shell input tap 29 51
++ return 0
++ sleep 2
++ scroll_sidebar_to 'Puter Keyless AI'
+++ seq 1 22
++ for i in $(seq 1 22)
++ dump_to .baseline-smoke/target.xml
++ local dest=.baseline-smoke/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-15372-1796683181560952176.xml
++ rm -f .baseline-smoke/target.xml
++ adb shell uiautomator dump /sdcard/ui-15372-1796683181560952176.xml
++ adb pull /sdcard/ui-15372-1796683181560952176.xml .baseline-smoke/target.xml
++ adb shell rm -f /sdcard/ui-15372-1796683181560952176.xml
++ '[' -s .baseline-smoke/target.xml ']'
++ grep -q 'Puter Keyless AI' .baseline-smoke/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 22)
++ dump_to .baseline-smoke/target.xml
++ local dest=.baseline-smoke/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-24551-1796683185188876730.xml
++ rm -f .baseline-smoke/target.xml
++ adb shell uiautomator dump /sdcard/ui-24551-1796683185188876730.xml
++ adb pull /sdcard/ui-24551-1796683185188876730.xml .baseline-smoke/target.xml
++ adb shell rm -f /sdcard/ui-24551-1796683185188876730.xml
++ '[' -s .baseline-smoke/target.xml ']'
++ grep -q 'Puter Keyless AI' .baseline-smoke/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 22)
++ dump_to .baseline-smoke/target.xml
++ local dest=.baseline-smoke/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-22184-1796683188757903324.xml
++ rm -f .baseline-smoke/target.xml
++ adb shell uiautomator dump /sdcard/ui-22184-1796683188757903324.xml
++ adb pull /sdcard/ui-22184-1796683188757903324.xml .baseline-smoke/target.xml
++ adb shell rm -f /sdcard/ui-22184-1796683188757903324.xml
++ '[' -s .baseline-smoke/target.xml ']'
++ grep -q 'Puter Keyless AI' .baseline-smoke/target.xml
++ adb shell input swipe 145 565 145 405 450
++ sleep 1
++ for i in $(seq 1 22)
++ dump_to .baseline-smoke/target.xml
++ local dest=.baseline-smoke/target.xml
+++ date +%s%N
++ local remote=/sdcard/ui-31645-1796683192374335696.xml
++ rm -f .baseline-smoke/target.xml
++ adb shell uiautomator dump /sdcard/ui-31645-1796683192374335696.xml
++ adb pull /sdcard/ui-31645-1796683192374335696.xml .baseline-smoke/target.xml
++ adb shell rm -f /sdcard/ui-31645-1796683192374335696.xml
++ '[' -s .baseline-smoke/target.xml ']'
++ grep -q 'Puter Keyless AI' .baseline-smoke/target.xml
++ return 0
++ tap_text 'Puter Keyless AI'
++ dump_to .baseline-smoke/tap.xml
++ local dest=.baseline-smoke/tap.xml
+++ date +%s%N
++ local remote=/sdcard/ui-10594-1796683193984618774.xml
++ rm -f .baseline-smoke/tap.xml
++ adb shell uiautomator dump /sdcard/ui-10594-1796683193984618774.xml
++ adb pull /sdcard/ui-10594-1796683193984618774.xml .baseline-smoke/tap.xml
++ adb shell rm -f /sdcard/ui-10594-1796683193984618774.xml
++ '[' -s .baseline-smoke/tap.xml ']'
+++ python3 .github/scripts/ui_tap.py .baseline-smoke/tap.xml 'Puter Keyless AI'
++ XY='131 528'
++ '[' -n '131 528' ']'
++ adb shell input tap 131 528
++ return 0
++ sleep 10
++ shot 11-puter
++ adb exec-out screencap -p
++ dump_to .baseline-smoke/11-puter.xml
++ local dest=.baseline-smoke/11-puter.xml
+++ date +%s%N
++ local remote=/sdcard/ui-18376-1796683206239505328.xml
++ rm -f .baseline-smoke/11-puter.xml
++ adb shell uiautomator dump /sdcard/ui-18376-1796683206239505328.xml
++ adb pull /sdcard/ui-18376-1796683206239505328.xml .baseline-smoke/11-puter.xml
++ adb shell rm -f /sdcard/ui-18376-1796683206239505328.xml
++ '[' -s .baseline-smoke/11-puter.xml ']'
++ adb logcat -d
++ exit 0
