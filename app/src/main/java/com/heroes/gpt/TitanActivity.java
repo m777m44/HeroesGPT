@@ -303,13 +303,14 @@ public class TitanActivity extends Activity {
                 @Override
                 public void onPageFinished(WebView view, String url) {
                     view.evaluateJavascript(NATIVE_HOOK_JS, null);
+                    view.evaluateJavascript(TitanWebHelper.buildSyncScript(TitanActivity.this), null);
                 }
 
                 @Override
                 public void onReceivedError(WebView view, int code, String description, String failingUrl) {
                     if (failingUrl != null && failingUrl.startsWith(base)) {
                         Toast.makeText(TitanActivity.this,
-                                "Titan is loading. " + description, Toast.LENGTH_SHORT).show();
+                                "HEROESGPT Studio is loading. " + description, Toast.LENGTH_SHORT).show();
                     }
                 }
             });
@@ -410,6 +411,14 @@ public class TitanActivity extends Activity {
                 if (ok) req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
                 else req.deny();
             } catch (Exception ignored) { }
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) {
+            web.evaluateJavascript(TitanWebHelper.buildSyncScript(this), null);
         }
     }
 

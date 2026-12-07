@@ -100,6 +100,15 @@ public class KeyConfig {
                 {"searxng_url", "SearXNG"},
                 {"exa", "Exa.ai"},
                 {"perplexity", "Perplexity"},
+                {"openai", "OpenAI API"},
+                {"anthropic", "Anthropic Claude API"},
+                {"google", "Google Gemini API"},
+                {"groq", "Groq API"},
+                {"openrouter", "OpenRouter API"},
+                {"deepseek", "DeepSeek API"},
+                {"xai", "xAI Grok API"},
+                {"ollama_url", "Ollama Local URL"},
+                {"llama_url", "llama.cpp Local URL"},
                 {"gh_token", "GitHub Token"},
         };
         for (String[] d : defs) {
@@ -141,6 +150,7 @@ public class KeyConfig {
                 out.write(merged.toString().getBytes(StandardCharsets.UTF_8));
                 out.close();
                 cache = merged;
+                try { Stores.ensureRecommendedFreeProviders(c); } catch (Throwable ignored) { }
             } catch (Exception ignored) {
             }
         }).start();

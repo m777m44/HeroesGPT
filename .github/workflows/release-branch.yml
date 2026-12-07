@@ -24,16 +24,23 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build signed release
+      - name: Build & verify signed release
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           set -o pipefail
           gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/release-build.log
+          APK="app/build/outputs/apk/release/app-release.apk"
           ls -la app/build/outputs/apk/release/
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs \
-            app/build/outputs/apk/release/app-release.apk
-          APK_SIZE=$(stat -c %s app/build/outputs/apk/release/app-release.apk)
-          echo "Signed APK size: $APK_SIZE bytes"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
+          VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle)
+          VCODE=$(grep -oP 'versionCode\s+\K[0-9]+' app/build.gradle)
+          BADGING=$("$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$APK" | head -n 5)
+          echo "$BADGING"
+          echo "$BADGING" | grep -q "name='com.heroes.gpt'"
+          echo "$BADGING" | grep -q "versionCode='${VCODE}'"
+          echo "$BADGING" | grep -q "versionName='${VERSION}'"
+          APK_SIZE=$(stat -c %s "$APK")
+          echo "Signed APK size: $APK_SIZE bytes (v${VERSION} code ${VCODE})"
           test "$APK_SIZE" -le 104857600
 
       - name: Capture release failure
@@ -47,17 +54,30 @@ jobs:
           git commit -m "ci: capture release failure [skip ci]" || true
           git pull --rebase origin "${GITHUB_REF_NAME}" || true
           git push origin HEAD:"${GITHUB_REF_NAME}" || true
-      - name: Store signed APK on branch
+      - name: Store signed APK & sha256 on branch
         run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
           VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle)
-          mkdir -p apk
           SHORT_VERSION=$(printf '%s' "$VERSION" | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')
-          cp app/build/outputs/apk/release/app-release.apk apk/HeroesGPT.apk
-          cp app/build/outputs/apk/release/app-release.apk "apk/HeroesGPT-v${VERSION}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "apk/HeroesGPT-v${SHORT_VERSION}.apk"
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          echo "APK SHA-256: $SHA"
+          mkdir -p apk
+          cp "$APK" apk/HeroesGPT.apk
+          cp "$APK" "apk/HeroesGPT-v${VERSION}.apk"
+          cp "$APK" "apk/HeroesGPT-v${SHORT_VERSION}.apk"
+          python3 - "$SHA" "$VERSION" <<'PY'
+          import json, sys, pathlib
+          sha, ver = sys.argv[1], sys.argv[2]
+          p = pathlib.Path("latest.json")
+          if p.exists():
+              data = json.loads(p.read_text(encoding="utf-8"))
+              if data.get("versionName") == ver:
+                  data["sha256"] = sha
+                  p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apk
-          git commit -m "release: signed v${VERSION} APK [skip ci]" || true
+          git add apk latest.json
+          git commit -m "release: signed v${VERSION} APK (sha256 ${SHA:0:12}) [skip ci]" || true
           git pull --rebase origin "${GITHUB_REF_NAME}" || true
           git push origin HEAD:"${GITHUB_REF_NAME}"

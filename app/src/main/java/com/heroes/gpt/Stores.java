@@ -122,15 +122,22 @@ public class Stores {
                 changed = true;
             }
             if (!hasBase(ps, "playground.ai.cloudflare.com")) {
-                Provider cf1 = Provider.make("Titan Cloudflare — GLM-4.7-Flash (مجاني بلا مفتاح)",
+                Provider cf1 = Provider.make("HEROESGPT Cloudflare — GLM-4.7-Flash (مجاني بلا مفتاح)",
                         "wss://playground.ai.cloudflare.com", "glm-4.7-flash", "", true);
                 cf1.kind = "cloudflare";
-                Provider cf2 = Provider.make("Titan Cloudflare — GLM-5.2 (مجاني بلا مفتاح)",
+                Provider cf2 = Provider.make("HEROESGPT Cloudflare — GLM-5.2 (مجاني بلا مفتاح)",
                         "wss://playground.ai.cloudflare.com", "glm-5.2", "", true);
                 cf2.kind = "cloudflare";
                 ps.add(cf1);
                 ps.add(cf2);
                 changed = true;
+            } else {
+                for (Provider p : ps) {
+                    if (p.name != null && p.name.startsWith("Titan Cloudflare")) {
+                        p.name = p.name.replace("Titan Cloudflare", "HEROESGPT Cloudflare");
+                        changed = true;
+                    }
+                }
             }
             if (!hasBase(ps, "models.github.ai")) {
                 ps.add(Provider.make("GitHub Models — GPT-4.1 mini (مجاني برمز GitHub)",
@@ -236,8 +243,72 @@ public class Stores {
                         "Meta-Llama-3.3-70B-Instruct", "", false, "https://cloud.sambanova.ai/apis"));
                 changed = true;
             }
+            if (applyKeyFromConfig(c, ps, "openai", "api.openai.com",
+                    "OpenAI (keys.json)", "https://api.openai.com/v1", "gpt-4o-mini", "https://platform.openai.com/api-keys")) changed = true;
+            if (applyKeyFromConfig(c, ps, "anthropic", "api.anthropic.com",
+                    "Anthropic Claude (keys.json)", "https://api.anthropic.com", "claude-sonnet-4-20250514", "https://console.anthropic.com/settings/keys", "anthropic")) changed = true;
+            if (applyKeyFromConfig(c, ps, "google", "generativelanguage.googleapis.com",
+                    "Google Gemini (keys.json)", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash", "https://aistudio.google.com/api-keys")) changed = true;
+            if (applyKeyFromConfig(c, ps, "groq", "api.groq.com",
+                    "Groq (keys.json)", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", "https://console.groq.com/keys")) changed = true;
+            if (applyKeyFromConfig(c, ps, "openrouter", "openrouter.ai",
+                    "OpenRouter (keys.json)", "https://openrouter.ai/api/v1", "google/gemma-4-31b-it:free", "https://openrouter.ai/settings/keys")) changed = true;
+            if (applyKeyFromConfig(c, ps, "deepseek", "api.deepseek.com",
+                    "DeepSeek (keys.json)", "https://api.deepseek.com", "deepseek-chat", "https://platform.deepseek.com/api_keys")) changed = true;
+            if (applyKeyFromConfig(c, ps, "xai", "api.x.ai",
+                    "xAI Grok (keys.json)", "https://api.x.ai/v1", "grok-3-mini", "https://console.x.ai")) changed = true;
+            if (applyKeyFromConfig(c, ps, "gh_token", "models.github.ai",
+                    "GitHub Models (keys.json)", "https://models.github.ai/inference", "openai/gpt-4.1-mini", "https://github.com/settings/tokens")) changed = true;
+
+            String ollamaUrl = KeyConfig.key(c, "ollama_url");
+            if (!ollamaUrl.isEmpty() && !hasBase(ps, "11434")) {
+                Provider ol = Provider.make("Ollama Local (GGUF / 127.0.0.1)", ollamaUrl, "gemma4:e2b", "ollama", true);
+                ol.enabled = false; // enabled manually when local server is running
+                ps.add(ol);
+                changed = true;
+            }
+            String llamaUrl = KeyConfig.key(c, "llama_url");
+            if (!llamaUrl.isEmpty() && !hasBase(ps, ":8080")) {
+                Provider ll = Provider.make("llama.cpp Local Server (GGUF)", llamaUrl, "local-model", "local", true);
+                ll.enabled = false;
+                ps.add(ll);
+                changed = true;
+            }
             if (changed) saveProviders(c, ps);
         } catch (Exception ignored) { }
+    }
+
+    private static boolean applyKeyFromConfig(Context c, List<Provider> ps, String keyId,
+                                              String baseMatch, String label, String baseUrl,
+                                              String defaultModel, String keyUrl) {
+        return applyKeyFromConfig(c, ps, keyId, baseMatch, label, baseUrl, defaultModel, keyUrl, null);
+    }
+
+    private static boolean applyKeyFromConfig(Context c, List<Provider> ps, String keyId,
+                                              String baseMatch, String label, String baseUrl,
+                                              String defaultModel, String keyUrl, String kind) {
+        String val = KeyConfig.key(c, keyId);
+        if (val.isEmpty()) return false;
+        boolean found = false;
+        boolean dirty = false;
+        for (Provider p : ps) {
+            if (p.base != null && p.base.contains(baseMatch)) {
+                found = true;
+                if (p.key == null || p.key.trim().isEmpty()) {
+                    p.key = val;
+                    p.enabled = true;
+                    if (kind != null) p.kind = kind;
+                    dirty = true;
+                }
+            }
+        }
+        if (!found) {
+            Provider np = Provider.make(label, baseUrl, defaultModel, val, false, keyUrl);
+            if (kind != null) np.kind = kind;
+            ps.add(np);
+            dirty = true;
+        }
+        return dirty;
     }
 
     private static boolean hasBase(List<Provider> ps, String basePart) {

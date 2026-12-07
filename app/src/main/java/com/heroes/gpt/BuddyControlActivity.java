@@ -102,12 +102,12 @@ public class BuddyControlActivity extends Activity {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
         tlp.leftMargin = dp(10);
         TextView h1 = new TextView(this);
-        h1.setText("Heroes All · Buddy Hub");
+        h1.setText("HEROESGPT · Control Hub");
         h1.setTextColor(BuddyTheme.text(this));
         h1.setTextSize(17.5f);
         h1.setTypeface(BuddyTheme.sans(this), Typeface.BOLD);
         TextView sub = new TextView(this);
-        sub.setText("v12.0.0 · Local AI phone agent & builder");
+        sub.setText("v13.0.0 · Local AI phone agent, themes & builder");
         sub.setTextColor(BuddyTheme.textDim(this));
         sub.setTextSize(11.5f);
         sub.setTypeface(BuddyTheme.mono(this));
@@ -271,6 +271,17 @@ public class BuddyControlActivity extends Activity {
             surfRow.addView(b, lp);
         }
         card.addView(surfRow);
+
+        // Launch full 16-theme multi-source Theme Studio
+        TextView openStudio = pillBtn("🎨 Open Theme Studio (" + BuddyTheme.PRESETS.length + " themes · Live Aurora)", true);
+        openStudio.setOnClickListener(v -> ThemeStudioSheet.show(this, () -> {
+            BuddyTheme.applyWindowBars(this);
+            buildUi();
+        }));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, dp(40));
+        slp.topMargin = dp(12);
+        card.addView(openStudio, slp);
+
         rootList.addView(card);
     }
 
