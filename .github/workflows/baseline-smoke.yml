@@ -76,7 +76,7 @@ jobs:
           scroll_sidebar_to() {
             # Small, low-velocity scrolls keep RECENTS and its three-dot action
             # inside the accessible hierarchy instead of skipping over them.
-            for i in $(seq 1 14); do
+            for i in $(seq 1 22); do
               dump_to .baseline-smoke/target.xml
               if grep -q "$1" .baseline-smoke/target.xml; then return 0; fi
               adb shell input swipe 145 565 145 405 450

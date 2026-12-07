@@ -118,6 +118,7 @@ public class SourceFiles {
         String root = p.contains("/") ? p.substring(0, p.indexOf('/')) : p;
         if (root.startsWith("Sanuu7_")) return "sanu7-bundle.tar.xz";
         if (root.equals("dark-ps_Titan")) return "titan-bundle.tar.xz";
+        if (root.startsWith("ghorbelhamdi_")) return "buddy-bundle.tar.xz";
         if (root.equals("hari8421_Echo") || root.equals("RunanywhereAI_RCLI")
                 || root.equals("EvolvingLMMs-Lab_the-harness") || root.equals("endorhq_rover")
                 || root.equals("Tencent_WeKnora") || root.equals("AI4Finance-Foundation_FinRobot")

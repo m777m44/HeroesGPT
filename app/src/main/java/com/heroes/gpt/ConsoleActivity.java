@@ -52,7 +52,7 @@ import java.util.regex.Pattern;
  * محادثة + برمجة + بناء تطبيقات + فريق داخلي، مع درج جانبي
  * ونوافذ المرفقات والنماذج والأدوات والملفات.
  */
-public class ConsoleActivity extends Activity {
+public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private static final int CTX_STEP_BUDGET = 3500;
     private static final int CTX_TOTAL_BUDGET = 14000;
@@ -61,6 +61,8 @@ public class ConsoleActivity extends Activity {
     private static final int REQ_CAMERA = 71;
     private static final int REQ_PHOTOS = 72;
     private static final int REQ_FILES = 73;
+    private static final int REQ_FOLDER = 74;
+    private static final int REQ_VOICE = 75;
 
     private static final Pattern FILE_PATTERN = Pattern.compile(
             "(?i)\\b([A-Za-z0-9_\\- ]{1,48}\\.(?:txt|md|java|kt|py|js|ts|html|css|xml|json|cpp|c|sh|gradle))\\b");
@@ -136,11 +138,19 @@ public class ConsoleActivity extends Activity {
     private View sidebar;
     private View scrim;
     private Dialog activeSheet;
+    private String teamMode = HeroesAllAgent.TEAM_SOLO;
+    private String currentApprovalId = null;
+    private final StringBuilder teamPanelLog = new StringBuilder();
+    private final StringBuilder activeStepsLog = new StringBuilder();
+    private android.speech.tts.TextToSpeech tts;
+    private final java.util.concurrent.ExecutorService buddyPool =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         CrashCatcher.install(this);
+        BuddyTheme.applyWindowBars(this);
         try {
             setContentView(R.layout.activity_console);
             setup();
@@ -150,6 +160,9 @@ public class ConsoleActivity extends Activity {
             CrashCatcher.showErrorScreen(this, t);
             return;
         }
+        BuddyGuard.attachActivityUi(this);
+        BuddyMcpServer.ensureStarted(this);
+        buddyPool.execute(() -> BuddyEnvManager.extractBundledScripts(this));
         KeyVault.autoRestoreIfEmpty(this);
         Stores.ensureRecommendedFreeProviders(this);
         NexusCatalog.ensureCoreProviders(this);
@@ -185,13 +198,15 @@ public class ConsoleActivity extends Activity {
         if (seen.isEmpty() || seen.equals(current)) return;
         new AlertDialog.Builder(this)
                 .setTitle("Updated to v" + current)
-                .setMessage("HEROESGPT v11.0 · TITAN × PROJECT OMEGA: full dark-ps/Titan web workspace"
-                        + " (23 languages, RTL, 10 animations, 1,002 skills, Time Machine, X-ray, Secret Sweep,"
-                        + " PTB2 encrypted backup & AES-256-GCM key vault), 19 native Titan tools + 72 OMEGA tools,"
-                        + " live HTTP/SSE MCP, curl API Builder, Titan Cloudflare Playground WebSocket,"
-                        + " OpenCode Zen / Mobile keyless free models (big-pickle, glm-5.3-flash-free, deepseek-v4.1-flash-free,"
-                        + " nemotron, muse-spark via /responses), live OpenRouter :free & models.dev catalog,"
-                        + " and the 10-agent Agent Heroes team.")
+                .setMessage("HEROESGPT v12.0 · HEROES ALL × BUDDY ANDROID: unified Heroes All (هيروس الكل) interface,"
+                        + " full AccessibilityService phone control (UI tree reader, tap, type, scroll, swipe, open app, API 30+ screenshot, point_out),"
+                        + " floating Buddy mascot bubble & translucent chat sheet over any app,"
+                        + " app-enforced NEEDS YOUR OK approval cards (Approve / Deny / Change) + password/payment field hard block + prompt-injection nonced fencing,"
+                        + " NotificationListenerService read & approved replies,"
+                        + " local 127.0.0.1:8765 MCP server (per-install Bearer token, 35 tools) + Alpine Linux proot bootstrap & GGUF local model downloader (Gemma 4, Qwen 3.5),"
+                        + " Sketchware Pro (.swb) + standalone Android APK + HTML5 game builder,"
+                        + " 60fps smooth rotating 🤔/💭 thinking animation, SQLite session DB + SAF folder persistence,"
+                        + " unified 9-engine Search All with caching, Voice STT/TTS, plus all v11 TITAN × NEXUS × OMEGA features & bundled ghorbelhamdi source repos.")
                 .setPositiveButton("Explore", null)
                 .show();
     }
@@ -199,7 +214,22 @@ public class ConsoleActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        BuddyTheme.applyWindowBars(this);
+        BuddyGuard.attachActivityUi(this);
+        applyLiveBuddyTheme();
+        refreshBuddyStatusPill();
         refreshRecents();
+    }
+
+    @Override
+    protected void onDestroy() {
+        BuddyGuard.detachActivityUi(this);
+        if (tts != null) {
+            try { tts.stop(); tts.shutdown(); } catch (Throwable ignored) {}
+            tts = null;
+        }
+        buddyPool.shutdownNow();
+        super.onDestroy();
     }
 
     @Override
@@ -211,6 +241,21 @@ public class ConsoleActivity extends Activity {
 
     private void handleIncoming(Intent intent) {
         if (intent == null) return;
+        String runPrompt = intent.getStringExtra("buddy_run_prompt");
+        if (runPrompt != null && !runPrompt.trim().isEmpty()) {
+            String rtTeam = intent.getStringExtra("buddy_run_team");
+            if (rtTeam != null && !rtTeam.isEmpty()) {
+                teamMode = rtTeam;
+                updateTeamChipLabel();
+            }
+            EditText input = findViewById(R.id.con_input);
+            if (input != null) {
+                input.setText(runPrompt.trim());
+                intent.removeExtra("buddy_run_prompt");
+                ui.post(this::onSend);
+            }
+            return;
+        }
         String chatId = intent.getStringExtra("chat_id");
         String targetSection = intent.getStringExtra("section");
         if (targetSection != null && !targetSection.isEmpty() && !targetSection.equals(section)) {
@@ -280,6 +325,14 @@ public class ConsoleActivity extends Activity {
             startActivity(i);
         });
         findViewById(R.id.side_projects).setOnClickListener(v -> openAndClose(ProjectsActivity.class));
+        View sHub = findViewById(R.id.side_buddy_hub);
+        if (sHub != null) sHub.setOnClickListener(v -> openAndClose(BuddyControlActivity.class));
+        View sBub = findViewById(R.id.side_bubble);
+        if (sBub != null) sBub.setOnClickListener(v -> { closeDrawer(); toggleFloatingBubble(); });
+        View sSrch = findViewById(R.id.side_search);
+        if (sSrch != null) sSrch.setOnClickListener(v -> openAndClose(SearchActivity.class));
+        View sKeys = findViewById(R.id.side_keys);
+        if (sKeys != null) sKeys.setOnClickListener(v -> openAndClose(ProvidersActivity.class));
         findViewById(R.id.side_nexus).setOnClickListener(v -> openAndClose(NexusActivity.class));
         findViewById(R.id.side_harness).setOnClickListener(v -> openAndClose(HarnessActivity.class));
         findViewById(R.id.side_titan).setOnClickListener(v -> openAndClose(TitanActivity.class));
@@ -297,15 +350,36 @@ public class ConsoleActivity extends Activity {
         findViewById(R.id.side_puter).setOnClickListener(v -> openAndClose(PuterActivity.class));
         findViewById(R.id.side_updates).setOnClickListener(v -> openAndClose(UpdateActivity.class));
 
+        // Buddy top minimalist toolbar buttons
+        View bSearch = findViewById(R.id.con_btn_search);
+        if (bSearch != null) bSearch.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
+        View bKeys = findViewById(R.id.con_btn_keys);
+        if (bKeys != null) bKeys.setOnClickListener(v -> startActivity(new Intent(this, ProvidersActivity.class)));
+        View bBubble = findViewById(R.id.con_btn_bubble);
+        if (bBubble != null) bBubble.setOnClickListener(v -> toggleFloatingBubble());
+        View bSettings = findViewById(R.id.con_btn_settings);
+        if (bSettings != null) bSettings.setOnClickListener(v -> startActivity(new Intent(this, BuddyControlActivity.class)));
+        View bStatus = findViewById(R.id.con_buddy_status);
+        if (bStatus != null) bStatus.setOnClickListener(v -> startActivity(new Intent(this, BuddyControlActivity.class)));
+
+        View teamChip = findViewById(R.id.con_team_chip);
+        if (teamChip != null) teamChip.setOnClickListener(v -> cycleTeamMode());
+        View teamClose = findViewById(R.id.con_team_panel_close);
+        if (teamClose != null) teamClose.setOnClickListener(v ->
+                findViewById(R.id.con_team_panel).setVisibility(View.GONE));
+        View micBtn = findViewById(R.id.con_mic);
+        if (micBtn != null) micBtn.setOnClickListener(v -> startVoiceInput());
+
         findViewById(R.id.con_open_nexus).setOnClickListener(v ->
                 startActivity(new Intent(this, NexusActivity.class)));
         findViewById(R.id.con_open_harness).setOnClickListener(v ->
                 startActivity(new Intent(this, HarnessActivity.class)));
         findViewById(R.id.con_open_titan).setOnClickListener(v ->
                 startActivity(new Intent(this, TitanActivity.class)));
-        findViewById(R.id.con_code).setOnClickListener(v -> useSuggestion("Build an app: "));
-        findViewById(R.id.con_terminal).setOnClickListener(v -> useSuggestion("Write a script: "));
-        findViewById(R.id.con_research).setOnClickListener(v -> useSuggestion("Research: "));
+        findViewById(R.id.con_code).setOnClickListener(v -> useSuggestion("Read my screen and help me: "));
+        findViewById(R.id.con_terminal).setOnClickListener(v -> useSuggestion("/swb "));
+        findViewById(R.id.con_research).setOnClickListener(v ->
+                startActivity(new Intent(this, SearchActivity.class)));
 
         findViewById(R.id.con_attach).setOnClickListener(v -> showAttachSheet());
         findViewById(R.id.con_tools).setOnClickListener(v -> showToolsSheet());
@@ -340,6 +414,8 @@ public class ConsoleActivity extends Activity {
 
     private void openDrawer() {
         refreshRecents();
+        View ss = findViewById(R.id.side_scroll);
+        if (ss != null) ss.scrollTo(0, 0);
         drawerOpen = true;
         scrim.setVisibility(View.VISIBLE);
         scrim.setAlpha(0f);
@@ -382,6 +458,10 @@ public class ConsoleActivity extends Activity {
         findViewById(R.id.con_list).setVisibility(View.GONE);
         findViewById(R.id.con_title).setVisibility(View.GONE);
         findViewById(R.id.con_title_chevron).setVisibility(View.GONE);
+        View bs = findViewById(R.id.con_btn_search);
+        if (bs != null) bs.setVisibility(View.VISIBLE);
+        View bk = findViewById(R.id.con_btn_keys);
+        if (bk != null) bk.setVisibility(View.VISIBLE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
         View logo = findViewById(R.id.con_logo);
@@ -445,6 +525,10 @@ public class ConsoleActivity extends Activity {
         findViewById(R.id.con_list).setVisibility(View.VISIBLE);
         findViewById(R.id.con_title).setVisibility(View.VISIBLE);
         findViewById(R.id.con_title_chevron).setVisibility(View.VISIBLE);
+        View bs = findViewById(R.id.con_btn_search);
+        if (bs != null) bs.setVisibility(View.GONE);
+        View bk = findViewById(R.id.con_btn_keys);
+        if (bk != null) bk.setVisibility(View.GONE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
         ((TextView) findViewById(R.id.con_title)).setText(
@@ -654,6 +738,11 @@ public class ConsoleActivity extends Activity {
         Stores.SavedChat sc = Stores.upsertChat(this, currentChatId, title,
                 transcript.toString(), section, arr.toString());
         currentChatId = sc.id;
+        String preview = messages.isEmpty() ? "" : messages.get(messages.size() - 1)[1];
+        if (preview != null && preview.length() > 140) preview = preview.substring(0, 140) + "…";
+        String modelLbl = ((TextView) findViewById(R.id.con_model)).getText().toString();
+        BuddyDb.get(this).upsertSession(sc.id, title, modelLbl, false,
+                System.currentTimeMillis(), preview, arr.toString());
         refreshRecents();
     }
 
@@ -723,7 +812,11 @@ public class ConsoleActivity extends Activity {
         });
         view.findViewById(R.id.attach_workspace).setOnClickListener(v -> {
             dialog.dismiss();
-            Toast.makeText(this, "Default workspace selected", Toast.LENGTH_SHORT).show();
+            Intent tree = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            tree.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            launchForResult(tree, REQ_FOLDER);
         });
         view.findViewById(R.id.attach_new_project).setOnClickListener(v -> {
             dialog.dismiss();
@@ -746,6 +839,35 @@ public class ConsoleActivity extends Activity {
         if (resultCode != RESULT_OK || data == null) return;
         if (requestCode == REQ_CAMERA) {
             addNamedAttachment("Camera photo.jpg");
+            return;
+        }
+        if (requestCode == REQ_FOLDER && data.getData() != null) {
+            Uri treeUri = data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(treeUri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (Exception ignored) {
+                try {
+                    getContentResolver().takePersistableUriPermission(treeUri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignored2) { }
+            }
+            String folderName = treeUri.getLastPathSegment();
+            if (folderName == null || folderName.isEmpty()) folderName = "Project folder";
+            String cid = (currentChatId != null && !currentChatId.isEmpty()) ? currentChatId : "active_default";
+            BuddyDb.get(this).setSessionFolder(cid, treeUri.toString(), folderName);
+            addNamedAttachment("📁 " + folderName);
+            Toast.makeText(this, "Project folder saved across restarts: " + folderName, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (requestCode == REQ_VOICE) {
+            ArrayList<String> spoken = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (spoken != null && !spoken.isEmpty()) {
+                EditText input = findViewById(R.id.con_input);
+                String cur = input.getText().toString().trim();
+                input.setText(cur.isEmpty() ? spoken.get(0) : (cur + " " + spoken.get(0)));
+                input.setSelection(input.getText().length());
+            }
             return;
         }
         if (requestCode != REQ_PHOTOS && requestCode != REQ_FILES) return;
@@ -1200,12 +1322,285 @@ public class ConsoleActivity extends Activity {
         adapter.notifyDataSetChanged();
         scrollChat();
 
-        if (looksLikeTask(text) || (section.equals("code") && text.length() > 18)) {
+        if (!HeroesAllAgent.TEAM_SOLO.equals(teamMode) || HeroesAllAgent.looksLikeAgentTask(text)) {
+            lastWasTeam = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
+            runBuddyAgent(text);
+        } else if (looksLikeTask(text) || (section.equals("code") && text.length() > 18)) {
             lastWasTeam = true;
             runInternalTeam(text);
         } else {
             lastWasTeam = false;
             runDirect(text);
+        }
+    }
+
+    private void runBuddyAgent(final String prompt) {
+        BuddyAccessibilityService.setPaused(false);
+        beginThinking();
+        final TextView stepsTv = findViewById(R.id.con_steps_strip);
+        final View teamPanel = findViewById(R.id.con_team_panel);
+        final TextView teamTitle = findViewById(R.id.con_team_panel_title);
+        final TextView teamLog = findViewById(R.id.con_team_panel_log);
+        activeStepsLog.setLength(0);
+        teamPanelLog.setLength(0);
+        if (stepsTv != null) { stepsTv.setText(""); stepsTv.setVisibility(View.GONE); }
+        if (!HeroesAllAgent.TEAM_SOLO.equals(teamMode) && teamPanel != null) {
+            teamTitle.setText("TEAM PANEL · " + HeroesAllAgent.teamLabel(teamMode));
+            teamLog.setText("Starting specialists…");
+            teamPanel.setVisibility(View.VISIBLE);
+        }
+
+        // Build compact history context
+        StringBuilder ctx = new StringBuilder();
+        int start = Math.max(0, messages.size() - 7);
+        for (int i = start; i < messages.size() - 1; i++) {
+            String[] m = messages.get(i);
+            ctx.append(m[0].equals("user") ? "User: " : "Assistant: ").append(m[1]).append("\n");
+        }
+        if (currentChatId != null) {
+            String[] f = BuddyDb.get(this).getSessionFolder(currentChatId);
+            if (!f[1].isEmpty()) ctx.append("[Assigned project folder: ").append(f[1]).append("]\n");
+        }
+        final String ctxStr = ctx.toString();
+        final String mode = teamMode;
+        Provider chosen = null;
+        String selId = Stores.setting(this, "selected_provider");
+        for (Provider p : Stores.providers(this)) {
+            if (p != null && p.id != null && p.id.equals(selId)) { chosen = p; break; }
+        }
+        final Provider prefProvider = chosen;
+        final String[] aiMsg = new String[]{"ai", ""};
+        final boolean[] added = {false};
+
+        buddyPool.execute(() -> HeroesAllAgent.run(this, prefProvider, prompt, ctxStr, mode, true,
+                new HeroesAllAgent.Callbacks() {
+                    @Override public void onStep(String stepLine) {
+                        ui.post(() -> {
+                            if (activeStepsLog.length() > 0) activeStepsLog.append("\n");
+                            activeStepsLog.append(stepLine);
+                            if (stepsTv != null) {
+                                stepsTv.setText(activeStepsLog.toString());
+                                stepsTv.setVisibility(View.VISIBLE);
+                            }
+                        });
+                    }
+                    @Override public void onThinking(String statusLabel, String glyph) {
+                        ui.post(() -> {
+                            ThinkingView th = findViewById(R.id.con_thinking);
+                            if (th != null) th.start(statusLabel, glyph);
+                        });
+                    }
+                    @Override public void onTeamUpdate(String member, String role, String colorHex, String snippet) {
+                        ui.post(() -> {
+                            String shortSnip = snippet == null ? "" : snippet.replaceAll("\\s+", " ").trim();
+                            if (shortSnip.length() > 95) shortSnip = shortSnip.substring(0, 95) + "…";
+                            if (teamPanelLog.length() > 0) teamPanelLog.append("\n");
+                            teamPanelLog.append("● ").append(member).append(" (").append(role).append("): ").append(shortSnip);
+                            if (teamLog != null) teamLog.setText(teamPanelLog.toString());
+                            if (teamPanel != null) teamPanel.setVisibility(View.VISIBLE);
+                        });
+                    }
+                    @Override public void onDelta(String chunk) {
+                        if (chunk == null || chunk.isEmpty()) return;
+                        ui.post(() -> {
+                            if (!added[0]) {
+                                added[0] = true;
+                                messages.add(aiMsg);
+                                ThinkingView th = findViewById(R.id.con_thinking);
+                                if (th != null) th.stop();
+                            }
+                            aiMsg[1] += chunk;
+                            adapter.notifyDataSetChanged();
+                            scrollChat();
+                        });
+                    }
+                    @Override public void onDone(String finalAnswer, List<String> steps) {
+                        ui.post(() -> {
+                            endThinking();
+                            StringBuilder out = new StringBuilder();
+                            if (steps != null && !steps.isEmpty()) {
+                                out.append("▸ ").append(steps.size()).append(" agent step")
+                                        .append(steps.size() == 1 ? "" : "s").append("\n");
+                                for (String s : steps) out.append(s).append("\n");
+                                out.append("\n");
+                            }
+                            out.append((finalAnswer == null || finalAnswer.isEmpty()) ? "Done." : finalAnswer);
+                            if (!added[0]) {
+                                aiMsg[1] = out.toString();
+                                messages.add(aiMsg);
+                            } else {
+                                aiMsg[1] = out.toString();
+                            }
+                            if (stepsTv != null) stepsTv.setVisibility(View.GONE);
+                            adapter.notifyDataSetChanged();
+                            scrollChat();
+                            persistConversation();
+                        });
+                    }
+                    @Override public void onError(String message) {
+                        ui.post(() -> {
+                            endThinking();
+                            if (stepsTv != null) stepsTv.setVisibility(View.GONE);
+                            messages.add(new String[]{"ai", "⚠️ " + message});
+                            adapter.notifyDataSetChanged();
+                            scrollChat();
+                        });
+                    }
+                }));
+    }
+
+    private void cycleTeamMode() {
+        if (HeroesAllAgent.TEAM_SOLO.equals(teamMode)) teamMode = HeroesAllAgent.TEAM_LEADER;
+        else if (HeroesAllAgent.TEAM_LEADER.equals(teamMode)) teamMode = HeroesAllAgent.TEAM_PIPELINE;
+        else if (HeroesAllAgent.TEAM_PIPELINE.equals(teamMode)) teamMode = HeroesAllAgent.TEAM_CHECKER;
+        else teamMode = HeroesAllAgent.TEAM_SOLO;
+        updateTeamChipLabel();
+        Toast.makeText(this, "Team mode: " + HeroesAllAgent.teamLabel(teamMode), Toast.LENGTH_SHORT).show();
+    }
+
+    private void updateTeamChipLabel() {
+        TextView chip = findViewById(R.id.con_team_chip);
+        if (chip == null) return;
+        String shortLbl = HeroesAllAgent.TEAM_SOLO.equals(teamMode) ? "Solo"
+                : HeroesAllAgent.TEAM_LEADER.equals(teamMode) ? "Team:L+W"
+                : HeroesAllAgent.TEAM_PIPELINE.equals(teamMode) ? "Team:Pipe" : "Team:D+C";
+        chip.setText(shortLbl);
+        boolean active = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
+        chip.setTextColor(active ? BuddyTheme.accent(this) : BuddyTheme.textDim(this));
+    }
+
+    private void toggleFloatingBubble() {
+        if (FloatingBubbleService.isRunning()) {
+            FloatingBubbleService.stop(this);
+            Toast.makeText(this, "Floating bubble hidden", Toast.LENGTH_SHORT).show();
+        } else if (!FloatingBubbleService.canShowOverlay(this)) {
+            Toast.makeText(this, "Grant 'Display over other apps' or enable Accessibility to show the floating bubble", Toast.LENGTH_LONG).show();
+            startActivity(new Intent(this, BuddyControlActivity.class));
+        } else {
+            FloatingBubbleService.start(this, false);
+            Toast.makeText(this, "Floating Buddy bubble active!", Toast.LENGTH_SHORT).show();
+        }
+        ui.postDelayed(this::refreshBuddyStatusPill, 350);
+    }
+
+    private void startVoiceInput() {
+        Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak to Heroes All…");
+        launchForResult(i, REQ_VOICE);
+    }
+
+    private void speakText(String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        final String clean = text.length() > 1500 ? text.substring(0, 1500) : text;
+        if (tts == null) {
+            tts = new android.speech.tts.TextToSpeech(this, status -> {
+                if (status == android.speech.tts.TextToSpeech.SUCCESS && tts != null) {
+                    tts.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "hgpt_tts");
+                }
+            });
+        } else {
+            tts.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "hgpt_tts");
+        }
+    }
+
+    private void applyLiveBuddyTheme() {
+        View root = findViewById(R.id.con_root);
+        if (root != null) root.setBackgroundColor(BuddyTheme.bg(this));
+        View side = findViewById(R.id.con_sidebar);
+        if (side != null) side.setBackgroundColor(BuddyTheme.surface(this));
+        TextView greeting = findViewById(R.id.con_greeting);
+        if (greeting != null) greeting.setTextColor(BuddyTheme.text(this));
+        TextView sub = findViewById(R.id.con_subtitle);
+        if (sub != null) sub.setTextColor(BuddyTheme.textDim(this));
+        TextView badge = findViewById(R.id.con_badge);
+        if (badge != null) badge.setTextColor(BuddyTheme.accent(this));
+        View comp = findViewById(R.id.con_composer);
+        if (comp != null) {
+            comp.setBackground(BuddyTheme.round(BuddyTheme.surface(this), BuddyTheme.border(this),
+                    BuddyTheme.dp(this, 20), BuddyTheme.dp(this, 1)));
+        }
+        EditText inp = findViewById(R.id.con_input);
+        if (inp != null) {
+            inp.setTextColor(BuddyTheme.text(this));
+            inp.setHintTextColor(BuddyTheme.textFaint(this));
+        }
+        View send = findViewById(R.id.con_send);
+        if (send != null) {
+            send.setBackground(BuddyTheme.round(BuddyTheme.accent(this), 0, BuddyTheme.dp(this, 99), 0));
+        }
+        View logo = findViewById(R.id.con_logo);
+        if (logo != null) {
+            logo.setBackground(BuddyTheme.round(BuddyTheme.accent(this), 0, BuddyTheme.dp(this, 20), 0));
+        }
+        View bubBtn = findViewById(R.id.con_btn_bubble);
+        if (bubBtn != null) {
+            bubBtn.setBackground(BuddyTheme.round(BuddyTheme.accent(this), 0, BuddyTheme.dp(this, 99), 0));
+        }
+        ThinkingView th = findViewById(R.id.con_thinking);
+        if (th != null) th.refreshColors();
+        updateTeamChipLabel();
+    }
+
+    private void refreshBuddyStatusPill() {
+        TextView pill = findViewById(R.id.con_buddy_status);
+        if (pill == null) return;
+        boolean acc = BuddyAccessibilityService.isConnected();
+        boolean bub = FloatingBubbleService.isRunning();
+        boolean mcp = BuddyMcpServer.isRunning();
+        String s = (mcp ? "● MCP :8765" : "○ MCP")
+                + (acc ? " · Phone ON" : " · Phone OFF")
+                + (bub ? " · Bubble ON" : "")
+                + " · Setup";
+        pill.setText(s);
+        pill.setTextColor(acc ? BuddyTheme.ok(this) : BuddyTheme.textDim(this));
+    }
+
+    // ---- BuddyGuard.ApprovalUi (inline NEEDS YOUR OK card) ----
+
+    @Override
+    public void showApproval(BuddyGuard.ApprovalRequest req) {
+        View card = findViewById(R.id.con_approval_card);
+        if (card == null) return;
+        currentApprovalId = req.id;
+        ((TextView) findViewById(R.id.con_approval_title)).setText(req.title);
+        ((TextView) findViewById(R.id.con_approval_detail)).setText(req.detail);
+        EditText edit = findViewById(R.id.con_approval_edit);
+        TextView chg = findViewById(R.id.con_approval_change);
+        TextView app = findViewById(R.id.con_approval_approve);
+        TextView den = findViewById(R.id.con_approval_deny);
+        edit.setVisibility(View.GONE);
+        edit.setText(req.editableValue != null ? req.editableValue : "");
+        chg.setVisibility(req.editableValue != null ? View.VISIBLE : View.GONE);
+        app.setText(R.string.buddy_approve);
+        card.setVisibility(View.VISIBLE);
+
+        den.setOnClickListener(v -> {
+            card.setVisibility(View.GONE);
+            req.resolve(BuddyGuard.Decision.deny("Denied by user"));
+        });
+        chg.setOnClickListener(v -> {
+            edit.setVisibility(View.VISIBLE);
+            edit.requestFocus();
+            app.setText("Save & OK");
+        });
+        app.setOnClickListener(v -> {
+            card.setVisibility(View.GONE);
+            if (edit.getVisibility() == View.VISIBLE) {
+                req.resolve(BuddyGuard.Decision.change(edit.getText().toString()));
+            } else {
+                req.resolve(BuddyGuard.Decision.approve());
+            }
+        });
+    }
+
+    @Override
+    public void clearApproval(String id) {
+        View card = findViewById(R.id.con_approval_card);
+        if (card != null && (id == null || id.equals(currentApprovalId))) {
+            card.setVisibility(View.GONE);
+            currentApprovalId = null;
         }
     }
 
@@ -1228,6 +1623,7 @@ public class ConsoleActivity extends Activity {
     }
 
     private void onStopClicked() {
+        BuddyAccessibilityService.takeBackControl();
         Api.CANCEL.set(true);
         Toast.makeText(this, R.string.con_stopping, Toast.LENGTH_SHORT).show();
     }
@@ -1237,14 +1633,18 @@ public class ConsoleActivity extends Activity {
         boolean isAi = m[0].equals("ai");
         List<String> opts = new ArrayList<>();
         opts.add(getString(R.string.search_copy));
+        opts.add("🔊 Speak (TTS)");
         boolean canRegen = isAi && !busy && lastUserText != null
                 && position == messages.size() - 1;
         if (canRegen) opts.add(getString(R.string.con_regen));
         new AlertDialog.Builder(this)
                 .setTitle(isAi ? "HEROESGPT" : "Your message")
                 .setItems(opts.toArray(new String[0]), (d, w) -> {
-                    if (opts.get(w).equals(getString(R.string.con_regen))) {
+                    String pick = opts.get(w);
+                    if (pick.equals(getString(R.string.con_regen))) {
                         regenerate();
+                    } else if (pick.contains("Speak")) {
+                        speakText(m[1]);
                     } else {
                         Utils.copy(this, m[1]);
                         Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();

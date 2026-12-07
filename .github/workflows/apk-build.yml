@@ -33,6 +33,19 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
 
+      - name: Decode optional signing keystore from secret
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > /tmp/release-secret.jks
+            echo "HEROES_KEYSTORE_PATH=/tmp/release-secret.jks" >> "$GITHUB_ENV"
+            echo "Using signing keystore from GitHub Secrets."
+          else
+            echo "Using repository signing keystore (keystore/heroes.jks)."
+          fi
+
       - name: Build debug APK
         run: |
           chmod +x gradlew || true
@@ -50,6 +63,10 @@ jobs:
 
       - name: Build signed release APK
         if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew || true
           if [ -f gradlew ]; then
@@ -57,7 +74,8 @@ jobs:
           else
             gradle clean assembleRelease --no-daemon || (sudo apt-get update -y && sudo apt-get install -y gradle && gradle clean assembleRelease --no-daemon)
           fi
-          ls -la app/build/outputs/apk/release/
+          ls -lh app/build/outputs/apk/release/
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/HeroesGPT-${GITHUB_REF_NAME}.apk"
 
       - name: Publish release APK
@@ -67,9 +85,11 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           SRC="app/build/outputs/apk/release/app-release.apk"
-          if [ -f "apk/HeroesGPT-${TAG}.apk" ]; then
+          if [ ! -f "$SRC" ] && [ -f "apk/HeroesGPT-${TAG}.apk" ]; then
             SRC="apk/HeroesGPT-${TAG}.apk"
           fi
+          cp "$SRC" "/tmp/app-release.apk"
           cp "$SRC" "/tmp/HeroesGPT-${TAG}.apk"
+          sha256sum "/tmp/app-release.apk" "/tmp/HeroesGPT-${TAG}.apk"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "HEROESGPT $TAG" --generate-notes
-          gh release upload "$TAG" "/tmp/HeroesGPT-${TAG}.apk" --clobber
+          gh release upload "$TAG" "/tmp/app-release.apk" "/tmp/HeroesGPT-${TAG}.apk" --clobber

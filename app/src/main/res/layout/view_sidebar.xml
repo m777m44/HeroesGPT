@@ -26,16 +26,16 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="HEROESGPT"
+                android:text="HEROES ALL · هيروس الكل"
                 android:textColor="@color/text"
-                android:textSize="18sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="NEXUS intelligence · Agent Heroes"
+                android:text="v12.0 · Buddy local AI phone agent"
                 android:textColor="@color/accent"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -50,6 +50,7 @@
     </LinearLayout>
 
     <ScrollView
+        android:id="@+id/side_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -174,6 +175,67 @@
                 android:paddingStart="12dp"
                 android:paddingEnd="10dp"
                 android:text="Projects"
+                android:textColor="@color/text_dim"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/side_buddy_hub"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ms_smartphone"
+                android:drawablePadding="14dp"
+                android:drawableTint="@color/accent"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="10dp"
+                android:text="Buddy Hub &amp; Phone Control"
+                android:textColor="@color/text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/side_bubble"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ms_forum"
+                android:drawablePadding="14dp"
+                android:drawableTint="@color/accent2"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="10dp"
+                android:text="Floating Bubble Overlay"
+                android:textColor="@color/text_dim"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/side_search"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ic_search"
+                android:drawablePadding="14dp"
+                android:drawableTint="@color/ok"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="10dp"
+                android:text="Search All (9 engines)"
+                android:textColor="@color/text_dim"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/side_keys"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ms_key"
+                android:drawablePadding="14dp"
+                android:drawableTint="@color/gold"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="10dp"
+                android:text="Keys &amp; Providers (keys.json)"
                 android:textColor="@color/text_dim"
                 android:textSize="14sp" />
 
