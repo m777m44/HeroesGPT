@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-// HEROESGPT v13.0.0 · Unified Omni-Workspace, Bulletproof Updater, 16-Theme Studio & Live Aurora
+// HEROESGPT v13.0.0 · Unified Omni-Workspace, Bulletproof Updater, 16-Theme Studio & Live Aurora (release)
 android {
     namespace 'com.heroes.gpt'
     compileSdk 34

@@ -549,22 +549,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         View logo = findViewById(R.id.con_logo);
         if (logo == null) return;
         if (logoBreath != null) { logoBreath.cancel(); logoBreath = null; }
-        if ("off".equals(BuddyTheme.getMotion(this))) {
-            logo.setTranslationY(0f);
-            return;
-        }
-        logoBreath = android.animation.ValueAnimator.ofFloat(0f, (float) (Math.PI * 2.0));
-        logoBreath.setDuration(4200L);
-        logoBreath.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-        logoBreath.setInterpolator(new android.view.animation.LinearInterpolator());
-        float amp = BuddyTheme.dp(this, 3.5f);
-        logoBreath.addUpdateListener(a -> {
-            float v = (float) a.getAnimatedValue();
-            if (logo.getVisibility() == View.VISIBLE && !chatStarted && !studioVisible) {
-                logo.setTranslationY((float) Math.sin(v) * amp);
-            }
-        });
-        logoBreath.start();
+        logo.setTranslationY(0f);
+        // One-shot silky spring pop instead of infinite setTranslationY() loop
+        // so TalkBack & Accessibility services never receive continuous layout-bounds spam.
+        long dur = BuddyTheme.animMs(this, 460L);
+        if (dur == 0L || chatStarted || studioVisible) return;
+        logo.setScaleX(0.90f);
+        logo.setScaleY(0.90f);
+        logo.animate().scaleX(1f).scaleY(1f).setDuration(dur)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.35f))
+                .start();
     }
 
     private void buildModeStrip() {

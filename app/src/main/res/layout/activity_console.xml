@@ -347,7 +347,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:alpha="0.72"
-                    android:text="› اسحب من اليسار لفتح الشريط الجانبي والثيمات"
+                    android:text="اسحب من اليسار لفتح القائمة والثيمات"
                     android:textColor="@color/text_faint"
                     android:textSize="10.5sp" />
             </LinearLayout>
@@ -670,53 +670,53 @@
                     <ImageButton
                         android:id="@+id/con_attach"
                         style="@style/RefIconButton"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="29dp"
+                        android:layout_height="30dp"
                         android:contentDescription="Add to chat"
-                        android:padding="6dp"
+                        android:padding="5dp"
                         android:src="@drawable/ic_add" />
 
                     <ImageButton
                         android:id="@+id/con_tools"
                         style="@style/RefIconButton"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="29dp"
+                        android:layout_height="30dp"
                         android:contentDescription="Tools and skills"
-                        android:padding="6dp"
+                        android:padding="5dp"
                         android:src="@drawable/ic_tune" />
 
                     <ImageButton
                         android:id="@+id/con_web"
                         style="@style/RefIconButton"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="29dp"
+                        android:layout_height="30dp"
                         android:alpha="0.55"
                         android:contentDescription="Web access"
-                        android:padding="6dp"
+                        android:padding="5dp"
                         android:src="@drawable/ic_globe" />
 
                     <TextView
                         android:id="@+id/con_think_chip"
-                        android:layout_width="28dp"
-                        android:layout_height="26dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_width="26dp"
+                        android:layout_height="24dp"
                         android:alpha="0.62"
                         android:background="@drawable/bg_buddy_pill"
                         android:contentDescription="Deep think"
                         android:gravity="center"
                         android:text="🤔"
-                        android:textSize="12sp" />
+                        android:textSize="11sp"
+                        android:visibility="gone" />
 
                     <TextView
                         android:id="@+id/con_team_chip"
                         android:layout_width="wrap_content"
-                        android:layout_height="26dp"
-                        android:layout_marginStart="3dp"
+                        android:layout_height="25dp"
+                        android:layout_marginStart="2dp"
                         android:background="@drawable/bg_buddy_pill"
                         android:fontFamily="monospace"
                         android:gravity="center"
-                        android:paddingStart="7dp"
-                        android:paddingEnd="7dp"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
                         android:text="Solo"
                         android:textColor="@color/text_dim"
                         android:textSize="9.5sp" />
@@ -725,7 +725,7 @@
                         android:id="@+id/con_model"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="3dp"
+                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
                         android:background="?android:attr/selectableItemBackground"
                         android:drawableEnd="@drawable/ic_chevron_down"
@@ -734,22 +734,22 @@
                         android:ellipsize="end"
                         android:gravity="end|center_vertical"
                         android:maxLines="1"
-                        android:paddingStart="3dp"
+                        android:paddingStart="2dp"
                         android:paddingTop="5dp"
-                        android:paddingEnd="6dp"
+                        android:paddingEnd="4dp"
                         android:paddingBottom="5dp"
                         android:text="NEXUS AUTO"
                         android:textColor="@color/text_faint"
-                        android:textSize="11sp" />
+                        android:textSize="10.5sp" />
 
                     <ImageButton
                         android:id="@+id/con_mic"
                         style="@style/RefIconButton"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="29dp"
+                        android:layout_height="30dp"
                         android:layout_marginEnd="3dp"
                         android:contentDescription="Voice input"
-                        android:padding="6dp"
+                        android:padding="5dp"
                         android:src="@drawable/ms_mic"
                         android:tint="@color/text_dim" />
 
