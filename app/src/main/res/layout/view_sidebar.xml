@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/con_sidebar"
-    android:layout_width="286dp"
+    android:layout_width="268dp"
     android:layout_height="match_parent"
     android:layout_gravity="left"
     android:background="@color/drawer"
@@ -36,9 +36,9 @@
                 android:id="@+id/side_brand_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="HEROESGPT · هيروس الكل"
+                android:text="HEROESGPT"
                 android:textColor="@color/text"
-                android:textSize="14.5sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -46,9 +46,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="v13.0 · All-in-One AI &amp; Phone Agent"
+                android:text="v14.0 · All-in-One AI &amp; APK Studio"
                 android:textColor="@color/accent"
-                android:textSize="10.5sp" />
+                android:textSize="10sp" />
         </LinearLayout>
 
         <ImageButton
@@ -418,7 +418,7 @@
             <TextView
                 android:id="@+id/side_puter"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
+                android:layout_height="40dp"
                 android:background="?android:attr/selectableItemBackground"
                 android:drawableStart="@drawable/ic_terminal_small"
                 android:drawablePadding="12dp"
@@ -429,6 +429,33 @@
                 android:text="Puter Keyless AI"
                 android:textColor="@color/text_dim"
                 android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/side_apk_builder"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:drawableStart="@drawable/ms_build_circle"
+                android:drawablePadding="12dp"
+                android:drawableTint="@color/accent"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="10dp"
+                android:text="Build APK &amp; GitHub"
+                android:textColor="@color/text"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/side_copyright"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:paddingTop="6dp"
+                android:paddingBottom="4dp"
+                android:text="&#x2066;© 2026 HEROESGPT&#x2069; · جميع الحقوق محفوظة"
+                android:textColor="@color/text_faint"
+                android:textSize="10sp" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

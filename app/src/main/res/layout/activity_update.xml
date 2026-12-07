@@ -219,4 +219,13 @@
             android:background="@drawable/bg_buddy_pill"
             android:visibility="gone" />
     </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:text="@string/app_copyright"
+        android:textColor="@color/text_faint"
+        android:textSize="10.5sp" />
 </LinearLayout>
