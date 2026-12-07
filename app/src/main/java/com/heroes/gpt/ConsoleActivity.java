@@ -414,6 +414,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private void openDrawer() {
         refreshRecents();
+        View ss = findViewById(R.id.side_scroll);
+        if (ss != null) ss.scrollTo(0, 0);
         drawerOpen = true;
         scrim.setVisibility(View.VISIBLE);
         scrim.setAlpha(0f);
@@ -456,6 +458,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         findViewById(R.id.con_list).setVisibility(View.GONE);
         findViewById(R.id.con_title).setVisibility(View.GONE);
         findViewById(R.id.con_title_chevron).setVisibility(View.GONE);
+        View bs = findViewById(R.id.con_btn_search);
+        if (bs != null) bs.setVisibility(View.VISIBLE);
+        View bk = findViewById(R.id.con_btn_keys);
+        if (bk != null) bk.setVisibility(View.VISIBLE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
         View logo = findViewById(R.id.con_logo);
@@ -519,6 +525,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         findViewById(R.id.con_list).setVisibility(View.VISIBLE);
         findViewById(R.id.con_title).setVisibility(View.VISIBLE);
         findViewById(R.id.con_title_chevron).setVisibility(View.VISIBLE);
+        View bs = findViewById(R.id.con_btn_search);
+        if (bs != null) bs.setVisibility(View.GONE);
+        View bk = findViewById(R.id.con_btn_keys);
+        if (bk != null) bk.setVisibility(View.GONE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
         ((TextView) findViewById(R.id.con_title)).setText(
@@ -1523,6 +1533,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         View logo = findViewById(R.id.con_logo);
         if (logo != null) {
             logo.setBackground(BuddyTheme.round(BuddyTheme.accent(this), 0, BuddyTheme.dp(this, 20), 0));
+        }
+        View bubBtn = findViewById(R.id.con_btn_bubble);
+        if (bubBtn != null) {
+            bubBtn.setBackground(BuddyTheme.round(BuddyTheme.accent(this), 0, BuddyTheme.dp(this, 99), 0));
         }
         ThinkingView th = findViewById(R.id.con_thinking);
         if (th != null) th.refreshColors();

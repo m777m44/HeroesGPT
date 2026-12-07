@@ -43,11 +43,11 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center_vertical"
-                    android:maxWidth="135dp"
+                    android:maxWidth="118dp"
                     android:maxLines="1"
                     android:paddingEnd="4dp"
                     android:textColor="@color/text"
-                    android:textSize="13.5sp"
+                    android:textSize="13sp"
                     android:visibility="gone" />
 
                 <ImageView
@@ -68,58 +68,59 @@
             <!-- Quick minimalist Buddy pills: Search, Keys, Bubble, Settings, New Chat -->
             <ImageButton
                 android:id="@+id/con_btn_search"
-                style="@style/RefIconButton"
                 android:layout_width="38dp"
                 android:layout_height="38dp"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_buddy_pill"
                 android:contentDescription="Search All"
                 android:padding="9dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_search"
                 android:tint="@color/text_dim" />
 
             <ImageButton
                 android:id="@+id/con_btn_keys"
-                style="@style/RefIconButton"
                 android:layout_width="38dp"
                 android:layout_height="38dp"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_buddy_pill"
                 android:contentDescription="Keys"
                 android:padding="9dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ms_key"
                 android:tint="@color/text_dim" />
 
             <ImageButton
                 android:id="@+id/con_btn_bubble"
-                style="@style/RefIconButton"
                 android:layout_width="38dp"
                 android:layout_height="38dp"
-                android:layout_marginEnd="5dp"
-                android:background="@drawable/bg_buddy_pill"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_buddy_send"
                 android:contentDescription="Floating Bubble"
-                android:padding="7dp"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/bubble_face" />
 
             <ImageButton
                 android:id="@+id/con_btn_settings"
-                style="@style/RefIconButton"
                 android:layout_width="38dp"
                 android:layout_height="38dp"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_buddy_pill"
                 android:contentDescription="Settings"
                 android:padding="9dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_tune"
                 android:tint="@color/text_dim" />
 
             <ImageButton
                 android:id="@+id/con_new_chat"
-                style="@style/RefIconButton"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:background="@drawable/bg_capsule"
                 android:contentDescription="New chat"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_edit"
                 android:tint="@color/text" />
         </LinearLayout>
@@ -206,11 +207,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:fontFamily="monospace"
-                    android:letterSpacing="0.14"
-                    android:text="HEROES ALL · هيروس الكل"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.03"
+                    android:text="HEROES ALL  ·  هيروس الكل"
                     android:textColor="@color/accent"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -468,19 +469,31 @@
             <TextView
                 android:id="@+id/con_code"
                 style="@style/RefSuggestion"
+                android:drawablePadding="6dp"
                 android:drawableStart="@drawable/ms_smartphone"
+                android:drawableTint="@color/text_dim"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
                 android:text="Phone" />
 
             <TextView
                 android:id="@+id/con_terminal"
                 style="@style/RefSuggestion"
+                android:drawablePadding="6dp"
                 android:drawableStart="@drawable/ms_build_circle"
+                android:drawableTint="@color/text_dim"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
                 android:text="Build App" />
 
             <TextView
                 android:id="@+id/con_research"
                 style="@style/RefSuggestion"
+                android:drawablePadding="6dp"
                 android:drawableStart="@drawable/ic_search"
+                android:drawableTint="@color/text_dim"
+                android:paddingStart="12dp"
+                android:paddingEnd="14dp"
                 android:text="Search All" />
         </LinearLayout>
 
