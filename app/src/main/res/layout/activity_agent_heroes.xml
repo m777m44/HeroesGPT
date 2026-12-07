@@ -95,7 +95,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Free keyless routing: NEXUS · Kilo · Qwen · Pollinations · LLM7"
+                android:text="Free keyless routing: HEROES AGENTS · Kilo · GLM · DeepSeek · Qwen · Pollinations · LLM7"
                 android:textColor="@color/text_faint"
                 android:textSize="11sp" />
 

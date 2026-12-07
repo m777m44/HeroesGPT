@@ -218,14 +218,51 @@ public final class ArtifactPreviewSheet {
                             renderRef[0].run();
                         }));
             }
-            if (artifact.runnable) {
+            tabRow.addView(makeTabChip(activity, "✏ Mahdi", false, acc, acc2, s2, BuddyTheme.withAlpha(acc, 110), acc, () -> {
+                commitEditorText(editorRef, currentText);
+                artifact.content = currentText[0];
+                dialog.dismiss();
+                MahdiEditorSheet.show(activity, projectFiles, artifact, new MahdiEditorSheet.Callbacks() {
+                    @Override public void onSaveArtifact(CodeArtifacts.Artifact a, String nc) {
+                        a.content = nc;
+                        if (callbacks != null) callbacks.onSaveArtifact(a, nc);
+                    }
+                    @Override public void onAddNewArtifact(CodeArtifacts.Artifact a) {}
+                    @Override public void onOpenEmulator(List<CodeArtifacts.Artifact> all, CodeArtifacts.Artifact foc) {
+                        HeroesEmulatorSheet.show(activity, all, foc, null);
+                    }
+                    @Override public void onOpenPackager(List<CodeArtifacts.Artifact> all) {
+                        if (callbacks != null) callbacks.onOpenPackager();
+                        else ProjectBuildSheet.show(activity, all, "HEROES App", null);
+                    }
+                    @Override public void onAskAgent(String prompt) {
+                        Utils.copy(activity, prompt);
+                        Toast.makeText(activity, "📋 تم نسخ الطلب — ألصقه في الدردشة", Toast.LENGTH_SHORT).show();
+                    }
+                    @Override public void onRequestImportFile() {}
+                });
+            }));
+            tabRow.addView(makeTabChip(activity, "📱 محاكي", false, acc, acc2, s2, border, text, () -> {
+                commitEditorText(editorRef, currentText);
+                artifact.content = currentText[0];
+                dialog.dismiss();
+                HeroesEmulatorSheet.show(activity, projectFiles, artifact, null);
+            }));
+            if (artifact.runnable || !hasPreview) {
                 tabRow.addView(makeTabChip(activity, "▶ تشغيل", false, ok, ok, s2, BuddyTheme.withAlpha(ok, 120), ok, () -> {
                     commitEditorText(editorRef, currentText);
-                    Intent ri = new Intent(activity, ScriptRunnerActivity.class);
-                    ri.putExtra("code", currentText[0]);
-                    ri.putExtra("title", artifact.fileName);
-                    ri.putExtra("ext", artifact.ext);
-                    activity.startActivity(ri);
+                    consoleStrip.setVisibility(View.VISIBLE);
+                    consoleStrip.setTextColor(acc);
+                    consoleStrip.setText("⏳ جارٍ تشغيل " + artifact.fileName + " عبر UniversalRunner…");
+                    final String srcToRun = currentText[0];
+                    new Thread(() -> {
+                        UniversalRunner.Result rr = UniversalRunner.run(activity, artifact.fileName, artifact.ext, srcToRun, "");
+                        activity.runOnUiThread(() -> {
+                            consoleStrip.setMaxLines(8);
+                            consoleStrip.setTextColor(rr.ok ? ok : danger);
+                            consoleStrip.setText((rr.ok ? "✅ " : "❌ ") + rr.engine + " · " + rr.elapsedMs + "ms\n" + rr.combinedOutput());
+                        });
+                    }).start();
                 }));
             }
         };

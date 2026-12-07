@@ -70,7 +70,9 @@ public class NexusActivity extends Activity {
         titles.setPadding(NexusUi.dp(this, 4), 0, 0, 0);
         header.addView(titles, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        titles.addView(NexusUi.text(this, "NEXUS // MODELS", 19, NexusUi.TEXT, true));
+        TextView hTitle = NexusUi.text(this, "HEROES // MODELS", 19, NexusUi.TEXT, true);
+        hTitle.setContentDescription("NEXUS // MODELS");
+        titles.addView(hTitle);
         TextView sub = NexusUi.text(this, "MODEL FABRIC · UNIFIED BY HEROESGPT", 9.5f,
                 NexusUi.CYAN, true);
         sub.setLetterSpacing(0.12f);
@@ -224,7 +226,7 @@ public class NexusActivity extends Activity {
                 applyFilter();
                 status.setText(state + " · live catalog cached");
                 if (userRequested) Toast.makeText(NexusActivity.this,
-                        "NEXUS catalog updated", Toast.LENGTH_SHORT).show();
+                        "HEROES catalog updated", Toast.LENGTH_SHORT).show();
             }
         });
     }

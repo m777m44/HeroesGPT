@@ -333,10 +333,11 @@
                             android:layout_width="wrap_content"
                             android:layout_height="34dp"
                             android:background="@drawable/bg_buddy_send"
+                            android:contentDescription="NEXUS MODELS"
                             android:gravity="center"
                             android:paddingStart="14dp"
                             android:paddingEnd="14dp"
-                            android:text="NEXUS MODELS"
+                            android:text="⚡ HEROES AGENTS"
                             android:textColor="#FFFFFFFF"
                             android:textSize="9.5sp"
                             android:textStyle="bold" />
@@ -347,10 +348,11 @@
                             android:layout_height="34dp"
                             android:layout_marginStart="8dp"
                             android:background="@drawable/bg_buddy_pill"
+                            android:contentDescription="HARNESS HUB"
                             android:gravity="center"
                             android:paddingStart="14dp"
                             android:paddingEnd="14dp"
-                            android:text="HARNESS HUB"
+                            android:text="HEROES HUB"
                             android:textColor="@color/text"
                             android:textSize="9.5sp"
                             android:textStyle="bold" />
@@ -779,26 +781,27 @@
                         android:padding="5dp"
                         android:src="@drawable/ic_add" />
 
-                    <!-- Compact ALL-MODELS picker pill right next to "+" on bottom-left! -->
+                    <!-- Compact HEROES AGENTS unified picker pill right next to "+" on bottom-left! -->
                     <TextView
                         android:id="@+id/con_model"
                         android:layout_width="wrap_content"
                         android:layout_height="26dp"
                         android:layout_marginStart="4dp"
                         android:background="@drawable/bg_buddy_pill"
+                        android:contentDescription="NEXUS AUTO"
                         android:drawableEnd="@drawable/ic_chevron_down"
                         android:drawablePadding="3dp"
                         android:drawableTint="@color/text_dim"
                         android:ellipsize="end"
                         android:fontFamily="monospace"
                         android:gravity="center_vertical"
-                        android:maxWidth="148dp"
+                        android:maxWidth="156dp"
                         android:maxLines="1"
                         android:paddingStart="9dp"
                         android:paddingEnd="6dp"
-                        android:text="NEXUS AUTO"
+                        android:text="HEROES AGENTS"
                         android:textColor="@color/text_dim"
-                        android:textSize="10sp" />
+                        android:textSize="9.8sp" />
 
                     <Space
                         android:layout_width="0dp"

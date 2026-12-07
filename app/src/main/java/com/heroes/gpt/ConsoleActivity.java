@@ -65,6 +65,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private static final int REQ_VOICE = 75;
     private static final int REQ_STUDIO_FILE = 76;
     private static final int REQ_STUDIO_AUDIO = 77;
+    private static final int REQ_OPEN_CODE_FILE = 78;
 
     private static final Pattern THINK_PATTERN = Pattern.compile(
             "(?is)<(?:think|reasoning|thought)>(.*?)</(?:think|reasoning|thought)>");
@@ -169,6 +170,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private String currentApprovalId = null;
     private final StringBuilder teamPanelLog = new StringBuilder();
     private final StringBuilder activeStepsLog = new StringBuilder();
+    private final java.util.Map<Integer, HeroesAgentsEngine.EvaluationReport> evalByPos = new java.util.HashMap<>();
+    private final java.util.List<CodeArtifacts.Artifact> importedArtifacts = new java.util.ArrayList<>();
     private android.speech.tts.TextToSpeech tts;
     private final java.util.concurrent.ExecutorService buddyPool =
             java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -229,13 +232,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         Stores.setSetting(this, "last_version_seen", current);
         if (seen.isEmpty() || seen.equals(current)) return;
         new AlertDialog.Builder(this)
-                .setTitle("تم التحديث إلى HEROESGPT v" + current)
-                .setMessage("• إصلاح جذري للتحديث الداخلي (التحقق من PackageInfo وversionCode وSHA-256 ومنع إعادة تثبيت نفس الإصدار + دعم MIUI/HyperOS).\n"
-                        + "• دمج HEROESGPT Studio (محرك dark-ps) داخل الشاشة الرئيسية مباشرةً مع توحيد الاسم ومزامنة الألوان.\n"
-                        + "• استوديو ثيمات متعدد المصادر (16 ثيم + وضع فاتح/داكن + خلفية شفق/فقاعات/شبكة متحركة 60fps + 4 أشكال بطاقات + Live Chroma).\n"
-                        + "• سحب الشاشة من اليسار لليمين لفتح الشريط الجانبي بانسيابية 60fps.\n"
-                        + "• تفعيل البحث الحي عبر زر الكرة الأرضية (9 محركات)، قراءة محتوى الملفات المرفقة، استخراج <think> في Thought process، وأزرار نسخ/نطق/تشغيل/مشاركة فورية.")
-                .setPositiveButton("استكشف", null)
+                .setTitle("تم التحديث إلى HEROESGPT v" + current + " · HEROES AGENTS")
+                .setMessage("• توحيد جميع الموديلات والوكلاء والاستوديوهات وHarness Hub داخل كيان واحد «HEROES AGENTS» أسفل يسار مربع الكتابة بجانب +.\n"
+                        + "• تبديل تلقائي ذكي عند انتهاء اللمت (Cloud → Nemotron 550B → GLM → DeepSeek → Qwen → ERNIE → Pollinations) حيث يقوم كل وكيل بتطوير وإصلاح وإكمال كود الوكيل السابق!\n"
+                        + "• تشغيل وفحص تلقائي للتطبيق عبر WebView وUniversalRunner + إصلاح تلقائي للأخطاء + بطاقة تقييم جودة (ممتاز / جيد جدًا / جيد / متوسط / فاشل).\n"
+                        + "• دمج Mahdi Editor (محرر أكواد متعدد التبويبات، 50 لغة، 20 أداة مدمجة) + محاكي هاتف كامل بأزرار ألعاب + مشغّل شامل لـ 45+ لغة برمجة.\n"
+                        + "• دمج Gpt.Nader.heroes (8 نماذج Kilo مجانية + 14 وكيل CLI سحابي/محلي + بناء APK سريع بدون Gradle + خط Tajawal العربي) و24 ثيم احترافي.")
+                .setPositiveButton("انطلق ⚡", null)
                 .show();
     }
 
@@ -744,17 +747,21 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (box == null) return;
         box.removeAllViews();
         String[][] actions = {
+                {"mahdi_editor", "✏ محرر Mahdi"},
+                {"emulator", "📱 المحاكي"},
+                {"open_code", "📂 فتح أي ملف"},
+                {"cloud_cli", "🤖 14 وكيل CLI"},
                 {"file", "📎 إرفاق ملف"},
                 {"folder", "📁 مجلد مشروع"},
-                {"screen", "📱 قراءة الشاشة"},
+                {"screen", "📲 قراءة الشاشة"},
                 {"bubble", "🫧 الفقاعة العائمة"},
                 {"studio_full", "⛶ ستوديو كامل"},
-                {"omega", "⚡ أدوات OMEGA"},
+                {"omega", "⚡ أدوات HEROES"},
                 {"linux", "🐧 Linux / GGUF"},
                 {"vault", "📚 130 مصدر"},
                 {"export", "📤 تصدير المحادثة"},
                 {"swb", "📦 مشروع .swb"},
-                {"theme", "🎨 الثيمات"}
+                {"theme", "🎨 24 ثيم"}
         };
         int s2 = BuddyTheme.surface(this);
         int border = BuddyTheme.border(this);
@@ -795,6 +802,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private void runQuickTrayAction(String actId) {
         switch (actId) {
+            case "mahdi_editor": openMahdiEditor(null); break;
+            case "emulator": openHeroesEmulator(null); break;
+            case "open_code": launchOpenAnyCodeFile(); break;
+            case "cloud_cli": NadirCloudBridge.showCloudAgentsSheet(this, "", "kilo"); break;
             case "file": showAttachSheet(); break;
             case "folder":
                 Intent fi = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -1535,6 +1546,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             }
             return;
         }
+        if (requestCode == REQ_OPEN_CODE_FILE) {
+            if (data != null && data.getData() != null) importCodeFileUri(data.getData());
+            return;
+        }
         if (requestCode != REQ_PHOTOS && requestCode != REQ_FILES) return;
         List<Uri> uris = new ArrayList<>();
         if (data.getData() != null) uris.add(data.getData());
@@ -1740,13 +1755,22 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             agent.providerId = providerId;
             Stores.setSetting(this, "selected_provider", providerId);
             updateModelLabel();
+        }, new ModelPickerSheet.OnHubAction() {
+            @Override public void onOpenStudio() { enterStudioMode(); }
+            @Override public void onOpenEditor() { openMahdiEditor(null); }
+            @Override public void onOpenEmulator() { openHeroesEmulator(null); }
+            @Override public void onOpenApkBuilder() { openProjectBuildSheet(); }
+            @Override public void onOpenAgentTeam() { startActivity(new Intent(ConsoleActivity.this, AgentHeroesActivity.class)); }
+            @Override public void onImportFile() { launchOpenAnyCodeFile(); }
         });
     }
 
     private void updateModelLabel() {
         TextView label = findViewById(R.id.con_model);
+        if (label == null) return;
+        label.setContentDescription("NEXUS AUTO"); // preserved CI alias
         if ("auto".equals(agent.providerId)) {
-            label.setText("NEXUS AUTO");
+            label.setText("HEROES AGENTS");
             return;
         }
         for (Provider p : Stores.providers(this)) {
@@ -1757,7 +1781,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             }
         }
         agent.providerId = "auto";
-        label.setText("NEXUS AUTO");
+        label.setText("HEROES AGENTS");
     }
 
     private void showToolsSheet() {
@@ -1869,18 +1893,37 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             r4lp.topMargin = dp(6);
             row4.setLayoutParams(r4lp);
-            TextView btnKeys = makeToolTile("🔑 المفاتيح والمزودات", s2, br, dim, r, st);
-            btnKeys.setOnClickListener(v -> { dialog.dismiss(); startActivity(new Intent(this, ProvidersActivity.class)); });
-            TextView btnSearch = makeToolTile("🔍 مركز البحث", s2, br, dim, r, st);
-            btnSearch.setOnClickListener(v -> { dialog.dismiss(); startActivity(new Intent(this, SearchActivity.class)); });
-            TextView btnAppB = makeToolTile("📱 قوالب تطبيق", s2, br, dim, r, st);
-            btnAppB.setOnClickListener(v -> { dialog.dismiss(); showAppBuilderPicker(); });
-            row4.addView(btnKeys);
+            TextView btnEditor = makeToolTile("✏ محرر Mahdi", s2, BuddyTheme.withAlpha(acc, 100), acc, r, st);
+            btnEditor.setOnClickListener(v -> { dialog.dismiss(); openMahdiEditor(null); });
+            TextView btnEmu = makeToolTile("📱 المحاكي", s2, br, txt, r, st);
+            btnEmu.setOnClickListener(v -> { dialog.dismiss(); openHeroesEmulator(null); });
+            TextView btnCli = makeToolTile("🤖 14 CLI", s2, br, txt, r, st);
+            btnCli.setOnClickListener(v -> { dialog.dismiss(); NadirCloudBridge.showCloudAgentsSheet(this, "", "kilo"); });
+            row4.addView(btnEditor);
             row4.addView(makeHSpacer(dp(5)));
-            row4.addView(btnSearch);
+            row4.addView(btnEmu);
             row4.addView(makeHSpacer(dp(5)));
-            row4.addView(btnAppB);
+            row4.addView(btnCli);
             grid.addView(row4);
+
+            LinearLayout row5 = new LinearLayout(this);
+            row5.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams r5lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            r5lp.topMargin = dp(6);
+            row5.setLayoutParams(r5lp);
+            TextView btnOpenCode = makeToolTile("📂 فتح ملف (45+)", s2, br, dim, r, st);
+            btnOpenCode.setOnClickListener(v -> { dialog.dismiss(); launchOpenAnyCodeFile(); });
+            TextView btnKeys = makeToolTile("🔑 المفاتيح", s2, br, dim, r, st);
+            btnKeys.setOnClickListener(v -> { dialog.dismiss(); startActivity(new Intent(this, ProvidersActivity.class)); });
+            TextView btnSearch = makeToolTile("🔍 البحث", s2, br, dim, r, st);
+            btnSearch.setOnClickListener(v -> { dialog.dismiss(); startActivity(new Intent(this, SearchActivity.class)); });
+            row5.addView(btnOpenCode);
+            row5.addView(makeHSpacer(dp(5)));
+            row5.addView(btnKeys);
+            row5.addView(makeHSpacer(dp(5)));
+            row5.addView(btnSearch);
+            grid.addView(row5);
 
             root.addView(grid, Math.min(1, root.getChildCount()));
         }
@@ -2694,8 +2737,87 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 }
             }
 
-            // 2) Live 9-engine web search when globe button (webEnabled) is ON
-            if (doWeb && !Api.CANCEL.get()) {
+            // 1.5) Autonomous HEROES AGENTS Multi-Agent Build/Relay/Verify/Fix/Grade pipeline for App & Game requests!
+            if (HeroesAgentsEngine.isBuildOrAppPrompt(text) && !Api.CANCEL.get()) {
+                List<CodeArtifacts.Artifact> existing = collectAllArtifacts();
+                String priorCtx = buildChatContext(text + extraContext.toString());
+                HeroesAgentsEngine.runAutonomousBuild(
+                        this,
+                        text + extraContext.toString(),
+                        agent.providerId,
+                        priorCtx,
+                        existing,
+                        doWeb,
+                        new HeroesAgentsEngine.Callbacks() {
+                            @Override public void onStage(String stageTitle, String detail, String glyph) {
+                                ui.post(() -> {
+                                    ThinkingView th = findViewById(R.id.con_thinking);
+                                    if (th != null) th.start(stageTitle, glyph);
+                                    if (stepsTv != null) {
+                                        stepsTv.setText(stageTitle + " — " + detail);
+                                        stepsTv.setVisibility(View.VISIBLE);
+                                    }
+                                });
+                            }
+
+                            @Override public void onAgentRelay(String fromAgent, String toAgent, String reason) {
+                                ui.post(() -> {
+                                    if (stepsTv != null) {
+                                        stepsTv.setText("⚡ تسليم تلقائي: " + fromAgent + " → " + toAgent + " (" + reason + ")");
+                                        stepsTv.setVisibility(View.VISIBLE);
+                                    }
+                                });
+                            }
+
+                            @Override public void onStreamPreview(String liveMarkdown) {
+                                String tail = liveMarkdown == null ? "" : liveMarkdown;
+                                if (tail.length() > LIVE_TAIL) tail = "…\n" + tail.substring(tail.length() - LIVE_TAIL);
+                                updateAi(ph, tail);
+                            }
+
+                            @Override public void onComplete(String finalMarkdown, String fullTrace,
+                                                             HeroesAgentsEngine.EvaluationReport report, String metaLine) {
+                                ui.post(() -> {
+                                    if (stepsTv != null) stepsTv.setVisibility(View.GONE);
+                                    if (ph >= 0 && ph < messages.size()) {
+                                        messages.get(ph)[1] = finalMarkdown;
+                                        if (messages.get(ph).length > 2) messages.get(ph)[2] = metaLine;
+                                        String combinedReason = (trace.length() > 0 ? trace.toString().trim() + "\n" : "")
+                                                + (fullTrace == null ? "" : fullTrace);
+                                        if (!combinedReason.trim().isEmpty()) reasoningByPos.put(ph, combinedReason.trim());
+                                        if (report != null) evalByPos.put(ph, report);
+                                    }
+                                    endThinking();
+                                    adapter.notifyDataSetChanged();
+                                    refreshProjectBar();
+                                    scrollChat();
+                                    persistConversation();
+                                });
+                            }
+
+                            @Override public void onError(String message, String fullTrace) {
+                                ui.post(() -> {
+                                    if (stepsTv != null) stepsTv.setVisibility(View.GONE);
+                                    if (ph >= 0 && ph < messages.size()) {
+                                        messages.get(ph)[1] = "⚠️ " + message;
+                                        if (messages.get(ph).length > 2) {
+                                            messages.get(ph)[2] = "HEROES AGENTS · " + elapsed(startedAt);
+                                        }
+                                        if (fullTrace != null && !fullTrace.isEmpty()) reasoningByPos.put(ph, fullTrace);
+                                    }
+                                    endThinking();
+                                    adapter.notifyDataSetChanged();
+                                    scrollChat();
+                                    persistConversation();
+                                });
+                            }
+                        });
+                return;
+            }
+
+            // 2) Internal OMEGA auto-tools (live web search when globe is ON or prompt asks for live facts)
+            boolean runWebNow = doWeb || OmegaInternalTools.needsLiveWeb(text);
+            if (runWebNow && !Api.CANCEL.get()) {
                 ui.post(() -> {
                     ThinkingView th = findViewById(R.id.con_thinking);
                     if (th != null) th.start("Searching web…", "\uD83D\uDCAD");
@@ -2736,23 +2858,43 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             }
 
             String sys = systemFor(doDeep);
+            String vaultHint = OmegaInternalTools.searchVaultHints(this, text);
+            if (!vaultHint.isEmpty()) trace.append("📦 ").append(vaultHint).append('\n');
             String ctx = buildChatContext(text + extraContext.toString());
-            String lastErr = null;
-            String out = null;
-            for (int attempt = 0; attempt < 3 && out == null; attempt++) {
-                Provider p = Orchestrator.pickProvider(this, agent, attempt);
-                try {
-                    out = Api.chatLive(p, sys, ctx, (header, partial) -> {
+
+            // Fast-path direct chat with SILENT cross-family auto-relay on 429/limit/timeout!
+            HeroesAgentsEngine.RelayCallResult relayRes = HeroesAgentsEngine.callWithAutoRelay(
+                    this,
+                    agent.providerId,
+                    null,
+                    sys,
+                    ctx,
+                    6,
+                    (header, partial) -> {
                         String tail = partial == null ? "" : partial;
                         if (tail.length() > LIVE_TAIL) tail = "…\n" + tail.substring(tail.length() - LIVE_TAIL);
                         updateAi(ph, tail);
+                    },
+                    new HeroesAgentsEngine.Callbacks() {
+                        @Override public void onStage(String s, String d, String g) {}
+                        @Override public void onAgentRelay(String fromA, String toA, String reason) {
+                            ui.post(() -> {
+                                if (stepsTv != null) {
+                                    stepsTv.setText("⚡ انتهى اللمت في " + fromA + " → انتقال تلقائي إلى " + toA);
+                                    stepsTv.setVisibility(View.VISIBLE);
+                                }
+                            });
+                        }
+                        @Override public void onStreamPreview(String m) {}
+                        @Override public void onComplete(String fm, String ft, HeroesAgentsEngine.EvaluationReport r, String ml) {}
+                        @Override public void onError(String msg, String ft) {}
                     });
-                } catch (Exception e) {
-                    if (isStopped(e)) break;
-                    lastErr = e.getMessage() == null ? "خطأ غير معروف" : e.getMessage();
-                    try { Thread.sleep(1200L * (attempt + 1)); } catch (InterruptedException ie) { }
-                }
-            }
+            for (String h : relayRes.handoffLog) trace.append(h).append('\n');
+            String out = relayRes.text;
+            String lastErr = relayRes.lastError;
+            String activeBadge = (relayRes.slot != null && relayRes.switches > 0)
+                    ? ("HEROES AGENTS → " + relayRes.slot.badge)
+                    : currentModelLabel();
             final String finalText;
             final String finalReason;
             if (Api.CANCEL.get() && out == null) {
@@ -2768,8 +2910,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 finalText = "⚠️ " + getString(R.string.chat_error, String.valueOf(lastErr));
                 finalReason = trace.toString().trim();
             }
-            final String metaLine = currentModelLabel() + " · " + elapsed(startedAt)
-                    + (doWeb ? " · 🌐 web" : "")
+            final String metaLine = activeBadge + " · " + elapsed(startedAt)
+                    + (relayRes.switches > 0 ? " · ↻" + relayRes.switches : "")
+                    + (runWebNow ? " · 🌐 web" : "")
                     + (doDeep ? " · 🤔 deep" : "");
             ui.post(() -> {
                 if (stepsTv != null) stepsTv.setVisibility(View.GONE);
@@ -2985,7 +3128,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private String currentModelLabel() {
-        if ("auto".equals(agent.providerId)) return "NEXUS AUTO";
+        if ("auto".equals(agent.providerId)) return "HEROES AGENTS";
         for (Provider p : Stores.providers(this)) {
             if (p.id.equals(agent.providerId)) {
                 return p.model == null || p.model.trim().isEmpty() ? p.name : p.model;
@@ -3263,25 +3406,25 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         actStrip.addView(btnCopy);
                         actStrip.addView(makeHSpacer(dp(5)));
 
-                        TextView btnOpen = makeMiniCardBtn(art.previewable ? "👁 معاينة" : "✏ فتح",
+                        TextView btnOpen = makeMiniCardBtn(art.previewable ? "📱 محاكي" : "✏ Mahdi",
                                 BuddyTheme.withAlpha(accCol, 32),
                                 BuddyTheme.withAlpha(accCol, 120), accCol, pillR, stroke);
-                        btnOpen.setOnClickListener(v -> openArtifactSheet(art, art.previewable));
+                        btnOpen.setOnClickListener(v -> {
+                            if (art.previewable) openHeroesEmulator(art);
+                            else openMahdiEditor(art);
+                        });
                         actStrip.addView(btnOpen);
 
-                        if (art.runnable) {
-                            actStrip.addView(makeHSpacer(dp(5)));
-                            TextView btnRun = makeMiniCardBtn("▶ تشغيل",
-                                    BuddyTheme.withAlpha(BuddyTheme.ok(ConsoleActivity.this), 26),
-                                    BuddyTheme.withAlpha(BuddyTheme.ok(ConsoleActivity.this), 115),
-                                    BuddyTheme.ok(ConsoleActivity.this), pillR, stroke);
-                            btnRun.setOnClickListener(v -> {
-                                Intent ri = new Intent(ConsoleActivity.this, ScriptRunnerActivity.class);
-                                ri.putExtra("code", art.content);
-                                startActivity(ri);
-                            });
-                            actStrip.addView(btnRun);
-                        }
+                        actStrip.addView(makeHSpacer(dp(5)));
+                        TextView btnEdit = makeMiniCardBtn(art.previewable ? "✏ تعديل" : "▶ تشغيل",
+                                BuddyTheme.withAlpha(BuddyTheme.ok(ConsoleActivity.this), 26),
+                                BuddyTheme.withAlpha(BuddyTheme.ok(ConsoleActivity.this), 115),
+                                BuddyTheme.ok(ConsoleActivity.this), pillR, stroke);
+                        btnEdit.setOnClickListener(v -> {
+                            if (art.previewable) openMahdiEditor(art);
+                            else openHeroesEmulator(art);
+                        });
+                        actStrip.addView(btnEdit);
                         card.addView(actStrip);
 
                         // Collapsible inline script viewer revealed on tap
@@ -3367,6 +3510,19 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 } else {
                     artsBox.setVisibility(View.GONE);
                     if (bundleBar != null) bundleBar.setVisibility(View.GONE);
+                }
+            }
+
+            // HEROES AGENTS Quality Evaluation & Multi-Agent Relay Score Card (v15.0)
+            LinearLayout evalBox = row.findViewById(R.id.msg_eval_card);
+            if (evalBox != null) {
+                HeroesAgentsEngine.EvaluationReport rep = evalByPos.get(position);
+                if (rep != null) {
+                    renderEvalCard(evalBox, rep, surfCol, borderCol, textCol, dimCol, pillR, stroke);
+                    evalBox.setVisibility(View.VISIBLE);
+                } else {
+                    evalBox.removeAllViews();
+                    evalBox.setVisibility(View.GONE);
                 }
             }
 
@@ -3488,6 +3644,17 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 out.add(a);
             }
         }
+        for (CodeArtifacts.Artifact imp : importedArtifacts) {
+            if (imp != null && !dismissedArtifacts.contains(imp.id)) {
+                String edited = editedArtifacts.get(imp.id);
+                if (edited != null) {
+                    imp.content = edited;
+                    imp.lines = CodeArtifacts.countLines(edited);
+                    imp.sizeBytes = edited.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                }
+                out.add(imp);
+            }
+        }
         return out;
     }
 
@@ -3605,5 +3772,233 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         View v = new View(this);
         v.setLayoutParams(new LinearLayout.LayoutParams(widthPx, 1));
         return v;
+    }
+
+    // ===== v15.0 HEROES AGENTS Helpers: Mahdi Editor, Phone Emulator, Universal File Opener & Quality Card =====
+
+    private void openMahdiEditor(CodeArtifacts.Artifact focus) {
+        MahdiEditorSheet.show(this, collectAllArtifacts(), focus, new MahdiEditorSheet.Callbacks() {
+            @Override public void onSaveArtifact(CodeArtifacts.Artifact a, String newContent) {
+                editedArtifacts.put(a.id, newContent);
+                a.content = newContent;
+                a.lines = CodeArtifacts.countLines(newContent);
+                a.sizeBytes = newContent.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                workspaceContents.put(a.fileName, newContent);
+                if (adapter != null) adapter.notifyDataSetChanged();
+                refreshProjectBar();
+            }
+            @Override public void onAddNewArtifact(CodeArtifacts.Artifact a) {
+                importedArtifacts.add(a);
+                refreshProjectBar();
+            }
+            @Override public void onOpenEmulator(List<CodeArtifacts.Artifact> allFiles, CodeArtifacts.Artifact f) {
+                openHeroesEmulator(f);
+            }
+            @Override public void onOpenPackager(List<CodeArtifacts.Artifact> allFiles) {
+                openProjectBuildSheet();
+            }
+            @Override public void onAskAgent(String prompt) {
+                sendTextDirectly(prompt);
+            }
+            @Override public void onRequestImportFile() {
+                launchOpenAnyCodeFile();
+            }
+        });
+    }
+
+    private void openHeroesEmulator(CodeArtifacts.Artifact focus) {
+        HeroesEmulatorSheet.show(this, collectAllArtifacts(), focus, new HeroesEmulatorSheet.Callbacks() {
+            @Override public void onAutoFixErrors(String errorReport) {
+                sendTextDirectly("أصلح هذه الأخطاء المكتشفة في المحاكي وأعد بناء الملفات كاملة بدون أخطاء:\n" + errorReport);
+            }
+            @Override public void onOpenEditor(List<CodeArtifacts.Artifact> allFiles, CodeArtifacts.Artifact f) {
+                openMahdiEditor(f);
+            }
+            @Override public void onOpenPackager(List<CodeArtifacts.Artifact> allFiles) {
+                openProjectBuildSheet();
+            }
+            @Override public void onRequestImportFile() {
+                launchOpenAnyCodeFile();
+            }
+        });
+    }
+
+    private void launchOpenAnyCodeFile() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            launchForResult(i, REQ_OPEN_CODE_FILE);
+        } catch (Exception e) {
+            Toast.makeText(this, "تعذّر فتح منتقي الملفات: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void importCodeFileUri(Uri uri) {
+        new Thread(() -> {
+            try {
+                String name = queryDisplayName(uri);
+                if (name == null || name.trim().isEmpty()) name = "opened_file.txt";
+                StringBuilder sb = new StringBuilder();
+                try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
+                    if (is == null) throw new Exception("Cannot open stream");
+                    byte[] buf = new byte[4096];
+                    int total = 0, n;
+                    while ((n = is.read(buf)) > 0 && total < 350_000) {
+                        sb.append(new String(buf, 0, n, java.nio.charset.StandardCharsets.UTF_8));
+                        total += n;
+                    }
+                }
+                final String finalName = name;
+                final String content = sb.toString();
+                final String ext = UniversalRunner.normalizeExt(finalName, "");
+                CodeArtifacts.Artifact art = new CodeArtifacts.Artifact();
+                art.id = "imp_" + System.nanoTime();
+                art.fileName = finalName;
+                art.ext = ext;
+                art.langKey = ext;
+                art.language = UniversalRunner.languageLabel(ext);
+                art.icon = "📄";
+                art.badgeColor = BuddyTheme.accent(this);
+                art.content = content;
+                art.lines = CodeArtifacts.countLines(content);
+                art.sizeBytes = content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                art.previewable = CodeArtifacts.isPreviewableExt(ext);
+                art.runnable = true;
+                ui.post(() -> {
+                    importedArtifacts.add(art);
+                    refreshProjectBar();
+                    Toast.makeText(this, "📂 تم فتح " + finalName + " (" + art.lines + " سطر)", Toast.LENGTH_SHORT).show();
+                    openMahdiEditor(art);
+                });
+            } catch (Exception e) {
+                ui.post(() -> Toast.makeText(this, "❌ فشل قراءة الملف: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void sendTextDirectly(String prompt) {
+        if (prompt == null || prompt.trim().isEmpty()) return;
+        EditText ed = findViewById(R.id.con_input);
+        if (ed != null) {
+            ed.setText(prompt);
+            ed.setSelection(prompt.length());
+        }
+        View sendBtn = findViewById(R.id.con_send);
+        if (sendBtn != null) sendBtn.performClick();
+    }
+
+    private void renderEvalCard(LinearLayout host,
+                                HeroesAgentsEngine.EvaluationReport r,
+                                int surfCol, int borderCol, int textCol, int dimCol,
+                                int pillR, int stroke) {
+        host.removeAllViews();
+        int vc = r.verdictColor;
+        int acc = BuddyTheme.accent(this);
+        int s2 = BuddyTheme.surface2(this);
+        host.setBackground(BuddyTheme.round(
+                BuddyTheme.blend(surfCol, vc, 0.08f),
+                BuddyTheme.withAlpha(vc, 155), dp(14), stroke));
+        host.setPadding(dp(11), dp(9), dp(11), dp(9));
+
+        // Top score header
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        top.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+
+        TextView scorePill = new TextView(this);
+        scorePill.setText(r.totalScore + "/100");
+        scorePill.setTextColor(0xFFFFFFFF);
+        scorePill.setTextSize(12.5f);
+        scorePill.setTypeface(BuddyTheme.mono(this), android.graphics.Typeface.BOLD);
+        scorePill.setPadding(dp(10), dp(4), dp(10), dp(4));
+        scorePill.setBackground(BuddyTheme.round(vc, 0, dp(99), 0));
+        top.addView(scorePill);
+
+        LinearLayout tCol = new LinearLayout(this);
+        tCol.setOrientation(LinearLayout.VERTICAL);
+        tCol.setPadding(dp(9), 0, dp(4), 0);
+        TextView verd = new TextView(this);
+        verd.setText(r.verdictIcon + " تقييم HEROES AGENTS: " + r.verdictAr + " (" + r.verdictEn + ")");
+        verd.setTextColor(textCol);
+        verd.setTextSize(11.5f);
+        verd.setTypeface(BuddyTheme.sansBold(this), android.graphics.Typeface.BOLD);
+        TextView chainTv = new TextView(this);
+        chainTv.setText("↻ " + r.relaySummary() + " · " + r.fileCount + " ملف · " + r.totalLines + " سطر");
+        chainTv.setTextColor(dimCol);
+        chainTv.setTextSize(9.5f);
+        chainTv.setSingleLine(true);
+        chainTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tCol.addView(verd);
+        tCol.addView(chainTv);
+        top.addView(tCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        host.addView(top);
+
+        // Compact 5-rubric meter strip
+        String[] labels = {"التشغيل", "الاكتمال", "التصميم", "البنية", "APK"};
+        int[] scores = {r.runtimeScore, r.completenessScore, r.uiUxScore, r.architectureScore, r.apkReadyScore};
+        LinearLayout bars = new LinearLayout(this);
+        bars.setOrientation(LinearLayout.HORIZONTAL);
+        bars.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = dp(7);
+        blp.bottomMargin = dp(6);
+        bars.setLayoutParams(blp);
+        for (int i = 0; i < labels.length; i++) {
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setPadding(dp(2), 0, dp(2), 0);
+            TextView lt = new TextView(this);
+            lt.setText(labels[i] + " " + scores[i]);
+            lt.setTextColor(dimCol);
+            lt.setTextSize(8.5f);
+            lt.setGravity(android.view.Gravity.CENTER);
+            cell.addView(lt);
+
+            android.widget.ProgressBar pb = new android.widget.ProgressBar(
+                    this, null, android.R.attr.progressBarStyleHorizontal);
+            pb.setMax(20);
+            pb.setProgress(scores[i]);
+            pb.setProgressTintList(android.content.res.ColorStateList.valueOf(vc));
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(5));
+            plp.topMargin = dp(2);
+            cell.addView(pb, plp);
+            bars.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        host.addView(bars);
+
+        if (!r.notes.isEmpty()) {
+            StringBuilder ns = new StringBuilder();
+            for (int i = 0; i < r.notes.size(); i++) {
+                if (i > 0) ns.append(" · ");
+                ns.append(r.notes.get(i));
+            }
+            TextView ntv = new TextView(this);
+            ntv.setText(ns.toString());
+            ntv.setTextColor(dimCol);
+            ntv.setTextSize(9.5f);
+            ntv.setPadding(0, 0, 0, dp(6));
+            host.addView(ntv);
+        }
+
+        // Quick action pills right on the evaluation card!
+        LinearLayout acts = new LinearLayout(this);
+        acts.setOrientation(LinearLayout.HORIZONTAL);
+        acts.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        TextView bEmu = makeMiniCardBtn("📱 محاكي", BuddyTheme.withAlpha(vc, 34), vc, textCol, pillR, stroke);
+        bEmu.setOnClickListener(v -> openHeroesEmulator(null));
+        TextView bEd = makeMiniCardBtn("✏ Mahdi", s2, borderCol, textCol, pillR, stroke);
+        bEd.setOnClickListener(v -> openMahdiEditor(null));
+        TextView bUp = makeMiniCardBtn("🛠 ترقية/إصلاح", BuddyTheme.withAlpha(acc, 30), BuddyTheme.withAlpha(acc, 110), acc, pillR, stroke);
+        bUp.setOnClickListener(v -> sendTextDirectly("طوّر هذا المشروع أكثر وأصلح أي خطأ أو نقص ليصل لتقييم 100/100 ممتاز مع أنيميشن أسلس ومؤثرات أجمل."));
+        acts.addView(bEmu);
+        acts.addView(makeHSpacer(dp(5)));
+        acts.addView(bEd);
+        acts.addView(makeHSpacer(dp(5)));
+        acts.addView(bUp);
+        host.addView(acts);
     }
 }

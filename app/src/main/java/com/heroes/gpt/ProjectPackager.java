@@ -237,6 +237,89 @@ public final class ProjectPackager {
         list.add(e);
     }
 
+    /**
+     * Fast No-Gradle APK bundle (from Gpt.Nader.heroes: aapt2 + javac + d8 + zipalign + apksigner).
+     * Builds directly on GitHub Actions in ~35 seconds without Gradle daemon overhead!
+     */
+    public static List<Github.Entry> buildFastNoGradleBundle(Context ctx, String appName,
+                                                             String rawPkg, List<CodeArtifacts.Artifact> artifacts) {
+        String title = (appName == null || appName.trim().isEmpty()) ? "HEROES App" : appName.trim();
+        String slug = slugify(title);
+        String pkg = sanitizePkg(rawPkg, slug);
+        String pkgPath = pkg.replace('.', '/');
+        List<Github.Entry> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+
+        ProjectKind kind = detectKind(artifacts);
+        String wf = NadirCloudBridge.fastAndroidBuildWorkflow(ctx);
+        if (wf != null && !wf.trim().isEmpty()) {
+            addUnique(out, seen, ".github/workflows/android-build.yml", wf);
+        }
+
+        if (kind == ProjectKind.ANDROID_NATIVE) {
+            boolean hasManifest = false;
+            for (CodeArtifacts.Artifact a : artifacts) {
+                if (a == null || a.content == null) continue;
+                String base = CodeArtifacts.shortName(a.fileName);
+                if ("AndroidManifest.xml".equalsIgnoreCase(base)) {
+                    hasManifest = true;
+                    addUnique(out, seen, "AndroidManifest.xml", a.content);
+                } else if ("java".equals(a.ext)) {
+                    addUnique(out, seen, "src/" + pkgPath + "/" + base,
+                            NadirCloudBridge.normalizeJava(a.content, pkg));
+                } else if ("xml".equals(a.ext)) {
+                    String lo = a.content.toLowerCase(Locale.US);
+                    String sub = lo.contains("<resources") ? "res/values/"
+                            : (lo.contains("<vector") || lo.contains("<shape")) ? "res/drawable/"
+                            : "res/layout/";
+                    addUnique(out, seen, sub + base, a.content);
+                } else {
+                    addUnique(out, seen, "assets/" + base, a.content);
+                }
+            }
+            if (!hasManifest) {
+                addUnique(out, seen, "AndroidManifest.xml",
+                        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+                        + "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"" + pkg + "\">\n"
+                        + "  <uses-permission android:name=\"android.permission.INTERNET\"/>\n"
+                        + "  <application android:label=\"" + title + "\" android:usesCleartextTraffic=\"true\">\n"
+                        + "    <activity android:name=\".MainActivity\" android:exported=\"true\">\n"
+                        + "      <intent-filter><action android:name=\"android.intent.action.MAIN\"/>\n"
+                        + "        <category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>\n"
+                        + "    </activity>\n  </application>\n</manifest>\n");
+            }
+        } else {
+            // Instant WebView wrapper around merged HTML/CSS/JS app/game!
+            String html = CodeArtifacts.mergeWebPreviewHtml(artifacts, artifacts.isEmpty() ? null : artifacts.get(0));
+            addUnique(out, seen, "assets/index.html", html);
+            addUnique(out, seen, "docs/index.html", html);
+            addUnique(out, seen, "res/values/strings.xml",
+                    "<resources><string name=\"app_name\">" + title.replace("&", "&amp;").replace("<", "&lt;") + "</string></resources>\n");
+            addUnique(out, seen, "AndroidManifest.xml",
+                    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+                    + "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"" + pkg + "\">\n"
+                    + "  <uses-permission android:name=\"android.permission.INTERNET\"/>\n"
+                    + "  <application android:label=\"@string/app_name\" android:hardwareAccelerated=\"true\" android:usesCleartextTraffic=\"true\">\n"
+                    + "    <activity android:name=\".MainActivity\" android:exported=\"true\" android:configChanges=\"orientation|screenSize|keyboardHidden\">\n"
+                    + "      <intent-filter><action android:name=\"android.intent.action.MAIN\"/>\n"
+                    + "        <category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter>\n"
+                    + "    </activity>\n  </application>\n</manifest>\n");
+            addUnique(out, seen, "src/" + pkgPath + "/MainActivity.java",
+                    "package " + pkg + ";\nimport android.app.Activity;\nimport android.os.Bundle;\nimport android.view.Window;\n"
+                    + "import android.webkit.*;\npublic class MainActivity extends Activity {\n"
+                    + "  private WebView wv;\n  @Override protected void onCreate(Bundle b) {\n"
+                    + "    super.onCreate(b); requestWindowFeature(Window.FEATURE_NO_TITLE);\n"
+                    + "    wv = new WebView(this); WebSettings s = wv.getSettings();\n"
+                    + "    s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true);\n"
+                    + "    s.setMediaPlaybackRequiresUserGesture(false); wv.setWebChromeClient(new WebChromeClient());\n"
+                    + "    wv.setWebViewClient(new WebViewClient()); setContentView(wv);\n"
+                    + "    wv.loadUrl(\"file:///android_asset/index.html\");\n  }\n"
+                    + "  @Override public void onBackPressed() { if (wv != null && wv.canGoBack()) wv.goBack(); else super.onBackPressed(); }\n}\n");
+        }
+        addUnique(out, seen, "README.md", "# " + title + "\n\nBuilt with **HEROESGPT v15.0 (HEROES AGENTS)** · Fast no-Gradle APK pipeline (`aapt2 + javac + d8 + apksigner`).\n\n© 2026 HEROESGPT.\n");
+        return out;
+    }
+
     /** Saves the merged project as a ZIP archive in Downloads/HEROESGPT/ (API 26–34 safe). */
     public static String exportZipToDownloads(Context c, String appName, List<Github.Entry> entries) throws Exception {
         String fileName = slugify(appName) + "-heroesgpt.zip";
