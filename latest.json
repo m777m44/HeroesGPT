@@ -5,6 +5,6 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v14.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v14.0.0/HeroesGPT-v14.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v14.0.0.apk",
-  "sha256": "35db7fec8a8cbe707b3f70c1c5a04e7e53f0b4fd50e796f250cd608f8295f849",
+  "sha256": "b188b0d9d5d50424cdc5e31910b0cf1b045d96ffdcb8f8d95cc6f8539ed40f40",
   "notes": "HEROESGPT v14.0.0 · © 2026 HEROESGPT: واجهة نظيفة ومنظمة بالكامل تدعم الشاشات الصغيرة (280dp–360dp والنافذة المقسّمة) بدون أزرار مبعثرة + زر مصغّر لاختيار جميع الموديلات (بحث وفلاتر) أسفل يسار مربع الكتابة مباشرة بجانب زر + للإرفاق + بطاقات ملفات/مربعات قابلة للطي تلقائيًا لكل كود أو سكربت مع تسمية ذكية حسب لغة البرمجة وزر نسخ وإظهار النص عند الضغط وزر ✕ بالأعلى لإلغاء الملف + معاينة حيّة فورية داخل التطبيق (WebView بإطار هاتف ووحدة تحكم JS، معاينة XML لأندرويد، Markdown، JSON، وتلوين وتعديل الكود) + دمج جميع ملفات المشروع ورفعها إلى GitHub مع بناء APK موقّع ونشر Release/Pages تلقائيًا مع متابعة حية وتثبيت مباشر أو تصدير ZIP و.swb ومواقع تحويل APK + توحيد جميع الأوضاع للعمل تلقائيًا كفريق واحد بسلاسة HEROESGPT Studio المدمج + توحيد كامل حقوق التطبيق باسم HEROESGPT."
 }
