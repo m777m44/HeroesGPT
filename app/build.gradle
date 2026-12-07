@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-// HEROESGPT v12.0.0 · Heroes All × Buddy Android local AI phone agent (rev 2 · UI polish)
+// HEROESGPT v12.0.0 · Heroes All × Buddy Android local AI phone agent (final)
 android {
     namespace 'com.heroes.gpt'
     compileSdk 34

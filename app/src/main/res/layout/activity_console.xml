@@ -469,32 +469,41 @@
             <TextView
                 android:id="@+id/con_code"
                 style="@style/RefSuggestion"
-                android:drawablePadding="6dp"
+                android:drawablePadding="4dp"
                 android:drawableStart="@drawable/ms_smartphone"
                 android:drawableTint="@color/text_dim"
-                android:paddingStart="12dp"
-                android:paddingEnd="14dp"
-                android:text="Phone" />
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="Phone"
+                android:textSize="11.5sp" />
 
             <TextView
                 android:id="@+id/con_terminal"
                 style="@style/RefSuggestion"
-                android:drawablePadding="6dp"
+                android:drawablePadding="4dp"
                 android:drawableStart="@drawable/ms_build_circle"
                 android:drawableTint="@color/text_dim"
-                android:paddingStart="12dp"
-                android:paddingEnd="14dp"
-                android:text="Build App" />
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="Apps"
+                android:textSize="11.5sp" />
 
             <TextView
                 android:id="@+id/con_research"
                 style="@style/RefSuggestion"
-                android:drawablePadding="6dp"
+                android:drawablePadding="4dp"
                 android:drawableStart="@drawable/ic_search"
                 android:drawableTint="@color/text_dim"
-                android:paddingStart="12dp"
-                android:paddingEnd="14dp"
-                android:text="Search All" />
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="Search"
+                android:textSize="11.5sp" />
         </LinearLayout>
 
         <!-- Buddy-style rounded bottom composer -->
