@@ -1,8 +1,26 @@
-# Third-party sources bundled in HEROESGPT v11.0 · TITAN × PROJECT OMEGA
+# Third-party sources bundled in HEROESGPT v12.0 · HEROES ALL × BUDDY ANDROID
 
 HEROESGPT bundles source snapshots for inspection and interoperability. The
-application name, original Agent Heroes implementation and new NEXUS/OMEGA UI remain
-HEROESGPT work. Upstream files are not relicensed by this project.
+application name, original Agent Heroes implementation, unified Heroes All runtime,
+and NEXUS/OMEGA/Buddy UI integrations remain HEROESGPT work. Upstream files are not relicensed by this project.
+
+## ghorbelhamdi / Buddy Android source & assets snapshot
+
+Archives / assets:
+- `app/src/main/assets/repos/buddy-bundle.tar.xz` (5 original repositories, 786 files, 16,904,126 bytes uncompressed; excludes `.git` and large demo video/screenshots `docs/buddy-demo.mp4`, `docs/banner.png`, `docs/images`, `docs/screens` to keep the signed APK under Git's 100 MiB object cap)
+- `app/src/main/assets/fonts/` (`Geist.ttf`, `GeistMono.ttf`, `OFL-Geist.txt` — SIL Open Font License 1.1)
+- `app/src/main/assets/buddy/` (`android-app/{build-apk.sh,setup-toolchain.sh,SKILL.md}`, `mcp-bridge/{bridge.mjs,tools.json,package.json,README.md}`, `system-prompt.md`, `lite-prompt.md`, `browser-prompt.md`, `profile.sh` — Apache-2.0)
+- `app/src/main/res/drawable/bubble_face*.xml` (Buddy Android mascot vectors — Apache-2.0) and `ms_*.xml` (Google Material Symbols — Apache-2.0)
+
+| Repository | Default branch | Snapshot commit | License detected on upstream |
+|---|---|---|---|
+| ghorbelhamdi/buddy-android | main | c59e796 | **Apache-2.0** (bundles third-party notes for Geist OFL-1.1, Material Symbols Apache-2.0, proot GPL-2.0, talloc LGPL-3.0, libandroid-shmem BSD-3-Clause, JLaTeXMath) |
+| ghorbelhamdi/ghorbelhamdi.github.io | main | c2b0dab | Upstream (Buddy landing site & icons) |
+| ghorbelhamdi/empire-earth-mmr | main | 75e672f | Upstream |
+| ghorbelhamdi/crumbs-and-coins-privacy | main | 8d6c5ec | Upstream |
+| ghorbelhamdi/duoboard-privacy | main | 9bb0f57 | Upstream |
+
+Note on `ghorbelhamdi`'s 5 large third-party upstream forks (`opencode` ~628 MB, `awesome-mcp-servers` ~559 MB, `ollama` ~98 MB, `halo` ~55 MB, `awesome-agents` ~398 KB): these are mirrors of external upstream repositories and are **not** duplicated into the APK binary; OpenCode Zen/Mobile, Ollama (`127.0.0.1:11434`), and MCP (`127.0.0.1:8765`) are integrated directly at runtime instead.
 
 ## dark-ps/Titan source & web workspace snapshot
 

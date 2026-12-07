@@ -1,25 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- HEROESGPT · NEXUS intelligence palette -->
-    <color name="bg">#05080F</color>
-    <color name="surface">#0C121F</color>
-    <color name="surface2">#11192A</color>
-    <color name="surface3">#18243A</color>
-    <color name="drawer">#080D17</color>
-    <color name="user_bubble">#0E1728</color>
-    <color name="text">#EDF4FF</color>
-    <color name="text_dim">#92A3BE</color>
-    <color name="text_faint">#5E708E</color>
-    <color name="gold">#F7C760</color>
-    <color name="accent">#4DD5FF</color>
-    <color name="accent2">#8F68FF</color>
-    <color name="accent_dark">#267A9B</color>
-    <color name="devil_purple">#8F68FF</color>
-    <color name="ember">#4DD5FF</color>
-    <color name="ok">#37DDB0</color>
-    <color name="danger">#FF6674</color>
-    <color name="border">#24324B</color>
-    <color name="border_soft">#18243A</color>
-    <color name="live_glow">#334DD5FF</color>
-    <color name="scrim">#9902050C</color>
+    <!-- HEROESGPT v12 · BUDDY × HEROES ALL palette -->
+    <color name="bg">#07070B</color>
+    <color name="surface">#111218</color>
+    <color name="surface2">#181A22</color>
+    <color name="surface3">#222530</color>
+    <color name="drawer">#0B0C11</color>
+    <color name="user_bubble">#16263D</color>
+    <color name="text">#F3EFE8</color>
+    <color name="text_dim">#A6A29B</color>
+    <color name="text_faint">#6D6B67</color>
+    <color name="gold">#E0A43A</color>
+    <color name="accent">#D77757</color>
+    <color name="accent2">#4F8BFF</color>
+    <color name="accent_dark">#9A4F36</color>
+    <color name="devil_purple">#9A7CFF</color>
+    <color name="ember">#D77757</color>
+    <color name="ok">#5CC08A</color>
+    <color name="danger">#F07267</color>
+    <color name="deny_bg">#2E1D1B</color>
+    <color name="deny_border">#4B2C28</color>
+    <color name="border">#262934</color>
+    <color name="border_soft">#1C1F28</color>
+    <color name="approval_border">#2B3B55</color>
+    <color name="live_glow">#33D77757</color>
+    <color name="scrim">#B3040407</color>
 </resources>

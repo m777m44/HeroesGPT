@@ -62,10 +62,28 @@ public class SearchEngines {
         return KeyConfig.connected(c, keyIdOf(id));
     }
 
-    /** البحث الموحد — يدعم "all" لدمج نتائج كل المحركات المتصلة. */
+    private static final java.util.Map<String, CacheEntry> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long CACHE_TTL_MS = 5 * 60 * 1000L;
+
+    private static final class CacheEntry {
+        final long ts;
+        final List<Result> results;
+        CacheEntry(List<Result> r) { this.ts = System.currentTimeMillis(); this.results = r; }
+    }
+
+    /** البحث الموحد — يدعم "all" لدمج نتائج كل المحركات المتصلة مع تخزين مؤقت ذكي (5 دقائق). */
     public static List<Result> search(Context c, String engineId, String query) throws Exception {
-        if ("all".equals(engineId)) return searchAll(c, query);
-        return searchOne(c, engineId, query);
+        String key = (engineId == null ? "all" : engineId) + "::" + (query == null ? "" : query.trim().toLowerCase(java.util.Locale.US));
+        CacheEntry hit = CACHE.get(key);
+        if (hit != null && (System.currentTimeMillis() - hit.ts) < CACHE_TTL_MS && !hit.results.isEmpty()) {
+            return new ArrayList<>(hit.results);
+        }
+        List<Result> out = "all".equals(engineId) ? searchAll(c, query) : searchOne(c, engineId, query);
+        if (out != null && !out.isEmpty()) {
+            if (CACHE.size() > 64) CACHE.clear();
+            CACHE.put(key, new CacheEntry(new ArrayList<>(out)));
+        }
+        return out;
     }
 
     private static List<Result> searchAll(Context c, String query) {
@@ -130,14 +148,56 @@ public class SearchEngines {
         }
         collectTopics(o.optJSONArray("RelatedTopics"), out, query);
         if (out.isEmpty()) {
+            // Fallback to DuckDuckGo Lite HTML results for rich keyless web search
+            try {
+                String liteUrl = "https://html.duckduckgo.com/html/?q=" + URLEncoder.encode(query, "UTF-8");
+                String html = httpGet(liteUrl, new String[][]{
+                        {"Accept", "text/html"},
+                        {"User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36"}
+                });
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                        "<a[^>]+class=\"result__a\"[^>]+href=\"([^\"]+)\"[^>]*>(.*?)</a>",
+                        java.util.regex.Pattern.DOTALL).matcher(html);
+                java.util.regex.Matcher sm = java.util.regex.Pattern.compile(
+                        "class=\"result__snippet\"[^>]*>(.*?)</(?:a|div)>",
+                        java.util.regex.Pattern.DOTALL).matcher(html);
+                while (m.find() && out.size() < 10) {
+                    String href = m.group(1);
+                    if (href.contains("uddg=")) {
+                        int u = href.indexOf("uddg=") + 5;
+                        int amp = href.indexOf('&', u);
+                        href = java.net.URLDecoder.decode(amp > u ? href.substring(u, amp) : href.substring(u), "UTF-8");
+                    }
+                    String title = stripHtml(m.group(2));
+                    String snip = sm.find() ? stripHtml(sm.group(1)) : "";
+                    if (!title.isEmpty() && href.startsWith("http")) {
+                        Result r = new Result();
+                        r.title = title;
+                        r.url = href;
+                        r.snippet = snip;
+                        r.engine = "DuckDuckGo";
+                        out.add(r);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (out.isEmpty()) {
             Result r = new Result();
             r.title = "لا نتائج مباشرة";
             r.url = "https://duckduckgo.com/?q=" + URLEncoder.encode(query, "UTF-8");
-            r.snippet = "DuckDuckGo Instant Answer لم يجد نتيجة مباشرة — افتح الرابط للبحث الكامل على الويب.";
+            r.snippet = "DuckDuckGo لم يجد نتيجة مباشرة — افتح الرابط للبحث الكامل على الويب.";
             r.engine = "DuckDuckGo";
             out.add(r);
         }
         return out;
+    }
+
+    private static String stripHtml(String s) {
+        if (s == null) return "";
+        return s.replaceAll("<[^>]+>", "")
+                .replace("&amp;", "&").replace("&quot;", "\"")
+                .replace("&#x27;", "'").replace("&lt;", "<").replace("&gt;", ">")
+                .replaceAll("\\s+", " ").trim();
     }
 
     private static void collectTopics(JSONArray arr, List<Result> out, String query) {
@@ -365,32 +425,51 @@ public class SearchEngines {
     }
 
     private static String httpRaw(String urlStr, String method, String body, String[][] headers) throws Exception {
-        HttpURLConnection con = (HttpURLConnection) new URL(urlStr).openConnection();
-        con.setConnectTimeout(15000);
-        con.setReadTimeout(20000);
-        con.setRequestMethod(method);
-        con.setRequestProperty("User-Agent", "HeroesGPT/8.0");
-        con.setRequestProperty("Accept", "application/json");
-        if (headers != null) for (String[] h : headers) con.setRequestProperty(h[0], h[1]);
-        if (body != null) {
-            con.setDoOutput(true);
-            con.setRequestProperty("Content-Type", "application/json");
-            OutputStream os = con.getOutputStream();
-            os.write(body.getBytes(StandardCharsets.UTF_8));
-            os.close();
+        Exception last = null;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                HttpURLConnection con = (HttpURLConnection) new URL(urlStr).openConnection();
+                con.setConnectTimeout(14000);
+                con.setReadTimeout(18000);
+                con.setRequestMethod(method);
+                con.setRequestProperty("User-Agent", "HeroesGPT/12.0");
+                con.setRequestProperty("Accept", "application/json");
+                if (headers != null) for (String[] h : headers) con.setRequestProperty(h[0], h[1]);
+                if (body != null) {
+                    con.setDoOutput(true);
+                    con.setRequestProperty("Content-Type", "application/json");
+                    OutputStream os = con.getOutputStream();
+                    os.write(body.getBytes(StandardCharsets.UTF_8));
+                    os.close();
+                }
+                int code = con.getResponseCode();
+                InputStream in = code >= 400 ? con.getErrorStream() : con.getInputStream();
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                if (in != null) while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                if (in != null) in.close();
+                con.disconnect();
+                String resp = new String(bo.toByteArray(), StandardCharsets.UTF_8);
+                if (code >= 500 && attempt == 0) {
+                    last = new Exception("HTTP " + code);
+                    Thread.sleep(450);
+                    continue;
+                }
+                if (code >= 400) {
+                    String shortMsg = resp.length() > 180 ? resp.substring(0, 180) + "…" : resp;
+                    throw new Exception("HTTP " + code + (shortMsg.isEmpty() ? "" : " — " + shortMsg));
+                }
+                return resp;
+            } catch (Exception ex) {
+                last = ex;
+                if (attempt == 0 && (ex instanceof java.io.IOException)) {
+                    try { Thread.sleep(450); } catch (InterruptedException ignored) {}
+                    continue;
+                }
+                throw ex;
+            }
         }
-        int code = con.getResponseCode();
-        InputStream in = code >= 400 ? con.getErrorStream() : con.getInputStream();
-        ByteArrayOutputStream bo = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        if (in != null) while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-        if (in != null) in.close();
-        String resp = new String(bo.toByteArray(), StandardCharsets.UTF_8);
-        if (code >= 400) {
-            String shortMsg = resp.length() > 180 ? resp.substring(0, 180) + "…" : resp;
-            throw new Exception("HTTP " + code + (shortMsg.isEmpty() ? "" : " — " + shortMsg));
-        }
-        return resp;
+        throw last != null ? last : new Exception("Search request failed");
     }
 }

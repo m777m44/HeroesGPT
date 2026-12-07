@@ -1,25 +1,8 @@
 {
-  "versionCode": 11,
-  "versionName": "11.0.0",
-  "minSdk": 26,
-  "mandatory": false,
-  "size": 91367217,
-  "sha256": "27df4f2b75b8d3e2b9867c3c65878000f260f1c721d0fd81c6e3673331b130f2",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v11.0/HeroesGPT-v11.0.apk",
-  "apk": "https://github.com/m777m44/HeroesGPT/releases/download/v11.0/HeroesGPT-v11.0.apk",
-  "url": "https://github.com/m777m44/HeroesGPT/releases/download/v11.0/HeroesGPT-v11.0.apk",
-  "notes": "HEROESGPT v11.0 · TITAN × PROJECT OMEGA — دمج كامل لمستودع dark-ps/Titan (ab4916f) بواجهته الأصلية (23 لغة مع دعم العربية RTL و10 رسوم TGS)، محرك Cloudflare Workers AI WebSocket المُصلح (glm-4.7-flash وglm-5.2 ونماذج @cf/*)، 1,002 مهارة مدمجة، 19 أداة Titan أصلية + 72 أداة OMEGA، عميل MCP حيّ عبر HTTP/SSE (2025-06-18)، محلّل curl لبناء مزوّدي API، خزنة مفاتيح AES-256-GCM ونسخ يومية مشفّرة ومصادقة scrypt ونسخ PTB2 احتياطي متوافق مع Titan. إضافة نماذج مجانية جديدة أبرزها OpenCode Zen / Mobile (big-pickle وglm-5.3-flash-free وdeepseek-v4.1-flash-free وmimo-v2.6-flash-free وnemotron وmuse-spark عبر /responses) مع تحديث حيّ من opencode.ai/zen/v1 وmodels.dev/api.json وOpenRouter :free (104 نماذج / 72 بلا مفتاح) ومحدّث داخلي ديناميكي. ملاحظة لمستخدمي v10.0: ثبّت v11.0 مرة واحدة من الرابط https://github.com/m777m44/HeroesGPT/releases/download/v11.0/HeroesGPT-v11.0.apk لتفعيل التحديث الداخلي الديناميكي لكل الإصدارات القادمة.",
-  "integrations": [
-    "dark-ps/Titan",
-    "OpenCode Zen / Mobile",
-    "Sanuu7/AndroidHarness",
-    "hari8421/Echo",
-    "RunanywhereAI/RCLI",
-    "EvolvingLMMs-Lab/the-harness",
-    "endorhq/rover",
-    "Tencent/WeKnora",
-    "AI4Finance-Foundation/FinRobot",
-    "mcpeak/cursor-security-automation",
-    "alok-108/phantom"
-  ]
+  "versionCode": 12,
+  "versionName": "12.0.0",
+  "tag": "v12.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v12.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v12.0.0/HeroesGPT-v12.0.0.apk",
+  "notes": "HEROESGPT v12.0.0 · HEROES ALL × BUDDY ANDROID: Unified 'Heroes All (هيروس الكل)' dark/light Buddy UI (#07070B + #D77757 / 6 accents + 4 surfaces + Geist fonts), 60fps smooth 360°-rotating & sine-bobbing 🤔/💭 thinking animation, full AccessibilityService phone control (UI tree, tap, type, scroll, swipe, open_app, API 30+ screenshot, point_out), floating Buddy mascot bubble & translucent chat sheet over any app, app-enforced NEEDS YOUR OK approval cards (Approve / Deny / Change) with password/payment hard blocks & nonced prompt-injection fencing, NotificationListenerService read & approved replies, local 127.0.0.1:8765 MCP server (256-bit per-install Bearer token, 35 tools), Alpine Linux proot bootstrapper & CLI agent MCP config (Claude Code, Codex, OpenCode, Gemini/Antigravity, Grok, Copilot, Pi), offline GGUF local model downloader (Gemma 4, Qwen 3.5, Qwen 2.5 Coder, SmolLM2), Sketchware Pro (.swb) + standalone Android APK + HTML5 game builder, SQLite session DB + persistent SAF folder picker, Voice STT/TTS, unified 9-engine Search All with caching, bundled ghorbelhamdi source repos (buddy-android c59e796 + 4 original repos), plus full v11 TITAN × NEXUS × OMEGA runtime."
 }

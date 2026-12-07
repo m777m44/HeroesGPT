@@ -397,4 +397,14 @@
     <string name="upd_current">إصدارك الحالي</string>
     <string name="upd_new">الإصدار الجديد</string>
     <string name="upd_notes">✨ ما الجديد في هذا الإصدار</string>
+
+    <!-- v12.0 — Heroes All × Buddy Android -->
+    <string name="buddy_accessibility_desc">Lets Heroes All (HEROESGPT) read the screen, tap, type, scroll, and assist you across apps — with app-enforced approval cards before any risky action and strict blocking of password/payment fields.</string>
+    <string name="buddy_notification_desc">Lets Heroes All read notifications and send replies when you explicitly approve.</string>
+    <string name="heroes_all_title">Heroes All</string>
+    <string name="heroes_all_ar">هيروس الكل</string>
+    <string name="buddy_needs_ok">NEEDS YOUR OK</string>
+    <string name="buddy_approve">Approve</string>
+    <string name="buddy_deny">Deny</string>
+    <string name="buddy_change">Change</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.heroes.gpt;
 
-import android.animation.ObjectAnimator;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -9,186 +10,233 @@ import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
-import android.view.animation.OvershootInterpolator;
 
 /**
- * مؤشر التفكير الاحترافي v2 — بدون أي إيموجي.
- * أيقونة صغيرة: حافظة (clipboard) بشريط مضيء يتحرك داخلها بحركة سلسة مستمرة،
- * وبجانبها كلمة "Thinking" — بظهور واختفاء متدرج ناعم 60fps.
+ * 60fps smooth thinking indicator for HEROESGPT v12 (Heroes All).
+ * Renders a gently 360°-rotating and vertically sine-wave floating 🤔 / 💭 emoji
+ * inside a subtle pulsing accent halo, paired with a crisp status caption and
+ * smooth fade-in / fade-out transitions. Reused across chat, floating bubble,
+ * search, team agents, and tool calls.
  */
 public class ThinkingView extends View {
 
-    private static final long SWEEP_MS = 1800;   // دورة انزلاق الشريط
-    private static final long FADE_MS = 260;     // مدة الظهور/الاختفاء
+    private final Paint haloPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint pillStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint emojiPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF pillRect = new RectF();
+    private final RectF arcRect = new RectF();
 
-    private static final int ACCENT = 0xFFD77757;
-    private static final int ACCENT2 = 0xFFE8A88C;
-    private static final int TEXT_MAIN = 0xFFEDEBE6;
-
-    private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint clip = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-    private float sweep = 0f;        // 0..1 موضع الشريط
-    private float alphaScale = 0f;   // 0..1
-
-    private ValueAnimator sweepAnim;
-    private ObjectAnimator fadeAnim;
+    private ValueAnimator animator;
+    private float phase = 0f; // 0..1 continuous cycle
+    private String emoji = "\uD83E\uDD14"; // 🤔
+    private String label = "Thinking";
     private boolean running = false;
-
-    private final RectF board = new RectF();
-    private final RectF barRect = new RectF();
-    private final RectF clipRect = new RectF();
+    private boolean compact = false;
 
     public ThinkingView(Context c) { this(c, null); }
 
     public ThinkingView(Context c, AttributeSet a) {
         super(c, a);
-        stroke.setStyle(Paint.Style.STROKE);
-        stroke.setColor(ACCENT);
-        line.setStyle(Paint.Style.STROKE);
-        line.setColor(0x44999999);
-        bar.setStyle(Paint.Style.FILL);
-        bar.setColor(ACCENT2);
-        clip.setStyle(Paint.Style.FILL);
-        clip.setColor(ACCENT);
-        text.setColor(TEXT_MAIN);
         setLayerType(LAYER_TYPE_HARDWARE, null);
+        float d = getResources().getDisplayMetrics().density;
+
+        pillPaint.setStyle(Paint.Style.FILL);
+        pillStrokePaint.setStyle(Paint.Style.STROKE);
+        pillStrokePaint.setStrokeWidth(1f * d);
+
+        haloPaint.setStyle(Paint.Style.FILL);
+
+        ringPaint.setStyle(Paint.Style.STROKE);
+        ringPaint.setStrokeWidth(1.8f * d);
+        ringPaint.setStrokeCap(Paint.Cap.ROUND);
+
+        emojiPaint.setTextAlign(Paint.Align.CENTER);
+        emojiPaint.setTextSize(20f * d);
+
+        labelPaint.setTextAlign(Paint.Align.LEFT);
+        labelPaint.setTextSize(12.5f * d);
+        labelPaint.setTypeface(BuddyTheme.mono(c));
+
+        refreshColors();
     }
 
-    /** متوافقة مع الاستدعاءات القديمة — التصميم الجديد لا يستخدم رموزًا. */
-    public void setGlyph(String g) { invalidate(); }
+    public void refreshColors() {
+        Context c = getContext();
+        int acc = BuddyTheme.accent(c);
+        pillPaint.setColor(BuddyTheme.surface(c));
+        pillStrokePaint.setColor(BuddyTheme.border(c));
+        haloPaint.setColor(BuddyTheme.withAlpha(acc, 38));
+        ringPaint.setColor(acc);
+        labelPaint.setColor(BuddyTheme.textDim(c));
+    }
 
-    /** يبدأ العرض مع fade-in ناعم — آمن للاستدعاء المتكرر. */
-    public void start() {
-        if (running) return;
-        running = true;
-        setVisibility(VISIBLE);
-
-        sweepAnim = ValueAnimator.ofFloat(0f, 1f);
-        sweepAnim.setDuration(SWEEP_MS);
-        sweepAnim.setRepeatCount(ValueAnimator.INFINITE);
-        sweepAnim.setInterpolator(new LinearInterpolator());
-        sweepAnim.addUpdateListener(a -> {
-            sweep = (float) a.getAnimatedValue();
+    /** Toggle 🤔 (thinking face) or 💭 (thought balloon) or any custom emoji glyph. */
+    public void setGlyph(String glyph) {
+        if (glyph != null && !glyph.isEmpty()) {
+            this.emoji = glyph;
             invalidate();
-        });
-
-        fadeAnim = ObjectAnimator.ofFloat(this, "alphaScale", 0f, 1f);
-        fadeAnim.setDuration(FADE_MS);
-        fadeAnim.setInterpolator(new OvershootInterpolator(0.6f));
-
-        sweepAnim.start();
-        fadeAnim.start();
+        }
     }
 
-    /** يوقف العرض مع fade-out ناعم. */
+    public void setCompact(boolean compact) {
+        this.compact = compact;
+        invalidate();
+    }
+
+    public void setLabel(String text) {
+        this.label = (text == null || text.trim().isEmpty()) ? "Thinking" : text.trim();
+        invalidate();
+    }
+
+    public void start() {
+        start("Thinking");
+    }
+
+    public void start(String statusLabel) {
+        start(statusLabel, "\uD83E\uDD14"); // 🤔
+    }
+
+    public void start(String statusLabel, String glyph) {
+        refreshColors();
+        if (statusLabel != null && !statusLabel.trim().isEmpty()) {
+            this.label = statusLabel.trim();
+        } else {
+            this.label = "Thinking";
+        }
+        if (glyph != null && !glyph.isEmpty()) {
+            this.emoji = glyph;
+        }
+        animate().cancel();
+        if (getVisibility() != VISIBLE) {
+            setAlpha(0f);
+            setVisibility(VISIBLE);
+        }
+        animate().alpha(1f).setDuration(240).setListener(null).start();
+
+        if (!running) {
+            running = true;
+            if (animator != null) animator.cancel();
+            // 4.2s smooth continuous rotation + dual sine-wave bob at native 60/120fps
+            animator = ValueAnimator.ofFloat(0f, 1f);
+            animator.setDuration(4200L);
+            animator.setRepeatCount(ValueAnimator.INFINITE);
+            animator.setRepeatMode(ValueAnimator.RESTART);
+            animator.setInterpolator(new LinearInterpolator());
+            animator.addUpdateListener(a -> {
+                phase = (float) a.getAnimatedValue();
+                postInvalidateOnAnimation();
+            });
+            animator.start();
+        }
+    }
+
     public void stop() {
-        if (!running) { setVisibility(GONE); return; }
+        if (!running && getVisibility() != VISIBLE) return;
         running = false;
-        if (sweepAnim != null) sweepAnim.cancel();
-        ObjectAnimator out = ObjectAnimator.ofFloat(this, "alphaScale", alphaScale, 0f);
-        out.setDuration(FADE_MS);
-        out.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator a) {
-                setVisibility(GONE);
-                invalidate();
+        animate().cancel();
+        animate().alpha(0f).setDuration(220).setListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (!running) {
+                    if (animator != null) {
+                        animator.cancel();
+                        animator = null;
+                    }
+                    setVisibility(GONE);
+                }
             }
-        });
-        out.start();
+        }).start();
     }
 
-    public boolean isRunning() { return running; }
+    public boolean isRunning() {
+        return running;
+    }
 
-    /** يستدعيه نظام الرسم لضبط الأحجام حسب الحجم الفعلي للعرض. */
     @Override
-    protected void onSizeChanged(int w, int h, int ow, int oh) {
-        super.onSizeChanged(w, h, ow, oh);
-        float icon = h * 0.52f;                     // ارتفاع الحافظة
-        text.setTextSize(Math.max(icon * 0.42f, h * 0.22f));
-        stroke.setStrokeWidth(Math.max(2f, icon * 0.055f));
-        line.setStrokeWidth(Math.max(2f, icon * 0.05f));
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (animator != null) {
+            animator.cancel();
+            animator = null;
+        }
+        running = false;
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        if (alphaScale <= 0.01f) return;
-        int a = (int) (255 * alphaScale);
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 0 || h <= 0) return;
 
-        float w = getWidth(), h = getHeight();
-        String label = "Thinking";
-        float tw = text.measureText(label);
-        float iconH = h * 0.52f;
-        float iconW = iconH * 0.78f;
-        float gap = iconH * 0.22f;
-        float groupW = iconW + gap + tw;
+        float d = getResources().getDisplayMetrics().density;
+        float cy = h * 0.5f;
+        // Soft vertical sine wave bob (two smooth waves per full 360° cycle)
+        double rad = phase * Math.PI * 2.0;
+        float bob = (float) Math.sin(rad * 2.0) * (3.2f * d);
+        float angleDeg = phase * 360f;
+        float pulse = 0.5f + 0.5f * (float) Math.sin(rad * 2.0);
 
-        float x0 = (w - groupW) / 2f;
-        float cy = h / 2f;
-
-        // ===== الحافظة =====
-        float bx = x0, by = cy - iconH / 2f;
-        board.set(bx, by, bx + iconW, by + iconH);
-        stroke.setAlpha(a);
-        float r = iconW * 0.18f;
-        canvas.drawRoundRect(board, r, r, stroke);
-
-        // مشبك الحافظة العلوي
-        float clipW = iconW * 0.34f, clipH = iconH * 0.14f;
-        clipRect.set(bx + (iconW - clipW) / 2f, by - clipH * 0.45f,
-                bx + (iconW + clipW) / 2f, by + clipH * 0.45f);
-        clip.setAlpha(a);
-        canvas.drawRoundRect(clipRect, clipH * 0.4f, clipH * 0.4f, clip);
-
-        // ===== أسطر النص الخافتة داخل الحافظة =====
-        float padX = iconW * 0.16f;
-        float innerW = iconW - padX * 2f;
-        float lineY0 = by + iconH * 0.34f;
-        float lineGap = iconH * 0.20f;
-        line.setAlpha((int) (a * 0.55f));
-        for (int i = 0; i < 3; i++) {
-            float ly = lineY0 + i * lineGap;
-            if (ly > by + iconH - padX * 0.8f) break;
-            float lw = innerW * (i == 2 ? 0.62f : 0.92f);
-            canvas.drawLine(bx + padX, ly, bx + padX + lw, ly, line);
+        if (compact) {
+            float cx = w * 0.5f;
+            float r = Math.min(w, h) * 0.38f;
+            haloPaint.setAlpha((int) (26 + pulse * 36));
+            canvas.drawCircle(cx, cy + bob, r * (1.0f + pulse * 0.12f), haloPaint);
+            arcRect.set(cx - r, cy + bob - r, cx + r, cy + bob + r);
+            canvas.drawArc(arcRect, angleDeg, 110f, false, ringPaint);
+            drawRotatingEmoji(canvas, cx, cy + bob, angleDeg, r * 1.15f);
+            return;
         }
 
-        // ===== الشريط المضيء المنزلق (حركة سلسة مستمرة) =====
-        // يتكرر عبر الأسطر الثلاثة: كل دورة ينزل أفقيًا ويهبط سطرًا
-        float phase = sweep * 3f;
-        int row = (int) phase % 3;
-        float frac = phase - (float) Math.floor(phase);
-        float ly = lineY0 + row * lineGap;
-        if (ly <= by + iconH - padX * 0.8f) {
-            float lw = innerW * (row == 2 ? 0.62f : 0.92f);
-            float barW = lw * 0.42f;
-            float bx0 = bx + padX + (lw - barW) * frac;
-            // شريط متلاشٍ الحواف (تدرّج أفقي ناعم)
-            float fadeEdge = 0.25f;
-            float edge = Math.min(Math.min(frac / fadeEdge, (1f - frac) / fadeEdge), 1f);
-            bar.setAlpha((int) (a * (0.35f + 0.65f * edge)));
-            barRect.set(bx0, ly - iconH * 0.045f, bx0 + barW, ly + iconH * 0.045f);
-            canvas.drawRoundRect(barRect, iconH * 0.045f, iconH * 0.045f, bar);
-        }
+        // Animated dots
+        int dotCount = ((int) (phase * 12f)) % 4;
+        String dots = dotCount == 0 ? "" : dotCount == 1 ? "." : dotCount == 2 ? ".." : "...";
+        String fullText = label + dots;
+        float textWidth = labelPaint.measureText(label + "...");
+        float padX = 14f * d;
+        float avatarR = 14f * d;
+        float pillH = Math.min(h - 6f * d, 38f * d);
+        float pillW = Math.min(w - 28f * d, padX + avatarR * 2f + 10f * d + textWidth + padX);
+        float left = 14f * d;
+        float top = cy - pillH * 0.5f;
 
-        // ===== كلمة Thinking =====
-        text.setAlpha(a);
-        float tx = bx + iconW + gap;
-        float ty = cy - (text.ascent() + text.descent()) / 2f;
-        canvas.drawText(label, tx, ty, text);
+        pillRect.set(left, top, left + pillW, top + pillH);
+        float corner = pillH * 0.5f;
+        canvas.drawRoundRect(pillRect, corner, corner, pillPaint);
+        canvas.drawRoundRect(pillRect, corner, corner, pillStrokePaint);
+
+        float cx = left + padX + avatarR;
+        float eCy = cy + bob * 0.72f;
+
+        // Soft glowing halo + sweeping 360° accent arc
+        haloPaint.setAlpha((int) (28 + pulse * 40));
+        canvas.drawCircle(cx, eCy, avatarR * (0.95f + pulse * 0.14f), haloPaint);
+        arcRect.set(cx - avatarR, eCy - avatarR, cx + avatarR, eCy + avatarR);
+        canvas.drawArc(arcRect, angleDeg, 125f, false, ringPaint);
+
+        // Smoothly 360°-rotating + bobbing 🤔 / 💭 emoji
+        drawRotatingEmoji(canvas, cx, eCy, angleDeg, 17f * d);
+
+        // Crisp secondary floating 💭 subtle indicator alternating if desired
+        Paint.FontMetrics fm = labelPaint.getFontMetrics();
+        float textY = cy - (fm.ascent + fm.descent) * 0.5f;
+        float textX = cx + avatarR + 10f * d;
+        canvas.save();
+        canvas.clipRect(textX, top, left + pillW - padX * 0.6f, top + pillH);
+        canvas.drawText(fullText, textX, textY, labelPaint);
+        canvas.restore();
     }
 
-    // ===== مستخدمة بواسطة ObjectAnimator =====
-    public float getAlphaScale() { return alphaScale; }
-    public void setAlphaScale(float v) { alphaScale = v; invalidate(); }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        if (sweepAnim != null) sweepAnim.cancel();
-        if (fadeAnim != null) fadeAnim.cancel();
+    private void drawRotatingEmoji(Canvas canvas, float cx, float cy, float angleDeg, float textSizePx) {
+        emojiPaint.setTextSize(textSizePx);
+        Paint.FontMetrics efm = emojiPaint.getFontMetrics();
+        float baselineOffset = -(efm.ascent + efm.descent) * 0.5f;
+        canvas.save();
+        canvas.rotate(angleDeg, cx, cy);
+        canvas.drawText(emoji, cx, cy + baselineOffset, emojiPaint);
+        canvas.restore();
     }
 }
