@@ -110,7 +110,7 @@
                 android:background="@drawable/bg_buddy_pill"
                 android:contentDescription="New chat"
                 android:padding="7dp"
-                android:src="@drawable/ic_new_chat"
+                android:src="@drawable/ic_edit"
                 android:tint="@color/text" />
         </LinearLayout>
 
@@ -191,12 +191,12 @@
                 android:id="@+id/con_update_action"
                 android:layout_width="wrap_content"
                 android:layout_height="26dp"
-                android:background="@drawable/bg_nexus_primary"
+                android:background="@drawable/bg_buddy_send"
                 android:gravity="center"
                 android:paddingStart="11dp"
                 android:paddingEnd="11dp"
                 android:text="تحديث"
-                android:textColor="@color/white"
+                android:textColor="#FFFFFFFF"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -332,12 +332,12 @@
                             android:id="@+id/con_open_nexus"
                             android:layout_width="wrap_content"
                             android:layout_height="34dp"
-                            android:background="@drawable/bg_nexus_primary"
+                            android:background="@drawable/bg_buddy_send"
                             android:gravity="center"
                             android:paddingStart="14dp"
                             android:paddingEnd="14dp"
                             android:text="NEXUS MODELS"
-                            android:textColor="@color/white"
+                            android:textColor="#FFFFFFFF"
                             android:textSize="9.5sp"
                             android:textStyle="bold" />
 
@@ -372,7 +372,7 @@
                             android:id="@+id/con_status_dot"
                             android:layout_width="5dp"
                             android:layout_height="5dp"
-                            android:background="@drawable/bg_status_dot" />
+                            android:background="@drawable/bg_buddy_send" />
 
                         <TextView
                             android:id="@+id/con_status_text"
@@ -570,7 +570,7 @@
                         android:background="@drawable/bg_buddy_approve"
                         android:gravity="center"
                         android:text="@string/buddy_approve"
-                        android:textColor="@color/white"
+                        android:textColor="#FFFFFFFF"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
 
@@ -650,12 +650,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="26dp"
                     android:layout_marginStart="4dp"
-                    android:background="@drawable/bg_nexus_primary"
+                    android:background="@drawable/bg_buddy_send"
                     android:gravity="center"
                     android:paddingStart="10dp"
                     android:paddingEnd="10dp"
                     android:text="🚀 APK"
-                    android:textColor="@color/white"
+                    android:textColor="#FFFFFFFF"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
 
@@ -840,18 +840,19 @@
                             android:padding="7dp"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_arrow_up"
-                            android:tint="@color/white" />
+                            android:tint="#FFFFFFFF" />
 
-                        <ImageButton
+                        <TextView
                             android:id="@+id/con_stop"
                             android:layout_width="34dp"
                             android:layout_height="34dp"
-                            android:background="@drawable/bg_stop_button"
+                            android:background="@drawable/bg_buddy_deny"
                             android:contentDescription="Stop"
-                            android:padding="8dp"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/ic_stop"
-                            android:tint="@color/white"
+                            android:gravity="center"
+                            android:text="■"
+                            android:textColor="@color/danger"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
                             android:visibility="gone" />
                     </FrameLayout>
                 </LinearLayout>
