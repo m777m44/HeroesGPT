@@ -71,7 +71,7 @@ public class NexusActivity extends Activity {
         header.addView(titles, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         titles.addView(NexusUi.text(this, "NEXUS // MODELS", 19, NexusUi.TEXT, true));
-        TextView sub = NexusUi.text(this, "MODEL FABRIC · OPENCODE · TITAN · OMEGA", 9.5f,
+        TextView sub = NexusUi.text(this, "MODEL FABRIC · UNIFIED BY HEROESGPT", 9.5f,
                 NexusUi.CYAN, true);
         sub.setLetterSpacing(0.12f);
         titles.addView(sub);
@@ -103,7 +103,7 @@ public class NexusActivity extends Activity {
         heroContent.setOrientation(LinearLayout.VERTICAL);
         hero.addView(heroContent, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView eyebrow = NexusUi.text(this, "HEROESGPT v11 · TITAN × OMEGA", 10,
+        TextView eyebrow = NexusUi.text(this, "HEROESGPT v14.0 · © 2026 HEROESGPT", 10,
                 NexusUi.CYAN, true);
         eyebrow.setLetterSpacing(0.13f);
         heroContent.addView(eyebrow);
@@ -112,7 +112,7 @@ public class NexusActivity extends Activity {
         headline.setPadding(0, NexusUi.dp(this, 7), 0, NexusUi.dp(this, 6));
         heroContent.addView(headline);
         TextView body = NexusUi.text(this,
-                "Kilo, OpenCode Zen / Mobile, Titan Cloudflare Playground, Pollinations, LLM7, OVHcloud, Qwen Guest, Puter, OpenRouter :free & local Ollama.",
+                "Kilo, OpenCode Zen / Mobile, HEROESGPT Cloudflare Playground, Pollinations, LLM7, OVHcloud, Qwen Guest, Puter, OpenRouter :free & local Ollama.",
                 12f, NexusUi.MUTED, false);
         heroContent.addView(body);
         stats = NexusUi.text(this, "", 11, NexusUi.MINT, true);
@@ -120,7 +120,7 @@ public class NexusActivity extends Activity {
         heroContent.addView(stats);
 
         search = new EditText(this);
-        search.setHint("Search model, provider (opencode, titan, gemma…)");
+        search.setHint("Search model, provider (opencode, cloudflare, gemma…)");
         search.setSingleLine(true);
         search.setTextSize(14);
         search.setTextColor(NexusUi.TEXT);
@@ -145,7 +145,7 @@ public class NexusActivity extends Activity {
         content.addView(chipsScroll, NexusUi.matchWrap(this));
         addChip(chips, "all", "ALL");
         addChip(chips, "opencode", "OPENCODE");
-        addChip(chips, "titan", "TITAN CF");
+        addChip(chips, "titan", "CLOUDFLARE");
         addChip(chips, "keyless", "KEYLESS");
         addChip(chips, "freekey", "FREE KEY");
         addChip(chips, "reasoning", "REASONING");
@@ -409,7 +409,7 @@ public class NexusActivity extends Activity {
             } else {
                 addBadge(badges, "KEYLESS", NexusUi.MINT);
             }
-            if (NexusCatalog.isTitanCloudflare(m)) addBadge(badges, "TITAN WS", NexusUi.VIOLET);
+            if (NexusCatalog.isTitanCloudflare(m)) addBadge(badges, "CF WS", NexusUi.VIOLET);
             if (m.reasoning) addBadge(badges, "REASONING", NexusUi.VIOLET);
             if (NexusCatalog.isCoding(m)) addBadge(badges, "CODING", NexusUi.CYAN);
             if (m.vision) addBadge(badges, "VISION", NexusUi.GOLD);

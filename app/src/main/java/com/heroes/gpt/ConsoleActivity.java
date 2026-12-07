@@ -2519,9 +2519,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         boolean acc = BuddyAccessibilityService.isConnected();
         boolean bub = FloatingBubbleService.isRunning();
         boolean mcp = BuddyMcpServer.isRunning();
-        String s = (mcp ? "فريق تلقائي · MCP :8765" : "فريق تلقائي جاهز")
-                + (acc ? " · Phone ON" : "")
-                + (bub ? " · Bubble ON" : "");
+        String s = (mcp ? "فريق تلقائي · \u2066MCP :8765\u2069" : "فريق تلقائي جاهز")
+                + (acc ? " · \u2066Phone ON\u2069" : "")
+                + (bub ? " · \u2066Bubble ON\u2069" : "");
         label.setText(s);
         label.setTextColor(acc ? BuddyTheme.ok(this) : BuddyTheme.textFaint(this));
         if (dot != null) {

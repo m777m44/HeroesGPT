@@ -382,7 +382,7 @@
                             android:ellipsize="end"
                             android:fontFamily="monospace"
                             android:maxLines="1"
-                            android:text="فريق تلقائي جاهز · MCP :8765"
+                            android:text="فريق تلقائي · &#x2066;MCP :8765&#x2069;"
                             android:textColor="@color/text_faint"
                             android:textSize="9.5sp" />
                     </LinearLayout>
@@ -393,7 +393,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:alpha="0.65"
-                        android:text="اسحب من اليسار للقائمة · © 2026 HEROESGPT"
+                        android:text="اسحب من اليسار للقائمة · &#x2066;© 2026 HEROESGPT&#x2069;"
                         android:textColor="@color/text_faint"
                         android:textSize="9.5sp" />
                 </LinearLayout>

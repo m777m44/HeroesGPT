@@ -453,7 +453,7 @@
                 android:gravity="center"
                 android:paddingTop="6dp"
                 android:paddingBottom="4dp"
-                android:text="© 2026 HEROESGPT · جميع الحقوق محفوظة"
+                android:text="&#x2066;© 2026 HEROESGPT&#x2069; · جميع الحقوق محفوظة"
                 android:textColor="@color/text_faint"
                 android:textSize="10sp" />
         </LinearLayout>
