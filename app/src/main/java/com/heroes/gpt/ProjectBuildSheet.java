@@ -318,7 +318,8 @@ public final class ProjectBuildSheet {
                             fullRepo = Github.createRepo(tok, repoSlug,
                                     appN + " — Built & published with HEROESGPT", isPriv);
                             Thread.sleep(1500L);
-                        } catch (Exception exists) {
+                        } catch (Github.HttpException exists) {
+                            if (exists.code != 422 || !String.valueOf(exists.getMessage()).toLowerCase(java.util.Locale.US).contains("already exists")) throw exists;
                             fullRepo = login + "/" + repoSlug;
                         }
                     }

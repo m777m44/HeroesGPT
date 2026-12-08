@@ -472,67 +472,53 @@ public final class CodeArtifacts {
      * previewable HTML document so multi-file web apps/games render seamlessly in WebView.
      */
     public static String mergeWebPreviewHtml(List<Artifact> all, Artifact focus) {
-        String html = null;
-        if (focus != null && ("html".equals(focus.ext) || "htm".equals(focus.ext))) {
-            html = focus.content;
+        List<Artifact> files = new ArrayList<>();
+        if (all != null) files.addAll(all);
+        // The editor's in-memory text must override its original artifact, not a different
+        // file with the same basename from an earlier response.
+        if (focus != null) {
+            boolean replaced = false;
+            for (int i = 0; i < files.size(); i++) {
+                Artifact a = files.get(i);
+                if (a == focus || (a != null && focus.id != null && focus.id.equals(a.id))) {
+                    files.set(i, focus); replaced = true; break;
+                }
+            }
+            if (!replaced) files.add(focus);
         }
-        StringBuilder cssBuf = new StringBuilder();
-        StringBuilder jsBuf = new StringBuilder();
-
-        if (all != null) {
-            for (Artifact a : all) {
-                if (a == null || a.content == null) continue;
-                if (html == null && ("html".equals(a.ext) || "htm".equals(a.ext))) {
-                    html = a.content;
-                } else if ("css".equals(a.ext) || "scss".equals(a.ext)) {
-                    cssBuf.append("\n/* ").append(a.fileName).append(" */\n").append(a.content).append("\n");
-                } else if ("js".equals(a.ext)) {
-                    jsBuf.append("\n// ").append(a.fileName).append("\n").append(a.content).append("\n");
+        Artifact entry = null;
+        if (focus != null && ("html".equals(focus.ext) || "htm".equals(focus.ext))) entry = focus;
+        if (entry == null) {
+            for (Artifact a : files) {
+                if (a != null && ("html".equals(a.ext) || "htm".equals(a.ext))) {
+                    entry = a;
+                    if ("index.html".equalsIgnoreCase(shortName(a.fileName))) break;
                 }
             }
         }
-        if (focus != null && "css".equals(focus.ext) && cssBuf.length() == 0) {
-            cssBuf.append(focus.content);
+        if (entry == null && focus != null && "svg".equals(focus.ext)) {
+            return "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+                    + "<body>" + (focus.content == null ? "" : focus.content) + "</body></html>";
         }
-        if (focus != null && "js".equals(focus.ext) && jsBuf.length() == 0) {
-            jsBuf.append(focus.content);
+        String html = entry == null
+                ? "<!DOCTYPE html><html><head><meta charset='utf-8'></head><body><div id='app'></div></body></html>"
+                : entry.content;
+        List<WebPreviewResolver.File> webFiles = new ArrayList<>();
+        for (Artifact a : files) {
+            if (a != null && a.fileName != null && a.content != null)
+                webFiles.add(new WebPreviewResolver.File(a.fileName, a.content));
         }
-
-        if (html == null) {
-            if (focus != null && "svg".equals(focus.ext)) {
-                return "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
-                        + "<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;"
-                        + "background:repeating-conic-gradient(#1c1c26 0% 25%,#14141c 0% 50%) 50%/20px 20px;}"
-                        + "svg{max-width:92vw;max-height:85vh;}</style></head><body>"
-                        + focus.content + "</body></html>";
+        String out = WebPreviewResolver.inline(html == null ? "" : html,
+                entry == null ? "index.html" : entry.fileName, webFiles);
+        if (entry == null && focus != null && focus.content != null) {
+            if ("css".equals(focus.ext)) {
+                out = out.replace("</head>", "<style>" + focus.content + "</style></head>")
+                        .replace("<div id='app'></div>", "<div id='app' class='card container app'><h1>Preview</h1><button>Action</button></div>");
+            } else if ("js".equals(focus.ext)) {
+                out = out.replace("</body>", "<script>" + focus.content + "</script></body>");
             }
-            // Synthesize demo host page when user only has CSS or JS files
-            String demoBody = (cssBuf.length() > 0)
-                    ? "<div class='card container app' style='padding:20px'><h1>HEROESGPT Live Preview</h1>"
-                    + "<p>CSS applied to preview container.</p><button>Action</button></div>"
-                    : "<div id='app' style='padding:16px;font-family:monospace;color:#eee'></div>";
-            html = "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-                    + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                    + "<title>HEROESGPT Preview</title></head><body style='margin:0;background:#0e0e14;color:#f5f5f7'>"
-                    + demoBody + "</body></html>";
         }
 
-        // Strip local external <link href="styles.css"> and <script src="app.js"> when inlining
-        String out = html;
-        if (cssBuf.length() > 0) {
-            out = out.replaceAll("(?i)<link[^>]+rel=[\"']stylesheet[\"'][^>]+href=[\"'](?!https?://)[^\"']+[\"'][^>]*>", "");
-            String styleTag = "<style>\n" + cssBuf + "\n</style>";
-            int headClose = out.toLowerCase(Locale.US).indexOf("</head>");
-            if (headClose >= 0) out = out.substring(0, headClose) + styleTag + out.substring(headClose);
-            else out = styleTag + "\n" + out;
-        }
-        if (jsBuf.length() > 0) {
-            out = out.replaceAll("(?i)<script[^>]+src=[\"'](?!https?://)[^\"']+[\"'][^>]*>\\s*</script>", "");
-            String scriptTag = "<script>\n" + jsBuf + "\n</script>";
-            int bodyClose = out.toLowerCase(Locale.US).lastIndexOf("</body>");
-            if (bodyClose >= 0) out = out.substring(0, bodyClose) + scriptTag + out.substring(bodyClose);
-            else out = out + "\n" + scriptTag;
-        }
         // Ensure responsive viewport meta for small screens
         if (!out.toLowerCase(Locale.US).contains("viewport")) {
             String vp = "<meta name='viewport' content='width=device-width,initial-scale=1.0,maximum-scale=2.0'>";

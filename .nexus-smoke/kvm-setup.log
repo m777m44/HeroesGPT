@@ -5,5 +5,5 @@ KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"
 + sudo udevadm control --reload-rules
 + sudo udevadm trigger --name-match=kvm
 + ls -l /dev/kvm
-crw-rw-rw- 1 root kvm 10, 232 Dec  8 15:42 /dev/kvm
+crw-rw-rw- 1 root kvm 10, 232 Dec  8 16:26 /dev/kvm
 + exit 0

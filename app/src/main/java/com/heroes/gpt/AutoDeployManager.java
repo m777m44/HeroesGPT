@@ -149,6 +149,12 @@ public final class AutoDeployManager {
             st.releaseUrl = st.repoUrl + "/releases";
         }
 
+        if (score != 100) {
+            st.phase = Phase.FAILED;
+            st.errorAr = "Auto-deploy requires a verified 100/100 evaluation.";
+            emit(listener, st);
+            return st;
+        }
         if (files.isEmpty()) {
             st.phase = Phase.FAILED;
             st.errorAr = AppLocale.t(appCtx, "No code files ready for auto-deploy.", "لا توجد ملفات كود جاهزة للنشر التلقائي.");
@@ -252,7 +258,7 @@ public final class AutoDeployManager {
             // Snapshot any prior workflow run ID so we only track our fresh run
             long previousRunId = 0L;
             try {
-                ProjectPackager.RunStatus prev = ProjectPackager.latestWorkflowRun(token, targetRepo);
+                ProjectPackager.RunStatus prev = ProjectPackager.latestWorkflowRun(token, targetRepo, "build-apk.yml");
                 if (prev != null) previousRunId = prev.runId;
             } catch (Throwable ignored) {}
 
@@ -285,6 +291,7 @@ public final class AutoDeployManager {
             boolean dispatchedManual = false;
             boolean buildSucceeded = false;
             long trackedRunId = 0L;
+            long trackedRunNumber = 0L;
 
             for (int tick = 1; tick <= 44; tick++) {
                 if (st.cancelled.get()) return;
@@ -293,9 +300,10 @@ public final class AutoDeployManager {
                 st.pollTick = tick;
 
                 try {
-                    ProjectPackager.RunStatus rs = ProjectPackager.latestWorkflowRun(token, targetRepo);
-                    if (rs != null && rs.runId != previousRunId) {
+                    ProjectPackager.RunStatus rs = ProjectPackager.latestWorkflowRun(token, targetRepo, "build-apk.yml");
+                    if (rs != null && rs.runId != previousRunId && cr.commitSha.equals(rs.headSha)) {
                         trackedRunId = rs.runId;
+                        trackedRunNumber = rs.runNumber;
                         if (rs.htmlUrl != null && !rs.htmlUrl.isEmpty()) {
                             st.actionsUrl = rs.htmlUrl;
                         }
@@ -351,7 +359,8 @@ public final class AutoDeployManager {
                 if (st.cancelled.get()) return;
                 try {
                     ProjectPackager.ReleaseApk cand = ProjectPackager.latestReleaseApk(token, targetRepo);
-                    if (cand != null && cand.apkUrl != null && cand.apkUrl.startsWith("https://")) {
+                    if (cand != null && cand.apkUrl != null && cand.apkUrl.startsWith("https://")
+                            && trackedRunNumber > 0 && ("v1.0." + trackedRunNumber).equals(cand.tag)) {
                         rel = cand;
                         break;
                     }
@@ -372,15 +381,7 @@ public final class AutoDeployManager {
                 st.statusAr = "✅ اكتمل النشر التلقائي بنجاح! (" + st.releaseTag + ")";
                 emit(listener, st);
             } else {
-                // Build succeeded; surface canonical latest releases link so user is never blocked
-                st.phase = Phase.DONE;
-                st.step = 4;
-                st.releaseTag = "latest";
-                st.releaseUrl = st.repoUrl + "/releases/latest";
-                st.apkName = st.repoSlug + ".apk";
-                st.apkDownloadUrl = st.repoUrl + "/releases/latest/download/app-release.apk";
-                st.statusAr = "✅ اكتمل البناء والنشر على GitHub Releases!";
-                emit(listener, st);
+                fail(st, listener, "نجح البناء لكن لم يُعثر على ملف APK منشور؛ تحقق من صفحة Releases.");
             }
         } catch (Throwable e) {
             String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();

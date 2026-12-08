@@ -53,6 +53,8 @@ public final class ProjectPackager {
 
     public static final class RunStatus {
         public long runId;
+        public long runNumber;
+        public String headSha = "";
         public String status = "";       // queued, in_progress, completed
         public String conclusion = "";   // success, failure, cancelled, ""
         public String htmlUrl = "";
@@ -97,13 +99,16 @@ public final class ProjectPackager {
 
     public static String sanitizePkg(String raw, String fallbackSlug) {
         String s = raw == null ? "" : raw.trim().toLowerCase(Locale.US);
-        s = s.replaceAll("[^a-z0-9._]", "");
-        if (!s.contains(".") || s.startsWith(".") || s.endsWith(".")) {
-            String slug = slugify(fallbackSlug);
-            if (slug.isEmpty() || Character.isDigit(slug.charAt(0))) slug = "app" + slug;
-            return "com.heroes." + slug;
+        if (s.isEmpty() || !s.contains(".")) s = "com.heroes." + slugify(fallbackSlug);
+        StringBuilder result = new StringBuilder();
+        for (String part : s.split("\\.", -1)) {
+            part = part.replaceAll("[^a-z0-9_]", "_").replaceAll("_+", "_");
+            if (part.isEmpty()) part = "app";
+            if (!Character.isLetter(part.charAt(0))) part = "app_" + part;
+            if (result.length() > 0) result.append('.');
+            result.append(part);
         }
-        return s;
+        return result.toString();
     }
 
     /** Curated Arabic → strictly-English hyphenated app-domain dictionary for clean GitHub repo names. */
@@ -359,7 +364,9 @@ public final class ProjectPackager {
         String pkg = sanitizePkg(packageName, slug);
         String pkgPath = pkg.replace('.', '/');
         ProjectKind kind = detectKind(artifacts);
-        if (forceWebApkWrapper && kind == ProjectKind.MULTI_LANG) kind = ProjectKind.WEB_APP;
+        if (forceWebApkWrapper && kind == ProjectKind.MULTI_LANG) {
+            throw new IllegalArgumentException("A non-web project needs an Android build configuration; a WebView cannot compile Rust, C/C++, Python or shell files.");
+        }
 
         List<Github.Entry> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
@@ -368,7 +375,11 @@ public final class ProjectPackager {
             boolean hasIndex = false;
             for (CodeArtifacts.Artifact a : artifacts) {
                 if (a == null || a.content == null) continue;
-                String rel = CodeArtifacts.shortName(a.fileName);
+                String rel = a.fileName == null ? "" : a.fileName.replace('\\', '/');
+                if (rel.isEmpty() || rel.startsWith("/") || rel.contains("../") || rel.contains("//"))
+                    throw new IllegalArgumentException("Invalid project path: " + rel);
+                if (seen.contains("app/src/main/assets/www/" + rel))
+                    throw new IllegalArgumentException("Duplicate project path: " + rel + ". Select one version before building.");
                 if ("index.html".equalsIgnoreCase(rel)) hasIndex = true;
                 addUnique(out, seen, "app/src/main/assets/www/" + rel, a.content);
                 addUnique(out, seen, "docs/" + rel, a.content); // GitHub Pages ready!
@@ -486,6 +497,8 @@ public final class ProjectPackager {
         Set<String> seen = new HashSet<>();
 
         ProjectKind kind = detectKind(artifacts);
+        if (kind == ProjectKind.MULTI_LANG) throw new IllegalArgumentException(
+                "Fast WebView build cannot compile a multi-language project. Supply an Android build configuration.");
         String wf = NadirCloudBridge.fastAndroidBuildWorkflow(ctx);
         if (wf != null && !wf.trim().isEmpty()) {
             addUnique(out, seen, ".github/workflows/android-build.yml", wf);
@@ -618,13 +631,21 @@ public final class ProjectPackager {
 
     /** Fetches latest GitHub Actions workflow run for the given repository. */
     public static RunStatus latestWorkflowRun(String token, String repo) throws Exception {
-        String json = readGitHub("GET", "/repos/" + repo + "/actions/runs?per_page=1", token);
+        return latestWorkflowRun(token, repo, null);
+    }
+
+    public static RunStatus latestWorkflowRun(String token, String repo, String workflow) throws Exception {
+        String suffix = workflow == null ? "/actions/runs?per_page=1"
+                : "/actions/workflows/" + workflow + "/runs?per_page=1";
+        String json = readGitHub("GET", "/repos/" + repo + suffix, token);
         JSONObject o = new JSONObject(json);
         JSONArray runs = o.optJSONArray("workflow_runs");
         if (runs == null || runs.length() == 0) return null;
         JSONObject r = runs.getJSONObject(0);
         RunStatus rs = new RunStatus();
         rs.runId = r.optLong("id", 0L);
+        rs.runNumber = r.optLong("run_number", 0L);
+        rs.headSha = r.optString("head_sha", "");
         rs.status = r.optString("status", "");
         rs.conclusion = r.optString("conclusion", "");
         if ("null".equals(rs.conclusion)) rs.conclusion = "";

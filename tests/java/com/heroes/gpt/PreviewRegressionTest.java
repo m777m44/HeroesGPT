@@ -1,0 +1,38 @@
+package com.heroes.gpt;
+
+import java.util.Arrays;
+import java.util.Collections;
+
+public final class PreviewRegressionTest {
+    private static void check(boolean ok, String message) { if (!ok) throw new AssertionError(message); }
+    public static void main(String[] args) {
+        String html = "<html><head><link href='css/main.css' rel='stylesheet'></head><body>" +
+                "<script src='js/first.js'></script><script src='js/second.js'></script></body></html>";
+        String merged = WebPreviewResolver.inline(html, "site/index.html", Arrays.asList(
+                new WebPreviewResolver.File("site/css/main.css", "body{color:red}"),
+                new WebPreviewResolver.File("site/js/first.js", "const first = 1;"),
+                new WebPreviewResolver.File("site/js/second.js", "const second = first + 1;"),
+                new WebPreviewResolver.File("unrelated.js", "THIS_MUST_NOT_RUN")));
+        check(merged.contains("body{color:red}"), "CSS resolution/attribute order");
+        check(merged.indexOf("const first") < merged.indexOf("const second"), "script order");
+        check(!merged.contains("THIS_MUST_NOT_RUN"), "unlinked file injected");
+        String bad = WebPreviewResolver.inline("<script src='../x.js'></script>", "index.html",
+                Collections.singletonList(new WebPreviewResolver.File("x.js", "bad()")));
+        check(!bad.contains("bad()"), "path traversal");
+        String duplicate = WebPreviewResolver.inline("<script src='app.js'></script>", "index.html", Arrays.asList(
+                new WebPreviewResolver.File("app.js", "old()"), new WebPreviewResolver.File("app.js", "newer()")));
+        check(!duplicate.contains("old()") && !duplicate.contains("newer()"), "ambiguous version selected");
+        String module = WebPreviewResolver.inline("<script type='module' src='m.js'></script>", "index.html",
+                Collections.singletonList(new WebPreviewResolver.File("m.js", "export const n = 1;")));
+        check(module.contains("src='m.js'"), "module semantics changed");
+        CodeArtifacts.Artifact a = new CodeArtifacts.Artifact();
+        a.id = "one"; a.ext = "html"; a.fileName = "index.html";
+        a.content = "<html><body>ORIGINAL</body></html>";
+        CodeArtifacts.Artifact edited = new CodeArtifacts.Artifact();
+        edited.id = a.id; edited.ext = a.ext; edited.fileName = a.fileName;
+        edited.content = "<html><body>EDITED</body></html>";
+        String preview = CodeArtifacts.mergeWebPreviewHtml(Collections.singletonList(a), edited);
+        check(preview.contains("EDITED") && !preview.contains("ORIGINAL"), "unsaved edit missing");
+        System.out.println("Preview regression tests passed");
+    }
+}
