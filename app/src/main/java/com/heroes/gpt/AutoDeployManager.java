@@ -151,10 +151,16 @@ public final class AutoDeployManager {
 
         if (files.isEmpty()) {
             st.phase = Phase.FAILED;
-            st.errorAr = "لا توجد ملفات كود جاهزة للنشر التلقائي.";
+            st.errorAr = AppLocale.t(appCtx, "No code files ready for auto-deploy.", "لا توجد ملفات كود جاهزة للنشر التلقائي.");
             emit(listener, st);
             return st;
         }
+
+        // v18.0.0 Studio Core Secret Sweep — auto-redact any accidental keys before pushing to GitHub!
+        try {
+            StudioCoreEngine.sweepSecrets(files, true);
+            StudioCoreEngine.saveSnapshot(appCtx, conversationId, "Pre-Deploy " + st.repoSlug, score, files);
+        } catch (Throwable ignored) {}
 
         final String token = ProjectPackager.savedGitHubToken(appCtx);
         if (token.isEmpty()) {

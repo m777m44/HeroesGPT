@@ -215,15 +215,20 @@ public final class ParchmentCodePanel {
         actStrip.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         actStrip.setPadding(dp(d, 10), 0, dp(d, 10), dp(d, 8));
 
+        final String lblFold = AppLocale.t(ctx, "\uD83D\uDCDC Fold Scroll", "\uD83D\uDCDC طي اللفافة");
+        final String lblUnfold = AppLocale.t(ctx, "\uD83D\uDCDC Unfold Scroll", "\uD83D\uDCDC فتح اللفافة");
+        final String lblChromaOn = AppLocale.t(ctx, "✨ Chroma", "✨ ألوان");
+        final String lblChromaOff = AppLocale.t(ctx, "◻ Static", "◻ ثابت");
+
         final TextView btnToggle = makePill(ctx, d,
-                initiallyExpanded ? "\uD83D\uDCDC طي اللفافة" : "\uD83D\uDCDC فتح اللفافة",
+                initiallyExpanded ? lblFold : lblUnfold,
                 BuddyTheme.withAlpha(goldRim, initiallyExpanded ? 42 : 26),
                 BuddyTheme.withAlpha(goldRim, 130),
                 goldRim, pillR, stroke);
         actStrip.addView(btnToggle);
         actStrip.addView(hSpacer(ctx, dp(d, 5)));
 
-        final TextView btnCopy = makePill(ctx, d, "📋 نسخ",
+        final TextView btnCopy = makePill(ctx, d, AppLocale.t(ctx, "📋 Copy", "📋 نسخ"),
                 surf2, border, dimCol, pillR, stroke);
         btnCopy.setOnClickListener(v -> {
             if (actions != null) actions.onCopy(art, btnCopy);
@@ -232,7 +237,9 @@ public final class ParchmentCodePanel {
         actStrip.addView(hSpacer(ctx, dp(d, 5)));
 
         TextView btnOpen = makePill(ctx, d,
-                art.previewable ? "📱 محاكي" : "✏ Mahdi",
+                art.previewable
+                        ? AppLocale.t(ctx, "📱 Preview", "📱 محاكي")
+                        : AppLocale.t(ctx, "✏ Edit", "✏ تعديل"),
                 BuddyTheme.withAlpha(acc, 30),
                 BuddyTheme.withAlpha(acc, 125),
                 acc, pillR, stroke);
@@ -246,7 +253,9 @@ public final class ParchmentCodePanel {
         actStrip.addView(hSpacer(ctx, dp(d, 5)));
 
         TextView btnEdit = makePill(ctx, d,
-                art.previewable ? "✏ تعديل" : "▶ تشغيل",
+                art.previewable
+                        ? AppLocale.t(ctx, "✏ Edit", "✏ تعديل")
+                        : AppLocale.t(ctx, "▶ Run", "▶ تشغيل"),
                 BuddyTheme.withAlpha(okCol, 24),
                 BuddyTheme.withAlpha(okCol, 115),
                 okCol, pillR, stroke);
@@ -258,7 +267,7 @@ public final class ParchmentCodePanel {
         });
         actStrip.addView(btnEdit);
 
-        final TextView btnChroma = makePill(ctx, d, "✨ ألوان",
+        final TextView btnChroma = makePill(ctx, d, lblChromaOn,
                 BuddyTheme.withAlpha(0xFF67E8F9, 26),
                 BuddyTheme.withAlpha(0xFFC084FC, 125),
                 light ? 0xFF6D28D9 : 0xFF67E8F9, pillR, stroke);
@@ -329,7 +338,9 @@ public final class ParchmentCodePanel {
         int extraFooterH = 0;
         if (chromaView.isTruncated()) {
             TextView fullBtn = new TextView(ctx);
-            fullBtn.setText("📜 فتح الملف كاملاً (+" + chromaView.getRemainingLines() + " سطر) · معاينة وتعديل حي ↗");
+            fullBtn.setText(AppLocale.t(ctx,
+                    "📜 Open full file (+" + chromaView.getRemainingLines() + " lines) · Live preview & edit ↗",
+                    "📜 فتح الملف كاملاً (+" + chromaView.getRemainingLines() + " سطر) · معاينة وتعديل حي ↗"));
             fullBtn.setTextColor(acc2);
             fullBtn.setTextSize(10.6f);
             fullBtn.setTypeface(BuddyTheme.sansBold(ctx), Typeface.BOLD);
@@ -370,7 +381,7 @@ public final class ParchmentCodePanel {
         btnChroma.setOnClickListener(v -> {
             boolean next = !chromaView.isChromaEnabled();
             chromaView.setChromaEnabled(next);
-            btnChroma.setText(next ? "✨ ألوان" : "◻ ثابت");
+            btnChroma.setText(next ? lblChromaOn : lblChromaOff);
             btnChroma.setTextColor(next ? (light ? 0xFF6D28D9 : 0xFF67E8F9) : dimCol);
             btnChroma.setBackground(BuddyTheme.round(
                     next ? BuddyTheme.withAlpha(0xFF67E8F9, 26) : surf2,
@@ -389,7 +400,7 @@ public final class ParchmentCodePanel {
             if (actions != null) actions.onExpandChanged(art.id, opening);
 
             statsTv.setText(statsLabel(art.lines, szStr, opening));
-            btnToggle.setText(opening ? "\uD83D\uDCDC طي اللفافة" : "\uD83D\uDCDC فتح اللفافة");
+            btnToggle.setText(opening ? lblFold : lblUnfold);
             btnToggle.setBackground(BuddyTheme.round(
                     BuddyTheme.withAlpha(goldRim, opening ? 42 : 26),
                     BuddyTheme.withAlpha(goldRim, opening ? 175 : 130), pillR, stroke));

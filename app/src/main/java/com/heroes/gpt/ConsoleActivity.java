@@ -174,6 +174,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private final java.util.Map<Integer, HeroesAgentsEngine.EvaluationReport> evalByPos = new java.util.HashMap<>();
     private final java.util.Map<Integer, AutoDeployManager.DeployState> deployByPos = new java.util.HashMap<>();
     private final java.util.Map<Integer, AutoDeployManager.DeployState> activeDeployHandles = new java.util.HashMap<>();
+    private final java.util.Map<Integer, List<SearchEngines.Result>> searchByPos = new java.util.HashMap<>();
+    private String activeSessionSeed = "chat_" + System.currentTimeMillis();
     private final java.util.List<CodeArtifacts.Artifact> importedArtifacts = new java.util.ArrayList<>();
     private android.speech.tts.TextToSpeech tts;
     private final java.util.concurrent.ExecutorService buddyPool =
@@ -182,11 +184,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        AppLocale.apply(this);
         CrashCatcher.install(this);
         BuddyTheme.applyWindowBars(this);
         try {
             setContentView(R.layout.activity_console);
             setup();
+            applyLocalization();
             handleIncoming(getIntent());
             CrashCatcher.reportIfCrashed(this);
         } catch (Throwable t) {
@@ -235,13 +239,23 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         Stores.setSetting(this, "last_version_seen", current);
         if (seen.isEmpty() || seen.equals(current)) return;
         new AlertDialog.Builder(this)
-                .setTitle("تم التحديث إلى HEROESGPT v" + current + " · Heroes All")
-                .setMessage("• شاشة رئيسية فائقة البساطة: سجل الدردشة + شريط الإدخال الموحّد (Heroes All) + أيقونة إعدادات عصرية (⚙) في الأعلى.\n"
-                        + "• دمج كامل للمزوّدين المكرّرين (Pollinations وKilo وCloudflare وغيرها) في بطاقة واحدة مع موازنة وتدوير تلقائي صامت.\n"
-                        + "• حركة التفكير الجديدة «M» (60fps) بتأثير التفتّت وإعادة التجمّع الانسيابي ونص «Thinking» بتدرّج لوني متحرّك لكل حرف.\n"
-                        + "• تشغيل صامت وتلقائي في الخلفية لـ HEROES Hub وHEROES Core Tools بدون ازدحام أزرار.\n"
-                        + "• إصلاح التجمّد أثناء بناء التطبيقات + نظام تحديث داخلي (OTA) عبر GitHub Releases API مع تحميل وتثبيت مباشر داخل التطبيق.")
-                .setPositiveButton("انطلق ✦", null)
+                .setTitle(AppLocale.t(this,
+                        "Updated to HEROESGPT v" + current + " · Unified Heroes All",
+                        "تم التحديث إلى HEROESGPT v" + current + " · Heroes All الموحّد"))
+                .setMessage(AppLocale.t(this,
+                        "• Deep System Merge: HEROESGPT Studio (Time Machine, Secret Sweep, Project X-ray, AES-256 Encrypted Backup), Programming & 10-specialist Agent Heroes merged directly into HEROES AGENTS.\n"
+                                + "• Ultra-Clean Sidebar: Removed Projects and hid Agent Heroes, Programming & Puter Keyless AI — all active silently in the background.\n"
+                                + "• Dynamic Glassmorphic Chat Background: Unique 60fps frosted aurora palette automatically derived per chat session ID.\n"
+                                + "• Full Bilingual Localization: Instant Arabic (RTL) ⇄ English (LTR) switch right inside Settings.\n"
+                                + "• 12 Keyless Parallel Search Engines: DuckDuckGo, SearXNG, Wikipedia, GitHub, StackOverflow, arXiv, Hacker News, Reddit, Wikidata, Crossref, Open Library & npm with animated multi-colored results UI.\n"
+                                + "• Smart Context Memory + enhanced syntax-aware animated code highlighting inside Parchment Scrolls.",
+                        "• دمج شامل للنظام: HEROESGPT Studio (آلة الزمن، فحص الأسرار، أشعة المشروع X-ray، النسخ المشفّر AES-256) وأدوات البرمجة و10 وكلاء Agent Heroes تعمل تلقائيًا داخل HEROES AGENTS.\n"
+                                + "• قائمة جانبية أنيقة وخالية من الازدحام: إزالة زر المشاريع وإخفاء Puter وProgramming وAgent Heroes مع استمرار عملها بصمت في الخلفية.\n"
+                                + "• خلفية زجاجية متحركة ديناميكية (60fps): ألوان فريدة تتغيّر تلقائيًا لكل محادثة حسب معرّفها.\n"
+                                + "• تعريب كامل فوري: زر تبديل سريع داخل الإعدادات بين العربية (RTL) والإنجليزية (LTR).\n"
+                                + "• 12 محرك بحث مجاني بدون مفتاح (متوازٍ وسريع) مع نصوص نتائج متحركة متعددة الألوان.\n"
+                                + "• ذاكرة سياق ذكية + تلوين برمجي متحرك محسّن داخل لفائف الكود."))
+                .setPositiveButton(AppLocale.t(this, "Let's go ✦", "انطلق ✦"), null)
                 .show();
     }
 
@@ -413,7 +427,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             i.putExtra("archived", true);
             startActivity(i);
         });
-        findViewById(R.id.side_projects).setOnClickListener(v -> openAndClose(ProjectsActivity.class));
+        // side_projects removed in v18.0.0; side_code / side_new_heroes / side_puter hidden & merged into core
         View sThemes = findViewById(R.id.side_themes);
         if (sThemes != null) sThemes.setOnClickListener(v -> {
             closeDrawer();
@@ -1151,8 +1165,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         logo.setAlpha(0f);
         logo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(320).start();
         EditText input = findViewById(R.id.con_input);
-        input.setHint(section.equals("code")
-                ? "Describe an app or script to build…" : "How can I help you today?");
+        input.setHint(AppLocale.t(this, "How can I help you today?", "كيف يمكنني مساعدتك اليوم؟"));
+        if (auroraView != null) {
+            auroraView.setChatGlassMode(false);
+        }
         updateSectionUi();
         updateAutoOverridePill();
     }
@@ -1187,7 +1203,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         code.setTextColor(codeMode ? BuddyTheme.text(this) : BuddyTheme.textDim(this));
         if (!chatStarted) {
             ((TextView) findViewById(R.id.con_greeting)).setText(
-                    codeMode ? "Programming" : "Good " + dayPart());
+                    AppLocale.greeting(this, Calendar.getInstance().get(Calendar.HOUR_OF_DAY)));
         }
     }
 
@@ -1197,6 +1213,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void showChat() {
+        String seed = (currentChatId != null && !currentChatId.trim().isEmpty())
+                ? currentChatId : activeSessionSeed;
+        if (auroraView != null) {
+            auroraView.setChatSessionSeed(seed);
+            auroraView.setChatGlassMode(true);
+        }
         if (chatStarted) return;
         chatStarted = true;
         findViewById(R.id.con_home).setVisibility(View.GONE);
@@ -1206,9 +1228,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         findViewById(R.id.con_title_pill).getLayoutParams().width =
                 ViewGroup.LayoutParams.WRAP_CONTENT;
         ((TextView) findViewById(R.id.con_title)).setText(
-                section.equals("code") ? "New build" : "New chat");
+                AppLocale.t(this, "New chat", "محادثة جديدة"));
         ((EditText) findViewById(R.id.con_input)).setHint(
-                section.equals("code") ? "Reply to the programming team" : "Reply to HEROESGPT");
+                AppLocale.t(this, "Reply to HEROESGPT", "رد على HEROESGPT"));
         refreshProjectBar();
     }
 
@@ -1218,10 +1240,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         box.removeAllViews();
         List<Stores.SavedChat> chats = Stores.activeChats(this);
         TextView count = findViewById(R.id.side_recents_count);
-        if (count != null) count.setText(chats.size() + " saved");
+        if (count != null) count.setText(chats.size() + AppLocale.t(this, " saved", " محفوظة"));
         if (chats.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("No saved chats yet — every conversation is kept automatically.");
+            empty.setText(AppLocale.t(this,
+                    "No saved chats yet — every conversation is kept automatically.",
+                    "لا توجد محادثات محفوظة بعد — تُحفظ كل محادثة تلقائيًا."));
             empty.setTextColor(getColor(R.color.text_faint));
             empty.setTextSize(11);
             empty.setLineSpacing(2, 1.1f);
@@ -1235,9 +1259,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(4), dp(3), dp(4), dp(3));
+            row.setPadding(dp(6), dp(3), dp(4), dp(3));
             row.setBackgroundResource(i == 0 ? R.drawable.bg_recent_selected
                     : android.R.drawable.list_selector_background);
+
+            // Unique dynamic aura color dot matching this chat's glassmorphic background theme!
+            int[] chatPal = AuroraBackgroundView.paletteForChat(chat.id);
+            View auraDot = new View(this);
+            auraDot.setBackground(BuddyTheme.round(chatPal[0],
+                    BuddyTheme.withAlpha(chatPal[1], 170), dp(99), Math.max(1, dp(1))));
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(8), dp(8));
+            dlp.setMarginStart(dp(6));
+            row.addView(auraDot, dlp);
 
             LinearLayout textBox = new LinearLayout(this);
             textBox.setOrientation(LinearLayout.VERTICAL);
@@ -1361,12 +1394,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             return;
         }
         currentChatId = chat.id;
-        section = "code".equals(chat.mode) ? "code" : "chat";
+        activeSessionSeed = chat.id;
+        section = "chat";
         messages.clear();
         expandedThoughts.clear();
         parsedCache.clear();
         parsedHashCache.clear();
         evalByPos.clear();
+        searchByPos.clear();
         cancelActiveDeploys();
         deployByPos.clear();
         boolean restored = false;
@@ -2133,6 +2168,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         lastUserText = null;
         lastWasTeam = false;
         currentChatId = null;
+        activeSessionSeed = "chat_" + System.currentTimeMillis() + "_" + (int) (Math.random() * 9999);
         pendingAttachments.clear();
         expandedArtifacts.clear();
         dismissedArtifacts.clear();
@@ -2140,6 +2176,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         parsedCache.clear();
         parsedHashCache.clear();
         evalByPos.clear();
+        searchByPos.clear();
         cancelActiveDeploys();
         deployByPos.clear();
         importedArtifacts.clear();
@@ -2463,7 +2500,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             TextView tv = findViewById(id);
             if (tv != null) tv.setTextColor(text);
         }
-        int[] sideMuted = {R.id.side_chats, R.id.side_projects, R.id.side_bubble, R.id.side_search,
+        int[] sideMuted = {R.id.side_chats, R.id.side_bubble, R.id.side_search,
                 R.id.side_keys, R.id.side_nexus, R.id.side_harness, R.id.side_omega,
                 R.id.side_vault, R.id.side_archived, R.id.side_services, R.id.side_puter};
         for (int id : sideMuted) {
@@ -2602,7 +2639,130 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 deepThinkEnabled = Orchestrator.MODE_DEEP.equals(mode);
                 updateAutoOverridePill();
             }
+            @Override public void onLanguageChanged(String lang) {
+                applyLocalization();
+            }
         });
+    }
+
+    /** Instant bilingual localization pass (Arabic RTL ⇄ English LTR) without restarting chat state. */
+    private void applyLocalization() {
+        AppLocale.apply(this);
+        boolean ar = AppLocale.isArabic(this);
+        int dir = ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR;
+        View root = findViewById(R.id.con_root);
+        if (root != null) root.setLayoutDirection(dir);
+        if (sidebar != null) sidebar.setLayoutDirection(dir);
+
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        TextView greet = findViewById(R.id.con_greeting);
+        if (greet != null) greet.setText(AppLocale.greeting(this, hour));
+        TextView sub = findViewById(R.id.con_subtitle);
+        if (sub != null) sub.setText(AppLocale.t(this,
+                "Ask, code, search & build apps · Unified Heroes All",
+                "اسأل، برمج، ابحث وابنِ التطبيقات · نظام Heroes All الموحّد"));
+        EditText input = findViewById(R.id.con_input);
+        if (input != null) {
+            input.setHint(chatStarted
+                    ? AppLocale.t(this, "Reply to HEROESGPT", "رد على HEROESGPT")
+                    : AppLocale.t(this, "How can I help you today?", "كيف يمكنني مساعدتك اليوم؟"));
+        }
+        TextView title = findViewById(R.id.con_title);
+        if (title != null && (!chatStarted || "New chat".equals(title.getText().toString())
+                || "محادثة جديدة".equals(title.getText().toString()))) {
+            title.setText(AppLocale.t(this, "New chat", "محادثة جديدة"));
+        }
+
+        // Sidebar labels
+        setTextIfPresent(R.id.side_brand_sub, AppLocale.t(this, "v18.0 · Unified Heroes All", "v18.0 · نظام Heroes All الموحّد"));
+        setTextIfPresent(R.id.side_new_chat, AppLocale.t(this, "New chat", "محادثة جديدة"));
+        setTextIfPresent(R.id.side_workspace_label, AppLocale.t(this, "WORKSPACE", "مساحة العمل"));
+        setTextIfPresent(R.id.side_chat, AppLocale.t(this, "Chat", "المحادثة"));
+        setTextIfPresent(R.id.side_chats, AppLocale.t(this, "All history", "كل السجل"));
+        setTextIfPresent(R.id.side_archived, AppLocale.t(this, "Archived", "المؤرشفة"));
+        setTextIfPresent(R.id.side_recents_label, AppLocale.t(this, "RECENTS", "المحادثات الأخيرة"));
+        setTextIfPresent(R.id.side_services, AppLocale.t(this, "Accounts & AI services", "الحسابات وخدمات الذكاء"));
+        setTextIfPresent(R.id.side_open_settings, AppLocale.t(this, "Settings & Tools", "الإعدادات والأدوات"));
+
+        refreshRecents();
+        if (adapter != null) adapter.notifyDataSetChanged();
+    }
+
+    private void setTextIfPresent(int id, String txt) {
+        View v = findViewById(id);
+        if (v instanceof TextView) ((TextView) v).setText(txt);
+    }
+
+    /** Renders a sleek frosted-glass inline search results strip with animated multi-colored ChromaTextView headers & titles. */
+    private void bindInlineSearchBox(LinearLayout box, List<SearchEngines.Result> sList) {
+        box.removeAllViews();
+        int st = Math.max(1, dp(1));
+        boolean light = BuddyTheme.isLight(this);
+        int bg = BuddyTheme.withAlpha(BuddyTheme.surface(this), light ? 232 : 186);
+        int chatAcc = auroraView != null ? auroraView.currentPrimaryColor() : BuddyTheme.accent(this);
+        box.setBackground(BuddyTheme.round(bg, BuddyTheme.withAlpha(chatAcc, 105), dp(14), st));
+        box.setPadding(dp(10), dp(8), dp(10), dp(8));
+
+        ChromaTextView head = new ChromaTextView(this);
+        head.setText(AppLocale.t(this,
+                "✦ Live Keyless Search · " + sList.size() + " ranked sources",
+                "✦ بحث حي مجاني · " + sList.size() + " مصدر مرتّب"));
+        head.setTextSize(11.5f);
+        head.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        head.setWaveDurationMs(3600L);
+        box.addView(head);
+
+        android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+        LinearLayout strip = new LinearLayout(this);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        strip.setPadding(0, dp(6), 0, dp(2));
+
+        int max = Math.min(6, sList.size());
+        for (int i = 0; i < max; i++) {
+            final SearchEngines.Result r = sList.get(i);
+            int ec = SearchEngines.accentForEngineName(r.engine);
+            LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.VERTICAL);
+            chip.setPadding(dp(10), dp(7), dp(10), dp(7));
+            chip.setBackground(BuddyTheme.round(
+                    BuddyTheme.withAlpha(BuddyTheme.bg(this), light ? 235 : 205),
+                    BuddyTheme.withAlpha(ec, 115), dp(11), st));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(178), ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) clp.setMarginStart(dp(7));
+            chip.setLayoutParams(clp);
+
+            TextView engTv = new TextView(this);
+            engTv.setText("● " + (r.engine == null || r.engine.isEmpty() ? "Web" : r.engine));
+            engTv.setTextSize(9.5f);
+            engTv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            engTv.setTextColor(ec);
+            engTv.setSingleLine(true);
+            chip.addView(engTv);
+
+            ChromaTextView tTv = new ChromaTextView(this);
+            tTv.setText(r.title == null || r.title.isEmpty() ? r.url : r.title);
+            tTv.setTextSize(11.2f);
+            tTv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tTv.setMaxLines(2);
+            tTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tTv.setPhaseOffset((i % 6) * 0.16f);
+            tTv.setWaveDurationMs(4400L);
+            tTv.setPadding(0, dp(2), 0, 0);
+            chip.addView(tTv);
+
+            chip.setOnClickListener(v -> {
+                if (r.url != null && !r.url.trim().isEmpty()) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(r.url)));
+                    } catch (Throwable ignored) {}
+                }
+            });
+            BuddyTheme.attachBounce(chip);
+            strip.addView(chip);
+        }
+        hsv.addView(strip);
+        box.addView(hsv);
     }
 
     // ---- BuddyGuard.ApprovalUi (inline NEEDS YOUR OK card) ----
@@ -2782,6 +2942,26 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 }
             }
 
+            // v18.0.0: Smart Context Memory + Direct Native HEROESGPT Studio Core Commands
+            try {
+                StudioCoreEngine.rememberFromPrompt(this, text);
+                String studioReply = StudioCoreEngine.tryHandleDirectStudioCommand(
+                        this,
+                        currentChatId != null ? currentChatId : activeSessionSeed,
+                        text,
+                        collectAllArtifacts());
+                if (studioReply != null && !studioReply.isEmpty()) {
+                    final String outStudio = studioReply;
+                    updateAi(ph, outStudio);
+                    setAiMeta(ph, "HEROES AGENTS · Studio Core ✓");
+                    ui.post(() -> {
+                        endThinking();
+                        persistConversation();
+                    });
+                    return;
+                }
+            } catch (Throwable ignored) {}
+
             // 1.5) Autonomous HEROES AGENTS Multi-Agent Build/Relay/Verify/Fix/Grade pipeline for App & Game requests!
             if (HeroesAgentsEngine.isBuildOrAppPrompt(text) && !Api.CANCEL.get()) {
                 List<CodeArtifacts.Artifact> existing = collectAllArtifacts();
@@ -2897,6 +3077,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     String query = text.length() > 160 ? text.substring(0, 160) : text;
                     List<SearchEngines.Result> rs = SearchEngines.search(this, "all", query);
                     if (rs != null && !rs.isEmpty()) {
+                        final List<SearchEngines.Result> snapRs = new ArrayList<>(rs);
+                        ui.post(() -> {
+                            searchByPos.put(ph, snapRs);
+                            if (adapter != null) adapter.notifyDataSetChanged();
+                        });
                         StringBuilder webBuf = new StringBuilder();
                         int max = Math.min(rs.size(), 6);
                         for (int i = 0; i < max; i++) {
@@ -2928,6 +3113,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             if (!bgHint.isEmpty()) {
                 sys = sys + "\n\n" + bgHint;
                 trace.append("⚙ Background vault/tools ready\n");
+            }
+            String progHint = HeroesAgentsEngine.programmingSpecialistHint(this, text);
+            if (!progHint.isEmpty()) {
+                sys = sys + "\n" + progHint;
+                trace.append("💻 Auto-Programming Mode · 10-specialist Agent Heroes team active\n");
             }
             String ctx = buildChatContext(text + extraContext.toString());
 
@@ -3265,8 +3455,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 TextView tv = row.findViewById(R.id.msg_user);
                 tv.setText(m[1]);
                 tv.setTextColor(textCol);
-                tv.setBackground(BuddyTheme.round(BuddyTheme.userBubble(ConsoleActivity.this),
-                        BuddyTheme.withAlpha(BuddyTheme.accent(ConsoleActivity.this), 72),
+                // Translucent frosted glass user bubble tinted softly with this chat's dynamic aura
+                int chatAccent = auroraView != null ? auroraView.currentPrimaryColor() : BuddyTheme.accent(ConsoleActivity.this);
+                int glassBubbleBg = BuddyTheme.withAlpha(BuddyTheme.userBubble(ConsoleActivity.this),
+                        BuddyTheme.isLight(ConsoleActivity.this) ? 232 : 204);
+                tv.setBackground(BuddyTheme.round(glassBubbleBg,
+                        BuddyTheme.withAlpha(chatAccent, 118),
                         cardR, stroke));
                 animateRowOnce(row, position);
                 return row;
@@ -3276,6 +3470,21 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             if (row == null) row = LayoutInflater.from(ConsoleActivity.this)
                     .inflate(R.layout.item_message_ai, parent, false);
             TextView thought = row.findViewById(R.id.msg_thought);
+            if (thought != null) {
+                thought.setText(AppLocale.t(ConsoleActivity.this, "Thought process", "عملية التفكير"));
+            }
+            // v18.0.0: Inline animated multi-colored keyless web search results strip
+            LinearLayout searchBox = row.findViewById(R.id.msg_search_box);
+            if (searchBox != null) {
+                List<SearchEngines.Result> sList = searchByPos.get(position);
+                if (sList != null && !sList.isEmpty()) {
+                    bindInlineSearchBox(searchBox, sList);
+                    searchBox.setVisibility(View.VISIBLE);
+                } else {
+                    searchBox.removeAllViews();
+                    searchBox.setVisibility(View.GONE);
+                }
+            }
             TextView body = row.findViewById(R.id.msg_ai);
             TextView meta = row.findViewById(R.id.msg_meta);
             TextView reasoning = row.findViewById(R.id.msg_reasoning);

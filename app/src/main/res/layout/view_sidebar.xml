@@ -46,7 +46,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="v17.0 · Heroes All Studio"
+                android:text="v18.0 · Unified Heroes All"
                 android:textColor="@color/accent"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -76,39 +76,32 @@
             android:paddingEnd="10dp"
             android:paddingBottom="18dp">
 
+            <!-- Hidden in v18.0.0: 10-specialist Agent Heroes runs invisibly inside HEROES AGENTS -->
             <TextView
                 android:id="@+id/side_new_heroes"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/side_new_chat"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="46dp"
                 android:background="@drawable/bg_glow_button"
+                android:contentDescription="New chat"
                 android:drawableStart="@drawable/ic_add"
                 android:drawablePadding="10dp"
                 android:drawableTint="#FFFFFFFF"
                 android:gravity="center_vertical"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
-                android:text="＋ New · Agent Heroes"
+                android:text="New chat"
                 android:textColor="#FFFFFFFF"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/side_new_chat"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_chip"
-                android:drawableStart="@drawable/ic_edit"
-                android:drawablePadding="10dp"
-                android:drawableTint="@color/text_dim"
-                android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="New chat"
-                android:textColor="@color/text_dim"
-                android:textSize="13sp" />
-
-            <TextView
+                android:id="@+id/side_workspace_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:paddingStart="10dp"
@@ -134,20 +127,12 @@
                 android:textColor="@color/text"
                 android:textSize="13.5sp" />
 
+            <!-- Hidden in v18.0.0: Programming tools merged automatically into HEROES AGENTS -->
             <TextView
                 android:id="@+id/side_code"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ic_code"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/text_dim"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="Programming"
-                android:textColor="@color/text_dim"
-                android:textSize="13.5sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_chats"
@@ -164,20 +149,7 @@
                 android:textColor="@color/text_dim"
                 android:textSize="13.5sp" />
 
-            <TextView
-                android:id="@+id/side_projects"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ic_grid"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/text_dim"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="Projects"
-                android:textColor="@color/text_dim"
-                android:textSize="13.5sp" />
+            <!-- Projects button removed entirely in v18.0.0 -->
 
             <!-- Consolidated into the top-right Settings gear menu (⚙️);
                  HEROES Hub & HEROES Core Tools run silently in the background. -->
@@ -267,6 +239,7 @@
                 android:paddingBottom="5dp">
 
                 <TextView
+                    android:id="@+id/side_recents_label"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -317,20 +290,12 @@
                 android:textColor="@color/text_dim"
                 android:textSize="13sp" />
 
+            <!-- Hidden in v18.0.0: Puter Keyless AI routed silently in background -->
             <TextView
                 android:id="@+id/side_puter"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ic_terminal_small"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/text_dim"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="Puter Keyless AI"
-                android:textColor="@color/text_dim"
-                android:textSize="13sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_apk_builder"
@@ -362,7 +327,7 @@
                 android:gravity="center"
                 android:paddingTop="6dp"
                 android:paddingBottom="4dp"
-                android:text="&#x2066;© 2026 HEROESGPT · v17.0&#x2069;"
+                android:text="&#x2066;© 2026 HEROESGPT · v18.0&#x2069;"
                 android:textColor="@color/text_faint"
                 android:textSize="10sp" />
         </LinearLayout>

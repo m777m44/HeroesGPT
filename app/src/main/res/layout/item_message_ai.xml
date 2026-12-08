@@ -51,6 +51,18 @@
         android:layout_marginBottom="2dp"
         android:visibility="gone" />
 
+    <!-- Inline animated multi-colored keyless web search sources strip (v18.0.0) -->
+    <LinearLayout
+        android:id="@+id/msg_search_box"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="4dp"
+        android:layout_marginBottom="4dp"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
     <!-- Clean prose summary (code blocks are moved into tidy collapsible file cards below!) -->
     <TextView
         android:id="@+id/msg_ai"

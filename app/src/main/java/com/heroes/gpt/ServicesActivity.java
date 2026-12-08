@@ -22,15 +22,22 @@ public class ServicesActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        AppLocale.apply(this);
         CrashCatcher.install(this);
         try {
             setContentView(R.layout.activity_services);
+            BuddyTheme.applyWindowBars(this);
             CrashCatcher.reportIfCrashed(this);
         } catch (Throwable t) {
             CrashCatcher.showErrorScreen(this, t);
             return;
         }
-        entries = ProviderDirectory.all();
+        // Hide Puter Keyless AI from manual UI — integrated silently in background AI routing!
+        List<ProviderDirectory.Entry> raw = ProviderDirectory.all();
+        entries = new java.util.ArrayList<>();
+        for (ProviderDirectory.Entry e : raw) {
+            if (!ProviderDirectory.PUTER.equals(e.id)) entries.add(e);
+        }
         findViewById(R.id.services_back).setOnClickListener(v -> finish());
         ListView list = findViewById(R.id.services_list);
         list.setAdapter(new BaseAdapter() {
