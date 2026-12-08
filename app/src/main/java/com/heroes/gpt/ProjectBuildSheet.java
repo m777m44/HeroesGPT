@@ -249,6 +249,13 @@ public final class ProjectBuildSheet {
         optRow.addView(getTokLink);
         body.addView(optRow);
 
+        CheckBox fastNoGradleCb = new CheckBox(activity);
+        fastNoGradleCb.setText("⚡ بناء سريع بدون Gradle (aapt2+d8 · ~35s)");
+        fastNoGradleCb.setTextColor(acc);
+        fastNoGradleCb.setTextSize(11f);
+        fastNoGradleCb.setChecked(false);
+        body.addView(fastNoGradleCb);
+
         // Live Build Status Box
         TextView statusTv = new TextView(activity);
         statusTv.setBackground(BuddyTheme.round(bgDeep, border, dp(activity, 12), st));
@@ -318,8 +325,12 @@ public final class ProjectBuildSheet {
                     final String targetRepo = fullRepo;
                     lastRepoFull[0] = targetRepo;
 
-                    List<Github.Entry> bundle = ProjectPackager.buildBundle(appN, pkgN, files, false);
-                    ui.post(() -> statusTv.setText("⏳ 3/4 جارٍ رفع " + bundle.size() + " ملف + محرك بناء APK السحابي إلى " + targetRepo + "…"));
+                    final boolean useFast = fastNoGradleCb.isChecked();
+                    List<Github.Entry> bundle = useFast
+                            ? ProjectPackager.buildFastNoGradleBundle(activity, appN, pkgN, files)
+                            : ProjectPackager.buildBundle(appN, pkgN, files, false);
+                    ui.post(() -> statusTv.setText("⏳ 3/4 جارٍ رفع " + bundle.size() + " ملف ("
+                            + (useFast ? "aapt2+d8 سريع" : "Gradle") + ") إلى " + targetRepo + "…"));
                     Github.CommitResult cr = Github.commitAll(tok, targetRepo, bundle, "",
                             "HEROESGPT: merge " + files.size() + " files & auto-build APK", "");
 
@@ -362,6 +373,21 @@ public final class ProjectBuildSheet {
                         addLinkBtn(activity, postBox, "⚙ فتح سجل GitHub Actions ↗", s2, border, dim, () -> {
                             openUrl(activity, actionsWeb);
                         });
+                        addLinkBtn(activity, postBox, "🪵 جلب خطأ آخر بناء فاشل (لنسخه وإصلاحه)", s2, border, acc, () -> {
+                            statusTv.setText("⏳ جارٍ فحص آخر سجل بناء فاشل من GitHub Actions…");
+                            new Thread(() -> {
+                                String err = NadirCloudBridge.fetchLatestFailedLog(tok, targetRepo, 0L);
+                                ui.post(() -> {
+                                    Utils.copy(activity, err);
+                                    statusTv.setText("🪵 (نُسخ تلقائيًا للحافظة):\n" + err);
+                                });
+                            }).start();
+                        });
+                        addLinkBtn(activity, postBox, "🤖 تشغيل وكيل سحابي CLI (11 وكلاء · Nadir)", s2,
+                                BuddyTheme.withAlpha(acc, 110), text, () -> {
+                                    NadirCloudBridge.showCloudAgentsSheet(activity,
+                                            "أصلح وطوّر وبناء APK لمشروع " + appN, "kilo");
+                                });
                     });
 
                     // Background live polling (up to 4 minutes while dialog is open)

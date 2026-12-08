@@ -1,10 +1,10 @@
 {
-  "versionCode": 14,
-  "versionName": "14.0.0",
-  "tag": "v14.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v14.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v14.0.0/HeroesGPT-v14.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v14.0.0.apk",
-  "sha256": "4893cbd15edae9831ce21b89d19563ff2b1587f27cee3ee64e19808b3e2a47b5",
-  "notes": "HEROESGPT v14.0.0 · © 2026 HEROESGPT: واجهة نظيفة ومنظمة بالكامل تدعم الشاشات الصغيرة (280dp–360dp والنافذة المقسّمة) بدون أزرار مبعثرة + زر مصغّر لاختيار جميع الموديلات (بحث وفلاتر) أسفل يسار مربع الكتابة مباشرة بجانب زر + للإرفاق + بطاقات ملفات/مربعات قابلة للطي تلقائيًا لكل كود أو سكربت مع تسمية ذكية حسب لغة البرمجة وزر نسخ وإظهار النص عند الضغط وزر ✕ بالأعلى لإلغاء الملف + معاينة حيّة فورية داخل التطبيق (WebView بإطار هاتف ووحدة تحكم JS، معاينة XML لأندرويد، Markdown، JSON، وتلوين وتعديل الكود) + دمج جميع ملفات المشروع ورفعها إلى GitHub مع بناء APK موقّع ونشر Release/Pages تلقائيًا مع متابعة حية وتثبيت مباشر أو تصدير ZIP و.swb ومواقع تحويل APK + توحيد جميع الأوضاع للعمل تلقائيًا كفريق واحد بسلاسة HEROESGPT Studio المدمج + توحيد كامل حقوق التطبيق باسم HEROESGPT."
+  "versionCode": 15,
+  "versionName": "15.0.0",
+  "tag": "v15.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v15.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v15.0.0/HeroesGPT-v15.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v15.0.0.apk",
+  "sha256": "a40be51872ebb45a25e122a6b3c43d584ab44d41d531d02d24840c2b8a64a98d",
+  "notes": "HEROESGPT v15.0.0 · HEROES AGENTS (© 2026 HEROESGPT): توحيد شامل لجميع الموديلات والوكلاء والاستوديوهات وHarness Hub داخل كيان واحد «HEROES AGENTS» في زر اختيار الموديل المصغّر أسفل يسار مربع الكتابة بجانب + + دمج أدوات OMEGA داخل النظام لتعمل تلقائيًا + تبديل وتسليم تلقائي ذكي بين الوكلاء عند انتهاء اللمت (Cloud/Kilo → Nemotron 550B → GLM → DeepSeek → Qwen → ERNIE → Pollinations → LLM7) حيث يطوّر كل وكيل ويصلح ويكمل كود الوكيل السابق + تشغيل وفحص تلقائي للتطبيق عبر محاكي WebView وUniversalRunner مع إصلاح ذاتي للأخطاء وإعادة التشغيل وبطاقة تقييم جودة نهائية (ممتاز / جيد جدًا / جيد / متوسط / فاشل) + دمج Mahdi Editor (محرر أكواد متعدد التبويبات، 50 لغة، 20 أداة مدمجة) + محاكي هاتف كامل بإطار وأزرار ألعاب وConsole REPL + مشغّل شامل لـ 45+ لغة برمجة وفتح أي ملف من الهاتف + دمج Gpt.Nader.heroes (8 نماذج Kilo مجانية + 14 وكيل CLI سحابي/محلي + بناء APK سريع بدون Gradle aapt2+d8 + خط Tajawal العربي) + 24 ثيم احترافي وتوحيد الاسم بالكامل إلى HEROES."
 }

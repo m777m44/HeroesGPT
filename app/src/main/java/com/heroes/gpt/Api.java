@@ -653,7 +653,7 @@ public class Api {
         if (isOpenCode && (lc.contains("freeusagelimiterror") || lc.contains("only be used in opencode")
                 || code == 429 || code == 402)) {
             return "⏳ OpenCode Zen: تم بلوغ الحد اليومي أو يتطلب مفتاح OpenCode Console مجاني (opencode.ai/console). "
-                    + "جرّب نموذجًا مجانيًا آخر مثل kilo-auto/free أو glm-4.7-flash (Titan Cloudflare) أو أضف مفتاح OPENCODE_API_KEY.";
+                    + "جرّب نموذجًا مجانيًا آخر مثل kilo-auto/free أو glm-4.7-flash (HEROES Cloudflare) أو أضف مفتاح OPENCODE_API_KEY.";
         }
         if (lc.contains("free_limit") || lc.contains("rate") || code == 429 || code == 402) {
             String w = extract(b, "Retry after ", "s");
@@ -661,9 +661,9 @@ public class Api {
                     + " وحاول مجددًا. يمكنك التبديل فورًا إلى kilo-auto/free أو glm-4.7-flash أو إضافة مفتاح مجاني في المصادر.";
         }
         if (code == 401 || code == 403) {
-            return "🔑 هذا المصدر يحتاج مفتاح API مجاني — افتح قسم «المصادر» أو إعدادات Titan وأضف مفتاحك.";
+            return "🔑 هذا المصدر يحتاج مفتاح API مجاني — افتح قسم «المصادر» أو إعدادات HEROES وأضف مفتاحك.";
         }
-        if (code == 404) return "🔍 المسار أو النموذج غير موجود في هذا المصدر — حدّث كتالوج NEXUS أو تحقق من اسم النموذج.";
+        if (code == 404) return "🔍 المسار أو النموذج غير موجود في هذا المصدر — حدّث كتالوج HEROES أو تحقق من اسم النموذج.";
         if (code >= 500) return "🛠 خادم المصدر مشغول مؤقتًا (" + code + ") — سيحاول التطبيق التبديل إلى مصدر آخر تلقائيًا.";
         return "HTTP " + code + " — " + trim(b);
     }

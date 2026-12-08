@@ -89,6 +89,17 @@
         android:orientation="vertical"
         android:visibility="gone" />
 
+    <!-- HEROES AGENTS Animated Quality Evaluation & Multi-Agent Relay Score Card (v15.0) -->
+    <LinearLayout
+        android:id="@+id/msg_eval_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="4dp"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
     <!-- Quick Merge / Preview / Build APK & GitHub Bar when message contains file artifacts -->
     <LinearLayout
         android:id="@+id/msg_bundle_bar"

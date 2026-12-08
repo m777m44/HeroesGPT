@@ -46,8 +46,9 @@
         android:layout_height="46dp"
         android:layout_marginTop="10dp"
         android:background="@drawable/bg_glow_button"
+        android:contentDescription="OPEN NEXUS MODEL FABRIC"
         android:gravity="center"
-        android:text="OPEN NEXUS MODEL FABRIC  ↗"
+        android:text="OPEN HEROES AGENTS FABRIC  ↗"
         android:textColor="#FF05080F"
         android:textSize="11sp"
         android:textStyle="bold" />

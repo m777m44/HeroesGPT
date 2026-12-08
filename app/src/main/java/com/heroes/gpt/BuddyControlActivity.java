@@ -107,7 +107,7 @@ public class BuddyControlActivity extends Activity {
         h1.setTextSize(17.5f);
         h1.setTypeface(BuddyTheme.sans(this), Typeface.BOLD);
         TextView sub = new TextView(this);
-        sub.setText("v14.0.0 · © 2026 HEROESGPT · All-in-One AI & APK Studio");
+        sub.setText("v15.0.0 · © 2026 HEROESGPT · HEROES AGENTS Studio");
         sub.setTextColor(BuddyTheme.textDim(this));
         sub.setTextSize(11.5f);
         sub.setTypeface(BuddyTheme.mono(this));

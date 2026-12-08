@@ -104,7 +104,7 @@ public final class SketchwareBuilder {
                     .put("color_control_highlight", "#33D77757")
                     .put("custom_icon", false)
                     .put("description", description == null ? "" : description)
-                    .put("generator", "HEROESGPT v14.0.0 · © 2026 HEROESGPT");
+                    .put("generator", "HEROESGPT v15.0.0 · © 2026 HEROESGPT");
 
             // 2. Sketchware 'file' descriptor (activities)
             JSONObject fileDesc = new JSONObject()

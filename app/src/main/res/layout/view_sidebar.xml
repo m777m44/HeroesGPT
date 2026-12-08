@@ -46,7 +46,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="v14.0 · All-in-One AI &amp; APK Studio"
+                android:text="v15.0 · HEROES AGENTS All-in-One Studio"
                 android:textColor="@color/accent"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -275,13 +275,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
                 android:background="?android:attr/selectableItemBackground"
+                android:contentDescription="NEXUS Models"
                 android:drawableStart="@drawable/ic_grid"
                 android:drawablePadding="12dp"
                 android:drawableTint="@color/accent"
                 android:gravity="center_vertical"
                 android:paddingStart="12dp"
                 android:paddingEnd="10dp"
-                android:text="NEXUS Models"
+                android:text="HEROES Models"
                 android:textColor="@color/text_dim"
                 android:textSize="13.5sp" />
 
@@ -290,13 +291,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
                 android:background="?android:attr/selectableItemBackground"
+                android:contentDescription="NEXUS Harness"
                 android:drawableStart="@drawable/ic_terminal_small"
                 android:drawablePadding="12dp"
                 android:drawableTint="@color/accent2"
                 android:gravity="center_vertical"
                 android:paddingStart="12dp"
                 android:paddingEnd="10dp"
-                android:text="Harness Hub"
+                android:text="HEROES Hub"
                 android:textColor="@color/text_dim"
                 android:textSize="13.5sp" />
 
@@ -305,13 +307,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
                 android:background="?android:attr/selectableItemBackground"
+                android:contentDescription="HEROESGPT OMEGA Tools"
                 android:drawableStart="@drawable/ms_build_circle"
                 android:drawablePadding="12dp"
                 android:drawableTint="@color/devil_purple"
                 android:gravity="center_vertical"
                 android:paddingStart="12dp"
                 android:paddingEnd="10dp"
-                android:text="HEROESGPT OMEGA Tools"
+                android:text="HEROES Core Tools (Auto)"
                 android:textColor="@color/text_dim"
                 android:textSize="13.5sp" />
 

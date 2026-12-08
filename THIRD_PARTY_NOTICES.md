@@ -1,8 +1,17 @@
-# Third-party sources bundled in HEROESGPT v12.0 · HEROES ALL × BUDDY ANDROID
+# Third-party sources bundled in HEROESGPT v15.0 · HEROES AGENTS
 
 HEROESGPT bundles source snapshots for inspection and interoperability. The
-application name, original Agent Heroes implementation, unified Heroes All runtime,
-and NEXUS/OMEGA/Buddy UI integrations remain HEROESGPT work. Upstream files are not relicensed by this project.
+application name, original Agent Heroes implementation, unified HEROES AGENTS engine,
+and UI integrations remain HEROESGPT work. Upstream files are not relicensed by this project.
+
+## m777m44 / Mahdi-editor (MIT) & Gpt.Nader.heroes integrations (v15.0)
+
+- **Mahdi-editor** (`https://github.com/m777m44/Mahdi-editor`, **MIT License**): Arabic RTL multi-tab code editor architecture (`MahdiEditorSheet.java`), 42-language toolchain installation map (`LanguageToolchain.kt` -> `UniversalRunner.java`), reference model entries (`BuiltinProviders.kt`), 20 built-in text/JSON/Arabic/crypto/diff utilities, and 8 editor color presets (`BuddyTheme.java`).
+- **Gpt.Nader.heroes** (`https://github.com/m777m44/Gpt.Nader.heroes`):
+  - `app/src/main/assets/engine/` (`runner.py`, `nadir-agent.yml`, `android-build.yml`, `nadir-engine-check.yml`) — 11-CLI-agent GitHub Actions orchestration & fast no-Gradle `aapt2 + javac + d8 + apksigner` APK build workflow (`NadirCloudBridge.java`).
+  - `app/src/main/assets/fonts/Tajawal-*.ttf` — Tajawal Arabic typeface (**SIL Open Font License 1.1**).
+  - Keyless Kilo Gateway v1 model registry (`https://ai-gateway.kilo.ai/api/v1`) and multi-runtime concepts (OpenCode / Claude Code / Antigravity).
+- **Wandbox Public Compiler API** (`https://wandbox.org/api/`): optional keyless multi-language execution backend invoked by `UniversalRunner.java` when executing non-local scripts.
 
 ## ghorbelhamdi / Buddy Android source & assets snapshot
 

@@ -83,11 +83,11 @@ public final class BuddyTheme {
                     0xFF4F8BFF, 0xFF38BDF8, 0xFF818CF8,
                     0xFF060A13, 0xFF0F1524, 0xFF172136, 0xFF253453,
                     0xFFF1F5FB, 0xFFFFFFFF, false),
-            new Preset("nexus_indigo", "NEXUS Midnight", "نيكسس ليلي", "NEXUS", "dark",
+            new Preset("nexus_indigo", "HEROES Midnight", "هيروز ليلي", "HEROES", "dark",
                     0xFF6366F1, 0xFF22D3EE, 0xFFA855F7,
                     0xFF050816, 0xFF0E1329, 0xFF171E3D, 0xFF283362,
                     0xFFEEF2FF, 0xFFFFFFFF, false),
-            new Preset("omega_synth", "OMEGA Synth", "أوميغا نيون", "OMEGA", "dark",
+            new Preset("omega_synth", "HEROES Synth", "هيروز نيون", "HEROES", "dark",
                     0xFFEC4899, 0xFF8B5CF6, 0xFF06B6D4,
                     0xFF0B0516, 0xFF160D29, 0xFF22153D, 0xFF3A2461,
                     0xFFFDF2F8, 0xFFFFFFFF, false),
@@ -131,10 +131,43 @@ public final class BuddyTheme {
                     0xFFD97757, 0xFFC29B61, 0xFF7FA99B,
                     0xFF161412, 0xFF211E1B, 0xFF2D2925, 0xFF403A34,
                     0xFFF5F0E6, 0xFFFFFDF9, false),
-            new Preset("cyber_gold", "Royal Obsidian", "أوبسيديان ملكي", "Sanuu7 / Vault", "dark",
+            new Preset("cyber_gold", "Royal Obsidian", "أوبسيديان ملكي", "HEROES Vault", "dark",
                     0xFFFBBF24, 0xFF818CF8, 0xFF38BDF8,
                     0xFF07080E, 0xFF111320, 0xFF1A1D30, 0xFF2E3350,
-                    0xFFFEFCE8, 0xFFFFFFFF, false)
+                    0xFFFEFCE8, 0xFFFFFFFF, false),
+            // 8 new presets integrated from Mahdi-Editor (MIT) & Antigravity
+            new Preset("dracula_pro", "Dracula Pro", "دراكولا برو", "Mahdi Editor", "dark",
+                    0xFFBD93F9, 0xFFFF79C6, 0xFF50FA7B,
+                    0xFF1E1F29, 0xFF282A36, 0xFF343746, 0xFF44475A,
+                    0xFFF8F8F2, 0xFFFFFFFF, false),
+            new Preset("tokyo_night", "Tokyo Night", "ليل طوكيو", "Mahdi Editor", "dark",
+                    0xFF7AA2F7, 0xFFBB9AF7, 0xFF7DCFFF,
+                    0xFF16161E, 0xFF1A1B26, 0xFF24283B, 0xFF3B4261,
+                    0xFFD5D6DB, 0xFFF1F2F6, false),
+            new Preset("catppuccin_mocha", "Catppuccin Mocha", "موكا هادئ", "Mahdi Editor", "dark",
+                    0xFFCBA6F7, 0xFFF5C2E7, 0xFF94E2D5,
+                    0xFF11111B, 0xFF1E1E2E, 0xFF313244, 0xFF45475A,
+                    0xFFEFF1F5, 0xFFFFFFFF, false),
+            new Preset("nord_frost", "Nord Frost", "جليد الشمال", "Mahdi Editor", "dark",
+                    0xFF88C0D0, 0xFF81A1C1, 0xFFA3BE8C,
+                    0xFF242933, 0xFF2E3440, 0xFF3B4252, 0xFF4C566A,
+                    0xFFECEFF4, 0xFFFFFFFF, false),
+            new Preset("gruvbox_warm", "Gruvbox Retro", "جروفبوكس دافئ", "Mahdi Editor", "dark",
+                    0xFFFE8019, 0xFFFABD2F, 0xFFB8BB26,
+                    0xFF1D2021, 0xFF282828, 0xFF3C3836, 0xFF504945,
+                    0xFFFBF1C7, 0xFFFFFBEA, false),
+            new Preset("monokai_vivid", "Monokai Vivid", "مونوكاي حيوي", "Mahdi Editor", "dark",
+                    0xFFF92672, 0xFFA6E22E, 0xFF66D9EF,
+                    0xFF1B1C16, 0xFF272822, 0xFF383830, 0xFF49483E,
+                    0xFFFAFAFA, 0xFFFFFFFF, false),
+            new Preset("one_dark_pro", "One Dark Pro", "ون دارك برو", "Antigravity", "dark",
+                    0xFF61AFEF, 0xFFC678DD, 0xFF98C379,
+                    0xFF1E222A, 0xFF282C34, 0xFF323842, 0xFF434B59,
+                    0xFFFAFAFA, 0xFFFFFFFF, false),
+            new Preset("mahdi_nadir_gold", "HEROES Agents Gold", "هيروز إيجنتس ذهبي", "HEROES v15", "dark",
+                    0xFF38BDF8, 0xFFFBBF24, 0xFF10B981,
+                    0xFF040712, 0xFF0C1224, 0xFF151F38, 0xFF263558,
+                    0xFFF0F9FF, 0xFFFFFFFF, true)
     };
 
     // Legacy 6-swatch array preserved for BuddyControlActivity
@@ -170,6 +203,8 @@ public final class BuddyTheme {
 
     private static Typeface geistSans;
     private static Typeface geistMono;
+    private static Typeface tajawalMed;
+    private static Typeface tajawalBold;
 
     private BuddyTheme() {}
 
@@ -454,6 +489,12 @@ public final class BuddyTheme {
     }
 
     public static Typeface sans(Context c) {
+        if (tajawalMed == null) {
+            try {
+                tajawalMed = Typeface.createFromAsset(c.getAssets(), "fonts/Tajawal-Medium.ttf");
+            } catch (Throwable ignored) {}
+        }
+        if (tajawalMed != null) return tajawalMed;
         if (geistSans == null) {
             try {
                 geistSans = Typeface.createFromAsset(c.getAssets(), "fonts/Geist.ttf");
@@ -462,6 +503,31 @@ public final class BuddyTheme {
             }
         }
         return geistSans;
+    }
+
+    public static Typeface sansBold(Context c) {
+        if (tajawalBold == null) {
+            try {
+                tajawalBold = Typeface.createFromAsset(c.getAssets(), "fonts/Tajawal-Bold.ttf");
+            } catch (Throwable t) {
+                tajawalBold = sans(c);
+            }
+        }
+        return tajawalBold;
+    }
+
+    /** Crisp one-shot tactile spring press feedback (never loops — safe for UiAutomator idle). */
+    public static void attachBounce(View v) {
+        if (v == null) return;
+        v.setOnTouchListener((view, ev) -> {
+            int act = ev.getActionMasked();
+            if (act == android.view.MotionEvent.ACTION_DOWN) {
+                view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(85L).start();
+            } else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) {
+                view.animate().scaleX(1f).scaleY(1f).setDuration(130L).start();
+            }
+            return false;
+        });
     }
 
     public static Typeface mono(Context c) {

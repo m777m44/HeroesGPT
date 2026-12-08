@@ -31,6 +31,7 @@ import java.util.Map;
 public final class NexusCatalog {
 
     public static final String KILO_BASE = "https://api.kilo.ai/api/gateway";
+    public static final String KILO_V1_BASE = "https://ai-gateway.kilo.ai/api/v1";
     public static final String OPENCODE_ZEN_BASE = "https://opencode.ai/zen/v1";
     public static final String OPENCODE_LOCAL_BASE = "http://127.0.0.1:4096/v1";
     public static final String MODELS_DEV_URL = "https://models.dev/api.json";
@@ -106,9 +107,35 @@ public final class NexusCatalog {
         List<NexusModel> out = new ArrayList<>();
 
         // 1) Keep kilo-auto/free FIRST (also verified by nexus-smoke.yml)
-        out.add(m("kilo-auto/free", "Harness · Kilo", KILO_BASE,
-                "موجّه مجاني تلقائي من AndroidHarness · ~200 طلب/ساعة لكل IP",
+        out.add(m("kilo-auto/free", "HEROES · Kilo", KILO_BASE,
+                "موجّه مجاني تلقائي بدون مفتاح · ~200 طلب/ساعة لكل IP",
                 true, false, true, 0));
+
+        // 1b) Gpt.Nader.heroes keyless Kilo Gateway v1 models (0 keys, 200 req/hr)
+        out.add(m("nvidia/nemotron-3-ultra-550b-a55b:free", "HEROES · Kilo v1", KILO_V1_BASE,
+                "نادر/Kilo · NVIDIA Nemotron 3 Ultra 550B مجاني عملاق للبرمجة والوكلاء",
+                true, false, true, 262144));
+        out.add(m("baidu/ernie-5.5-flash-preview:free", "HEROES · Kilo v1", KILO_V1_BASE,
+                "نادر/Kilo · ERNIE 5.5 Flash مجاني سريع ومتعدد المهام",
+                true, true, true, 131072));
+        out.add(m("nvidia/nemotron-3.5-super-vl:free", "HEROES · Kilo v1", KILO_V1_BASE,
+                "نادر/Kilo · Nemotron 3.5 Super VL (رؤية + استدلال + كود)",
+                true, true, true, 131072));
+        out.add(m("nvidia/nemotron-3.5-lightning:free", "HEROES · Kilo v1", KILO_V1_BASE,
+                "نادر/Kilo · Nemotron 3.5 Lightning فائق السرعة",
+                false, false, true, 131072));
+        out.add(m("recursive/flint-v1.1:free", "HEROES · Kilo v1", KILO_V1_BASE,
+                "نادر/Kilo · Recursive Flint v1.1 مجاني لهندسة البرمجيات",
+                true, false, true, 131072));
+        out.add(m("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "HEROES · Kilo v1", KILO_V1_BASE,
+                "نادر/Kilo · Nemotron 3 Nano Omni 30B Reasoning",
+                true, true, true, 131072));
+        out.add(m("liquid/lfm-3-1.7b:free", "HEROES · Kilo v1", KILO_V1_BASE,
+                "نادر/Kilo · Liquid LFM-3 1.7B خفيف وفوري",
+                false, false, true, 65536));
+        out.add(m("particle-ai/particle-1:free", "HEROES · Kilo v1", KILO_V1_BASE,
+                "نادر/Kilo · Particle-1 مجاني للاستدلال السريع",
+                true, false, true, 131072));
 
         // 2) OpenCode Zen / Mobile — keyless ($0 models via opencode.ai/zen/v1, optional OPENCODE_API_KEY)
         out.add(opencode("big-pickle",
@@ -160,25 +187,39 @@ public final class NexusCatalog {
                 "OpenCode Zen / Mobile · Muse Spark عبر /responses API تلقائيًا",
                 true, false, true, 128000));
 
-        // 3) Titan native Cloudflare Workers AI Playground (WebSocket · no key)
+        // 3) HEROES native Cloudflare Workers AI Playground (WebSocket · no key)
         out.add(cf("glm-4.7-flash",
-                "نموذج Titan الافتراضي · بث مباشر عبر Cloudflare Playground WebSocket بلا مفتاح",
+                "HEROES Cloudflare · GLM 4.7 Flash بث مباشر WebSocket بلا مفتاح",
                 true, true, 131072));
         out.add(cf("glm-5.2",
-                "نموذج Titan الرائد · بث مباشر عبر Cloudflare Playground WebSocket بلا مفتاح",
+                "HEROES Cloudflare · GLM 5.2 بث مباشر WebSocket بلا مفتاح",
                 true, true, 131072));
         out.add(cf("@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-                "Titan Cloudflare · Llama 3.3 70B FP8 سريع بلا مفتاح",
+                "HEROES Cloudflare · Llama 3.3 70B FP8 سريع بلا مفتاح",
                 false, true, 131072));
         out.add(cf("@cf/qwen/qwen2.5-coder-32b-instruct",
-                "Titan Cloudflare · Qwen 2.5 Coder 32B للبرمجة بلا مفتاح",
+                "HEROES Cloudflare · Qwen 2.5 Coder 32B للبرمجة بلا مفتاح",
                 false, true, 32768));
         out.add(cf("@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
-                "Titan Cloudflare · DeepSeek R1 Distill Qwen 32B للاستدلال بلا مفتاح",
+                "HEROES Cloudflare · DeepSeek R1 Distill Qwen 32B للاستدلال بلا مفتاح",
                 true, true, 81920));
         out.add(cf("@cf/mistralai/mistral-small-3.1-24b-instruct",
-                "Titan Cloudflare · Mistral Small 3.1 24B بلا مفتاح",
+                "HEROES Cloudflare · Mistral Small 3.1 24B بلا مفتاح",
                 false, true, 128000));
+
+        // 3b) Reference flagship entries from Mahdi-Editor BuiltinProviders.kt (keyed via keys.json / OpenRouter)
+        NexusModel claudeOpus47 = new NexusModel("anthropic/claude-opus-4.7", "Anthropic · OpenRouter", OPENROUTER_BASE,
+                "Mahdi-Editor · Claude Opus 4.7 الرائد للبرمجة العميقة (يحتاج مفتاح OpenRouter)");
+        claudeOpus47.keyless = false; claudeOpus47.reasoning = true; claudeOpus47.vision = true; claudeOpus47.tools = true; claudeOpus47.context = 200000;
+        out.add(claudeOpus47);
+        NexusModel claudeSonnet46 = new NexusModel("anthropic/claude-sonnet-4.6", "Anthropic · OpenRouter", OPENROUTER_BASE,
+                "Mahdi-Editor · Claude Sonnet 4.6 للوكلاء وتطوير التطبيقات (يحتاج مفتاح)");
+        claudeSonnet46.keyless = false; claudeSonnet46.reasoning = true; claudeSonnet46.vision = true; claudeSonnet46.tools = true; claudeSonnet46.context = 200000;
+        out.add(claudeSonnet46);
+        NexusModel gpt41 = new NexusModel("openai/gpt-4.1", "OpenAI · OpenRouter", OPENROUTER_BASE,
+                "Mahdi-Editor · GPT-4.1 سياق 1M للبرمجة (يحتاج مفتاح)");
+        gpt41.keyless = false; gpt41.vision = true; gpt41.tools = true; gpt41.context = 1047576;
+        out.add(gpt41);
 
         // 4) Pollinations anonymous keyless
         out.add(m("openai-fast", "Pollinations", POLLINATIONS_BASE,
@@ -445,7 +486,7 @@ public final class NexusCatalog {
         List<Provider> ps = Stores.providers(c);
         boolean changed = false;
         if (!hasModel(ps, "kilo-auto/free")) {
-            ps.add(0, m("kilo-auto/free", "Harness · Kilo", KILO_BASE,
+            ps.add(0, m("kilo-auto/free", "HEROES · Kilo", KILO_BASE,
                     "AndroidHarness keyless router", true, false, true, 0).toProvider());
             changed = true;
         }
@@ -628,7 +669,7 @@ public final class NexusCatalog {
             if (ctx == 0) ctx = o.optLong("context_window", 0);
             JSONObject window = o.optJSONObject("context_window");
             if (ctx == 0 && window != null) ctx = window.optLong("tokens", 0);
-            NexusModel m = m(id, "Harness · Kilo", KILO_BASE,
+            NexusModel m = m(id, "HEROES · Kilo", KILO_BASE,
                     "Kilo · مجاني" + (tools ? " · أدوات ووكلاء" : " · محادثة")
                             + " · ~200 طلب/ساعة", reasoning, vision, tools, ctx);
             out.add(m);
