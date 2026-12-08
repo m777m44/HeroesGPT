@@ -53,6 +53,8 @@ public final class ProjectPackager {
 
     public static final class RunStatus {
         public long runId;
+        public long runNumber;
+        public String headSha = "";
         public String status = "";       // queued, in_progress, completed
         public String conclusion = "";   // success, failure, cancelled, ""
         public String htmlUrl = "";
@@ -636,6 +638,8 @@ public final class ProjectPackager {
         JSONObject r = runs.getJSONObject(0);
         RunStatus rs = new RunStatus();
         rs.runId = r.optLong("id", 0L);
+        rs.runNumber = r.optLong("run_number", 0L);
+        rs.headSha = r.optString("head_sha", "");
         rs.status = r.optString("status", "");
         rs.conclusion = r.optString("conclusion", "");
         if ("null".equals(rs.conclusion)) rs.conclusion = "";

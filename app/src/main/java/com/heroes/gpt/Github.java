@@ -49,6 +49,7 @@ public class Github {
         public int failed;
         public final StringBuilder log = new StringBuilder();
         public String branch = "main";
+        public String commitSha = "";
     }
 
     public static String validateToken(String token) throws Exception {
@@ -273,6 +274,7 @@ public class Github {
                 HttpEntity refRes = patchJson(token, repo,
                         "/git/refs/heads/" + encode(out.branch), rBody);
                 if (refRes.code < 300) {
+                    out.commitSha = newSha;
                     out.uploaded = shas.size();
                     out.log.insert(0, "✓ رُفِع " + shas.size() + " ملفًا في تحديث واحد إلى فرع "
                             + out.branch + "\n");

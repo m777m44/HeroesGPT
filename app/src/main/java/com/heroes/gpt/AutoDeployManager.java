@@ -291,6 +291,7 @@ public final class AutoDeployManager {
             boolean dispatchedManual = false;
             boolean buildSucceeded = false;
             long trackedRunId = 0L;
+            long trackedRunNumber = 0L;
 
             for (int tick = 1; tick <= 44; tick++) {
                 if (st.cancelled.get()) return;
@@ -300,8 +301,9 @@ public final class AutoDeployManager {
 
                 try {
                     ProjectPackager.RunStatus rs = ProjectPackager.latestWorkflowRun(token, targetRepo);
-                    if (rs != null && rs.runId != previousRunId) {
+                    if (rs != null && rs.runId != previousRunId && cr.commitSha.equals(rs.headSha)) {
                         trackedRunId = rs.runId;
+                        trackedRunNumber = rs.runNumber;
                         if (rs.htmlUrl != null && !rs.htmlUrl.isEmpty()) {
                             st.actionsUrl = rs.htmlUrl;
                         }
@@ -357,7 +359,8 @@ public final class AutoDeployManager {
                 if (st.cancelled.get()) return;
                 try {
                     ProjectPackager.ReleaseApk cand = ProjectPackager.latestReleaseApk(token, targetRepo);
-                    if (cand != null && cand.apkUrl != null && cand.apkUrl.startsWith("https://")) {
+                    if (cand != null && cand.apkUrl != null && cand.apkUrl.startsWith("https://")
+                            && trackedRunNumber > 0 && ("v1.0." + trackedRunNumber).equals(cand.tag)) {
                         rel = cand;
                         break;
                     }
