@@ -42,6 +42,8 @@ public class Github {
     public static class Entry {
         public String path;
         public String content;
+        // Optional raw bytes for SAF binary uploads; text entries continue using content.
+        public byte[] bytes;
     }
 
     public static class CommitResult {
@@ -138,12 +140,12 @@ public class Github {
                 || !msg.startsWith("HTTP ");
     }
 
-    private static String createBlob(String token, String repo, String content) throws Exception {
+    private static String createBlob(String token, String repo, byte[] content) throws Exception {
         Exception last = null;
         for (int attempt = 0; attempt < 4; attempt++) {
             try {
                 JSONObject body = new JSONObject();
-                body.put("content", Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.UTF_8)));
+                body.put("content", Base64.getEncoder().encodeToString(content));
                 body.put("encoding", "base64");
                 JSONObject o = new JSONObject(sendNoretry("POST", "/repos/" + repo + "/git/blobs",
                         token, body.toString()));
@@ -186,17 +188,17 @@ public class Github {
         out.branch = branchHint == null || branchHint.isEmpty()
                 ? defaultBranch(token, repo) : branchHint;
 
-        Map<String, String> contents = new HashMap<>();
+        Map<String, byte[]> contents = new HashMap<>();
         List<String> order = new ArrayList<>();
         for (Entry e : files) {
-            if (e == null || e.path == null || e.content == null) throw new Exception("Invalid upload entry");
+            if (e == null || e.path == null || (e.content == null && e.bytes == null)) throw new Exception("Invalid upload entry");
             String path = (prefix == null || prefix.isEmpty() ? "" : prefix + "/") + e.path;
-            if (e == null || e.path == null || e.content == null || path.startsWith("/")
+            if (path.startsWith("/")
                     || path.contains("../") || path.contains("//") || path.endsWith("/"))
                 throw new Exception("Invalid upload path: " + path);
             if (contents.containsKey(path)) throw new Exception("Duplicate upload path: " + path);
             order.add(path);
-            contents.put(path, e.content);
+            contents.put(path, e.bytes != null ? e.bytes : e.content.getBytes(StandardCharsets.UTF_8));
         }
 
         final int total = order.size();

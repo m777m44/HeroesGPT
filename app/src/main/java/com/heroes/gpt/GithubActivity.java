@@ -641,21 +641,22 @@ public class GithubActivity extends Activity {
                 try {
                     String name = queryName(u);
                     if (name == null || name.isEmpty()) name = "file_" + files.size();
-                    if (querySize(u) > AppLimits.MAX_INSPECT_FILE_BYTES) {
-                        skipped.append(name).append(" (>1 GB) ");
-                        continue;
+                    if (querySize(u) > 32L * 1024 * 1024) {
+                        throw new java.io.IOException("File exceeds 32 MiB: " + name);
                     }
                     byte[] bytes = readAll(u);
-                    if (bytes == null || bytes.length == 0) { skipped.append(name).append("، "); continue; }
+                    if (bytes == null) { skipped.append(name).append("، "); continue; }
                     Github.Entry e = new Github.Entry();
-                    e.path = "uploads/" + name;
-                    e.content = bytesToText(bytes, name);
-                    if (e.content == null) { skipped.append(name).append("، "); continue; }
+                    e.path = name;
+                    e.bytes = bytes;
+                    e.content = bytesToText(bytes, name); // text secret scan, without altering uploaded bytes
+                    enforceUploadBudget(files, bytes.length);
                     files.add(e);
                 } catch (Exception ex) {
-                    skipped.append("uri#").append(files.size()).append("، ");
+                    skipped.append(ex.getMessage()).append("، ");
                 }
             }
+            if (skipped.length() > 0) files.clear(); // do not silently upload a subset
             final List<Github.Entry> got = files;
             final String skippedS = skipped.toString();
             dlg.dismiss();
@@ -681,6 +682,7 @@ public class GithubActivity extends Activity {
                         android.provider.DocumentsContract.getTreeDocumentId(treeUri));
                 walkFolder(doc, doc, "", files, logSb, 0);
             } catch (Exception ex) {
+                files.clear(); // refuse a partial folder upload
                 logSb.append("قراءة المجلد: ").append(ex.getMessage());
             }
             final List<Github.Entry> got = files;
@@ -1189,7 +1191,7 @@ public class GithubActivity extends Activity {
     /** تجوّل يعيد الملفات النصية داخل المجلد (عمق محدود لحماية الذاكرة). */
     private void walkFolder(android.net.Uri treeDoc, android.net.Uri dirUri, String prefix,
                             List<Github.Entry> files, StringBuilder logSb, int depth) throws Exception {
-        if (depth > 6 || files.size() > 400) return;
+        if (depth > 20 || files.size() > 4000) throw new java.io.IOException("Folder exceeds upload depth or file count limit");
         android.net.Uri childrenUri = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(
                 treeDoc, android.provider.DocumentsContract.getDocumentId(dirUri));
         android.database.Cursor c = getContentResolver().query(childrenUri,
@@ -1205,17 +1207,19 @@ public class GithubActivity extends Activity {
             if (name == null) continue;
             android.net.Uri child = android.provider.DocumentsContract.buildDocumentUriUsingTree(treeDoc, docId);
             if (android.provider.DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                if (name.startsWith(".")) continue;
+                if (name.equals(".git")) continue;
                 walkFolder(treeDoc, child, prefix + name + "/", files, logSb, depth + 1);
-            } else if (isTextFile(name, mime)) {
+            } else {
                 try {
                     byte[] bytes = readAll(child);
-                    if (bytes == null || bytes.length == 0 || bytes.length > 900_000) continue;
+                    if (bytes == null) throw new java.io.IOException("Unable to read file");
                     Github.Entry e = new Github.Entry();
                     e.path = prefix + name;
-                    e.content = bytesToText(bytes, name);
-                    if (e.content != null) files.add(e);
-                } catch (Exception ignored) { }
+                    e.bytes = bytes;
+                    e.content = isTextFile(name, mime) ? bytesToText(bytes, name) : null;
+                    enforceUploadBudget(files, bytes.length);
+                    files.add(e);
+                } catch (Exception error) { throw new java.io.IOException("Cannot read " + prefix + name, error); }
             }
         }
         c.close();
@@ -1239,13 +1243,25 @@ public class GithubActivity extends Activity {
         return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
     }
 
+    private static void enforceUploadBudget(List<Github.Entry> files, int size) throws java.io.IOException {
+        long total = size;
+        for (Github.Entry e : files) if (e.bytes != null) total += e.bytes.length;
+        if (total > 64L * 1024 * 1024) throw new java.io.IOException("Selected files exceed the 64 MiB upload memory limit");
+    }
+
     private byte[] readAll(android.net.Uri u) throws Exception {
         java.io.InputStream in = getContentResolver().openInputStream(u);
         if (in == null) return null;
         java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n;
-        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        while ((n = in.read(buf)) > 0) {
+            if ((long) bo.size() + n > 32L * 1024 * 1024) {
+                in.close();
+                throw new java.io.IOException("File exceeds the 32 MiB in-memory upload limit");
+            }
+            bo.write(buf, 0, n);
+        }
         in.close();
         return bo.toByteArray();
     }
