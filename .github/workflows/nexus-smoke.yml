@@ -117,17 +117,7 @@ jobs:
           echo "pollinations_occurrences=$POLL_COUNT" > .nexus-smoke/providers-audit.txt
           grep -q "Pollinations (Auto-Routing)" .nexus-smoke/03-providers.xml; echo "providers_pollinations_unified=$?" >> .nexus-smoke/checks.txt
           # Check no duplicate Pollinations card titles (Pollinations appears once in the card title)
-          CARD_COUNT=$(python3 - <<'PY'
-import xml.etree.ElementTree as ET
-tree = ET.parse(".nexus-smoke/03-providers.xml")
-c = 0
-for n in tree.iter("node"):
-    if n.attrib.get("resource-id") == "com.heroes.gpt:id/provider_name":
-        if "pollinations" in n.attrib.get("text", "").lower():
-            c += 1
-print(c)
-PY
-)
+          CARD_COUNT=$(python3 -c 'import xml.etree.ElementTree as ET; t=ET.parse(".nexus-smoke/03-providers.xml"); print(sum(1 for n in t.iter("node") if n.attrib.get("resource-id")=="com.heroes.gpt:id/provider_name" and "pollinations" in n.attrib.get("text","").lower()))')
           echo "pollinations_cards=$CARD_COUNT" >> .nexus-smoke/providers-audit.txt
           if [ "$CARD_COUNT" = "1" ]; then
             echo "providers_no_duplicate_pollinations=0" >> .nexus-smoke/checks.txt
