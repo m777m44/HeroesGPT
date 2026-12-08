@@ -1,10 +1,10 @@
 {
-  "versionCode": 16,
-  "versionName": "16.0.0",
-  "tag": "v16.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v16.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v16.0.0/HeroesGPT-v16.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v16.0.0.apk",
-  "sha256": "38cddbe1a6b50ff7011a3a19694ab4aba8169132851c6326e369c9bcb0a7eace",
-  "notes": "HEROESGPT v16.0.0 · Heroes All (© 2026 HEROESGPT): شاشة رئيسية فائقة البساطة بأيقونة إعدادات موحّدة (⚙) وزر Heroes All + دمج كامل للمزوّدين المكرّرين (بطاقة Pollinations Auto-Routing واحدة مع موازنة تلقائية صامتة) + حركة التفكير الجديدة M (60fps) بالتفتّت وإعادة التجمّع ونص Thinking متدرّج الألوان لكل حرف + تشغيل صامت لـ HEROES HUB وHEROES Core Tools في الخلفية + إصلاح التجمّد أثناء بناء التطبيقات + نظام تحديث داخلي OTA عبر GitHub Releases API."
+  "versionCode": 17,
+  "versionName": "17.0.0",
+  "tag": "v17.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v17.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v17.0.0/HeroesGPT-v17.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v17.0.0.apk",
+  "sha256": "4f11569df4d162b885c2d93565cd69719d4600be45f8275e89f508b2704eb655",
+  "notes": "HEROESGPT v17.0.0 · Auto-Perfect & Parchment Studio (© 2026 HEROESGPT): حلقة Auto-Perfect التلقائية حتى تقييم 100/100 مثالي (تحليل النواقص وترقية وإصلاح وفحص WebView تلقائيًا دون تدخل) + نشر GitHub تلقائي فور الوصول إلى 100/100 مع إنشاء مستودع جديد باسم إنجليزي قياسي أو تحديث المستودع الحالي وبناء APK ونشر Release وعرض رابط التحميل المباشر + لوحة الكود بنمط لفافة البردي (📜) بفتح وطي سلس 60fps مع تفتّت وإعادة تجمّع مطابق لحركة M + نص كود متدرّج ومتحرّك الألوان بسلاسة 60fps (ChromaCodeView: سيان نيون، بنفسجي، ذهبي، مرجاني) + تحسينات واجهة فاخرة وحركات لمس وتمرير ومنع تسرب الكود الخام أو رموز ** أثناء البث."
 }
