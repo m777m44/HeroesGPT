@@ -1,12 +1,9 @@
 .
 ./cache
 ./code_cache
-./shared_prefs
-./shared_prefs/omega_store.xml
 ./files
 ./files/data
 ./files/data/chats
-./files/data/chats/1796733212442_6590.json
 ./files/data/providers.json
 ./files/data/settings.json
 ./files/data/keys.json
@@ -25,6 +22,4 @@
 ./files/linux/mcp-bridge/tools.json
 ./files/linux/mcp-bridge/package.json
 ./files/linux/mcp-bridge/README.md
-./databases
-./databases/heroes_buddy.db
-./databases/heroes_buddy.db-journal
+./shared_prefs
