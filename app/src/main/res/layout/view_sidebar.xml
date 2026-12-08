@@ -46,7 +46,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="v16.0 · Heroes All Studio"
+                android:text="v17.0 · Heroes All Studio"
                 android:textColor="@color/accent"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -362,7 +362,7 @@
                 android:gravity="center"
                 android:paddingTop="6dp"
                 android:paddingBottom="4dp"
-                android:text="&#x2066;© 2026 HEROESGPT · v16.0&#x2069;"
+                android:text="&#x2066;© 2026 HEROESGPT · v17.0&#x2069;"
                 android:textColor="@color/text_faint"
                 android:textSize="10sp" />
         </LinearLayout>

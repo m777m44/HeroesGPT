@@ -131,7 +131,7 @@ jobs:
           scroll_to_text "Software Update"
           tap_text "Update"; sleep 5
           shot 04-update
-          grep -q "16.0.0" .nexus-smoke/04-update.xml; echo "ota_updater_screen=$?" >> .nexus-smoke/checks.txt
+          grep -q "17.0.0" .nexus-smoke/04-update.xml; echo "ota_updater_screen=$?" >> .nexus-smoke/checks.txt
           adb shell input keyevent KEYCODE_BACK; sleep 2
 
           # 6) Models catalog via Settings -> live kilo-auto/free test + activation

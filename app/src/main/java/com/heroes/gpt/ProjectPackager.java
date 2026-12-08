@@ -106,10 +106,245 @@ public final class ProjectPackager {
         return s;
     }
 
+    /** Curated Arabic → strictly-English hyphenated app-domain dictionary for clean GitHub repo names. */
+    private static final String[][] AR_TO_EN_TERMS = {
+            {"حاسبة علمية", "scientific-calculator"},
+            {"الة حاسبة", "smart-calculator"},
+            {"آلة حاسبة", "smart-calculator"},
+            {"حاسبة", "calculator"},
+            {"تحويل عملات", "currency-converter"},
+            {"العملات", "currency-converter"},
+            {"تحويل وحدات", "unit-converter"},
+            {"الوحدات", "unit-converter"},
+            {"كلمات مرور", "password-vault"},
+            {"كلمة مرور", "password-manager"},
+            {"اكس او", "tic-tac-toe"},
+            {"كرة قدم", "football-game"},
+            {"سباق سيارات", "car-racing-game"},
+            {"سباق", "racing-game"},
+            {"سيارات", "car-game"},
+            {"فضاء", "space-shooter"},
+            {"ثعبان", "snake-game"},
+            {"شطرنج", "chess-game"},
+            {"سودوكو", "sudoku-game"},
+            {"ذاكرة", "memory-game"},
+            {"ألغاز", "puzzle-game"},
+            {"الغاز", "puzzle-game"},
+            {"بازل", "puzzle-game"},
+            {"اختبار", "quiz-app"},
+            {"كويز", "quiz-app"},
+            {"مسابقة", "trivia-quiz"},
+            {"مهام", "task-manager"},
+            {"ملاحظات", "notes-app"},
+            {"مذكرة", "notebook-app"},
+            {"مفكرة", "notepad-app"},
+            {"تقويم", "calendar-app"},
+            {"تذكير", "reminder-app"},
+            {"منبه", "alarm-clock"},
+            {"بومودورو", "pomodoro-timer"},
+            {"مؤقت", "timer-app"},
+            {"ساعة", "clock-app"},
+            {"طقس", "weather-app"},
+            {"قرآن", "quran-reader"},
+            {"قران", "quran-reader"},
+            {"أذكار", "adhkar-app"},
+            {"اذكار", "adhkar-app"},
+            {"تسبيح", "tasbih-counter"},
+            {"صلاة", "prayer-times"},
+            {"مصاريف", "expense-tracker"},
+            {"مصروفات", "expense-tracker"},
+            {"ميزانية", "budget-tracker"},
+            {"محفظة", "wallet-app"},
+            {"فواتير", "invoice-manager"},
+            {"متجر", "online-store"},
+            {"تسوق", "shopping-app"},
+            {"مطعم", "restaurant-app"},
+            {"توصيل", "delivery-app"},
+            {"حجز", "booking-app"},
+            {"وصفات", "recipe-book"},
+            {"طبخ", "cooking-app"},
+            {"موسيقى", "music-player"},
+            {"صوتيات", "audio-player"},
+            {"راديو", "radio-player"},
+            {"بيانو", "piano-studio"},
+            {"فيديو", "video-player"},
+            {"كاميرا", "camera-app"},
+            {"صور", "photo-gallery"},
+            {"رسم", "drawing-studio"},
+            {"تصميم", "design-studio"},
+            {"ألوان", "color-palette"},
+            {"الوان", "color-palette"},
+            {"دردشة", "chat-app"},
+            {"محادثة", "messenger-app"},
+            {"ترجمة", "translator-app"},
+            {"مترجم", "translator-app"},
+            {"قاموس", "dictionary-app"},
+            {"أخبار", "news-reader"},
+            {"اخبار", "news-reader"},
+            {"لياقة", "fitness-tracker"},
+            {"رياضة", "workout-app"},
+            {"صحة", "health-tracker"},
+            {"دواء", "medicine-reminder"},
+            {"ماء", "water-tracker"},
+            {"باركود", "qr-scanner"},
+            {"ماسح", "doc-scanner"},
+            {"ملفات", "file-manager"},
+            {"محرر", "code-editor"},
+            {"خرائط", "maps-app"},
+            {"بوصلة", "compass-app"},
+            {"كشاف", "flashlight-app"},
+            {"مدرسة", "school-portal"},
+            {"طلاب", "student-manager"},
+            {"تعليم", "learning-app"},
+            {"حساب", "finance-app"},
+            {"مكتبة", "book-library"},
+            {"كتب", "ebook-reader"},
+            {"لعبة", "arcade-game"},
+            {"العاب", "arcade-games"},
+            {"ألعاب", "arcade-games"},
+            {"ذكي", "smart"},
+            {"احترافي", "pro"},
+            {"سريع", "fast"},
+            {"عصري", "modern"},
+            {"نيون", "neon"}
+    };
+
+    private static final Set<String> REPO_STOP_WORDS = new HashSet<>(java.util.Arrays.asList(
+            "the", "and", "for", "with", "that", "this", "from", "make", "build", "create",
+            "write", "generate", "give", "want", "please", "need", "new", "nice", "good",
+            "best", "beautiful", "android", "apk", "html", "css", "js", "index", "file",
+            "web", "webview", "using", "into", "complete", "full", "working", "very", "more"
+    ));
+
     public static String slugify(String raw) {
-        String s = raw == null ? "" : raw.trim().toLowerCase(Locale.US);
-        s = s.replaceAll("[^a-z0-9\\-]+", "-").replaceAll("^-+|-+$", "");
-        return s.isEmpty() ? "heroes-app" : (s.length() > 38 ? s.substring(0, 38) : s);
+        return englishRepoSlug(raw, null, null);
+    }
+
+    /**
+     * Generates a strictly English, sanitized, lowercase, hyphenated GitHub repository name
+     * derived from the app name, HTML title, or goal prompt (including Arabic prompts).
+     * Guaranteed to match {@code ^[a-z][a-z0-9-]*[a-z0-9]$} (ASCII only, max 40 chars).
+     */
+    public static String englishRepoSlug(String appName,
+                                         String goalPrompt,
+                                         List<CodeArtifacts.Artifact> artifacts) {
+        List<String> parts = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+
+        // 1) Inspect HTML <title> first if present and contains Latin English words
+        if (artifacts != null) {
+            for (CodeArtifacts.Artifact a : artifacts) {
+                if (a != null && a.content != null && ("html".equalsIgnoreCase(a.ext) || "htm".equalsIgnoreCase(a.ext))) {
+                    java.util.regex.Matcher m = java.util.regex.Pattern
+                            .compile("(?is)<title>\\s*([^<]{2,50})\\s*</title>")
+                            .matcher(a.content);
+                    if (m.find()) {
+                        extractEnglishWords(m.group(1), parts, seen, 3);
+                    }
+                    break;
+                }
+            }
+        }
+
+        // 2) Inspect explicit appName for English words
+        if (parts.isEmpty() && appName != null) {
+            extractEnglishWords(appName, parts, seen, 4);
+        }
+
+        // 3) Map Arabic domain keywords from appName + goalPrompt + HTML title to clean English slugs
+        StringBuilder arPool = new StringBuilder();
+        if (appName != null) arPool.append(appName).append(' ');
+        if (goalPrompt != null) arPool.append(goalPrompt).append(' ');
+        if (artifacts != null && !artifacts.isEmpty() && artifacts.get(0) != null && artifacts.get(0).content != null) {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("(?is)<title>\\s*([^<]{2,50})\\s*</title>")
+                    .matcher(artifacts.get(0).content);
+            if (m.find()) arPool.append(m.group(1)).append(' ');
+        }
+        String arNorm = normalizeArabic(arPool.toString());
+        if (parts.size() < 2 && !arNorm.isEmpty()) {
+            for (String[] pair : AR_TO_EN_TERMS) {
+                String arKey = normalizeArabic(pair[0]);
+                if (arNorm.contains(arKey)) {
+                    for (String tok : pair[1].split("-")) {
+                        if (!tok.isEmpty() && seen.add(tok) && parts.size() < 4) {
+                            parts.add(tok);
+                        }
+                    }
+                    if (parts.size() >= 3) break;
+                }
+            }
+        }
+
+        // 4) Inspect goalPrompt for meaningful English words if still sparse
+        if (parts.isEmpty() && goalPrompt != null) {
+            extractEnglishWords(goalPrompt, parts, seen, 3);
+        }
+
+        // 5) Inspect Java/Kotlin class name in artifacts if present
+        if (parts.isEmpty() && artifacts != null) {
+            for (CodeArtifacts.Artifact a : artifacts) {
+                if (a == null || a.fileName == null) continue;
+                String base = CodeArtifacts.shortName(a.fileName).replaceAll("\\.[^.]+$", "");
+                if (!base.equalsIgnoreCase("index") && !base.equalsIgnoreCase("main")
+                        && !base.equalsIgnoreCase("mainactivity") && !base.equalsIgnoreCase("app")) {
+                    String splitCamel = base.replaceAll("([a-z])([A-Z])", "$1-$2");
+                    extractEnglishWords(splitCamel, parts, seen, 3);
+                    if (!parts.isEmpty()) break;
+                }
+            }
+        }
+
+        // 6) Ensure at least one domain-descriptive noun & optional -app suffix if single generic word
+        if (parts.isEmpty()) {
+            parts.add("heroes");
+            parts.add("smart");
+            parts.add("app");
+        } else if (parts.size() == 1 && !parts.get(0).endsWith("app") && !parts.get(0).endsWith("game")) {
+            parts.add("app");
+        }
+
+        StringBuilder joined = new StringBuilder();
+        for (String p : parts) {
+            String clean = p.toLowerCase(Locale.US).replaceAll("[^a-z0-9]", "");
+            if (clean.isEmpty()) continue;
+            if (joined.length() > 0) joined.append('-');
+            joined.append(clean);
+            if (joined.length() >= 34) break;
+        }
+        String out = joined.toString().replaceAll("-{2,}", "-").replaceAll("^-+|-+$", "");
+        if (out.isEmpty() || !Character.isLetter(out.charAt(0))) {
+            out = "heroes-" + (out.isEmpty() ? "app" : out);
+        }
+        if (out.length() > 38) {
+            out = out.substring(0, 38).replaceAll("-+$", "");
+        }
+        if (out.length() < 3) out = "heroes-app";
+        return out;
+    }
+
+    private static void extractEnglishWords(String src, List<String> out, Set<String> seen, int maxAdd) {
+        if (src == null || src.isEmpty()) return;
+        String lower = src.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(Locale.US);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[a-z][a-z0-9]{1,18}").matcher(lower);
+        int added = 0;
+        while (m.find() && added < maxAdd && out.size() < 4) {
+            String w = m.group();
+            if (REPO_STOP_WORDS.contains(w)) continue;
+            if ("heroesgpt".equals(w)) continue;
+            if (seen.add(w)) {
+                out.add(w);
+                added++;
+            }
+        }
+    }
+
+    private static String normalizeArabic(String s) {
+        if (s == null) return "";
+        return s.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
+                .replace('ى', 'ي').replace('ة', 'ه')
+                .replaceAll("[\\u064B-\\u0652\\u0640]", "")
+                .toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -397,10 +632,18 @@ public final class ProjectPackager {
         return rs;
     }
 
-    /** Fetches the first .apk asset from the repository's latest GitHub Release. */
+    /** Fetches the first .apk asset from the repository's latest GitHub Release (with fallback list check). */
     public static ReleaseApk latestReleaseApk(String token, String repo) throws Exception {
-        String json = readGitHub("GET", "/repos/" + repo + "/releases/latest", token);
-        JSONObject o = new JSONObject(json);
+        JSONObject o;
+        try {
+            String json = readGitHub("GET", "/repos/" + repo + "/releases/latest", token);
+            o = new JSONObject(json);
+        } catch (Exception e) {
+            String arrJson = readGitHub("GET", "/repos/" + repo + "/releases?per_page=1", token);
+            JSONArray arr = new JSONArray(arrJson);
+            if (arr.length() == 0) throw e;
+            o = arr.getJSONObject(0);
+        }
         ReleaseApk ra = new ReleaseApk();
         ra.tag = o.optString("tag_name", "");
         ra.releaseUrl = o.optString("html_url", "");
@@ -667,7 +910,7 @@ public final class ProjectPackager {
                 + "          TAG=\"v1.0.${GITHUB_RUN_NUMBER}\"\n"
                 + "          SHA=$(sha256sum \"/tmp/" + slug + ".apk\" | awk '{print $1}')\n"
                 + "          NOTES=\"Built & published automatically by **HEROESGPT**.\\n\\n- **APK:** " + slug + ".apk\\n- **SHA-256:** \\`${SHA}\\`"
-                + (isWeb ? "\\n- **Live Web App:** GitHub Pages (`/docs`)" : "") + "\\n\\n© 2026 HEROESGPT\"\n"
+                + (isWeb ? "\\n- **Live Web App:** GitHub Pages (\\`/docs\\`)" : "") + "\\n\\n© 2026 HEROESGPT\"\n"
                 + "          gh release create \"$TAG\" \"/tmp/" + slug + ".apk\" \"/tmp/app-release.apk\" \\\n"
                 + "            --title \"" + slug + " ${TAG}\" --notes \"$(echo -e \"$NOTES\")\" --latest\n";
     }

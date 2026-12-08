@@ -82,14 +82,14 @@ public class ThinkingView extends View {
             { 0.00f, -0.35f, -0.08f, -0.62f, 1.1f, 0.18f}
     };
 
-    /** Seamless closed-loop luxury color palette for per-letter "Thinking" cycling. */
-    private static final int[] LUXURY_PALETTE = {
+    /** Seamless closed-loop luxury color palette for per-letter "Thinking" & ChromaCodeView cycling. */
+    public static final int[] LUXURY_PALETTE = {
             0xFFD77757, // Signature Coral Terracotta
             0xFFF2B880, // Champagne Gold
             0xFFF7EFE6, // Pearl Ivory
-            0xFF67E8F9, // Crystal Cyan
+            0xFF67E8F9, // Crystal Neon Cyan
             0xFF818CF8, // Royal Periwinkle
-            0xFFC084FC, // Velvet Amethyst
+            0xFFC084FC, // Velvet Neon Purple
             0xFFFB7185  // Rose Quartz
     };
 
@@ -523,13 +523,13 @@ public class ThinkingView extends View {
             float st = shardProgress(shatterPhase, s.delay); // 0 = locked, 1 = shattered peak
 
             // Graceful per-shard fade out during drift, fade smoothly back to 1.0 on reassembly
-            float shardAlpha = (1f - 0.80f * st) * (0.28f + 0.72f * globalFade);
-            int aInt = Math.max(18, Math.min(255, (int) (shardAlpha * 255f)));
+            float shardAlpha = (1f - 0.62f * st) * (0.42f + 0.58f * globalFade);
+            int aInt = Math.max(58, Math.min(255, (int) (shardAlpha * 255f)));
             shardPaint.setAlpha(aInt);
 
             // Subtle crisp glowing edge highlight during mid-flight shatter
             float edgeVis = (float) Math.sin(st * Math.PI);
-            shardEdgePaint.setColor(BuddyTheme.withAlpha(edgeTint, (int) (edgeVis * 185 + lockGlow * 90)));
+            shardEdgePaint.setColor(BuddyTheme.withAlpha(edgeTint, (int) (edgeVis * 210 + lockGlow * 120 + 48)));
 
             if (st < 0.001f) {
                 canvas.drawPath(s.path, shardPaint);
@@ -580,16 +580,16 @@ public class ThinkingView extends View {
         return 0f;
     }
 
-    /** Graceful opacity curve: 1.0 when assembled, softly fades down to 0.24 mid-cycle, back to 1.0. */
+    /** Graceful opacity curve: 1.0 when assembled, softly fades down to 0.42 mid-cycle, back to 1.0. */
     private static float computeGlobalFade(float p) {
         if (p < 0.14f || p > 0.88f) return 1f;
         if (p < 0.48f) {
             float t = smootherStep((p - 0.14f) / 0.34f);
-            return 1f - 0.76f * t;
+            return 1f - 0.58f * t;
         }
-        if (p < 0.55f) return 0.24f;
+        if (p < 0.55f) return 0.42f;
         float t = smootherStep((p - 0.55f) / 0.33f);
-        return 0.24f + 0.76f * t;
+        return 0.42f + 0.58f * t;
     }
 
     /** Subtle radiant flare right as the shards lock back into the crisp "M". */
@@ -602,19 +602,19 @@ public class ThinkingView extends View {
     }
 
     /** Perlin quintic smootherstep: C2-continuous (zero acceleration discontinuity!). */
-    private static float smootherStep(float x) {
+    public static float smootherStep(float x) {
         if (x <= 0f) return 0f;
         if (x >= 1f) return 1f;
         return x * x * x * (x * (x * 6f - 15f) + 10f);
     }
 
-    private static float wrap01(float v) {
+    public static float wrap01(float v) {
         float r = v % 1f;
         return r < 0f ? r + 1f : r;
     }
 
     /** Samples the closed-loop luxury color palette with cosine smoothing (zero harsh jumps). */
-    private static int samplePalette(float t) {
+    public static int samplePalette(float t) {
         int n = LUXURY_PALETTE.length;
         float pos = wrap01(t) * n;
         int i0 = ((int) pos) % n;
