@@ -1,10 +1,10 @@
 {
-  "versionCode": 15,
-  "versionName": "15.0.0",
-  "tag": "v15.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v15.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v15.0.0/HeroesGPT-v15.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v15.0.0.apk",
-  "sha256": "9159af769a3829c536ee6b7589f203e9181dc766d05e9dde50f3bd2a42aa822f",
-  "notes": "HEROESGPT v15.0.0 · HEROES AGENTS (© 2026 HEROESGPT): توحيد شامل لجميع الموديلات والوكلاء والاستوديوهات وHarness Hub داخل كيان واحد «HEROES AGENTS» في زر اختيار الموديل المصغّر أسفل يسار مربع الكتابة بجانب + + دمج أدوات OMEGA داخل النظام لتعمل تلقائيًا + تبديل وتسليم تلقائي ذكي بين الوكلاء عند انتهاء اللمت (Cloud/Kilo → Nemotron 550B → GLM → DeepSeek → Qwen → ERNIE → Pollinations → LLM7) حيث يطوّر كل وكيل ويصلح ويكمل كود الوكيل السابق + تشغيل وفحص تلقائي للتطبيق عبر محاكي WebView وUniversalRunner مع إصلاح ذاتي للأخطاء وإعادة التشغيل وبطاقة تقييم جودة نهائية (ممتاز / جيد جدًا / جيد / متوسط / فاشل) + دمج Mahdi Editor (محرر أكواد متعدد التبويبات، 50 لغة، 20 أداة مدمجة) + محاكي هاتف كامل بإطار وأزرار ألعاب وConsole REPL + مشغّل شامل لـ 45+ لغة برمجة وفتح أي ملف من الهاتف + دمج Gpt.Nader.heroes (8 نماذج Kilo مجانية + 14 وكيل CLI سحابي/محلي + بناء APK سريع بدون Gradle aapt2+d8 + خط Tajawal العربي) + 24 ثيم احترافي وتوحيد الاسم بالكامل إلى HEROES."
+  "versionCode": 16,
+  "versionName": "16.0.0",
+  "tag": "v16.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v16.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v16.0.0/HeroesGPT-v16.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v16.0.0.apk",
+  "sha256": "38cddbe1a6b50ff7011a3a19694ab4aba8169132851c6326e369c9bcb0a7eace",
+  "notes": "HEROESGPT v16.0.0 · Heroes All (© 2026 HEROESGPT): شاشة رئيسية فائقة البساطة بأيقونة إعدادات موحّدة (⚙) وزر Heroes All + دمج كامل للمزوّدين المكرّرين (بطاقة Pollinations Auto-Routing واحدة مع موازنة تلقائية صامتة) + حركة التفكير الجديدة M (60fps) بالتفتّت وإعادة التجمّع ونص Thinking متدرّج الألوان لكل حرف + تشغيل صامت لـ HEROES HUB وHEROES Core Tools في الخلفية + إصلاح التجمّد أثناء بناء التطبيقات + نظام تحديث داخلي OTA عبر GitHub Releases API."
 }
