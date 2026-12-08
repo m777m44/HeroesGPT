@@ -124,21 +124,11 @@ jobs:
           - **SHA-256:** \`${APK_SHA256}\`
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
-          ### What's New in HEROESGPT v18.0.0
-          - **Deep System Merging & Ultra-Clean UI**:
-            - Absorbed **HEROESGPT Studio** natively into \`HEROES AGENTS\` via \`StudioCoreEngine\` — **Time Machine** automatic snapshots & rollback, **Secret Sweep** automatic key scanning & pre-deploy redaction, **Project X-ray** structural architecture inspector, and **AES-256-GCM Encrypted Backup** vault run automatically with zero separate Studio UI.
-            - Absorbed **Programming** tools & **10-specialist Agent Heroes** orchestration directly into \`HEROES AGENTS\` (\`isProgrammingTask\` auto-detection inside the unified chat).
-            - Integrated **Puter Keyless AI** silently into the internal AI routing fallback chain (\`SilentPuterBridge\`) with zero visible UI button.
-            - **Removed** \`Projects\` button and **hid** \`+ New · Agent Heroes\`, \`Programming\`, \`Puter Keyless AI\`, and \`Inline Studio\` entries from Sidebar, Settings, Services, and Model Picker.
-          - **Dynamic Per-Chat Glassmorphic Chat Background (60fps)**:
-            - Upgraded \`AuroraBackgroundView\` with deterministic unique 3-color luxury palettes derived per chat session ID (12 designer deep-dark aurora themes + hue shift), smooth 560ms cross-fade when switching chats, translucent frosted glass refraction ribbons, drifting bokeh rings with 1px specular rims, micro-star motes, frosted semi-transparent user message bubbles, and matching glowing aura dots next to every chat in \`RECENTS\` — zero per-frame allocations & lifecycle-gated for zero battery drain.
-          - **Full Bilingual Localization (Arabic RTL ⇄ English LTR)**:
-            - Added \`AppLocale\` and an instant **🌐 English (LTR) / العربية (RTL)** toggle switch right inside **Settings** that immediately translates UI labels, greetings, hints, sidebar items, settings, parchment scroll controls, and search interface with full RTL/LTR layout mirroring without losing chat state.
-          - **12 Keyless Parallel Search Engines & Animated Multi-Color Search UI**:
-            - Expanded \`SearchEngines\` with **12 true 100% keyless, free search engines** (DuckDuckGo, SearXNG public cluster, Wikipedia AR/EN, Wikidata, GitHub, StackOverflow, arXiv, Hacker News, Reddit, Crossref, Open Library, npm) executed **concurrently in parallel** with URL deduplication, multi-engine consensus ranking, latency telemetry, and 5-minute TTL caching (plus 7 optional API-key engines = 19 total).
-            - Built \`ChromaTextView\` (zero-alloc 60fps luxury diagonal shader matching \`ThinkingView\`) powering animated multi-colored search titles, status indicators, and inline frosted-glass chat search source cards (\`msg_search_box\`).
-          - **App Empowerment & Enhancements**:
-            - Added persistent **Smart Context Memory** inside \`StudioCoreEngine\`, upgraded \`ChromaCodeView\` with **syntax-aware animated color highlighting** (bold declaration wave, warm phase-shifted markup/import wave, italic muted comments), and preserved **Auto-Perfect 100/100**, **GitHub Auto-Deploy**, **Parchment Scroll Code Panel (\`📜\`)**, and **Internal OTA Updater**.
+          ### What's New in HEROESGPT v19.0.0
+          - Added an on-device, non-executing syntax check for classic inline JavaScript and standalone JavaScript in the artifact editor. It reports unsupported module and external-script checks separately.
+          - Improved preview asset resolution, edit preservation, syntax highlighting and error reporting.
+          - Fixed GitHub tree uploads and improved binary/folder uploads, safe non-force commits, and build tracking.
+          - Updated the OTA updater for this release. Native multi-language APK toolchains and GitHub OAuth remain future work.
 
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
@@ -183,13 +173,9 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver} · Unified Glass & Keyless Search (© 2026 HEROESGPT): "
-              "دمج عميق لـ HEROESGPT Studio (آلة الزمن Time Machine، فحص الأسرار Secret Sweep، تحليل المشروع X-ray، النسخ الاحتياطي المشفّر AES-256-GCM) وأدوات البرمجة و10 وكلاء Agent Heroes داخل نواة HEROES AGENTS تلقائيًا + "
-              "إزالة زر المشاريع وإخفاء (+ New · Agent Heroes وProgramming وPuter Keyless AI وInline Studio) مع توجيه Puter بصمت في الخلفية + "
-              "خلفية زجاجية متحركة ديناميكية 60fps تتغيّر ألوانها فريدًا لكل محادثة حسب معرّفها + "
-              "تعريب كامل فوري بزر تبديل سريع داخل الإعدادات بين العربية (RTL) والإنجليزية (LTR) + "
-              "12 محرك بحث مجاني بدون مفتاح تعمل بالتوازي مع نتائج بنصوص متحركة متعددة الألوان + "
-              "ذاكرة سياق ذكية وتلوين برمجي متحرك محسّن وحلقة Auto-Perfect 100/100 والنشر التلقائي على GitHub."
+              f"HEROESGPT v{ver}: فحص صياغة JavaScript دون تشغيل الكود، تحسين المعاينة وحفظ التعديلات، "
+              "وإصلاح رفع ملفات ومجلدات GitHub ومتابعة البناء. فحص الوحدات والملفات الخارجية غير مشمول، "
+              "وأدوات بناء APK محليًا متعددة اللغات وOAuth غير مكتملة بعد."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
