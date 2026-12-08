@@ -174,12 +174,12 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver} · Heroes All (© 2026 HEROESGPT): "
-              "شاشة رئيسية فائقة البساطة بأيقونة إعدادات موحّدة (⚙) وزر Heroes All + "
-              "دمج كامل للمزوّدين المكرّرين (بطاقة Pollinations Auto-Routing واحدة مع موازنة تلقائية صامتة) + "
-              "حركة التفكير الجديدة M (60fps) بالتفتّت وإعادة التجمّع ونص Thinking متدرّج الألوان لكل حرف + "
-              "تشغيل صامت لـ HEROES HUB وHEROES Core Tools في الخلفية + "
-              "إصلاح التجمّد أثناء بناء التطبيقات + نظام تحديث داخلي OTA عبر GitHub Releases API."
+              f"HEROESGPT v{ver} · Auto-Perfect & Parchment Studio (© 2026 HEROESGPT): "
+              "حلقة Auto-Perfect التلقائية حتى تقييم 100/100 مثالي (تحليل النواقص وترقية وإصلاح وفحص WebView تلقائيًا دون تدخل) + "
+              "نشر GitHub تلقائي فور الوصول إلى 100/100 مع إنشاء مستودع جديد باسم إنجليزي قياسي أو تحديث المستودع الحالي وبناء APK ونشر Release وعرض رابط التحميل المباشر + "
+              "لوحة الكود بنمط لفافة البردي (📜) بفتح وطي سلس 60fps مع تفتّت وإعادة تجمّع مطابق لحركة M + "
+              "نص كود متدرّج ومتحرّك الألوان بسلاسة 60fps (ChromaCodeView: سيان نيون، بنفسجي، ذهبي، مرجاني) + "
+              "تحسينات واجهة فاخرة وحركات لمس وتمرير ومنع تسرب الكود الخام أو رموز ** أثناء البث."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
