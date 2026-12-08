@@ -34,9 +34,9 @@ import android.view.animation.LinearInterpolator;
  */
 public class AuroraBackgroundView extends View {
 
-    /** Optional listener notified with a smooth live chroma accent color (throttled ~15Hz). */
+    /** Optional listener notified with smooth live chroma accent colors (throttled ~15Hz). */
     public interface LiveAccentListener {
-        void onLiveAccent(int color);
+        void onLiveAccent(int primary, int secondary);
     }
 
     /** 12 curated deep-dark luxury glassmorphic palettes — every chat ID gets a cohesive theme. */
@@ -273,14 +273,16 @@ public class AuroraBackgroundView extends View {
             }
             if (accentListener != null && !lightMode && (now - lastAccentNotifyMs) >= 70L) {
                 lastAccentNotifyMs = now;
-                int live;
+                int live1, live2;
                 if (chatGlassMode) {
                     float t = (float) (0.5 + 0.5 * Math.sin(phase * Math.PI * 2.0));
-                    live = blendRgb(col1, col2, t * 0.42f);
+                    live1 = blendRgb(col1, col2, t * 0.38f);
+                    live2 = blendRgb(col2, col3, t * 0.42f);
                 } else {
-                    live = ThinkingView.samplePalette(phase);
+                    live1 = ThinkingView.samplePalette(phase);
+                    live2 = ThinkingView.samplePalette(ThinkingView.wrap01(phase + 0.28f));
                 }
-                accentListener.onLiveAccent(live);
+                accentListener.onLiveAccent(live1, live2);
             }
         });
         animator.start();
