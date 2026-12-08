@@ -1,0 +1,2 @@
+pollinations_occurrences=1
+pollinations_cards=1
