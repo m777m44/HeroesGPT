@@ -374,7 +374,14 @@ public class ProvidersActivity extends Activity {
                     Toast.makeText(ProvidersActivity.this, R.string.copied, Toast.LENGTH_SHORT).show();
                 }
             });
-            keyBtn.setVisibility(p.keyUrl == null || p.keyUrl.isEmpty() ? View.GONE : View.VISIBLE);
+            boolean hasKeyUrl = p.keyUrl != null && !p.keyUrl.isEmpty();
+            keyBtn.setVisibility(hasKeyUrl ? View.VISIBLE : View.GONE);
+            ViewGroup.LayoutParams clp = copyBtn.getLayoutParams();
+            if (clp instanceof LinearLayout.LayoutParams) {
+                ((LinearLayout.LayoutParams) clp).setMarginStart(
+                        hasKeyUrl ? BuddyTheme.dp(ProvidersActivity.this, 8) : 0);
+                copyBtn.setLayoutParams(clp);
+            }
             keyBtn.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -401,6 +408,7 @@ public class ProvidersActivity extends Activity {
                                             if (w == 0) {
                                                 providers.remove(position);
                                                 Stores.saveProviders(ProvidersActivity.this, providers);
+                                                reloadDeduplicated();
                                                 adapter.notifyDataSetChanged();
                                             } else if (w == 1) {
                                                 Utils.copy(ProvidersActivity.this, p.key);

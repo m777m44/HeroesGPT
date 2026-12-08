@@ -123,13 +123,16 @@ public class UpdateActivity extends Activity {
                     notes.setText(info.notes == null ? "" : info.notes);
                     String codeLabel = info.versionCode > 0 ? " (" + info.versionCode + ")" : "";
                     newVer.setText(info.versionName + codeLabel);
+                    TextView heroTitle = findViewById(R.id.update_hero_title);
                     if (Updater.isNewer(UpdateActivity.this, info)) {
+                        if (heroTitle != null) heroTitle.setText(R.string.upd_hero_title);
                         status.setText(getString(R.string.update_available, info.versionName,
                                 "سيتم التحقق تلقائيًا من رقم الإصدار قبل التثبيت"));
                         installBtn.setVisibility(View.VISIBLE);
                         if (browserBtn != null) browserBtn.setVisibility(View.VISIBLE);
                         ConfettiView.celebrate(UpdateActivity.this, 80);
                     } else {
+                        if (heroTitle != null) heroTitle.setText("تطبيقك محدّث ✓");
                         status.setText("✅ أنت على أحدث إصدار (" + Updater.currentVersionName(this) + ")");
                         installBtn.setVisibility(View.GONE);
                     }

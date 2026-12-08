@@ -748,7 +748,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 {"file", "📎 إرفاق ملف"},
                 {"folder", "📁 مجلد مشروع"},
                 {"screen", "📲 قراءة الشاشة"},
-                {"bubble", "🫧 الفقاعة العائمة"},
+                {"bubble", "💬 الفقاعة العائمة"},
                 {"studio_full", "⛶ ستوديو كامل"},
                 {"linux", "🐧 Linux / GGUF"},
                 {"export", "📤 تصدير المحادثة"},
@@ -2687,13 +2687,26 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void beginThinking() {
         Api.CANCEL.set(false);
         setBusy(true);
+        // Inline bare "M" ThinkingView inside the active AI message row renders automatically
+        // while the placeholder is waiting — keep bottom pill hidden so there is ZERO duplication!
         ThinkingView th = findViewById(R.id.con_thinking);
-        th.start();
+        if (th != null) {
+            boolean hasInlinePlaceholder = !messages.isEmpty()
+                    && "ai".equals(messages.get(messages.size() - 1)[0])
+                    && ("Thinking…".equals(messages.get(messages.size() - 1)[1])
+                        || messages.get(messages.size() - 1)[1].isEmpty());
+            if (hasInlinePlaceholder) {
+                th.stopImmediate();
+                th.setVisibility(View.GONE);
+            } else {
+                th.start();
+            }
+        }
     }
 
     private void endThinking() {
         ThinkingView th = findViewById(R.id.con_thinking);
-        th.stop();
+        if (th != null) th.stop();
         setBusy(false);
     }
 
@@ -3135,7 +3148,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private String currentModelLabel() {
-        if ("auto".equals(agent.providerId)) return "HEROES AGENTS";
+        if ("auto".equals(agent.providerId)) return "Heroes All";
         for (Provider p : Stores.providers(this)) {
             if (p.id.equals(agent.providerId)) {
                 return p.model == null || p.model.trim().isEmpty() ? p.name : p.model;
@@ -3248,6 +3261,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     inlineThink.setCompact(false);
                     inlineThink.setVisibility(View.VISIBLE);
                     inlineThink.start("Thinking");
+                    ThinkingView bottomThink = findViewById(R.id.con_thinking);
+                    if (bottomThink != null && bottomThink.getVisibility() == View.VISIBLE) {
+                        bottomThink.stopImmediate();
+                        bottomThink.setVisibility(View.GONE);
+                    }
                 } else {
                     inlineThink.stopImmediate();
                     inlineThink.setVisibility(View.GONE);

@@ -101,7 +101,9 @@ public final class SettingsSheet {
         titleCol.addView(h1);
 
         TextView hSub = new TextView(act);
-        hSub.setText("HEROESGPT v" + Updater.currentVersionName(act) + " · Heroes All");
+        hSub.setText("v" + Updater.currentVersionName(act) + " · Heroes All");
+        hSub.setSingleLine(true);
+        hSub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         hSub.setTextColor(acc);
         hSub.setTextSize(10.5f);
         hSub.setTypeface(BuddyTheme.mono(act));
@@ -191,7 +193,7 @@ public final class SettingsSheet {
             if (cb != null) cb.onOpenThemes();
         }));
         quickRow.addView(hGap(act, 7));
-        quickRow.addView(quickTile(act, "🫧", "Bubble", bubOn ? "ON ●" : "Overlay",
+        quickRow.addView(quickTile(act, "💬", "Bubble", bubOn ? "ON ●" : "Overlay",
                 bubOn ? ok : acc2, s2, bubOn ? ok : border, text, bubOn ? ok : dim, st, v -> {
                     dialog.dismiss();
                     if (cb != null) cb.onToggleBubble();
