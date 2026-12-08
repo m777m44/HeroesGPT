@@ -286,9 +286,8 @@ public final class HeroesAgentsEngine {
                 if (relayCb != null) relayCb.onAgentRelay(prev.badge, slot.badge, shortErr(res.lastError));
             }
             try {
-                String out = (liveListener != null)
-                        ? Api.chatLive(slot.provider, system, userPrompt, liveListener)
-                        : Api.chat(slot.provider, system, userPrompt);
+                // Single-attempt fast relay so a hung or rate-limited free endpoint switches in seconds!
+                String out = Api.chatFastRelay(slot.provider, system, userPrompt, liveListener, 14000, 46000);
                 if (out != null && out.trim().length() >= 2) {
                     COOLDOWNS.remove(slot.key());
                     res.text = out.trim();
@@ -305,7 +304,7 @@ public final class HeroesAgentsEngine {
                 }
                 res.lastError = msg;
                 if (isLimitOrTransientError(msg)) markCooldown(slot);
-                try { Thread.sleep(450L); } catch (InterruptedException ignored) {}
+                try { Thread.sleep(200L); } catch (InterruptedException ignored) {}
             }
             prev = slot;
         }
@@ -433,9 +432,10 @@ public final class HeroesAgentsEngine {
                 }
             }
 
-            // ===== STAGE 3: Cross-Model Upgrader & Polish Handoff (Agent B != Agent A!) =====
+            // ===== STAGE 3: Cross-Model Upgrader & Polish Handoff (only when within fast responsiveness budget) =====
             String upgraderFamily = builderFamily;
-            if (!workingFiles.isEmpty() && !Api.CANCEL.get()) {
+            long elapsedAfterBuild = System.currentTimeMillis() - startedAt;
+            if (!workingFiles.isEmpty() && !Api.CANCEL.get() && elapsedAfterBuild < 42_000L) {
                 int beforeLines = countTotalLines(workingFiles);
                 if (cb != null) {
                     cb.onStage("✨ وكيل التطوير والتحسين يرقّي الأكواد…",

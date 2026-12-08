@@ -106,11 +106,27 @@ public class ProvidersActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        BuddyTheme.applyWindowBars(this);
         setContentView(R.layout.activity_providers);
-        providers = Stores.providers(this);
+        View backBtn = findViewById(R.id.providers_back);
+        if (backBtn != null) backBtn.setOnClickListener(v -> finish());
+        reloadDeduplicated();
         adapter = new ProviderAdapter();
         ((ListView) findViewById(R.id.provider_list)).setAdapter(adapter);
         KeyVault.autoRestoreIfEmpty(this);
+    }
+
+    private void reloadDeduplicated() {
+        providers = ProviderLoadBalancer.deduplicateAndConsolidate(Stores.providers(this));
+        Stores.saveProviders(this, providers);
+        TextView badge = findViewById(R.id.providers_count_badge);
+        if (badge != null) {
+            int readyCount = 0;
+            for (Provider p : providers) {
+                if (p.noKeyNeeded || ProviderLoadBalancer.keyCount(p) > 0) readyCount++;
+            }
+            badge.setText(providers.size() + " unified · " + readyCount + " ready · Auto-Routing ✓");
+        }
     }
 
     public void onVault(View v) {
@@ -137,8 +153,10 @@ public class ProvidersActivity extends Activity {
             try {
                 result = upload ? KeyVault.upload(this) : KeyVault.restore(this);
                 if (!upload) {
-                    providers = Stores.providers(this);
-                    runOnUiThread(() -> adapter.notifyDataSetChanged());
+                    runOnUiThread(() -> {
+                        reloadDeduplicated();
+                        adapter.notifyDataSetChanged();
+                    });
                 }
             } catch (Exception e) {
                 result = "⚠ " + e.getMessage();
@@ -169,6 +187,7 @@ public class ProvidersActivity extends Activity {
                         Toast.makeText(this, R.string.qk_none, Toast.LENGTH_LONG).show();
                     } else {
                         Stores.saveProviders(this, providers);
+                        reloadDeduplicated();
                         adapter.notifyDataSetChanged();
                         Toast.makeText(this, getString(R.string.qk_done, n),
                                 Toast.LENGTH_LONG).show();
@@ -204,9 +223,8 @@ public class ProvidersActivity extends Activity {
             if (target == null) continue;
             for (Provider p : providers) {
                 if (p.id.equals(target)) {
-                    p.key = t;
-                    p.enabled = true;
-                    count++;
+                    // Merge multiple fallback keys into a SINGLE unified provider card!
+                    if (ProviderLoadBalancer.mergeKeyInto(p, t)) count++;
                     break;
                 }
             }
@@ -220,12 +238,26 @@ public class ProvidersActivity extends Activity {
                 .setItems(PRESET_NAMES, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
-                        Provider p = Provider.make(PRESET_NAMES[w], PRESET_BASES[w],
+                        Provider candidate = Provider.make(PRESET_NAMES[w], PRESET_BASES[w],
                                 PRESET_MODELS[w], "", PRESET_NOKEY[w], PRESET_KEYURLS[w]);
-                        providers.add(p);
+                        String gk = ProviderLoadBalancer.groupKey(candidate);
+                        // Reuse existing card when adding another key/preset for the same provider family
+                        if (!gk.startsWith("custom:")) {
+                            for (Provider ex : providers) {
+                                if (gk.equals(ProviderLoadBalancer.groupKey(ex))) {
+                                    Toast.makeText(ProvidersActivity.this,
+                                            "موجود مسبقًا — يمكنك إضافة عدة مفاتيح احتياطية (مفتاح بكل سطر)",
+                                            Toast.LENGTH_SHORT).show();
+                                    editProvider(ex);
+                                    return;
+                                }
+                            }
+                        }
+                        providers.add(candidate);
                         Stores.saveProviders(ProvidersActivity.this, providers);
+                        reloadDeduplicated();
                         adapter.notifyDataSetChanged();
-                        editProvider(p);
+                        editProvider(candidate);
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
@@ -267,6 +299,7 @@ public class ProvidersActivity extends Activity {
                         p.model = model.getText().toString().trim();
                         p.key = key.getText().toString().trim();
                         Stores.saveProviders(ProvidersActivity.this, providers);
+                        reloadDeduplicated();
                         adapter.notifyDataSetChanged();
                     }
                 })
@@ -305,9 +338,33 @@ public class ProvidersActivity extends Activity {
             View keyBtn = row.findViewById(R.id.provider_key);
 
             name.setText(p.name);
-            boolean ready = p.noKeyNeeded || !p.key.trim().isEmpty();
-            status.setText(ready ? R.string.ready : R.string.needs_key);
-            status.setTextColor(getColor(ready ? R.color.ok : R.color.text_dim));
+            int keyCnt = ProviderLoadBalancer.keyCount(p);
+            int poolCnt = ProviderLoadBalancer.endpointPoolSize(p);
+            boolean ready = p.noKeyNeeded || keyCnt > 0;
+            status.setText(ProviderLoadBalancer.statusBadge(p));
+            status.setTextColor(ready ? BuddyTheme.ok(ProvidersActivity.this)
+                    : BuddyTheme.textDim(ProvidersActivity.this));
+            TextView poolPill = row.findViewById(R.id.provider_pool_pill);
+            if (poolPill != null) {
+                if (poolCnt > 1 || keyCnt > 1) {
+                    poolPill.setVisibility(View.VISIBLE);
+                    poolPill.setText(keyCnt > 1 ? ("↻ " + keyCnt + " KEYS") : ("↻ " + poolCnt + " AUTO"));
+                    poolPill.setTextColor(BuddyTheme.accent(ProvidersActivity.this));
+                    poolPill.setBackground(BuddyTheme.round(
+                            BuddyTheme.withAlpha(BuddyTheme.accent(ProvidersActivity.this), 26),
+                            BuddyTheme.withAlpha(BuddyTheme.accent(ProvidersActivity.this), 95),
+                            BuddyTheme.dp(ProvidersActivity.this, 99),
+                            BuddyTheme.dp(ProvidersActivity.this, 1)));
+                } else {
+                    poolPill.setVisibility(View.GONE);
+                }
+            }
+            row.setBackground(BuddyTheme.round(
+                    BuddyTheme.surface(ProvidersActivity.this),
+                    ready ? BuddyTheme.withAlpha(BuddyTheme.accent(ProvidersActivity.this), 62)
+                          : BuddyTheme.border(ProvidersActivity.this),
+                    BuddyTheme.dp(ProvidersActivity.this, 16),
+                    BuddyTheme.dp(ProvidersActivity.this, 1)));
 
             copyBtn.setOnClickListener(new View.OnClickListener() {
                 @Override

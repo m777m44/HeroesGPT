@@ -46,13 +46,13 @@ public class Updater {
     public static final String LATEST_RELEASE_API =
             "https://api.github.com/repos/m777m44/HeroesGPT/releases/latest";
     public static final String APK_URL =
-            "https://github.com/m777m44/HeroesGPT/releases/download/v15.0.0/app-release.apk";
+            "https://github.com/m777m44/HeroesGPT/releases/download/v16.0.0/app-release.apk";
     public static final String RAW_APK_BASE =
             "https://github.com/m777m44/HeroesGPT/raw/refs/heads/main/apk/";
     public static final String APK_NAME = "HeroesGPT.apk";
     private static final long MIN_VALID_APK_BYTES = 1024L * 1024L; // 1 MB
     private static final int MAX_REDIRECTS = 8;
-    private static final String UA = "HeroesGPT-Updater/13";
+    private static final String UA = "HeroesGPT-Updater/16.0.0";
 
     public static class Info {
         public int versionCode;
@@ -63,6 +63,9 @@ public class Updater {
         public String apkUrlNamed = "";
         public String apkUrlRaw = "";
         public String sha256 = "";
+        public long fileSizeBytes = 0L;
+        public String publishedAt = "";
+        public String source = "github-api";
     }
 
     public static class DownloadResult {
@@ -83,6 +86,16 @@ public class Updater {
     }
 
     public static Info check() throws Exception {
+        // 1) Primary source: official GitHub Releases API (/releases/latest)
+        Info relInfo = null;
+        Exception relErr = null;
+        try {
+            relInfo = checkFromLatestRelease();
+        } catch (Exception e) {
+            relErr = e;
+        }
+
+        // 2) Complementary manifest: cache-busted latest.json (SHA-256 + localized notes + fallback)
         Info manifestInfo = null;
         Exception manifestErr = null;
         try {
@@ -112,32 +125,39 @@ public class Updater {
                     i.apkUrlRaw = RAW_APK_BASE + "HeroesGPT-v" + i.versionName + ".apk";
                 }
                 i.sha256 = o.optString("sha256", "").trim().toLowerCase(Locale.US);
+                i.source = "manifest";
                 manifestInfo = i;
             }
         } catch (Exception e) {
             manifestErr = e;
         }
 
-        Info relInfo = null;
-        try {
-            relInfo = checkFromLatestRelease();
-        } catch (Exception ignored) { }
-
-        if (manifestInfo != null && relInfo != null) {
+        if (relInfo != null && manifestInfo != null) {
             int cmp = compareVersionNames(relInfo.versionName, manifestInfo.versionName);
-            if (cmp > 0) return relInfo;
-            if (cmp == 0 && manifestInfo.apkUrl.isEmpty() && !relInfo.apkUrl.isEmpty()) {
-                manifestInfo.apkUrl = relInfo.apkUrl;
+            if (cmp > 0) return relInfo; // Release is strictly newer; never reuse older SHA-256!
+            if (cmp == 0) {
+                // Same version: keep GitHub API release asset URLs + file size, enrich with notes & SHA-256
+                if (!manifestInfo.sha256.isEmpty()) relInfo.sha256 = manifestInfo.sha256;
+                if (!manifestInfo.notes.isEmpty()) relInfo.notes = manifestInfo.notes;
+                if (relInfo.apkUrl.isEmpty()) relInfo.apkUrl = manifestInfo.apkUrl;
+                if (relInfo.apkUrlNamed.isEmpty()) relInfo.apkUrlNamed = manifestInfo.apkUrlNamed;
+                if (manifestInfo.versionCode > relInfo.versionCode) relInfo.versionCode = manifestInfo.versionCode;
+                if (relInfo.apkUrl.isEmpty()) relInfo.apkUrl = APK_URL;
+                return relInfo;
             }
             if (manifestInfo.apkUrl.isEmpty()) manifestInfo.apkUrl = APK_URL;
             return manifestInfo;
+        }
+        if (relInfo != null) {
+            if (relInfo.apkUrl.isEmpty()) relInfo.apkUrl = APK_URL;
+            return relInfo;
         }
         if (manifestInfo != null) {
             if (manifestInfo.apkUrl.isEmpty()) manifestInfo.apkUrl = APK_URL;
             return manifestInfo;
         }
-        if (relInfo != null) return relInfo;
-        throw manifestErr != null ? manifestErr : new Exception("تعذّر التحقق من التحديثات");
+        throw relErr != null ? relErr
+                : (manifestErr != null ? manifestErr : new Exception("تعذّر التحقق من التحديثات"));
     }
 
     public static Info checkFromLatestRelease() throws Exception {
@@ -159,6 +179,8 @@ public class Updater {
         int[] parts = versionParts(i.versionName);
         i.versionCode = parts.length > 0 ? parts[0] : 0;
         i.notes = rel.optString("body", "");
+        i.publishedAt = rel.optString("published_at", "");
+        i.source = "github-api";
         JSONArray assets = rel.optJSONArray("assets");
         if (assets != null) {
             for (int k = 0; k < assets.length(); k++) {
@@ -166,12 +188,15 @@ public class Updater {
                 if (a == null) continue;
                 String name = a.optString("name", "");
                 String dl = a.optString("browser_download_url", "").trim();
+                long sz = a.optLong("size", 0L);
                 if (!name.endsWith(".apk") || dl.isEmpty()) continue;
                 if (i.apkUrl.isEmpty() || name.equalsIgnoreCase("app-release.apk")) {
                     if (!i.apkUrl.isEmpty() && i.apkUrlNamed.isEmpty()) i.apkUrlNamed = i.apkUrl;
                     i.apkUrl = dl;
+                    if (sz > 0) i.fileSizeBytes = sz;
                 } else if (i.apkUrlNamed.isEmpty()) {
                     i.apkUrlNamed = dl;
+                    if (i.fileSizeBytes <= 0 && sz > 0) i.fileSizeBytes = sz;
                 }
             }
         }

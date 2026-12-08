@@ -22,9 +22,47 @@ public class Api {
         default void onReasoningDelta(String delta) { }
     }
 
-    /** علم إلغاء عام — يضبطه زر الإيقاف لقطع البث الجاري بأمان. */
+    /** علم إلغاء عام — يضبطه زر الإيقاف لقطع البث الجاري بأمان وفورًا. */
     public static final java.util.concurrent.atomic.AtomicBoolean CANCEL =
             new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    private static final java.util.concurrent.atomic.AtomicReference<HttpURLConnection> ACTIVE_CONN =
+            new java.util.concurrent.atomic.AtomicReference<>(null);
+
+    /** Immediately disconnects any in-flight HTTP call when the user presses Stop. */
+    public static void cancelActive() {
+        CANCEL.set(true);
+        final HttpURLConnection c = ACTIVE_CONN.getAndSet(null);
+        if (c != null) {
+            new Thread(() -> {
+                try { c.disconnect(); } catch (Throwable ignored) {}
+            }, "heroes-api-abort").start();
+        }
+    }
+
+    /**
+     * Single-attempt fast call used by cross-provider relay engines (HeroesAgentsEngine)
+     * so rate-limited or stalled free endpoints fail over in seconds instead of hanging minutes!
+     */
+    public static String chatFastRelay(Provider p, String system, String userContent,
+                                       Live live, int connectMs, int readMs) throws Exception {
+        Provider resolved = ProviderLoadBalancer.resolveForCall(p);
+        long started = System.currentTimeMillis();
+        try {
+            String result = chatOnce(resolved, system, userContent, live != null, live, null, connectMs, readMs);
+            ProviderLoadBalancer.recordSuccess(resolved);
+            NexusTelemetry.record(App.context(), resolved, true, System.currentTimeMillis() - started,
+                    len(system) + len(userContent), len(result));
+            return result;
+        } catch (Exception e) {
+            if (!CANCEL.get() && !String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                ProviderLoadBalancer.recordFailure(resolved);
+            }
+            NexusTelemetry.record(App.context(), resolved, false, System.currentTimeMillis() - started,
+                    len(system) + len(userContent), 0);
+            throw e;
+        }
+    }
 
     public static String chat(Provider p, String system, String userContent) throws Exception {
         Exception last = null;
@@ -120,14 +158,16 @@ public class Api {
     }
 
     private static volatile long lastFreePollAt = 0L;
-    private static final long FREE_GAP_MS = 16000L;
+    private static final long FREE_GAP_MS = 2500L;
 
     private static void waitFreeSlot() {
         long since = System.currentTimeMillis() - lastFreePollAt;
-        if (since >= 0 && since < FREE_GAP_MS) {
+        long remain = FREE_GAP_MS - since;
+        while (remain > 0 && !CANCEL.get()) {
             try {
-                Thread.sleep(FREE_GAP_MS - since);
-            } catch (InterruptedException ignored) { }
+                Thread.sleep(Math.min(250L, remain));
+            } catch (InterruptedException ignored) { break; }
+            remain = FREE_GAP_MS - (System.currentTimeMillis() - lastFreePollAt);
         }
     }
 
@@ -158,6 +198,23 @@ public class Api {
 
     private static String chatOnce(Provider p, String system, String userContent,
                                    boolean stream, Live live, DeltaListener deltas) throws Exception {
+        Provider resolved = ProviderLoadBalancer.resolveForCall(p);
+        try {
+            String out = chatOnce(resolved, system, userContent, stream, live, deltas, 20000, 75000);
+            ProviderLoadBalancer.recordSuccess(resolved);
+            return out;
+        } catch (Exception e) {
+            if (!CANCEL.get() && !String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                ProviderLoadBalancer.recordFailure(resolved);
+            }
+            throw e;
+        }
+    }
+
+    private static String chatOnce(Provider p, String system, String userContent,
+                                   boolean stream, Live live, DeltaListener deltas,
+                                   int connectMs, int readMs) throws Exception {
+        if (CANCEL.get()) throw new Exception("GENERATION_STOPPED");
         String kind = p.kind == null ? "" : p.kind.trim();
         if ("cloudflare".equalsIgnoreCase(kind)
                 || (p.base != null && p.base.contains("playground.ai.cloudflare.com"))) {
@@ -223,9 +280,10 @@ public class Api {
         body.put("messages", msgs);
 
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        ACTIVE_CONN.set(conn);
         conn.setRequestMethod("POST");
-        conn.setConnectTimeout(30000);
-        conn.setReadTimeout(240000);
+        conn.setConnectTimeout(connectMs);
+        conn.setReadTimeout(readMs);
         conn.setDoOutput(true);
         conn.setRequestProperty("Content-Type", "application/json");
         conn.setRequestProperty("Accept", stream ? "text/event-stream, application/json" : "application/json");
@@ -311,9 +369,10 @@ public class Api {
         if (stream) body.put("stream", true);
 
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        ACTIVE_CONN.set(conn);
         conn.setRequestMethod("POST");
-        conn.setConnectTimeout(30000);
-        conn.setReadTimeout(240000);
+        conn.setConnectTimeout(20000);
+        conn.setReadTimeout(65000);
         conn.setDoOutput(true);
         conn.setRequestProperty("Content-Type", "application/json");
         conn.setRequestProperty("Accept", stream ? "text/event-stream, application/json" : "application/json");

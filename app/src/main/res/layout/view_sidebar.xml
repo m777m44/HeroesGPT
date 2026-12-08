@@ -179,159 +179,67 @@
                 android:textColor="@color/text_dim"
                 android:textSize="13.5sp" />
 
+            <!-- Consolidated into the top-right Settings gear menu (⚙️);
+                 HEROES Hub & HEROES Core Tools run silently in the background. -->
             <TextView
                 android:id="@+id/side_themes"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ms_auto_awesome"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/accent"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="Themes &amp; Styles (16+)"
-                android:textColor="@color/text"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_titan"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ms_layers"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/accent2"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="HEROESGPT Studio (Inline)"
-                android:textColor="@color/text"
-                android:textSize="13.5sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_buddy_hub"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ms_smartphone"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/accent"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="Phone Control &amp; Settings"
-                android:textColor="@color/text"
-                android:textSize="13.5sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_bubble"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ms_forum"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/accent2"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="Floating Bubble Overlay"
-                android:textColor="@color/text_dim"
-                android:textSize="13.5sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_search"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ic_search"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/ok"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="Search All (9 engines)"
-                android:textColor="@color/text_dim"
-                android:textSize="13.5sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_keys"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ms_key"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/gold"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="Keys &amp; Providers (keys.json)"
-                android:textColor="@color/text_dim"
-                android:textSize="13.5sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_nexus"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:contentDescription="NEXUS Models"
-                android:drawableStart="@drawable/ic_grid"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/accent"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="HEROES Models"
-                android:textColor="@color/text_dim"
-                android:textSize="13.5sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_harness"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:contentDescription="NEXUS Harness"
-                android:drawableStart="@drawable/ic_terminal_small"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/accent2"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="HEROES Hub"
-                android:textColor="@color/text_dim"
-                android:textSize="13.5sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_omega"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:contentDescription="HEROESGPT OMEGA Tools"
-                android:drawableStart="@drawable/ms_build_circle"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/devil_purple"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="HEROES Core Tools (Auto)"
-                android:textColor="@color/text_dim"
-                android:textSize="13.5sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_vault"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ms_folder"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/gold"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="Source Vault (130 repos)"
-                android:textColor="@color/text_dim"
-                android:textSize="13.5sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_archived"
@@ -390,18 +298,9 @@
 
             <TextView
                 android:id="@+id/side_updates"
-                android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ic_update"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/ok"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="Software update"
-                android:textColor="@color/text_dim"
-                android:textSize="13sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/side_services"
@@ -435,16 +334,23 @@
 
             <TextView
                 android:id="@+id/side_apk_builder"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/side_open_settings"
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
                 android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ms_build_circle"
+                android:contentDescription="Settings"
+                android:drawableStart="@drawable/ic_settings_gear"
                 android:drawablePadding="12dp"
                 android:drawableTint="@color/accent"
                 android:gravity="center_vertical"
                 android:paddingStart="12dp"
                 android:paddingEnd="10dp"
-                android:text="Build APK &amp; GitHub"
+                android:text="الإعدادات والأدوات"
                 android:textColor="@color/text"
                 android:textSize="13sp" />
 
@@ -456,7 +362,7 @@
                 android:gravity="center"
                 android:paddingTop="6dp"
                 android:paddingBottom="4dp"
-                android:text="&#x2066;© 2026 HEROESGPT&#x2069; · جميع الحقوق محفوظة"
+                android:text="&#x2066;© 2026 HEROESGPT · v16.0&#x2069;"
                 android:textColor="@color/text_faint"
                 android:textSize="10sp" />
         </LinearLayout>

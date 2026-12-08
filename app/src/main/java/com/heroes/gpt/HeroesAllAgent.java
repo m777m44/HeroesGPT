@@ -162,7 +162,7 @@ public final class HeroesAllAgent {
                     return;
                 }
                 cb.onThinking(step == 1 ? "Thinking" : ("Step " + step + " · Planning"),
-                        step % 2 == 1 ? "\uD83E\uDD14" : "\uD83D\uDCAD");
+                        step % 2 == 1 ? "✦" : "✦");
 
                 StringBuilder turnBuf = new StringBuilder();
                 boolean streamDirect = (maxSteps == 1);
@@ -199,7 +199,7 @@ public final class HeroesAllAgent {
 
                         String pretty = humanStepLabel(toolName, args);
                         emitStep(steps, cb, "· " + pretty);
-                        cb.onThinking(pretty, "\uD83E\uDD14");
+                        cb.onThinking(pretty, "✦");
 
                         String toolResult = BuddyMcpServer.executeTool(c, toolName, args);
                         if (toolResult.startsWith("✓ Approved")) {
@@ -230,7 +230,7 @@ public final class HeroesAllAgent {
     private static void runLeaderWorkers(Context c, Provider p, String prompt, String ctx,
                                          List<String> steps, Callbacks cb) throws Exception {
         emitStep(steps, cb, "· Team [Leader + Workers] started");
-        cb.onThinking("Leader planning task", "\uD83E\uDD14");
+        cb.onThinking("Leader planning task", "✦");
         String plan = callWithFallback(c, p,
                 "You are the Leader of Heroes All AI Team. Break the request into a concise numbered plan for Worker A (Research & Design) and Worker B (Implementation & Code). Reply in the user's language.",
                 prompt, null);
@@ -238,7 +238,7 @@ public final class HeroesAllAgent {
         emitStep(steps, cb, "· ✓ Leader drafted task plan");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
-        cb.onThinking("Worker A researching & designing", "\uD83D\uDCAD");
+        cb.onThinking("Worker A researching & designing", "✦");
         String workerA = callWithFallback(c, p,
                 "You are Worker A (Research & Architecture). Execute your part of the Leader's plan accurately and concisely.",
                 "REQUEST:\n" + prompt + "\n\nPLAN:\n" + plan, null);
@@ -246,7 +246,7 @@ public final class HeroesAllAgent {
         emitStep(steps, cb, "· ✓ Worker A finished architecture");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
-        cb.onThinking("Worker B building solution", "\uD83E\uDD14");
+        cb.onThinking("Worker B building solution", "✦");
         String workerB = callWithFallback(c, p,
                 "You are Worker B (Senior Engineer & Builder). Produce clean, complete, production-ready output/code fulfilling the request.",
                 "REQUEST:\n" + prompt + "\n\nPLAN:\n" + plan + "\n\nARCHITECTURE:\n" + workerA, null);
@@ -254,7 +254,7 @@ public final class HeroesAllAgent {
         emitStep(steps, cb, "· ✓ Worker B finished build");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
-        cb.onThinking("Leader synthesizing final answer", "\uD83D\uDCAD");
+        cb.onThinking("Leader synthesizing final answer", "✦");
         String synth = callWithFallback(c, p,
                 "You are the Leader. Combine Worker A and Worker B's work into one polished, complete, final answer in the user's language.",
                 "REQUEST:\n" + prompt + "\n\nCONTEXT:\n" + safe(ctx) + "\n\nWORKER A:\n" + workerA + "\n\nWORKER B:\n" + workerB,
@@ -266,7 +266,7 @@ public final class HeroesAllAgent {
     private static void runPipeline(Context c, Provider p, String prompt, String ctx,
                                     List<String> steps, Callbacks cb) throws Exception {
         emitStep(steps, cb, "· Team [Pipeline: Architect → Builder → Reviewer] started");
-        cb.onThinking("Stage 1/3 · Architect", "\uD83E\uDD14");
+        cb.onThinking("Stage 1/3 · Architect", "✦");
         String arch = callWithFallback(c, p,
                 "Stage 1 (Architect). Specify exact structure, components, edge cases, and files needed. Be crisp.",
                 prompt, null);
@@ -274,7 +274,7 @@ public final class HeroesAllAgent {
         emitStep(steps, cb, "· ✓ Stage 1 Architect complete");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
-        cb.onThinking("Stage 2/3 · Builder", "\uD83D\uDCAD");
+        cb.onThinking("Stage 2/3 · Builder", "✦");
         String built = callWithFallback(c, p,
                 "Stage 2 (Builder). Implement the specification thoroughly with working code or detailed steps.",
                 "REQUEST:\n" + prompt + "\n\nSPEC:\n" + arch, null);
@@ -282,7 +282,7 @@ public final class HeroesAllAgent {
         emitStep(steps, cb, "· ✓ Stage 2 Builder complete");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
-        cb.onThinking("Stage 3/3 · Reviewer", "\uD83E\uDD14");
+        cb.onThinking("Stage 3/3 · Reviewer", "✦");
         String finalOut = callWithFallback(c, p,
                 "Stage 3 (Reviewer & QA). Fix any bugs, tighten clarity/security, and output the polished final deliverable in the user's language.",
                 "REQUEST:\n" + prompt + "\n\nDRAFT:\n" + built, cb::onDelta);
@@ -294,7 +294,7 @@ public final class HeroesAllAgent {
     private static void runDoerChecker(Context c, Provider p, String prompt, String ctx,
                                        List<String> steps, Callbacks cb) throws Exception {
         emitStep(steps, cb, "· Team [Doer + Checker] started");
-        cb.onThinking("Doer working on request", "\uD83E\uDD14");
+        cb.onThinking("Doer working on request", "✦");
         String draft = callWithFallback(c, p,
                 "You are the Doer. Solve the user's task directly and completely in their language.",
                 safe(ctx) + "\n\n" + prompt, null);
@@ -302,7 +302,7 @@ public final class HeroesAllAgent {
         emitStep(steps, cb, "· ✓ Doer produced draft");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
-        cb.onThinking("Checker reviewing quality & safety", "\uD83D\uDCAD");
+        cb.onThinking("Checker reviewing quality & safety", "✦");
         String review = callWithFallback(c, p,
                 "You are the Checker. Audit the Doer's output for mistakes, missing requirements, hallucinations, or security issues. Then deliver the corrected, final answer directly in the user's language.",
                 "REQUEST:\n" + prompt + "\n\nDOER OUTPUT:\n" + draft, cb::onDelta);

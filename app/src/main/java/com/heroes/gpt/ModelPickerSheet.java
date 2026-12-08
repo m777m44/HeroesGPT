@@ -104,8 +104,8 @@ public final class ModelPickerSheet {
 
         Row auto = new Row();
         auto.providerId = "auto";
-        auto.title = "⚡ HEROES AGENTS";
-        auto.subtitle = "الوكيل الشامل · Cloud → GLM → DeepSeek → Qwen · فحص + إصلاح + تقييم";
+        auto.title = "✦ Heroes All";
+        auto.subtitle = "الوكيل الشامل · تبديل وتوزيع تلقائي + فحص + إصلاح + تقييم";
         auto.tag = "ALL-IN-ONE";
         auto.keyless = true;
         auto.coding = true;
@@ -114,18 +114,23 @@ public final class ModelPickerSheet {
         all.add(auto);
         seenIds.add("auto");
 
+        Set<String> seenGroups = new HashSet<>();
         for (Provider p : Stores.providers(activity)) {
             if (p == null) continue;
+            String gk = ProviderLoadBalancer.groupKey(p);
+            if (!gk.startsWith("custom:") && !seenGroups.add(gk)) continue;
             Row r = new Row();
             r.providerId = p.id;
-            r.title = (p.model == null || p.model.trim().isEmpty()) ? p.name : p.model.trim();
-            boolean hasKey = p.key != null && !p.key.trim().isEmpty();
-            r.subtitle = p.name + (p.noKeyNeeded ? " · مجاني" : (hasKey ? " · مفتاح جاهز ✓" : " · يحتاج مفتاح"));
-            r.tag = p.noKeyNeeded ? "FREE" : (hasKey ? "KEY ✓" : "KEY");
-            r.keyless = p.noKeyNeeded || hasKey;
+            boolean isAutoRoute = p.name != null && p.name.contains("Auto-Routing");
+            r.title = isAutoRoute ? p.name
+                    : ((p.model == null || p.model.trim().isEmpty()) ? p.name : p.model.trim());
+            int kCnt = ProviderLoadBalancer.keyCount(p);
+            r.subtitle = ProviderLoadBalancer.statusBadge(p);
+            r.tag = isAutoRoute ? "AUTO ↻" : (p.noKeyNeeded ? "FREE" : (kCnt > 0 ? "KEY ✓" : "KEY"));
+            r.keyless = p.noKeyNeeded || kCnt > 0;
             r.local = p.base != null && (p.base.contains("127.0.0.1") || p.base.contains("localhost"));
             r.saved = true;
-            String low = (r.title + " " + p.name).toLowerCase(Locale.US);
+            String low = (r.title + " " + p.name + " " + (p.model == null ? "" : p.model)).toLowerCase(Locale.US);
             r.coding = low.contains("coder") || low.contains("code") || low.contains("sonnet")
                     || low.contains("deepseek") || low.contains("glm") || low.contains("nemotron");
             r.reasoning = low.contains("r1") || low.contains("think") || low.contains("reason")
@@ -186,7 +191,7 @@ public final class ModelPickerSheet {
         head.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
         TextView h1 = new TextView(activity);
-        h1.setText("⚡ HEROES AGENTS (" + all.size() + ")");
+        h1.setText("✦ Heroes All (" + all.size() + ")");
         h1.setTextColor(text);
         h1.setTextSize(14f);
         h1.setTypeface(BuddyTheme.sansBold(activity), Typeface.BOLD);
@@ -222,7 +227,7 @@ public final class ModelPickerSheet {
         heroTop.setOrientation(LinearLayout.HORIZONTAL);
         heroTop.setGravity(Gravity.CENTER_VERTICAL);
         TextView heroTitle = new TextView(activity);
-        heroTitle.setText("⚡ HEROES AGENTS — الكل في واحد");
+        heroTitle.setText("✦ Heroes All — الكل في واحد");
         heroTitle.setTextColor(text);
         heroTitle.setTextSize(12.5f);
         heroTitle.setTypeface(BuddyTheme.sansBold(activity), Typeface.BOLD);
@@ -239,7 +244,7 @@ public final class ModelPickerSheet {
         heroCard.addView(heroTop);
 
         TextView heroSub = new TextView(activity);
-        heroSub.setText("تعاون تلقائي بين كل الوكلاء والنماذج + أدوات OMEGA مدمجة · عند انتهاء اللمت ينتقل تلقائيًا (Cloud → GLM → DeepSeek → Qwen → Pollinations) ويطوّر الكود ويفحصه ويصلحه ويقيّمه.");
+        heroSub.setText("تعاون تلقائي صامت بين جميع الوكلاء والنماذج · أدوات النظام وHEROES Hub تعمل تلقائيًا في الخلفية · توزيع حمل ذكي وتبديل فوري عند انتهاء اللمت.");
         heroSub.setTextColor(dim);
         heroSub.setTextSize(10f);
         heroSub.setPadding(0, dp(activity, 3), 0, dp(activity, 6));
@@ -247,7 +252,7 @@ public final class ModelPickerSheet {
 
         heroCard.setOnClickListener(v -> {
             Stores.setSetting(activity, "selected_provider", "auto");
-            if (listener != null) listener.onProviderSelected("auto", "HEROES AGENTS");
+            if (listener != null) listener.onProviderSelected("auto", "Heroes All");
             dialog.dismiss();
         });
         BuddyTheme.attachBounce(heroCard);
@@ -277,11 +282,6 @@ public final class ModelPickerSheet {
         dockRow.addView(hubChip(activity, "⚡ النماذج", "NEXUS MODELS", s2, BuddyTheme.withAlpha(acc, 100), acc, st, v -> {
             dialog.dismiss();
             activity.startActivity(new Intent(activity, NexusActivity.class));
-        }));
-        dockRow.addView(hubGap(activity));
-        dockRow.addView(hubChip(activity, "⚙ Harness", "HARNESS HUB", s2, border, text, st, v -> {
-            dialog.dismiss();
-            activity.startActivity(new Intent(activity, HarnessActivity.class));
         }));
         dockRow.addView(hubGap(activity));
         dockRow.addView(hubChip(activity, "🤖 14 CLI", "Cloud CLI Agents", s2, border, text, st, v -> {

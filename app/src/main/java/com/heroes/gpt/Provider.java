@@ -66,10 +66,11 @@ public class Provider {
     }
 
     public static Provider freeDefault() {
-        return Provider.make("Pollinations — مجاني بلا مفتاح",
-                "https://text.pollinations.ai/openai",
+        return Provider.make(ProviderLoadBalancer.POLLINATIONS_DISPLAY_NAME,
+                ProviderLoadBalancer.POLLINATIONS_BASE,
                 "gpt-oss-20b",
                 "",
-                true);
+                true,
+                ProviderLoadBalancer.POLLINATIONS_KEY_URL);
     }
 }

@@ -78,40 +78,32 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <!-- Only 3 essential top actions — everything else is unified automatically & in drawer/tools -->
-            <ImageButton
-                android:id="@+id/con_btn_theme"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginEnd="5dp"
-                android:background="@drawable/bg_buddy_pill"
-                android:contentDescription="Themes"
-                android:padding="7dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ms_auto_awesome"
-                android:tint="@color/accent" />
+            <!-- Single sleek modern Settings gear icon (⚙️) consolidating Keys, Search, GitHub, Update, Themes, Bubble, etc. -->
+            <FrameLayout
+                android:layout_width="38dp"
+                android:layout_height="38dp">
 
-            <ImageButton
-                android:id="@+id/con_btn_bubble"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginEnd="5dp"
-                android:background="@drawable/bg_buddy_mascot"
-                android:contentDescription="Floating bubble"
-                android:padding="5dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/bubble_face" />
+                <ImageButton
+                    android:id="@+id/con_btn_settings"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_buddy_pill"
+                    android:contentDescription="Settings"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_settings_gear"
+                    android:tint="@color/text" />
 
-            <ImageButton
-                android:id="@+id/con_new_chat"
-                style="@style/RefIconButton"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="@drawable/bg_buddy_pill"
-                android:contentDescription="New chat"
-                android:padding="7dp"
-                android:src="@drawable/ic_edit"
-                android:tint="@color/text" />
+                <View
+                    android:id="@+id/con_settings_badge"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_buddy_send"
+                    android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
 
         <!-- Hidden collapsible quick mode/tools strip (all modes now auto-route seamlessly) -->
@@ -313,91 +305,14 @@
                         android:id="@+id/con_subtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
+                        android:layout_marginTop="6dp"
                         android:gravity="center"
                         android:lineSpacingExtra="2dp"
-                        android:text="واجهة واحدة تلقائية · دردشة، برمجة، معاينة وبناء APK"
+                        android:text="Heroes All · دردشة، برمجة، وبناء تطبيقات"
                         android:textColor="@color/text_dim"
-                        android:textSize="12sp" />
+                        android:textSize="12.5sp" />
 
-                    <!-- Clean single pill row (minimal & CI compatible) -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:gravity="center"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/con_open_nexus"
-                            android:layout_width="wrap_content"
-                            android:layout_height="34dp"
-                            android:background="@drawable/bg_buddy_send"
-                            android:contentDescription="NEXUS MODELS"
-                            android:gravity="center"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:text="⚡ HEROES AGENTS"
-                            android:textColor="#FFFFFFFF"
-                            android:textSize="9.5sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/con_open_harness"
-                            android:layout_width="wrap_content"
-                            android:layout_height="34dp"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/bg_buddy_pill"
-                            android:contentDescription="HARNESS HUB"
-                            android:gravity="center"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:text="HEROES HUB"
-                            android:textColor="@color/text"
-                            android:textSize="9.5sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <!-- Compact quiet status & swipe hint -->
-                    <LinearLayout
-                        android:id="@+id/con_buddy_status"
-                        android:layout_width="wrap_content"
-                        android:layout_height="24dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_buddy_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="9dp"
-                        android:paddingEnd="9dp">
-
-                        <View
-                            android:id="@+id/con_status_dot"
-                            android:layout_width="5dp"
-                            android:layout_height="5dp"
-                            android:background="@drawable/bg_buddy_send" />
-
-                        <TextView
-                            android:id="@+id/con_status_text"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="5dp"
-                            android:ellipsize="end"
-                            android:fontFamily="monospace"
-                            android:maxLines="1"
-                            android:text="فريق تلقائي · &#x2066;MCP :8765&#x2069;"
-                            android:textColor="@color/text_faint"
-                            android:textSize="9.5sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/con_swipe_hint"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:alpha="0.65"
-                        android:text="اسحب من اليسار للقائمة · &#x2066;© 2026 HEROESGPT&#x2069;"
-                        android:textColor="@color/text_faint"
-                        android:textSize="9.5sp" />
+                    <!-- HEROES HUB & HEROES Core Tools run silently in the background (no UI clutter!) -->
                 </LinearLayout>
             </ScrollView>
 
@@ -500,11 +415,11 @@
                 android:textSize="10.5sp"
                 android:visibility="gone" />
 
-            <!-- 60fps ThinkingView with smooth rotating + bobbing 🤔 / 💭 emoji -->
+            <!-- Prestigious 60fps "M" shatter/reassemble + color-cycling "Thinking" animation -->
             <com.heroes.gpt.ThinkingView
                 android:id="@+id/con_thinking"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
+                android:layout_height="46dp"
                 android:visibility="gone" />
 
             <!-- "NEEDS YOUR OK" App-Enforced Approval Card (Approve / Deny / Change) -->
@@ -781,27 +696,28 @@
                         android:padding="5dp"
                         android:src="@drawable/ic_add" />
 
-                    <!-- Compact HEROES AGENTS unified picker pill right next to "+" on bottom-left! -->
+                    <!-- Compact unified "Heroes All" pill right next to "+" on bottom-left -->
                     <TextView
                         android:id="@+id/con_model"
                         android:layout_width="wrap_content"
-                        android:layout_height="26dp"
+                        android:layout_height="27dp"
                         android:layout_marginStart="4dp"
                         android:background="@drawable/bg_buddy_pill"
                         android:contentDescription="NEXUS AUTO"
                         android:drawableEnd="@drawable/ic_chevron_down"
-                        android:drawablePadding="3dp"
-                        android:drawableTint="@color/text_dim"
+                        android:drawablePadding="4dp"
+                        android:drawableTint="@color/accent"
                         android:ellipsize="end"
-                        android:fontFamily="monospace"
+                        android:fontFamily="sans-serif-medium"
                         android:gravity="center_vertical"
                         android:maxWidth="156dp"
                         android:maxLines="1"
-                        android:paddingStart="9dp"
-                        android:paddingEnd="6dp"
-                        android:text="HEROES AGENTS"
-                        android:textColor="@color/text_dim"
-                        android:textSize="9.8sp" />
+                        android:paddingStart="10dp"
+                        android:paddingEnd="7dp"
+                        android:text="Heroes All"
+                        android:textColor="@color/text"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
 
                     <Space
                         android:layout_width="0dp"

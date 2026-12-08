@@ -41,6 +41,16 @@
         android:textSize="11sp"
         android:visibility="gone" />
 
+    <!-- Inline prestigious "M" shatter/reassemble + color-cycling "Thinking" animation while processing -->
+    <com.heroes.gpt.ThinkingView
+        android:id="@+id/msg_thinking_inline"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginStart="2dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:visibility="gone" />
+
     <!-- Clean prose summary (code blocks are moved into tidy collapsible file cards below!) -->
     <TextView
         android:id="@+id/msg_ai"
