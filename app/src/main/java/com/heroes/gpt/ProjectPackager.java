@@ -631,7 +631,13 @@ public final class ProjectPackager {
 
     /** Fetches latest GitHub Actions workflow run for the given repository. */
     public static RunStatus latestWorkflowRun(String token, String repo) throws Exception {
-        String json = readGitHub("GET", "/repos/" + repo + "/actions/workflows/build-apk.yml/runs?per_page=1", token);
+        return latestWorkflowRun(token, repo, null);
+    }
+
+    public static RunStatus latestWorkflowRun(String token, String repo, String workflow) throws Exception {
+        String suffix = workflow == null ? "/actions/runs?per_page=1"
+                : "/actions/workflows/" + workflow + "/runs?per_page=1";
+        String json = readGitHub("GET", "/repos/" + repo + suffix, token);
         JSONObject o = new JSONObject(json);
         JSONArray runs = o.optJSONArray("workflow_runs");
         if (runs == null || runs.length() == 0) return null;

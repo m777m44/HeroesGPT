@@ -258,7 +258,7 @@ public final class AutoDeployManager {
             // Snapshot any prior workflow run ID so we only track our fresh run
             long previousRunId = 0L;
             try {
-                ProjectPackager.RunStatus prev = ProjectPackager.latestWorkflowRun(token, targetRepo);
+                ProjectPackager.RunStatus prev = ProjectPackager.latestWorkflowRun(token, targetRepo, "build-apk.yml");
                 if (prev != null) previousRunId = prev.runId;
             } catch (Throwable ignored) {}
 
@@ -300,7 +300,7 @@ public final class AutoDeployManager {
                 st.pollTick = tick;
 
                 try {
-                    ProjectPackager.RunStatus rs = ProjectPackager.latestWorkflowRun(token, targetRepo);
+                    ProjectPackager.RunStatus rs = ProjectPackager.latestWorkflowRun(token, targetRepo, "build-apk.yml");
                     if (rs != null && rs.runId != previousRunId && cr.commitSha.equals(rs.headSha)) {
                         trackedRunId = rs.runId;
                         trackedRunNumber = rs.runNumber;
