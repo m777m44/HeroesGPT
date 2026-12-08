@@ -257,7 +257,7 @@ public final class SettingsSheet {
         BuddyTheme.attachBounce(btnEn);
         BuddyTheme.attachBounce(btnAr);
         LinearLayout.LayoutParams lpEn = new LinearLayout.LayoutParams(0, dp(act, 36), 1f);
-        lpEn.rightMargin = dp(act, 6);
+        lpEn.setMarginEnd(dp(act, 6));
         langRow.addView(btnEn, lpEn);
         langRow.addView(btnAr, new LinearLayout.LayoutParams(0, dp(act, 36), 1f));
         secLang.addView(langRow);

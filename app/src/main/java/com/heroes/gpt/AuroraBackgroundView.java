@@ -101,6 +101,7 @@ public class AuroraBackgroundView extends View {
     private static final long BLEND_DURATION_MS = 560L;
 
     private boolean lightMode = false;
+    private boolean liveChroma = false;
     private boolean chatGlassMode = false;
     private float glassBlend = 0f;
     private String activeChatSeed = "";
@@ -199,10 +200,12 @@ public class AuroraBackgroundView extends View {
 
     public void refreshTheme() {
         Context c = getContext();
+        BuddyTheme.Preset p = BuddyTheme.getPreset(c);
         mode = BuddyTheme.getBgAnim(c);
         if (mode == null || mode.isEmpty()) mode = "aurora";
         baseBg = BuddyTheme.bg(c);
         lightMode = BuddyTheme.isLight(c);
+        liveChroma = p.liveChroma;
         applyTargetPalette(false);
         cachedW = -1f;
         syncAnimator();
@@ -218,9 +221,10 @@ public class AuroraBackgroundView extends View {
             next3 = pal[2];
         } else {
             Context c = getContext();
-            next1 = BuddyTheme.accent(c);
-            next2 = BuddyTheme.accent2(c);
-            next3 = BuddyTheme.isLight(c) ? 0xFF6366F1 : 0xFF67E8F9;
+            BuddyTheme.Preset p = BuddyTheme.getPreset(c);
+            next1 = p.accent1;
+            next2 = p.accent2;
+            next3 = p.accent3;
         }
         if (!smooth) {
             col1 = startCol1 = targetCol1 = next1;
@@ -271,18 +275,14 @@ public class AuroraBackgroundView extends View {
             if (isShown()) {
                 postInvalidateOnAnimation();
             }
-            if (accentListener != null && !lightMode && (now - lastAccentNotifyMs) >= 70L) {
+            // Only notify accessible UI accent listener on explicit liveChroma themes (throttled ~4Hz)
+            // to keep CPU, battery drain, and accessibility tree invalidations minimal!
+            if (liveChroma && accentListener != null && !lightMode && (now - lastAccentNotifyMs) >= 240L) {
                 lastAccentNotifyMs = now;
-                int live1, live2;
-                if (chatGlassMode) {
-                    float t = (float) (0.5 + 0.5 * Math.sin(phase * Math.PI * 2.0));
-                    live1 = blendRgb(col1, col2, t * 0.38f);
-                    live2 = blendRgb(col2, col3, t * 0.42f);
-                } else {
-                    live1 = ThinkingView.samplePalette(phase);
-                    live2 = ThinkingView.samplePalette(ThinkingView.wrap01(phase + 0.28f));
-                }
-                accentListener.onLiveAccent(live1, live2);
+                float deg = phase * 360f;
+                accentListener.onLiveAccent(
+                        BuddyTheme.shiftHue(col1, deg),
+                        BuddyTheme.shiftHue(col2, deg));
             }
         });
         animator.start();
@@ -298,6 +298,7 @@ public class AuroraBackgroundView extends View {
     private void syncAnimator() {
         boolean shouldRun = !externalPaused
                 && (chatGlassMode || !"off".equals(mode))
+                && !"off".equals(BuddyTheme.getMotion(getContext()))
                 && isAttachedToWindow()
                 && getVisibility() == VISIBLE
                 && getWindowVisibility() == VISIBLE
@@ -423,14 +424,17 @@ public class AuroraBackgroundView extends View {
             c2 = col2;
             c3 = col3;
             c4 = blendRgb(col1, col3, 0.5f);
-        } else {
+        } else if (liveChroma && !lightMode) {
             float qPhase = Math.round(phase * 18f) / 18f;
-            int live1 = lightMode ? col1 : blendRgb(col1, ThinkingView.samplePalette(qPhase), 0.34f);
-            int live2 = lightMode ? col2 : blendRgb(col2, ThinkingView.samplePalette(ThinkingView.wrap01(qPhase + 0.33f)), 0.40f);
-            int live3 = lightMode ? col3 : ThinkingView.samplePalette(ThinkingView.wrap01(qPhase + 0.64f));
-            c1 = live1;
-            c2 = live2;
-            c3 = live3;
+            float deg = qPhase * 360f;
+            c1 = BuddyTheme.shiftHue(col1, deg);
+            c2 = BuddyTheme.shiftHue(col2, deg);
+            c3 = BuddyTheme.shiftHue(col3, deg);
+            c4 = c1;
+        } else {
+            c1 = col1;
+            c2 = col2;
+            c3 = col3;
             c4 = col1;
         }
         ensureShaders(w, h, c1, c2, c3, c4);

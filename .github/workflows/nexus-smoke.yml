@@ -53,8 +53,9 @@ jobs:
           }
           shot() {
             adb exec-out screencap -p > ".nexus-smoke/$1.png"
+            rm -f ".nexus-smoke/$1.xml"
             adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-            adb pull /sdcard/ui.xml ".nexus-smoke/$1.xml" > /dev/null 2>&1
+            adb pull /sdcard/ui.xml ".nexus-smoke/$1.xml" > /dev/null 2>&1 || true
           }
           scroll_to_text() {
             for i in $(seq 1 30); do

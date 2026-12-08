@@ -121,6 +121,7 @@ public class ChromaTextView extends TextView {
 
     private void syncAnimator() {
         boolean run = chromaActive
+                && !"off".equals(BuddyTheme.getMotion(getContext()))
                 && isAttachedToWindow()
                 && getWindowVisibility() == VISIBLE
                 && getVisibility() == VISIBLE

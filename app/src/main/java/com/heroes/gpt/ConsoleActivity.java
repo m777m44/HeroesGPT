@@ -1453,6 +1453,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         Stores.SavedChat sc = Stores.upsertChat(this, currentChatId, title,
                 transcript.toString(), section, arr.toString());
         currentChatId = sc.id;
+        if (auroraView != null && currentChatId != null && !currentChatId.isEmpty()) {
+            auroraView.setChatSessionSeed(currentChatId);
+        }
         String preview = messages.isEmpty() ? "" : messages.get(messages.size() - 1)[1];
         if (preview != null && preview.length() > 140) preview = preview.substring(0, 140) + "…";
         String modelLbl = ((TextView) findViewById(R.id.con_model)).getText().toString();
@@ -2492,8 +2495,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (sideHeroBtn != null) sideHeroBtn.setBackground(BuddyTheme.gradientRound(acc, acc2, 0, dp(14), 0));
         TextView sideNewChat = findViewById(R.id.side_new_chat);
         if (sideNewChat != null) {
-            sideNewChat.setBackground(BuddyTheme.round(surf2, border, dp(12), stroke));
-            sideNewChat.setTextColor(dim);
+            sideNewChat.setBackground(BuddyTheme.gradientRound(acc, acc2, 0, dp(14), 0));
+            sideNewChat.setTextColor(Color.WHITE);
         }
         int[] sideBright = {R.id.side_themes, R.id.side_titan, R.id.side_buddy_hub};
         for (int id : sideBright) {
