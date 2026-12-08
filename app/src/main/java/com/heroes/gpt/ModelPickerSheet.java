@@ -289,12 +289,6 @@ public final class ModelPickerSheet {
             NadirCloudBridge.showCloudAgentsSheet(activity, "", "kilo");
         }));
         dockRow.addView(hubGap(activity));
-        dockRow.addView(hubChip(activity, "🦸 10 وكلاء", "Agent Heroes", s2, border, text, st, v -> {
-            dialog.dismiss();
-            if (hubAction != null) hubAction.onOpenAgentTeam();
-            else activity.startActivity(new Intent(activity, AgentHeroesActivity.class));
-        }));
-        dockRow.addView(hubGap(activity));
         dockRow.addView(hubChip(activity, "🚀 APK", "Build APK", BuddyTheme.withAlpha(ok, 30), BuddyTheme.withAlpha(ok, 120), ok, st, v -> {
             dialog.dismiss();
             if (hubAction != null) hubAction.onOpenApkBuilder();

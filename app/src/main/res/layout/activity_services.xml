@@ -56,7 +56,7 @@
         android:background="@drawable/bg_card"
         android:lineSpacingExtra="3dp"
         android:padding="14dp"
-        android:text="لا نطلب مفاتيح API ولا كلمات مرور. الربط الأصلي يفتح الموقع الرسمي، وPuter.js يستخدم تسجيل دخول المستخدم الرسمي. الخدمات التي لا توفّر وصولًا مجانيًا بلا مفتاح تظهر بوضوح دون ادّعاء تكامل."
+        android:text="لا نطلب مفاتيح API ولا كلمات مرور. الربط الأصلي يفتح الموقع الرسمي للمزوّد مباشرةً، بينما تُدار الجلسات المجانية المدمجة تلقائيًا وبهدوء في الخلفية."
         android:textColor="@color/text_dim"
         android:textSize="13sp" />
 

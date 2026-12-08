@@ -101,6 +101,8 @@ public class ChromaCodeView extends View {
     private final DustMote[] motes = new DustMote[16];
 
     private final Paint codePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint keywordPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tagPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint commentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint gutterTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint gutterBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -127,7 +129,10 @@ public class ChromaCodeView extends View {
 
     private String[] lines = new String[0];
     private boolean[] isCommentLine = new boolean[0];
+    private byte[] lineSyntaxKind = new byte[0]; // 0=normal, 1=declaration/keyword, 2=markup/directive/import
     private String[] lineNumLabels = new String[0];
+    private final Matrix shaderMatrixAlt = new Matrix();
+    private LinearGradient tagShader;
     private int contentWidthPx = 0;
     private int contentHeightPx = 0;
     private boolean truncated = false;
@@ -168,8 +173,17 @@ public class ChromaCodeView extends View {
         codePaint.setTextSize(textPx);
         codePaint.setSubpixelText(true);
 
+        keywordPaint.setTypeface(android.graphics.Typeface.create(mono, android.graphics.Typeface.BOLD));
+        keywordPaint.setTextSize(textPx);
+        keywordPaint.setSubpixelText(true);
+
+        tagPaint.setTypeface(mono);
+        tagPaint.setTextSize(textPx);
+        tagPaint.setSubpixelText(true);
+
         commentPaint.setTypeface(mono);
         commentPaint.setTextSize(textPx);
+        commentPaint.setTextSkewX(-0.18f);
         commentPaint.setSubpixelText(true);
 
         gutterTextPaint.setTypeface(mono);
@@ -255,7 +269,15 @@ public class ChromaCodeView extends View {
         chromaShader = new LinearGradient(
                 0f, 0f, shaderSpanX, shaderSpanY,
                 pal, CODE_STOPS, Shader.TileMode.REPEAT);
+        int[] warmPal = lightMode
+                ? new int[]{0xFF9333EA, 0xFFE11D48, 0xFFB45309, 0xFF0284C7, 0xFF4F46E5, 0xFFC25E3C, 0xFF0F766E, 0xFF9333EA}
+                : new int[]{0xFFF2B880, 0xFFD77757, 0xFFFB7185, 0xFFC084FC, 0xFF67E8F9, 0xFF34D399, 0xFFF7EFE6, 0xFFF2B880};
+        tagShader = new LinearGradient(
+                0f, 0f, shaderSpanX, shaderSpanY,
+                warmPal, CODE_STOPS, Shader.TileMode.REPEAT);
         codePaint.setShader(chromaEnabled ? chromaShader : null);
+        keywordPaint.setShader(chromaEnabled ? chromaShader : null);
+        tagPaint.setShader(chromaEnabled ? tagShader : null);
     }
 
     public void refreshTheme() {
@@ -286,6 +308,7 @@ public class ChromaCodeView extends View {
 
         lines = new String[count];
         isCommentLine = new boolean[count];
+        lineSyntaxKind = new byte[count];
         lineNumLabels = new String[count];
 
         int digits = Math.max(2, String.valueOf(count).length());
@@ -320,8 +343,24 @@ public class ChromaCodeView extends View {
                 inBlockComment = false;
             }
             isCommentLine[i] = comment;
+            if (!comment) {
+                String lo = trim.toLowerCase(java.util.Locale.ROOT);
+                if (lo.startsWith("function ") || lo.startsWith("async function") || lo.startsWith("class ")
+                        || lo.startsWith("public ") || lo.startsWith("private ") || lo.startsWith("protected ")
+                        || lo.startsWith("def ") || lo.startsWith("const ") || lo.startsWith("export ")
+                        || lo.startsWith("interface ") || lo.startsWith("struct ") || lo.startsWith("fn ")
+                        || lo.startsWith("fun ") || lo.startsWith("return ")) {
+                    lineSyntaxKind[i] = 1;
+                } else if (lo.startsWith("<") || lo.startsWith("import ") || lo.startsWith("package ")
+                        || lo.startsWith("from ") || lo.startsWith("@") || lo.startsWith("#include")
+                        || lo.startsWith("<!doctype")) {
+                    lineSyntaxKind[i] = 2;
+                } else {
+                    lineSyntaxKind[i] = 0;
+                }
+            }
 
-            float w = codePaint.measureText(ln);
+            float w = (lineSyntaxKind[i] == 1 ? keywordPaint : codePaint).measureText(ln);
             if (w > maxTextW) maxTextW = w;
         }
 
@@ -536,9 +575,24 @@ public class ChromaCodeView extends View {
             chromaShader.setLocalMatrix(shaderMatrix);
             codePaint.setShader(chromaShader);
             codePaint.setAlpha(alpha);
+
+            keywordPaint.setShader(chromaShader);
+            keywordPaint.setAlpha(alpha);
+
+            if (tagShader != null) {
+                float altPhase = ThinkingView.wrap01(colorPhase + 0.34f);
+                shaderMatrixAlt.setTranslate(-altPhase * shaderSpanX, -altPhase * shaderSpanY);
+                tagShader.setLocalMatrix(shaderMatrixAlt);
+                tagPaint.setShader(tagShader);
+                tagPaint.setAlpha(alpha);
+            }
         } else {
             codePaint.setShader(null);
             codePaint.setColor(BuddyTheme.withAlpha(staticTextColor, alpha));
+            keywordPaint.setShader(null);
+            keywordPaint.setColor(BuddyTheme.withAlpha(accentColor, alpha));
+            tagPaint.setShader(null);
+            tagPaint.setColor(BuddyTheme.withAlpha(lightMode ? 0xFF4F46E5 : 0xFF67E8F9, alpha));
         }
 
         commentPaint.setAlpha((int) (alpha * 0.62f));
@@ -560,7 +614,12 @@ public class ChromaCodeView extends View {
             canvas.drawText(lineNumLabels[i], gutterNumX, baseY, gutterTextPaint);
             String ln = lines[i];
             if (!ln.isEmpty()) {
-                canvas.drawText(ln, codeStartX, baseY, isCommentLine[i] ? commentPaint : codePaint);
+                Paint p = isCommentLine[i]
+                        ? commentPaint
+                        : (i < lineSyntaxKind.length && lineSyntaxKind[i] == 1
+                                ? keywordPaint
+                                : (i < lineSyntaxKind.length && lineSyntaxKind[i] == 2 ? tagPaint : codePaint));
+                canvas.drawText(ln, codeStartX, baseY, p);
             }
         }
     }

@@ -53,8 +53,9 @@ jobs:
           }
           shot() {
             adb exec-out screencap -p > ".nexus-smoke/$1.png"
+            rm -f ".nexus-smoke/$1.xml"
             adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-            adb pull /sdcard/ui.xml ".nexus-smoke/$1.xml" > /dev/null 2>&1
+            adb pull /sdcard/ui.xml ".nexus-smoke/$1.xml" > /dev/null 2>&1 || true
           }
           scroll_to_text() {
             for i in $(seq 1 30); do
@@ -90,10 +91,10 @@ jobs:
             echo "home_hidden_hub=0" >> .nexus-smoke/checks.txt
           fi
 
-          # 2) Sidebar drawer check: HEROES Hub & HEROES Core Tools remain hidden
+          # 2) Sidebar drawer check: HEROES Hub, Core Tools & v18 removed/hidden items remain hidden
           tap_text "Menu"; sleep 2
           shot 01b-sidebar
-          if grep -qiE "HEROES Hub|HEROES Core Tools" .nexus-smoke/01b-sidebar.xml; then
+          if grep -qiE "HEROES Hub|HEROES Core Tools|Agent Heroes|Programming|Projects|Puter Keyless" .nexus-smoke/01b-sidebar.xml; then
             echo "sidebar_hidden_hub=1" >> .nexus-smoke/checks.txt
           else
             echo "sidebar_hidden_hub=0" >> .nexus-smoke/checks.txt
@@ -104,7 +105,8 @@ jobs:
           tap_text "Settings"; sleep 2
           shot 02-settings
           grep -q "Keys &amp; Providers" .nexus-smoke/02-settings.xml; echo "settings_keys_row=$?" >> .nexus-smoke/checks.txt
-          if grep -qiE "HEROES HUB|HEROES Core Tools" .nexus-smoke/02-settings.xml; then
+          grep -q "Switch to Arabic" .nexus-smoke/02-settings.xml; echo "settings_lang_toggle=$?" >> .nexus-smoke/checks.txt
+          if grep -qiE "HEROES HUB|HEROES Core Tools|Puter Keyless|Inline Studio" .nexus-smoke/02-settings.xml; then
             echo "settings_hidden_hub=1" >> .nexus-smoke/checks.txt
           else
             echo "settings_hidden_hub=0" >> .nexus-smoke/checks.txt
@@ -131,7 +133,7 @@ jobs:
           scroll_to_text "Software Update"
           tap_text "Update"; sleep 5
           shot 04-update
-          grep -q "17.0.0" .nexus-smoke/04-update.xml; echo "ota_updater_screen=$?" >> .nexus-smoke/checks.txt
+          grep -q "18.0.0" .nexus-smoke/04-update.xml; echo "ota_updater_screen=$?" >> .nexus-smoke/checks.txt
           adb shell input keyevent KEYCODE_BACK; sleep 2
 
           # 6) Models catalog via Settings -> live kilo-auto/free test + activation

@@ -124,12 +124,21 @@ jobs:
           - **SHA-256:** \`${APK_SHA256}\`
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
-          ### What's New in HEROESGPT v17.0.0
-          - **Auto-Perfect Loop (Target: 100/100)**: Automatically analyzes the 5-rubric score breakdown (Runtime, Completeness, UI/UX, Architecture, APK Readiness), lists exact missing points, triggers autonomous upgrade/repair iterations via multi-agent relay, re-verifies inside the real headless WebView, and performs verified offline-APK structural hardening until hitting **EXACTLY 100/100** — plus fixes the HTML \`placeholder="..."\` false-positive penalty and single-provider architecture cap.
-          - **Auto-Deploy & GitHub Automation**: Immediately upon reaching **100/100**, launches \`AutoDeployManager\` to create a **NEW strictly-English, sanitized, hyphenated GitHub repo** for brand-new projects (with bilingual Arabic-to-English app-domain mapping via \`ProjectPackager.englishRepoSlug\`) or push updates to the existing linked repo, triggers GitHub Actions APK build (\`build-apk.yml\`), waits for the signed Release, extracts the direct \`.apk\` download link, and renders a prominent clickable download card right in the chat (with 1-tap token connect when unlinked).
-          - **60fps Parchment Scroll Code Panel (\`📜\`)**: Redesigned all code/script artifacts into glowing folded parchment scrolls (\`ParchmentCodePanel\`) with custom vector rollers & wax seal. Tapping unfolds smoothly in-place (zero \`ListView\` flicker): code fades in, shatters into 24 glowing fragments + floating dust motes (matching the sculpted \`"M"\` thinking animation), and magnetically reassembles into legible code; closing runs the exact reverse (shatter → fade out → fold back).
-          - **Animated Color-Shifting Code Text (\`ChromaCodeView\`)**: Hardware-accelerated 60fps seamless closed-loop diagonal gradient shader across the luxury palette (neon cyan, royal periwinkle, velvet purple, rose quartz, coral terracotta, champagne gold, pearl ivory) with zero per-frame allocations, line-number gutter, dimmed comment tint, and an instant \`✨ ألوان\` toggle (also wired into full-screen \`ArtifactPreviewSheet\`).
-          - **General UI Polish & Real Streaming Fixes**: Preserved \`#07070B\` / \`#D77757\` dark theme, elevated buttons/panels with spring tap + pointer hover micro-interactions (\`BuddyTheme.attachInteractive\`), RTL-safe \`**bold**\` / inline \`code\` formatting (no more raw asterisks), fence-preserving live streaming (\`compactStreamingMarkdown\` eliminating raw JS dumps and \`notes.txt (0 سطر)\`), removed duplicate legacy file card, brightened sculpted \`"M"\` monogram visibility, and bidi-isolated footer badges.
+          ### What's New in HEROESGPT v18.0.0
+          - **Deep System Merging & Ultra-Clean UI**:
+            - Absorbed **HEROESGPT Studio** natively into \`HEROES AGENTS\` via \`StudioCoreEngine\` — **Time Machine** automatic snapshots & rollback, **Secret Sweep** automatic key scanning & pre-deploy redaction, **Project X-ray** structural architecture inspector, and **AES-256-GCM Encrypted Backup** vault run automatically with zero separate Studio UI.
+            - Absorbed **Programming** tools & **10-specialist Agent Heroes** orchestration directly into \`HEROES AGENTS\` (\`isProgrammingTask\` auto-detection inside the unified chat).
+            - Integrated **Puter Keyless AI** silently into the internal AI routing fallback chain (\`SilentPuterBridge\`) with zero visible UI button.
+            - **Removed** \`Projects\` button and **hid** \`+ New · Agent Heroes\`, \`Programming\`, \`Puter Keyless AI\`, and \`Inline Studio\` entries from Sidebar, Settings, Services, and Model Picker.
+          - **Dynamic Per-Chat Glassmorphic Chat Background (60fps)**:
+            - Upgraded \`AuroraBackgroundView\` with deterministic unique 3-color luxury palettes derived per chat session ID (12 designer deep-dark aurora themes + hue shift), smooth 560ms cross-fade when switching chats, translucent frosted glass refraction ribbons, drifting bokeh rings with 1px specular rims, micro-star motes, frosted semi-transparent user message bubbles, and matching glowing aura dots next to every chat in \`RECENTS\` — zero per-frame allocations & lifecycle-gated for zero battery drain.
+          - **Full Bilingual Localization (Arabic RTL ⇄ English LTR)**:
+            - Added \`AppLocale\` and an instant **🌐 English (LTR) / العربية (RTL)** toggle switch right inside **Settings** that immediately translates UI labels, greetings, hints, sidebar items, settings, parchment scroll controls, and search interface with full RTL/LTR layout mirroring without losing chat state.
+          - **12 Keyless Parallel Search Engines & Animated Multi-Color Search UI**:
+            - Expanded \`SearchEngines\` with **12 true 100% keyless, free search engines** (DuckDuckGo, SearXNG public cluster, Wikipedia AR/EN, Wikidata, GitHub, StackOverflow, arXiv, Hacker News, Reddit, Crossref, Open Library, npm) executed **concurrently in parallel** with URL deduplication, multi-engine consensus ranking, latency telemetry, and 5-minute TTL caching (plus 7 optional API-key engines = 19 total).
+            - Built \`ChromaTextView\` (zero-alloc 60fps luxury diagonal shader matching \`ThinkingView\`) powering animated multi-colored search titles, status indicators, and inline frosted-glass chat search source cards (\`msg_search_box\`).
+          - **App Empowerment & Enhancements**:
+            - Added persistent **Smart Context Memory** inside \`StudioCoreEngine\`, upgraded \`ChromaCodeView\` with **syntax-aware animated color highlighting** (bold declaration wave, warm phase-shifted markup/import wave, italic muted comments), and preserved **Auto-Perfect 100/100**, **GitHub Auto-Deploy**, **Parchment Scroll Code Panel (\`📜\`)**, and **Internal OTA Updater**.
 
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
@@ -174,12 +183,13 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver} · Auto-Perfect & Parchment Studio (© 2026 HEROESGPT): "
-              "حلقة Auto-Perfect التلقائية حتى تقييم 100/100 مثالي (تحليل النواقص وترقية وإصلاح وفحص WebView تلقائيًا دون تدخل) + "
-              "نشر GitHub تلقائي فور الوصول إلى 100/100 مع إنشاء مستودع جديد باسم إنجليزي قياسي أو تحديث المستودع الحالي وبناء APK ونشر Release وعرض رابط التحميل المباشر + "
-              "لوحة الكود بنمط لفافة البردي (📜) بفتح وطي سلس 60fps مع تفتّت وإعادة تجمّع مطابق لحركة M + "
-              "نص كود متدرّج ومتحرّك الألوان بسلاسة 60fps (ChromaCodeView: سيان نيون، بنفسجي، ذهبي، مرجاني) + "
-              "تحسينات واجهة فاخرة وحركات لمس وتمرير ومنع تسرب الكود الخام أو رموز ** أثناء البث."
+              f"HEROESGPT v{ver} · Unified Glass & Keyless Search (© 2026 HEROESGPT): "
+              "دمج عميق لـ HEROESGPT Studio (آلة الزمن Time Machine، فحص الأسرار Secret Sweep، تحليل المشروع X-ray، النسخ الاحتياطي المشفّر AES-256-GCM) وأدوات البرمجة و10 وكلاء Agent Heroes داخل نواة HEROES AGENTS تلقائيًا + "
+              "إزالة زر المشاريع وإخفاء (+ New · Agent Heroes وProgramming وPuter Keyless AI وInline Studio) مع توجيه Puter بصمت في الخلفية + "
+              "خلفية زجاجية متحركة ديناميكية 60fps تتغيّر ألوانها فريدًا لكل محادثة حسب معرّفها + "
+              "تعريب كامل فوري بزر تبديل سريع داخل الإعدادات بين العربية (RTL) والإنجليزية (LTR) + "
+              "12 محرك بحث مجاني بدون مفتاح تعمل بالتوازي مع نتائج بنصوص متحركة متعددة الألوان + "
+              "ذاكرة سياق ذكية وتلوين برمجي متحرك محسّن وحلقة Auto-Perfect 100/100 والنشر التلقائي على GitHub."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-// HEROESGPT v17.0.0 · Auto-Perfect Loop (100/100), GitHub Auto-Deploy & Direct APK Link, 60fps Parchment Scroll Code Panel (📜), Animated Chroma Code Text & Luxury UI Polish
+// HEROESGPT v18.0.0 · Deep System Merging (Studio Core, Programming, Agent Heroes, Silent Puter AI), Dynamic Per-Chat Glassmorphic Background (60fps), Full Arabic RTL / English LTR Localization, 12 Keyless Parallel Search Engines & Animated Multi-Color Search UI
 android {
     namespace 'com.heroes.gpt'
     compileSdk 34
@@ -25,8 +25,8 @@ android {
         applicationId "com.heroes.gpt"
         minSdk 26
         targetSdk 34
-        versionCode 17
-        versionName "17.0.0"
+        versionCode 18
+        versionName "18.0.0"
     }
 
     buildTypes {

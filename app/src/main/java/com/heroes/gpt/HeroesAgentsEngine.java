@@ -207,6 +207,36 @@ public final class HeroesAgentsEngine {
                 "لعبة سباق", "تطبيق معرض", "تطبيق استوديو", "بناء تطبيق apk", "build an apk"));
     }
 
+    /**
+     * HEROESGPT v18.0.0 — Detects general programming, debugging, refactoring, script, or code tasks
+     * so Programming tools & 10-specialist Agent Heroes intelligence activate automatically inside chat
+     * without requiring a separate "Programming" sidebar section.
+     */
+    public static boolean isProgrammingTask(String text) {
+        if (text == null) return false;
+        String lo = text.trim().toLowerCase(Locale.ROOT);
+        if (lo.length() < 6) return false;
+        if (isBuildOrAppPrompt(text)) return true;
+        return containsAny(lo,
+                "```", "function ", "class ", "def ", "public static", "select ", "import ",
+                "debug", "refactor", "fix bug", "fix error", "stacktrace", "exception", "compile",
+                "algorithm", "regex", "sql query", "rest api", "json", "xml", "gradle", "dockerfile",
+                "python", "javascript", "typescript", "kotlin", "java ", "c++", "rust ", "golang",
+                "flutter", "react", "html", "css", "bash script", "shell script", "android ",
+                "برمجة", "كود", "شيفرة", "دالة", "خوارزمية", "اصلح الخطأ", "أصلح الخطأ",
+                "تصحيح الكود", "حسّن الكود", "حسن الكود", "اشرح الكود", "سكريبت", "بايثون", "جافا");
+    }
+
+    /**
+     * Silent multi-specialist prompt augmentation (absorbs "Agent Heroes" 10-specialist team
+     * + "Programming" workspace + "HEROESGPT Studio" engineering discipline invisibly).
+     */
+    public static String programmingSpecialistHint(Context ctx, String prompt) {
+        if (!isProgrammingTask(prompt)) return "";
+        return "\n[HEROES AGENTS Unified Engineering Mode — 10-specialist team active: Architect, Frontend, Backend, Security/Secret-Sweep, QA, Reviewer, Performance]. "
+                + "Write complete, runnable, zero-placeholder code with clean architecture, strong security (never hardcode real API keys/secrets), and crisp explanations matching the user's language.";
+    }
+
     /** Identifies whether an exception looks like a provider rate limit / quota / transient failure. */
     public static boolean isLimitOrTransientError(String err) {
         if (err == null) return true;
@@ -356,6 +386,32 @@ public final class HeroesAgentsEngine {
                 try { Thread.sleep(200L); } catch (InterruptedException ignored) {}
             }
             prev = slot;
+        }
+        // v18.0.0: Silent Puter Keyless AI automatic fallback (zero UI clutter!)
+        if (!Api.CANCEL.get() && SilentPuterBridge.hasSession()) {
+            try {
+                if (relayCb != null && prev != null) {
+                    relayCb.onAgentRelay(prev.badge, "Puter Auto", "silent keyless fallback");
+                }
+                String puterOut = SilentPuterBridge.tryChatSilent(ctx, system, userPrompt, "openai/gpt-4o-mini");
+                if (puterOut != null && puterOut.trim().length() >= 2) {
+                    Provider p = new Provider();
+                    p.id = "puter-auto";
+                    p.name = "Puter Auto";
+                    p.kind = "puter";
+                    p.base = "https://puter.com";
+                    p.key = "";
+                    p.model = "openai/gpt-4o-mini";
+                    p.noKeyNeeded = true;
+                    res.switches++;
+                    res.text = puterOut.trim();
+                    res.slot = new RelaySlot("PUTER", "Puter Auto", p);
+                    res.handoffLog.add("⚡ Silent automatic routing via Puter Keyless AI ✓");
+                    return res;
+                }
+            } catch (Exception pex) {
+                res.lastError = pex.getMessage();
+            }
         }
         return res;
     }
@@ -821,6 +877,35 @@ public final class HeroesAgentsEngine {
             report.reachedPerfect = (report.totalScore == 100);
             report.suggestedRepoSlug = ProjectPackager.englishRepoSlug(null, goal, workingFiles);
             report.elapsedMs = System.currentTimeMillis() - startedAt;
+
+            // v18.0.0 Deeply Merged HEROESGPT Studio Core — auto-run inside HEROES AGENTS!
+            try {
+                StudioCoreEngine.rememberFromPrompt(ctx, goal);
+                StudioCoreEngine.SweepResult sweep = StudioCoreEngine.sweepSecrets(workingFiles, true);
+                StudioCoreEngine.XrayReport xray = StudioCoreEngine.analyzeXray(workingFiles);
+                String snapId = StudioCoreEngine.saveSnapshot(ctx, report.suggestedRepoSlug,
+                        report.suggestedRepoSlug + " (" + report.totalScore + "/100)", report.totalScore, workingFiles);
+                String vaultFile = report.totalScore >= 95
+                        ? StudioCoreEngine.createEncryptedBackup(ctx, report.suggestedRepoSlug, report.totalScore, workingFiles)
+                        : "";
+                report.notes.add("🛡 " + sweep.summary(ctx));
+                report.notes.add("🔬 " + xray.compactLine(ctx));
+                if (!snapId.isEmpty()) {
+                    report.notes.add(AppLocale.t(ctx,
+                            "⏪ Time Machine snapshot saved (" + snapId + ")",
+                            "⏪ آلة الزمن: تم حفظ نسخة تلقائية (" + snapId + ")"));
+                }
+                if (!vaultFile.isEmpty()) {
+                    report.notes.add(AppLocale.t(ctx,
+                            "🔒 AES-256-GCM Encrypted Backup: " + vaultFile,
+                            "🔒 نسخة احتياطية مشفّرة (AES-256-GCM): " + vaultFile));
+                }
+                trace.append("🛡 [Studio Core] ").append(sweep.summary(ctx))
+                        .append(" · ").append(xray.compactLine(ctx)).append('\n');
+                if (!vaultFile.isEmpty()) {
+                    trace.append("🔒 [Studio Vault] ").append(vaultFile).append('\n');
+                }
+            } catch (Throwable ignored) {}
 
             trace.append("🏆 [النهائي] التقييم: ").append(report.totalScore).append("/100 — ")
                     .append(report.verdictIcon).append(' ').append(report.verdictAr);

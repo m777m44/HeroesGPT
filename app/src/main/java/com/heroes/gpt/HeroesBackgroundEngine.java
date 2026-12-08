@@ -71,14 +71,19 @@ public final class HeroesBackgroundEngine {
                     sb.append("\n[Background Core Tools Stack]: ").append(plan.labelAr);
                 }
             }
+            String mem = StudioCoreEngine.memoryContextHint(ctx);
+            if (mem != null && !mem.isEmpty()) {
+                sb.append("\n[Smart Context Memory]: ").append(mem);
+            }
         } catch (Throwable ignored) {}
         return sb.toString();
     }
 
     /** Compact status text shown inside the Settings sheet's read-only system footer. */
     public static String statusSummary() {
-        return "HEROES Hub (" + (hubReady ? "Active · " + Math.max(130, indexedRepos) + " repos" : "Warming")
-                + ") · Core Tools (" + (coreToolsReady ? "Active" : "Warming")
-                + ") · Load-Balancer (Auto)";
+        return "Studio Core (Time Machine · Sweep · X-ray · Vault) · Agent Heroes (10) · Puter AI ("
+                + (SilentPuterBridge.hasSession() ? "Ready" : "Auto")
+                + ") · Keyless Search (" + SearchEngines.keylessCount() + ")"
+                + " · Hub (" + (hubReady ? Math.max(130, indexedRepos) + " repos" : "Warming") + ")";
     }
 }

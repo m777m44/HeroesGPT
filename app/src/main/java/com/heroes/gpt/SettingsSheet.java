@@ -47,6 +47,7 @@ public final class SettingsSheet {
         void onExportChat();
         void onClearChat();
         void onModeChanged(String mode);
+        default void onLanguageChanged(String lang) {}
     }
 
     private SettingsSheet() {}
@@ -74,6 +75,7 @@ public final class SettingsSheet {
 
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutDirection(AppLocale.isArabic(act) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.setBackground(BuddyTheme.round(bg, border, dp(act, 22), st));
         root.setPadding(dp(act, 14), dp(act, 10), dp(act, 14), dp(act, 12));
 
@@ -93,15 +95,17 @@ public final class SettingsSheet {
 
         LinearLayout titleCol = new LinearLayout(act);
         titleCol.setOrientation(LinearLayout.VERTICAL);
+        titleCol.setPadding(0, 0, dp(act, 10), 0);
         TextView h1 = new TextView(act);
-        h1.setText("Settings");
+        h1.setText(AppLocale.t(act, "Settings", "الإعدادات"));
+        h1.setGravity(Gravity.LEFT);
         h1.setTextColor(text);
         h1.setTextSize(17.5f);
         h1.setTypeface(BuddyTheme.sansBold(act), Typeface.BOLD);
         titleCol.addView(h1);
 
         TextView hSub = new TextView(act);
-        hSub.setText("v" + Updater.currentVersionName(act) + " · Heroes All");
+        hSub.setText("v" + Updater.currentVersionName(act) + AppLocale.t(act, " · Unified Heroes All", " · نظام Heroes All الموحّد"));
         hSub.setSingleLine(true);
         hSub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         hSub.setTextColor(acc);
@@ -112,7 +116,7 @@ public final class SettingsSheet {
 
         // Quick + New Chat pill inside header
         TextView newBtn = new TextView(act);
-        newBtn.setText("＋ New chat");
+        newBtn.setText(AppLocale.t(act, "＋ New chat", "＋ محادثة جديدة"));
         newBtn.setContentDescription("New chat");
         newBtn.setTextColor(Color.WHITE);
         newBtn.setTextSize(11f);
@@ -188,113 +192,180 @@ public final class SettingsSheet {
         boolean bubOn = FloatingBubbleService.isRunning();
         boolean accOn = BuddyAccessibilityService.isConnected();
 
-        quickRow.addView(quickTile(act, "✨", "Themes", "24 styles", acc, s2, border, text, dim, st, v -> {
+        quickRow.addView(quickTile(act, "✨",
+                AppLocale.t(act, "Themes", "المظاهر"),
+                AppLocale.t(act, "24 styles", "24 مظهرًا"), acc, s2, border, text, dim, st, v -> {
             dialog.dismiss();
             if (cb != null) cb.onOpenThemes();
         }));
         quickRow.addView(hGap(act, 7));
-        quickRow.addView(quickTile(act, "💬", "Bubble", bubOn ? "ON ●" : "Overlay",
+        quickRow.addView(quickTile(act, "💬",
+                AppLocale.t(act, "Bubble", "الفقاعة"),
+                bubOn ? AppLocale.t(act, "ON ●", "مفعّلة ●") : AppLocale.t(act, "Overlay", "عائمة"),
                 bubOn ? ok : acc2, s2, bubOn ? ok : border, text, bubOn ? ok : dim, st, v -> {
                     dialog.dismiss();
                     if (cb != null) cb.onToggleBubble();
                 }));
         quickRow.addView(hGap(act, 7));
-        quickRow.addView(quickTile(act, "📱", "Control", accOn ? "ON ●" : "Access",
+        quickRow.addView(quickTile(act, "📱",
+                AppLocale.t(act, "Control", "التحكم"),
+                accOn ? AppLocale.t(act, "ON ●", "متصل ●") : AppLocale.t(act, "Access", "وصول"),
                 accOn ? ok : acc, s2, accOn ? ok : border, text, accOn ? ok : dim, st, v -> {
                     dialog.dismiss();
                     act.startActivity(new Intent(act, BuddyControlActivity.class));
                 }));
         body.addView(quickRow);
 
-        // Section 1: AI, Keys & Search
+        // v18.0.0 Instant Language Switch (Arabic RTL ⇄ English LTR)
+        body.addView(sectionHeader(act, AppLocale.t(act, "LANGUAGE · اللغة", "اللغة · LANGUAGE"), faint));
+        LinearLayout secLang = cardBox(act, bgDeep, border, st);
+        LinearLayout langRow = new LinearLayout(act);
+        langRow.setOrientation(LinearLayout.HORIZONTAL);
+        langRow.setGravity(Gravity.CENTER_VERTICAL);
+        langRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        langRow.setPadding(dp(act, 10), dp(act, 8), dp(act, 10), dp(act, 8));
+
+        boolean isAr = AppLocale.isArabic(act);
+        TextView btnEn = new TextView(act);
+        btnEn.setText("🌐 English (LTR)");
+        btnEn.setContentDescription("Switch to English");
+        btnEn.setTextSize(12f);
+        btnEn.setGravity(Gravity.CENTER);
+        styleSegPill(act, btnEn, !isAr, acc, s2, border, text, dim, st);
+
+        TextView btnAr = new TextView(act);
+        btnAr.setText("🌐 العربية (RTL)");
+        btnAr.setContentDescription("Switch to Arabic");
+        btnAr.setTextSize(12f);
+        btnAr.setGravity(Gravity.CENTER);
+        styleSegPill(act, btnAr, isAr, acc, s2, border, text, dim, st);
+
+        btnEn.setOnClickListener(v -> {
+            if (!AppLocale.isArabic(act)) return;
+            AppLocale.set(act, AppLocale.LANG_EN);
+            AppLocale.apply(act);
+            dialog.dismiss();
+            if (cb != null) cb.onLanguageChanged(AppLocale.LANG_EN);
+            Toast.makeText(act, "Language switched to English (LTR) ✓", Toast.LENGTH_SHORT).show();
+        });
+        btnAr.setOnClickListener(v -> {
+            if (AppLocale.isArabic(act)) return;
+            AppLocale.set(act, AppLocale.LANG_AR);
+            AppLocale.apply(act);
+            dialog.dismiss();
+            if (cb != null) cb.onLanguageChanged(AppLocale.LANG_AR);
+            Toast.makeText(act, "تم تحويل اللغة إلى العربية (RTL) ✓", Toast.LENGTH_SHORT).show();
+        });
+        BuddyTheme.attachBounce(btnEn);
+        BuddyTheme.attachBounce(btnAr);
+        LinearLayout.LayoutParams lpEn = new LinearLayout.LayoutParams(0, dp(act, 36), 1f);
+        lpEn.setMarginEnd(dp(act, 6));
+        langRow.addView(btnEn, lpEn);
+        langRow.addView(btnAr, new LinearLayout.LayoutParams(0, dp(act, 36), 1f));
+        secLang.addView(langRow);
+        body.addView(secLang);
+
+        // Section 1: AI, Keys & Search (Puter Keyless AI removed from UI — routed silently!)
         int provCount = Stores.providers(act).size();
-        body.addView(sectionHeader(act, "AI · KEYS · SEARCH", faint));
+        body.addView(sectionHeader(act, AppLocale.t(act, "AI · KEYS · SEARCH", "الذكاء · المفاتيح · البحث"), faint));
         LinearLayout secAi = cardBox(act, bgDeep, border, st);
-        secAi.addView(menuRow(act, "🔑", "Keys & Providers",
-                provCount + " unified · Pollinations Auto-Routing", "Keys", text, dim, acc, v -> {
+        secAi.addView(menuRow(act, "🔑",
+                AppLocale.t(act, "Keys & Providers", "المفاتيح والمزوّدات"),
+                AppLocale.t(act, provCount + " unified · Smart Auto-Routing",
+                        provCount + " مزوّد موحّد · توجيه ذكي تلقائي"),
+                "Keys", text, dim, acc, v -> {
                     dialog.dismiss();
                     act.startActivity(new Intent(act, ProvidersActivity.class));
                 }));
         secAi.addView(divider(act, border));
-        secAi.addView(menuRow(act, "⚡", "HEROES Models Catalog",
-                "114 models · keyless & flagship", "NEXUS MODELS", text, dim, acc, v -> {
+        secAi.addView(menuRow(act, "⚡",
+                AppLocale.t(act, "HEROES Models Catalog", "دليل نماذج HEROES"),
+                AppLocale.t(act, "114 models · keyless & flagship", "114 نموذجًا · مجاني ورائد"),
+                "NEXUS MODELS", text, dim, acc, v -> {
                     dialog.dismiss();
                     act.startActivity(new Intent(act, NexusActivity.class));
                 }));
         secAi.addView(divider(act, border));
-        secAi.addView(menuRow(act, "🔍", "Web Search",
-                "9 live search engines", "Search", text, dim, ok, v -> {
+        secAi.addView(menuRow(act, "🔍",
+                AppLocale.t(act, "Keyless Web Search", "البحث المتقدم المجاني"),
+                AppLocale.t(act, SearchEngines.keylessCount() + " free parallel engines · no API key",
+                        SearchEngines.keylessCount() + " محرك بحث مجاني متوازٍ · بدون مفتاح"),
+                "Search", text, dim, ok, v -> {
                     dialog.dismiss();
                     act.startActivity(new Intent(act, SearchActivity.class));
                 }));
         secAi.addView(divider(act, border));
-        secAi.addView(menuRow(act, "🌐", "Accounts & AI Services",
-                "Keyless official sessions", "Accounts & AI services", text, dim, dim, v -> {
+        secAi.addView(menuRow(act, "🌐",
+                AppLocale.t(act, "Accounts & AI Services", "الحسابات وخدمات الذكاء"),
+                AppLocale.t(act, "Keyless official sessions", "جلسات رسمية بدون مفاتيح"),
+                "Accounts & AI services", text, dim, dim, v -> {
                     dialog.dismiss();
                     act.startActivity(new Intent(act, ServicesActivity.class));
                 }));
-        secAi.addView(divider(act, border));
-        secAi.addView(menuRow(act, "☁️", "Puter Keyless AI",
-                "Official Puter browser runtime", "Puter Keyless AI", text, dim, dim, v -> {
-                    dialog.dismiss();
-                    act.startActivity(new Intent(act, PuterActivity.class));
-                }));
         body.addView(secAi);
 
-        // Section 2: GitHub, Build & Developer Studio
-        body.addView(sectionHeader(act, "GITHUB · LINUX · STUDIO", faint));
+        // Section 2: GitHub, Build & Developer Tools (HEROESGPT Studio merged into HEROES AGENTS core!)
+        body.addView(sectionHeader(act, AppLocale.t(act, "GITHUB · LINUX · TOOLS", "غيت هاب · لينكس · الأدوات"), faint));
         LinearLayout secDev = cardBox(act, bgDeep, border, st);
-        secDev.addView(menuRow(act, "🚀", "GitHub & APK Builder",
-                "Fast aapt2+d8 & Gradle cloud builds", "GitHub", text, dim, acc, v -> {
+        secDev.addView(menuRow(act, "🚀",
+                AppLocale.t(act, "GitHub & APK Builder", "غيت هاب وبناء APK"),
+                AppLocale.t(act, "Fast aapt2+d8 & Gradle cloud builds", "بناء سحابي سريع aapt2+d8 و Gradle"),
+                "GitHub", text, dim, acc, v -> {
                     dialog.dismiss();
                     if (cb != null) cb.onOpenApkBuilder();
                 }));
         secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "🐧", "Linux, MCP & Sketchware",
-                "Local agents, Accessibility & .swb export", "Linux Environment", text, dim, ok, v -> {
+        secDev.addView(menuRow(act, "🐧",
+                AppLocale.t(act, "Linux, MCP & Sketchware", "لينكس و MCP و Sketchware"),
+                AppLocale.t(act, "Local agents, Accessibility & .swb export", "وكلاء محليون، تحكم وتصدير .swb"),
+                "Linux Environment", text, dim, ok, v -> {
                     dialog.dismiss();
                     act.startActivity(new Intent(act, BuddyControlActivity.class));
                 }));
         secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "🤖", "Cloud CLI Agents (14)",
-                "Kilo, Aider, Codex, Claude Code & local MH", "Cloud CLI", text, dim, acc2, v -> {
+        secDev.addView(menuRow(act, "🤖",
+                AppLocale.t(act, "Cloud CLI Agents (14)", "وكلاء CLI السحابيون (14)"),
+                AppLocale.t(act, "Kilo, Aider, Codex, Claude Code & local MH", "Kilo و Aider و Codex و Claude Code"),
+                "Cloud CLI", text, dim, acc2, v -> {
                     dialog.dismiss();
                     NadirCloudBridge.showCloudAgentsSheet(act, "", "kilo");
                 }));
         secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "✏", "Mahdi Code Editor",
-                "Multi-tab · 50 languages · 20 offline tools", "Mahdi Editor", text, dim, acc, v -> {
+        secDev.addView(menuRow(act, "✏",
+                AppLocale.t(act, "Mahdi Code Editor", "محرر الأكواد مهدي"),
+                AppLocale.t(act, "Multi-tab · 50 languages · 20 offline tools", "متعدد الألسنة · 50 لغة · 20 أداة"),
+                "Mahdi Editor", text, dim, acc, v -> {
                     dialog.dismiss();
                     if (cb != null) cb.onOpenEditor();
                 }));
         secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "📱", "Interactive App Emulator",
-                "Phone bezel · Gamepad · 45+ lang runner", "App Emulator", text, dim, dim, v -> {
+        secDev.addView(menuRow(act, "📱",
+                AppLocale.t(act, "Interactive App Emulator", "محاكي التطبيقات التفاعلي"),
+                AppLocale.t(act, "Phone bezel · Gamepad · 45+ lang runner", "إطار هاتف · ذراع ألعاب · 45+ لغة"),
+                "App Emulator", text, dim, dim, v -> {
                     dialog.dismiss();
                     if (cb != null) cb.onOpenEmulator();
                 }));
         secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "🎨", "HEROESGPT Inline Studio",
-                "Embedded web IDE workspace", "Inline Studio", text, dim, dim, v -> {
-                    dialog.dismiss();
-                    if (cb != null) cb.onOpenStudio();
-                }));
-        secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "📂", "Open File from Phone",
-                "Inspect, edit or run any code file", "Open File", text, dim, dim, v -> {
+        secDev.addView(menuRow(act, "📂",
+                AppLocale.t(act, "Open File from Phone", "فتح ملف من الهاتف"),
+                AppLocale.t(act, "Inspect, edit or run any code file", "فحص وتعديل وتشغيل أي ملف كود"),
+                "Open File", text, dim, dim, v -> {
                     dialog.dismiss();
                     if (cb != null) cb.onOpenFile();
                 }));
         secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "📦", "Source Vault (130 Repos)",
-                "Offline bundled code library", "Source Vault", text, dim, dim, v -> {
+        secDev.addView(menuRow(act, "📦",
+                AppLocale.t(act, "Source Vault (130 Repos)", "خزنة الأكواد (130 مشروعًا)"),
+                AppLocale.t(act, "Offline bundled code library", "مكتبة أكواد مدمجة بدون إنترنت"),
+                "Source Vault", text, dim, dim, v -> {
                     dialog.dismiss();
                     act.startActivity(new Intent(act, RepoLibraryActivity.class));
                 }));
         body.addView(secDev);
 
         // Section 3: Reasoning Mode & Safety Approvals
-        body.addView(sectionHeader(act, "REASONING & APPROVALS", faint));
+        body.addView(sectionHeader(act, AppLocale.t(act, "REASONING & APPROVALS", "نمط التفكير والموافقات"), faint));
         LinearLayout secMode = cardBox(act, bgDeep, border, st);
         LinearLayout seg = new LinearLayout(act);
         seg.setOrientation(LinearLayout.HORIZONTAL);
@@ -302,9 +373,9 @@ public final class SettingsSheet {
         seg.setPadding(dp(act, 8), dp(act, 8), dp(act, 8), dp(act, 8));
         final String curMode = Orchestrator.currentMode(act);
         String[][] modes = {
-                {Orchestrator.MODE_FAST, "⚡ Fast"},
-                {Orchestrator.MODE_BALANCED, "⚖️ Balanced"},
-                {Orchestrator.MODE_DEEP, "✦ Deep"}
+                {Orchestrator.MODE_FAST, AppLocale.t(act, "⚡ Fast", "⚡ سريع")},
+                {Orchestrator.MODE_BALANCED, AppLocale.t(act, "⚖️ Balanced", "⚖️ متوازن")},
+                {Orchestrator.MODE_DEEP, AppLocale.t(act, "✦ Deep", "✦ عميق")}
         };
         final TextView[] pills = new TextView[3];
         for (int i = 0; i < 3; i++) {
@@ -339,12 +410,12 @@ public final class SettingsSheet {
         LinearLayout apprTxt = new LinearLayout(act);
         apprTxt.setOrientation(LinearLayout.VERTICAL);
         TextView at1 = new TextView(act);
-        at1.setText("Auto-approve safe actions");
+        at1.setText(AppLocale.t(act, "Auto-approve safe actions", "موافقة تلقائية للإجراءات الآمنة"));
         at1.setTextColor(text);
         at1.setTextSize(12.5f);
         apprTxt.addView(at1);
         TextView at2 = new TextView(act);
-        at2.setText("Destructive actions ALWAYS show Approve/Deny card");
+        at2.setText(AppLocale.t(act, "Destructive actions ALWAYS show Approve/Deny card", "الإجراءات الحساسة تطلب تأكيدًا دائمًا"));
         at2.setTextColor(dim);
         at2.setTextSize(10f);
         apprTxt.addView(at2);
@@ -357,12 +428,15 @@ public final class SettingsSheet {
         body.addView(secMode);
 
         // Section 4: Session & OTA Updates
-        body.addView(sectionHeader(act, "SESSION & SOFTWARE UPDATE", faint));
+        body.addView(sectionHeader(act, AppLocale.t(act, "SESSION & SOFTWARE UPDATE", "الجلسة وتحديث التطبيق"), faint));
         LinearLayout secSys = cardBox(act, bgDeep, border, st);
         String updSub = (availableUpdate != null && Updater.isNewer(act, availableUpdate))
-                ? ("Update ready: v" + availableUpdate.versionName + " · tap to install")
-                : ("Current v" + Updater.currentVersionName(act) + " · GitHub Releases OTA");
-        secSys.addView(menuRow(act, "🔄", "Software Update",
+                ? AppLocale.t(act, "Update ready: v" + availableUpdate.versionName + " · tap to install",
+                        "تحديث جاهز: v" + availableUpdate.versionName + " · اضغط للتثبيت")
+                : AppLocale.t(act, "Current v" + Updater.currentVersionName(act) + " · GitHub Releases OTA",
+                        "الإصدار الحالي v" + Updater.currentVersionName(act) + " · تحديث داخلي عبر GitHub");
+        secSys.addView(menuRow(act, "🔄",
+                AppLocale.t(act, "Software Update", "تحديث التطبيق"),
                 updSub, "Update", text,
                 (availableUpdate != null && Updater.isNewer(act, availableUpdate)) ? acc : dim,
                 ok, v -> {
@@ -370,20 +444,26 @@ public final class SettingsSheet {
                     act.startActivity(new Intent(act, UpdateActivity.class));
                 }));
         secSys.addView(divider(act, border));
-        secSys.addView(menuRow(act, "💾", "Save Conversation",
-                "Persist to encrypted local history", "Save session", text, dim, dim, v -> {
+        secSys.addView(menuRow(act, "💾",
+                AppLocale.t(act, "Save Conversation", "حفظ المحادثة"),
+                AppLocale.t(act, "Persist to encrypted local history", "حفظ في السجل المحلي المشفّر"),
+                "Save session", text, dim, dim, v -> {
                     dialog.dismiss();
                     if (cb != null) cb.onSaveSession();
                 }));
         secSys.addView(divider(act, border));
-        secSys.addView(menuRow(act, "📤", "Export Markdown",
-                "Share or copy entire thread", "Export chat", text, dim, dim, v -> {
+        secSys.addView(menuRow(act, "📤",
+                AppLocale.t(act, "Export Markdown", "تصدير Markdown"),
+                AppLocale.t(act, "Share or copy entire thread", "مشاركة أو نسخ المحادثة كاملة"),
+                "Export chat", text, dim, dim, v -> {
                     dialog.dismiss();
                     if (cb != null) cb.onExportChat();
                 }));
         secSys.addView(divider(act, border));
-        secSys.addView(menuRow(act, "🗑", "Clear Current Chat",
-                "Start fresh without losing saved history", "Clear chat", danger, dim, danger, v -> {
+        secSys.addView(menuRow(act, "🗑",
+                AppLocale.t(act, "Clear Current Chat", "مسح المحادثة الحالية"),
+                AppLocale.t(act, "Start fresh without losing saved history", "بدء محادثة جديدة دون فقدان المحفوظات"),
+                "Clear chat", danger, dim, danger, v -> {
                     dialog.dismiss();
                     if (cb != null) cb.onClearChat();
                 }));

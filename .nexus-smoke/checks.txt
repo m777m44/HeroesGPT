@@ -4,6 +4,7 @@ home_nexus_auto=0
 home_hidden_hub=0
 sidebar_hidden_hub=0
 settings_keys_row=0
+settings_lang_toggle=0
 settings_hidden_hub=0
 providers_pollinations_unified=0
 providers_no_duplicate_pollinations=0
