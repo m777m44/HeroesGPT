@@ -227,7 +227,7 @@ public class QwenGuest {
                             if (st != null && lastThink.length() == 0) {
                                 JSONArray cc = st.optJSONArray("content");
                                 if (cc != null && cc.length() > 0) {
-                                    lastThink.append("\uD83D\uDCAD ").append(cc.optString(0));
+                                    lastThink.append("✦ ").append(cc.optString(0));
                                     if (live != null && lastThink.length() > 0
                                             && System.currentTimeMillis() - lastEmit > 400) {
                                         lastEmit = System.currentTimeMillis();

@@ -43,7 +43,7 @@ import java.util.concurrent.Executors;
  * - Expands directly over ANY active app into a sleek rounded dark sheet with:
  *   • Title bar + Stop button (red circle) + History / + New Chat / × Close pills
  *   • User & assistant chat bubbles + collapsible monospace step logs (`· Reading the screen`)
- *   • Smooth 60fps ThinkingView with rotating 🤔 / 💭 emoji
+ *   • Smooth 60fps ThinkingView with sculpted "M" shatter/reassemble + color-cycling "Thinking"
  *   • Prominent "NEEDS YOUR OK" approval card with Deny, Change (editable!), and Approve buttons
  *   • Bottom input bar with quick Read Screen / Mic + bold circular up-arrow Send button
  *
@@ -406,8 +406,9 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
 
         addAssistantBubble("Hi! I'm floating over your screen. Tap 👁 below or ask anything — destructive actions always pause for your OK.");
 
-        // 60fps ThinkingView with rotating 🤔 / 💭
+        // 60fps ThinkingView with sculpted "M" shatter/reassemble + color-cycling "Thinking"
         sheetThinking = new ThinkingView(this);
+        sheetThinking.setCompact(true);
         sheetThinking.setVisibility(View.GONE);
         card.addView(sheetThinking, new LinearLayout.LayoutParams(-1, 46 * dp));
 

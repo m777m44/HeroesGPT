@@ -26,10 +26,11 @@
             android:src="@drawable/bubble_face" />
 
         <TextView
+            android:id="@+id/update_hero_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="@string/upd_hero_title"
+            android:text="مركز التحديثات"
             android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="@color/text" />

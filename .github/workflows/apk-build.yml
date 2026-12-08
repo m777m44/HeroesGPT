@@ -124,6 +124,14 @@ jobs:
           - **SHA-256:** \`${APK_SHA256}\`
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
+          ### What's New in HEROESGPT v16.0.0
+          - **Unified Minimal Main Screen**: Clean `#07070B` / `#D77757` dark UI with chat/history area, unified **Heroes All** bottom input bar, and a single modern **Settings gear icon (`⚙`)** in the top-right corner.
+          - **Zero Provider UI Redundancy**: Deduplicated Pollinations & multi-fallback providers in storage and UI into a single **Pollinations (Auto-Routing)** card (plus unified Kilo, Cloudflare, OpenCode Zen, Qwen Guest, LLM7, Heroes Free GPT) backed by `ProviderLoadBalancer` silent endpoint/key rotation with 120s cooldown.
+          - **Prestigious 60fps `"M"` Thinking Animation**: Replaced `🤔` / `💭` with a hardware-accelerated 14-shard sculpted serif **`"M"`** shatter/drift/fade/reassemble loop + smooth per-letter color-cycling **`"Thinking"`** label.
+          - **Hidden Autonomous Background Systems**: Removed visible **HEROES HUB** & **HEROES Core Tools** buttons; both run autonomously and silently in the background via `HeroesBackgroundEngine`.
+          - **No More 2+ Min Build Stalls**: Fast single-attempt cross-provider relay, instant socket abort on Stop (`Api.cancelActive()`), and routing all build requests through the unified `HeroesAgentsEngine` pipeline.
+          - **In-App OTA Updater**: Queries GitHub Releases API (`/releases/latest`) on startup and displays an animated `UpdatePromptSheet` with inline progress bar, SHA-256 verification, and direct Android installer launch.
+
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
           - [\`app-release.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk)
@@ -166,6 +174,14 @@ jobs:
           data["apkUrlNamed"] = f"https://github.com/{repo}/releases/download/{tag}/HeroesGPT-{tag}.apk"
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
+          data["notes"] = (
+              f"HEROESGPT v{ver} · Heroes All (© 2026 HEROESGPT): "
+              "شاشة رئيسية فائقة البساطة بأيقونة إعدادات موحّدة (⚙) وزر Heroes All + "
+              "دمج كامل للمزوّدين المكرّرين (بطاقة Pollinations Auto-Routing واحدة مع موازنة تلقائية صامتة) + "
+              "حركة التفكير الجديدة M (60fps) بالتفتّت وإعادة التجمّع ونص Thinking متدرّج الألوان لكل حرف + "
+              "تشغيل صامت لـ HEROES HUB وHEROES Core Tools في الخلفية + "
+              "إصلاح التجمّد أثناء بناء التطبيقات + نظام تحديث داخلي OTA عبر GitHub Releases API."
+          )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
             git config user.name "github-actions[bot]"

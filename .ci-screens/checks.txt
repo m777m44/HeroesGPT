@@ -1,4 +1,4 @@
-home_nexus=0
+home_minimal=0
 agent_team_surface=0
 agent_handoffs=0
 chat_response=0

@@ -83,7 +83,7 @@ jobs:
           adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > .ci-screens/start.txt 2>&1
           sleep 8
           shot 01-home
-          grep -q "NEXUS MODELS" .ci-screens/01-home.xml; echo "home_nexus=$?" > .ci-screens/checks.txt
+          grep -q 'content-desc="Settings"' .ci-screens/01-home.xml && grep -q "NEXUS AUTO" .ci-screens/01-home.xml; echo "home_minimal=$?" > .ci-screens/checks.txt
 
           # Agent Heroes: a short deterministic task lets all ten specialists
           # finish while still exercising every automatic handoff.

@@ -142,6 +142,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private ConsoleAdapter adapter;
     private Hero agent;
     private boolean busy = false;
+    private Updater.Info pendingUpdateInfo = null;
     private boolean chatStarted = false;
     private boolean drawerOpen = false;
     private boolean webEnabled = false;
@@ -193,6 +194,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         BuddyGuard.attachActivityUi(this);
         BuddyMcpServer.ensureStarted(this);
         buddyPool.execute(() -> BuddyEnvManager.extractBundledScripts(this));
+        // HEROES HUB (130-repo Vault) & HEROES Core Tools run silently & autonomously in the background!
+        HeroesBackgroundEngine.warmUpAsync(this);
         KeyVault.autoRestoreIfEmpty(this);
         Stores.ensureRecommendedFreeProviders(this);
         NexusCatalog.ensureCoreProviders(this);
@@ -206,21 +209,19 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             try {
                 Updater.Info info = Updater.check();
                 if (!Updater.isNewer(this, info)) return;
+                pendingUpdateInfo = info;
                 ui.post(() -> {
                     if (isFinishing()) return;
+                    View badgeDot = findViewById(R.id.con_settings_badge);
+                    if (badgeDot != null) badgeDot.setVisibility(View.VISIBLE);
                     TextView su = findViewById(R.id.side_updates);
                     if (su != null) {
                         su.setText("Software update · v" + info.versionName + " ●");
                         su.setTextColor(BuddyTheme.accent(this));
                     }
-                    new AlertDialog.Builder(this)
-                            .setTitle("تحديث داخلي متاح · v" + info.versionName)
-                            .setMessage(info.notes == null || info.notes.isEmpty()
-                                    ? "يتوفر إصدار أحدث من HEROESGPT مع تحقق تلقائي من الحزمة والتوقيع." : info.notes)
-                            .setPositiveButton("Update", (d, w) ->
-                                    startActivity(new Intent(this, UpdateActivity.class)))
-                            .setNegativeButton("Later", null)
-                            .show();
+                    String skipped = Stores.setting(this, "skipped_update_version");
+                    if (info.versionName != null && info.versionName.equals(skipped)) return;
+                    UpdatePromptSheet.show(this, info);
                 });
             } catch (Exception ignored) { }
         }).start();
@@ -232,13 +233,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         Stores.setSetting(this, "last_version_seen", current);
         if (seen.isEmpty() || seen.equals(current)) return;
         new AlertDialog.Builder(this)
-                .setTitle("تم التحديث إلى HEROESGPT v" + current + " · HEROES AGENTS")
-                .setMessage("• توحيد جميع الموديلات والوكلاء والاستوديوهات وHarness Hub داخل كيان واحد «HEROES AGENTS» أسفل يسار مربع الكتابة بجانب +.\n"
-                        + "• تبديل تلقائي ذكي عند انتهاء اللمت (Cloud → Nemotron 550B → GLM → DeepSeek → Qwen → ERNIE → Pollinations) حيث يقوم كل وكيل بتطوير وإصلاح وإكمال كود الوكيل السابق!\n"
-                        + "• تشغيل وفحص تلقائي للتطبيق عبر WebView وUniversalRunner + إصلاح تلقائي للأخطاء + بطاقة تقييم جودة (ممتاز / جيد جدًا / جيد / متوسط / فاشل).\n"
-                        + "• دمج Mahdi Editor (محرر أكواد متعدد التبويبات، 50 لغة، 20 أداة مدمجة) + محاكي هاتف كامل بأزرار ألعاب + مشغّل شامل لـ 45+ لغة برمجة.\n"
-                        + "• دمج Gpt.Nader.heroes (8 نماذج Kilo مجانية + 14 وكيل CLI سحابي/محلي + بناء APK سريع بدون Gradle + خط Tajawal العربي) و24 ثيم احترافي.")
-                .setPositiveButton("انطلق ⚡", null)
+                .setTitle("تم التحديث إلى HEROESGPT v" + current + " · Heroes All")
+                .setMessage("• شاشة رئيسية فائقة البساطة: سجل الدردشة + شريط الإدخال الموحّد (Heroes All) + أيقونة إعدادات عصرية (⚙) في الأعلى.\n"
+                        + "• دمج كامل للمزوّدين المكرّرين (Pollinations وKilo وCloudflare وغيرها) في بطاقة واحدة مع موازنة وتدوير تلقائي صامت.\n"
+                        + "• حركة التفكير الجديدة «M» (60fps) بتأثير التفتّت وإعادة التجمّع الانسيابي ونص «Thinking» بتدرّج لوني متحرّك لكل حرف.\n"
+                        + "• تشغيل صامت وتلقائي في الخلفية لـ HEROES Hub وHEROES Core Tools بدون ازدحام أزرار.\n"
+                        + "• إصلاح التجمّد أثناء بناء التطبيقات + نظام تحديث داخلي (OTA) عبر GitHub Releases API مع تحميل وتثبيت مباشر داخل التطبيق.")
+                .setPositiveButton("انطلق ✦", null)
                 .show();
     }
 
@@ -394,10 +395,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         ((TextView) findViewById(R.id.con_greeting)).setText(greeting);
 
         findViewById(R.id.con_menu).setOnClickListener(v -> openDrawer());
-        findViewById(R.id.con_new_chat).setOnClickListener(v -> {
-            if (studioVisible) exitStudioMode();
-            clearChat();
-        });
+        View settingsBtn = findViewById(R.id.con_btn_settings);
+        if (settingsBtn != null) {
+            settingsBtn.setOnClickListener(v -> openUnifiedSettings());
+            BuddyTheme.attachBounce(settingsBtn);
+        }
         scrim.setOnClickListener(v -> closeDrawer());
         findViewById(R.id.side_close).setOnClickListener(v -> closeDrawer());
 
@@ -458,14 +460,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             openProjectBuildSheet();
         });
         findViewById(R.id.side_updates).setOnClickListener(v -> openAndClose(UpdateActivity.class));
-
-        // Top minimalist toolbar buttons (4 clean items total for small-screen comfort)
-        View bTheme = findViewById(R.id.con_btn_theme);
-        if (bTheme != null) bTheme.setOnClickListener(v -> ThemeStudioSheet.show(this, this::onThemeChanged));
-        View bBubble = findViewById(R.id.con_btn_bubble);
-        if (bBubble != null) bBubble.setOnClickListener(v -> toggleFloatingBubble());
-        View bStatus = findViewById(R.id.con_buddy_status);
-        if (bStatus != null) bStatus.setOnClickListener(v -> startActivity(new Intent(this, BuddyControlActivity.class)));
+        View sideSettings = findViewById(R.id.side_open_settings);
+        if (sideSettings != null) sideSettings.setOnClickListener(v -> {
+            closeDrawer();
+            openUnifiedSettings();
+        });
 
         View teamClose = findViewById(R.id.con_team_panel_close);
         if (teamClose != null) teamClose.setOnClickListener(v ->
@@ -489,11 +488,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
         View micBtn = findViewById(R.id.con_mic);
         if (micBtn != null) micBtn.setOnClickListener(v -> startVoiceInput());
-
-        findViewById(R.id.con_open_nexus).setOnClickListener(v ->
-                startActivity(new Intent(this, NexusActivity.class)));
-        findViewById(R.id.con_open_harness).setOnClickListener(v ->
-                startActivity(new Intent(this, HarnessActivity.class)));
 
         findViewById(R.id.con_attach).setOnClickListener(v -> showAttachSheet());
         View toolsBtn = findViewById(R.id.con_tools);
@@ -620,7 +614,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 {"all", "✦ الكل"},
                 {"chat", "💬 دردشة"},
                 {"code", "⌨ برمجة"},
-                {"think", "🤔 تفكير"},
+                {"think", "✦ تفكير"},
                 {"studio", "⚡ ستوديو"},
                 {"agent", "📱 الهاتف"},
                 {"team", "👥 فريق"},
@@ -754,11 +748,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 {"file", "📎 إرفاق ملف"},
                 {"folder", "📁 مجلد مشروع"},
                 {"screen", "📲 قراءة الشاشة"},
-                {"bubble", "🫧 الفقاعة العائمة"},
+                {"bubble", "💬 الفقاعة العائمة"},
                 {"studio_full", "⛶ ستوديو كامل"},
-                {"omega", "⚡ أدوات HEROES"},
                 {"linux", "🐧 Linux / GGUF"},
-                {"vault", "📚 130 مصدر"},
                 {"export", "📤 تصدير المحادثة"},
                 {"swb", "📦 مشروع .swb"},
                 {"theme", "🎨 24 ثيم"}
@@ -871,7 +863,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         deepThinkEnabled = !deepThinkEnabled;
         Orchestrator.setMode(this, deepThinkEnabled ? Orchestrator.MODE_DEEP : Orchestrator.MODE_BALANCED);
         updateThinkChipUi();
-        Toast.makeText(this, deepThinkEnabled ? "🤔 وضع التفكير العميق مفعّل" : "⚖️ الوضع المتوازن مفعّل",
+        Toast.makeText(this, deepThinkEnabled ? "✦ وضع التفكير العميق مفعّل" : "⚖️ الوضع المتوازن مفعّل",
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -889,7 +881,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (bar == null || tv == null) return;
         StringBuilder sb = new StringBuilder();
         if (webEnabled) sb.append("🌐 Web ");
-        if (deepThinkEnabled) sb.append("🤔 Deep ");
+        if (deepThinkEnabled) sb.append("✦ Deep ");
         if (!HeroesAllAgent.TEAM_SOLO.equals(teamMode)) {
             sb.append("🤝 ").append(HeroesAllAgent.teamLabel(teamMode)).append(" ");
         }
@@ -1137,14 +1129,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         logo.setScaleY(0.90f);
         logo.setAlpha(0f);
         logo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(320).start();
-        findViewById(R.id.con_open_nexus).setTranslationY(6f);
-        findViewById(R.id.con_open_nexus).setAlpha(0f);
-        findViewById(R.id.con_open_nexus).animate().translationY(0f).alpha(1f)
-                .setStartDelay(80).setDuration(240).start();
-        findViewById(R.id.con_open_harness).setTranslationY(6f);
-        findViewById(R.id.con_open_harness).setAlpha(0f);
-        findViewById(R.id.con_open_harness).animate().translationY(0f).alpha(1f)
-                .setStartDelay(130).setDuration(240).start();
         EditText input = findViewById(R.id.con_input);
         input.setHint(section.equals("code")
                 ? "Describe an app or script to build…" : "How can I help you today?");
@@ -1770,7 +1754,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (label == null) return;
         label.setContentDescription("NEXUS AUTO"); // preserved CI alias
         if ("auto".equals(agent.providerId)) {
-            label.setText("HEROES AGENTS");
+            label.setText("Heroes All");
             return;
         }
         for (Provider p : Stores.providers(this)) {
@@ -1781,7 +1765,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             }
         }
         agent.providerId = "auto";
-        label.setText("HEROES AGENTS");
+        label.setText("Heroes All");
     }
 
     private void showToolsSheet() {
@@ -1829,12 +1813,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         webEnabled ? BuddyTheme.withAlpha(acc, 45) : s2,
                         webEnabled ? acc : br, r, st));
             });
-            TextView btnThink = makeToolTile(deepThinkEnabled ? "🤔 تفكير: ON" : "🤔 تفكير عميق",
+            TextView btnThink = makeToolTile(deepThinkEnabled ? "✦ تفكير: ON" : "✦ تفكير عميق",
                     deepThinkEnabled ? BuddyTheme.withAlpha(acc, 45) : s2,
                     deepThinkEnabled ? acc : br, deepThinkEnabled ? acc : txt, r, st);
             btnThink.setOnClickListener(v -> {
                 toggleDeepThink();
-                btnThink.setText(deepThinkEnabled ? "🤔 تفكير: ON" : "🤔 تفكير عميق");
+                btnThink.setText(deepThinkEnabled ? "✦ تفكير: ON" : "✦ تفكير عميق");
                 btnThink.setTextColor(deepThinkEnabled ? acc : txt);
                 btnThink.setBackground(BuddyTheme.round(
                         deepThinkEnabled ? BuddyTheme.withAlpha(acc, 45) : s2,
@@ -2129,6 +2113,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         editedArtifacts.clear();
         parsedCache.clear();
         parsedHashCache.clear();
+        evalByPos.clear();
+        importedArtifacts.clear();
         projectBarDismissed = false;
         updateAttachmentPreview();
         adapter.notifyDataSetChanged();
@@ -2190,10 +2176,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (!HeroesAllAgent.TEAM_SOLO.equals(teamMode) || HeroesAllAgent.looksLikeAgentTask(text)) {
             lastWasTeam = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
             runBuddyAgent(text);
-        } else if (looksLikeTask(text) || (section.equals("code") && text.length() > 18)) {
-            lastWasTeam = true;
-            runInternalTeam(text);
         } else {
+            // Route ALL chat, programming, and app-build requests through unified Heroes All pipeline
+            // (fast auto-relay + HeroesAgentsEngine autonomous build, eliminating legacy multi-minute stalls!)
             lastWasTeam = false;
             boolean autoWeb = webEnabled || shouldAutoSearchWeb(text);
             boolean autoDeep = deepThinkEnabled || shouldAutoDeepThink(text);
@@ -2400,14 +2385,15 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (send != null) send.setBackground(BuddyTheme.gradientRound(primary, secondary, 0, pillR, 0));
         View logo = findViewById(R.id.con_logo);
         if (logo != null) logo.setBackground(BuddyTheme.gradientRound(primary, secondary, 0, logoR, 0));
-        View bubBtn = findViewById(R.id.con_btn_bubble);
-        if (bubBtn != null) bubBtn.setBackground(BuddyTheme.gradientRound(primary, secondary, 0, pillR, 0));
-        View nexusBtn = findViewById(R.id.con_open_nexus);
-        if (nexusBtn != null) nexusBtn.setBackground(BuddyTheme.gradientRound(primary, secondary, 0, pillR, 0));
+        ImageView settingsBtn = findViewById(R.id.con_btn_settings);
+        if (settingsBtn != null) {
+            settingsBtn.setBackground(BuddyTheme.round(
+                    BuddyTheme.surface(this),
+                    BuddyTheme.withAlpha(primary, 95),
+                    pillR, BuddyTheme.dp(this, 1)));
+        }
         TextView badge = findViewById(R.id.con_badge);
         if (badge != null) badge.setTextColor(primary);
-        ImageView themeBtn = findViewById(R.id.con_btn_theme);
-        if (themeBtn != null) themeBtn.setColorFilter(primary);
     }
 
     private void applyLiveBuddyTheme() {
@@ -2464,15 +2450,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (conTitle != null) conTitle.setTextColor(text);
         ImageView menuIv = findViewById(R.id.con_menu);
         if (menuIv != null) menuIv.setColorFilter(text);
-        ImageView themeIv = findViewById(R.id.con_btn_theme);
-        if (themeIv != null) {
-            themeIv.setBackground(BuddyTheme.round(surf, BuddyTheme.withAlpha(acc, 110), pillR, stroke));
-            themeIv.setColorFilter(acc);
+        ImageView settingsIv = findViewById(R.id.con_btn_settings);
+        if (settingsIv != null) {
+            settingsIv.setBackground(BuddyTheme.round(surf, BuddyTheme.withAlpha(acc, 95), pillR, stroke));
+            settingsIv.setColorFilter(text);
         }
-        ImageView newChatIv = findViewById(R.id.con_new_chat);
-        if (newChatIv != null) {
-            newChatIv.setBackground(BuddyTheme.round(surf, border, pillR, stroke));
-            newChatIv.setColorFilter(text);
+        View settingsDot = findViewById(R.id.con_settings_badge);
+        if (settingsDot != null) {
+            settingsDot.setBackground(BuddyTheme.gradientRound(acc, acc2, 0, pillR, 0));
         }
 
         // Welcome screen elements
@@ -2482,18 +2467,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (sub != null) sub.setTextColor(dim);
         TextView badge = findViewById(R.id.con_badge);
         if (badge != null) badge.setTextColor(acc);
-        TextView hint = findViewById(R.id.con_swipe_hint);
-        if (hint != null) hint.setTextColor(faint);
-        View statusPill = findViewById(R.id.con_buddy_status);
-        if (statusPill != null) statusPill.setBackground(BuddyTheme.round(surf, border, pillR, stroke));
-
-        View nexusBtn = findViewById(R.id.con_open_nexus);
-        if (nexusBtn != null) nexusBtn.setBackground(BuddyTheme.gradientRound(acc, acc2, 0, pillR, 0));
-        TextView harnessBtn = findViewById(R.id.con_open_harness);
-        if (harnessBtn != null) {
-            harnessBtn.setBackground(BuddyTheme.round(surf, border, pillR, stroke));
-            harnessBtn.setTextColor(text);
-        }
 
         // Merged project bar styling
         View projBar = findViewById(R.id.con_project_bar);
@@ -2534,10 +2507,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             int logoR = BuddyTheme.dp(this, "sharp".equals(BuddyTheme.getShape(this)) ? 14 : 20);
             logo.setBackground(BuddyTheme.gradientRound(acc, acc2, 0, logoR, 0));
         }
-        View bubBtn = findViewById(R.id.con_btn_bubble);
-        if (bubBtn != null) {
-            bubBtn.setBackground(BuddyTheme.gradientRound(acc, acc2, 0, pillR, 0));
-        }
         View teamPanel = findViewById(R.id.con_team_panel);
         if (teamPanel != null) {
             teamPanel.setBackground(BuddyTheme.round(surf, border, cardR, stroke));
@@ -2556,21 +2525,56 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void refreshBuddyStatusPill() {
-        TextView label = findViewById(R.id.con_status_text);
-        View dot = findViewById(R.id.con_status_dot);
-        if (label == null) return;
-        boolean acc = BuddyAccessibilityService.isConnected();
-        boolean bub = FloatingBubbleService.isRunning();
-        boolean mcp = BuddyMcpServer.isRunning();
-        String s = (mcp ? "فريق تلقائي · \u2066MCP :8765\u2069" : "فريق تلقائي جاهز")
-                + (acc ? " · \u2066Phone ON\u2069" : "")
-                + (bub ? " · \u2066Bubble ON\u2069" : "");
-        label.setText(s);
-        label.setTextColor(acc ? BuddyTheme.ok(this) : BuddyTheme.textFaint(this));
-        if (dot != null) {
-            dot.setBackground(BuddyTheme.round(
-                    acc ? BuddyTheme.ok(this) : BuddyTheme.accent(this), 0, dp(99), 0));
+        // Minimal main screen keeps status & controls consolidated inside the top-right Settings menu (⚙️).
+        View badgeDot = findViewById(R.id.con_settings_badge);
+        if (badgeDot != null) {
+            badgeDot.setVisibility(pendingUpdateInfo != null ? View.VISIBLE : View.GONE);
         }
+    }
+
+    private void openUnifiedSettings() {
+        SettingsSheet.show(this, pendingUpdateInfo, new SettingsSheet.Callbacks() {
+            @Override public void onNewChat() {
+                if (studioVisible) exitStudioMode();
+                clearChat();
+            }
+            @Override public void onOpenThemes() {
+                ThemeStudioSheet.show(ConsoleActivity.this, ConsoleActivity.this::onThemeChanged);
+            }
+            @Override public void onToggleBubble() {
+                toggleFloatingBubble();
+            }
+            @Override public void onOpenStudio() {
+                enterStudioMode();
+            }
+            @Override public void onOpenEditor() {
+                openMahdiEditor(null);
+            }
+            @Override public void onOpenEmulator() {
+                openHeroesEmulator(null);
+            }
+            @Override public void onOpenApkBuilder() {
+                openProjectBuildSheet();
+            }
+            @Override public void onOpenFile() {
+                launchOpenAnyCodeFile();
+            }
+            @Override public void onSaveSession() {
+                persistConversation();
+                Toast.makeText(ConsoleActivity.this, "تم حفظ الجلسة ✓", Toast.LENGTH_SHORT).show();
+            }
+            @Override public void onExportChat() {
+                exportCurrentChat();
+            }
+            @Override public void onClearChat() {
+                if (studioVisible) exitStudioMode();
+                clearChat();
+            }
+            @Override public void onModeChanged(String mode) {
+                deepThinkEnabled = Orchestrator.MODE_DEEP.equals(mode);
+                updateAutoOverridePill();
+            }
+        });
     }
 
     // ---- BuddyGuard.ApprovalUi (inline NEEDS YOUR OK card) ----
@@ -2640,7 +2644,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private void onStopClicked() {
         BuddyAccessibilityService.takeBackControl();
-        Api.CANCEL.set(true);
+        Api.cancelActive();
         Toast.makeText(this, R.string.con_stopping, Toast.LENGTH_SHORT).show();
     }
 
@@ -2683,13 +2687,26 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void beginThinking() {
         Api.CANCEL.set(false);
         setBusy(true);
+        // Inline bare "M" ThinkingView inside the active AI message row renders automatically
+        // while the placeholder is waiting — keep bottom pill hidden so there is ZERO duplication!
         ThinkingView th = findViewById(R.id.con_thinking);
-        th.start();
+        if (th != null) {
+            boolean hasInlinePlaceholder = !messages.isEmpty()
+                    && "ai".equals(messages.get(messages.size() - 1)[0])
+                    && ("Thinking…".equals(messages.get(messages.size() - 1)[1])
+                        || messages.get(messages.size() - 1)[1].isEmpty());
+            if (hasInlinePlaceholder) {
+                th.stopImmediate();
+                th.setVisibility(View.GONE);
+            } else {
+                th.start();
+            }
+        }
     }
 
     private void endThinking() {
         ThinkingView th = findViewById(R.id.con_thinking);
-        th.stop();
+        if (th != null) th.stop();
         setBusy(false);
     }
 
@@ -2820,7 +2837,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             if (runWebNow && !Api.CANCEL.get()) {
                 ui.post(() -> {
                     ThinkingView th = findViewById(R.id.con_thinking);
-                    if (th != null) th.start("Searching web…", "\uD83D\uDCAD");
+                    if (th != null) th.start("Searching web…", "✦");
                     if (stepsTv != null) {
                         stepsTv.setText("🌐 Searching connected engines for: "
                                 + (text.length() > 55 ? text.substring(0, 55) + "…" : text));
@@ -2853,13 +2870,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 }
                 ui.post(() -> {
                     ThinkingView th = findViewById(R.id.con_thinking);
-                    if (th != null) th.start("Thinking", "\uD83E\uDD14");
+                    if (th != null) th.start("Thinking");
                 });
             }
 
             String sys = systemFor(doDeep);
-            String vaultHint = OmegaInternalTools.searchVaultHints(this, text);
-            if (!vaultHint.isEmpty()) trace.append("📦 ").append(vaultHint).append('\n');
+            String bgHint = HeroesBackgroundEngine.silentSystemHint(this, text);
+            if (!bgHint.isEmpty()) {
+                sys = sys + "\n\n" + bgHint;
+                trace.append("⚙ Background vault/tools ready\n");
+            }
             String ctx = buildChatContext(text + extraContext.toString());
 
             // Fast-path direct chat with SILENT cross-family auto-relay on 429/limit/timeout!
@@ -2913,7 +2933,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             final String metaLine = activeBadge + " · " + elapsed(startedAt)
                     + (relayRes.switches > 0 ? " · ↻" + relayRes.switches : "")
                     + (runWebNow ? " · 🌐 web" : "")
-                    + (doDeep ? " · 🤔 deep" : "");
+                    + (doDeep ? " · ✦ deep" : "");
             ui.post(() -> {
                 if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                 if (ph >= 0 && ph < messages.size()) {
@@ -3128,7 +3148,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private String currentModelLabel() {
-        if ("auto".equals(agent.providerId)) return "HEROES AGENTS";
+        if ("auto".equals(agent.providerId)) return "Heroes All";
         for (Provider p : Stores.providers(this)) {
             if (p.id.equals(agent.providerId)) {
                 return p.model == null || p.model.trim().isEmpty() ? p.name : p.model;
@@ -3233,18 +3253,37 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
             boolean hadAnyArtifact = parsed != null && (!parsed.artifacts.isEmpty() || parsed.streamingFileName != null);
             String bodyText = hadAnyArtifact ? parsed.prose : display;
-            body.setText(bodyText);
+            ThinkingView inlineThink = row.findViewById(R.id.msg_thinking_inline);
+            boolean showInlineM = isPlaceholder && busy && position == messages.size() - 1;
+            if (inlineThink != null) {
+                if (showInlineM) {
+                    inlineThink.setBareMode(true);
+                    inlineThink.setCompact(false);
+                    inlineThink.setVisibility(View.VISIBLE);
+                    inlineThink.start("Thinking");
+                    ThinkingView bottomThink = findViewById(R.id.con_thinking);
+                    if (bottomThink != null && bottomThink.getVisibility() == View.VISIBLE) {
+                        bottomThink.stopImmediate();
+                        bottomThink.setVisibility(View.GONE);
+                    }
+                } else {
+                    inlineThink.stopImmediate();
+                    inlineThink.setVisibility(View.GONE);
+                }
+            }
+            body.setText(showInlineM ? "" : bodyText);
             body.setTextColor(textCol);
 
             String reasonText = reasoningByPos.get(position);
             boolean hasReason = reasonText != null && !reasonText.isEmpty();
             thought.setText(hasReason ? "Thought process · tap to expand" : "Thought process");
             thought.setTextColor(hasReason ? BuddyTheme.accent(ConsoleActivity.this) : faintCol);
+            thought.setVisibility(showInlineM ? View.GONE : View.VISIBLE);
             reasoning.setText(hasReason ? reasonText : "No hidden reasoning trace was emitted for this reply.");
             reasoning.setTextColor(dimCol);
             reasoning.setBackground(BuddyTheme.round(surfCol, borderCol, dp(12), stroke));
             reasoning.setVisibility(expandedThoughts.contains(position) ? View.VISIBLE : View.GONE);
-            body.setVisibility(bodyText == null || bodyText.trim().isEmpty() ? View.GONE : View.VISIBLE);
+            body.setVisibility(showInlineM || bodyText == null || bodyText.trim().isEmpty() ? View.GONE : View.VISIBLE);
             thought.setOnClickListener(v -> {
                 if (expandedThoughts.contains(position)) expandedThoughts.remove(position);
                 else expandedThoughts.add(position);
