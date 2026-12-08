@@ -210,12 +210,12 @@ public final class ProjectBuildSheet {
         String initName = (suggestedName == null || suggestedName.trim().isEmpty())
                 ? "HeroesApp" : suggestedName.trim();
         if (initName.length() > 26) initName = initName.substring(0, 26).trim();
-        String initSlug = ProjectPackager.slugify(initName);
+        String initSlug = ProjectPackager.englishRepoSlug(initName, suggestedName, files);
 
-        EditText appNameEd = input(activity, "اسم التطبيق (مثال: My Calculator)", initName, text, faint, bgDeep, border);
+        EditText appNameEd = input(activity, "اسم التطبيق (مثال: Smart Calculator)", initName, text, faint, bgDeep, border);
         EditText pkgEd = input(activity, "اسم الحزمة (com.heroes.myapp)",
                 ProjectPackager.sanitizePkg("", initSlug), text, faint, bgDeep, border);
-        EditText repoEd = input(activity, "اسم مستودع GitHub (مثال: my-app أو user/repo)",
+        EditText repoEd = input(activity, "اسم مستودع GitHub بالإنجليزية فقط (مثال: smart-calculator)",
                 initSlug, text, faint, bgDeep, border);
 
         String savedTok = ProjectPackager.savedGitHubToken(activity);
@@ -740,8 +740,10 @@ public final class ProjectBuildSheet {
         tv.setTypeface(BuddyTheme.sans(a), primary ? Typeface.BOLD : Typeface.NORMAL);
         tv.setPadding(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
         tv.setBackground(primary
-                ? BuddyTheme.gradientRound(c1, c2, 0, dp(a, 13), 0)
+                ? BuddyTheme.gradientRound(c1, c2, BuddyTheme.withAlpha(0xFFFFFFFF, 55), dp(a, 13), Math.max(1, dp(a, 1)))
                 : BuddyTheme.round(c1, border, dp(a, 12), dp(a, 1)));
+        tv.setElevation(dp(a, primary ? 3 : 1));
+        BuddyTheme.attachInteractive(tv, 0.96f);
         return tv;
     }
 

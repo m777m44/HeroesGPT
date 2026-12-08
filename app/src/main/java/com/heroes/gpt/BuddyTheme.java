@@ -518,16 +518,84 @@ public final class BuddyTheme {
 
     /** Crisp one-shot tactile spring press feedback (never loops — safe for UiAutomator idle). */
     public static void attachBounce(View v) {
+        attachInteractive(v, 0.95f);
+    }
+
+    /**
+     * Premium one-shot tap + hover micro-interaction helper (v17.0.0):
+     * - Press: silky scale down + subtle alpha/elevation tuck (75ms)
+     * - Release: gentle spring overshoot snap back (165ms)
+     * - Pointer hover (mouse/stylus/DeX/Chromebook): smooth 1.028x float + elevation lift
+     * Never runs an infinite animator so UiAutomator idle & battery stay pristine.
+     */
+    public static void attachInteractive(View v) {
+        attachInteractive(v, 0.955f);
+    }
+
+    public static void attachInteractive(View v, final float pressScale) {
         if (v == null) return;
+        final float baseElev = v.getElevation();
+        final float liftPx = 3f * v.getResources().getDisplayMetrics().density;
+        final android.view.animation.OvershootInterpolator spring =
+                new android.view.animation.OvershootInterpolator(1.35f);
         v.setOnTouchListener((view, ev) -> {
             int act = ev.getActionMasked();
             if (act == android.view.MotionEvent.ACTION_DOWN) {
-                view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(85L).start();
-            } else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) {
-                view.animate().scaleX(1f).scaleY(1f).setDuration(130L).start();
+                view.animate().cancel();
+                view.animate()
+                        .scaleX(pressScale)
+                        .scaleY(pressScale)
+                        .alpha(0.90f)
+                        .translationZ(Math.max(0f, baseElev * 0.25f))
+                        .setDuration(75L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                        .start();
+            } else if (act == android.view.MotionEvent.ACTION_UP
+                    || act == android.view.MotionEvent.ACTION_CANCEL) {
+                view.animate().cancel();
+                view.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .alpha(1f)
+                        .translationZ(0f)
+                        .setDuration(170L)
+                        .setInterpolator(spring)
+                        .start();
             }
             return false;
         });
+        v.setOnHoverListener((view, ev) -> {
+            int act = ev.getActionMasked();
+            if (act == android.view.MotionEvent.ACTION_HOVER_ENTER) {
+                view.animate()
+                        .scaleX(1.028f)
+                        .scaleY(1.028f)
+                        .translationZ(liftPx)
+                        .setDuration(120L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                        .start();
+            } else if (act == android.view.MotionEvent.ACTION_HOVER_EXIT) {
+                view.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .translationZ(0f)
+                        .setDuration(140L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                        .start();
+            }
+            return false;
+        });
+    }
+
+    /** Multi-stop vertical gradient card background with crisp outer rim (v17.0.0 luxury surface). */
+    public static android.graphics.drawable.GradientDrawable cardGradient(
+            int topColor, int bottomColor, int strokeColor, int radiusPx, int strokePx) {
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                new int[]{topColor, bottomColor});
+        gd.setCornerRadius(radiusPx);
+        if (strokePx > 0 && strokeColor != 0) gd.setStroke(strokePx, strokeColor);
+        return gd;
     }
 
     public static Typeface mono(Context c) {

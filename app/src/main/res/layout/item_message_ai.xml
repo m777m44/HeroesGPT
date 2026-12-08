@@ -64,7 +64,7 @@
         android:textIsSelectable="true"
         android:textSize="14.5sp" />
 
-    <!-- Live Streaming File Indicator (while code fence is still being written) -->
+    <!-- Live Streaming Parchment Scroll Indicator (while code fence is still being written) -->
     <LinearLayout
         android:id="@+id/msg_streaming_card"
         android:layout_width="match_parent"
@@ -75,7 +75,10 @@
         android:background="@drawable/bg_buddy_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="10dp"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp"
         android:visibility="gone">
 
         <TextView
@@ -83,12 +86,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
-            android:text="⚡ جارٍ كتابة الملف…"
+            android:text="📜 جارٍ فتح لفافة الكود…"
             android:textColor="@color/accent"
-            android:textSize="11.5sp" />
+            android:textSize="11.2sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Dynamic Collapsible File / Script Cards Container (name by language, Copy, Preview, X delete, tap to expand!) -->
+    <!-- Dynamic Parchment Scroll Code Panels Container (📜 folded glow -> unfold + shatter/reassemble + chroma code!) -->
     <LinearLayout
         android:id="@+id/msg_artifacts_container"
         android:layout_width="match_parent"
@@ -99,13 +103,24 @@
         android:orientation="vertical"
         android:visibility="gone" />
 
-    <!-- HEROES AGENTS Animated Quality Evaluation & Multi-Agent Relay Score Card (v15.0) -->
+    <!-- HEROES AGENTS Animated Quality Evaluation & Auto-Perfect (100/100) Score Card (v17.0) -->
     <LinearLayout
         android:id="@+id/msg_eval_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="4dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="7dp"
+        android:layout_marginEnd="4dp"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
+    <!-- HEROESGPT Autonomous GitHub Deploy & Direct Clickable APK Download Card (v17.0) -->
+    <LinearLayout
+        android:id="@+id/msg_deploy_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="7dp"
         android:layout_marginEnd="4dp"
         android:orientation="vertical"
         android:visibility="gone" />
@@ -116,40 +131,45 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="4dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="4dp"
+        android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
+        android:paddingTop="1dp"
+        android:paddingBottom="2dp"
         android:visibility="gone">
 
         <TextView
             android:id="@+id/msg_bundle_preview"
             android:layout_width="wrap_content"
-            android:layout_height="30dp"
+            android:layout_height="36dp"
             android:background="@drawable/bg_buddy_pill"
+            android:elevation="2dp"
             android:gravity="center"
-            android:paddingStart="11dp"
-            android:paddingEnd="11dp"
+            android:paddingStart="13dp"
+            android:paddingEnd="13dp"
             android:text="👁 معاينة التطبيق"
             android:textColor="@color/text"
-            android:textSize="11sp"
+            android:textSize="11.4sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/msg_bundle_apk"
             android:layout_width="0dp"
-            android:layout_height="30dp"
-            android:layout_marginStart="6dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="7dp"
             android:layout_weight="1"
             android:background="@drawable/bg_buddy_send"
+            android:elevation="4dp"
             android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:text="🚀 دمج وبناء APK / رفع GitHub"
             android:textColor="#FFFFFFFF"
-            android:textSize="11sp"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 

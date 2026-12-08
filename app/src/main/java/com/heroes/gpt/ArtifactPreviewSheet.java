@@ -455,42 +455,46 @@ public final class ArtifactPreviewSheet {
     }
 
     private static View buildCodeViewer(Activity a, String code, int text, int dim, boolean light) {
+        String safe = code == null ? "" : code;
+        FrameLayout root = new FrameLayout(a);
         ScrollView vScroll = new ScrollView(a);
         HorizontalScrollView hScroll = new HorizontalScrollView(a);
-        LinearLayout cols = new LinearLayout(a);
-        cols.setOrientation(LinearLayout.HORIZONTAL);
-        cols.setPadding(dp(a, 8), dp(a, 8), dp(a, 12), dp(a, 12));
+        hScroll.setFillViewport(true);
 
-        String safe = code == null ? "" : code;
-        int lines = Math.max(1, CodeArtifacts.countLines(safe));
-        StringBuilder nums = new StringBuilder();
-        for (int i = 1; i <= lines; i++) {
-            if (i > 1) nums.append('\n');
-            nums.append(i);
-        }
+        final ChromaCodeView chroma = new ChromaCodeView(a);
+        chroma.setCode(safe, 2000);
+        chroma.setChromaEnabled(true);
+        chroma.setActive(true);
+        hScroll.addView(chroma, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        vScroll.addView(hScroll, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(vScroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        TextView gutter = new TextView(a);
-        gutter.setText(nums.toString());
-        gutter.setTextColor(BuddyTheme.withAlpha(dim, 140));
-        gutter.setTextSize(11f);
-        gutter.setGravity(Gravity.END);
-        gutter.setTypeface(BuddyTheme.mono(a));
-        gutter.setLineSpacing(dp(a, 2), 1f);
-        gutter.setPadding(0, 0, dp(a, 10), 0);
-        cols.addView(gutter);
-
-        TextView codeTv = new TextView(a);
-        codeTv.setText(safe.length() <= 18000 ? highlight(safe, text, light) : safe);
-        codeTv.setTextColor(text);
-        codeTv.setTextSize(11f);
-        codeTv.setTypeface(BuddyTheme.mono(a));
-        codeTv.setLineSpacing(dp(a, 2), 1f);
-        codeTv.setTextIsSelectable(true);
-        cols.addView(codeTv);
-
-        hScroll.addView(cols);
-        vScroll.addView(hScroll);
-        return vScroll;
+        // Floating sleek Chroma toggle badge in top-right corner
+        TextView toggle = new TextView(a);
+        toggle.setText("✨ Chroma");
+        toggle.setTextSize(9.5f);
+        toggle.setTypeface(BuddyTheme.mono(a), Typeface.BOLD);
+        toggle.setTextColor(light ? 0xFF6D28D9 : 0xFF67E8F9);
+        toggle.setPadding(dp(a, 9), dp(a, 4), dp(a, 9), dp(a, 4));
+        toggle.setBackground(BuddyTheme.round(
+                BuddyTheme.withAlpha(light ? 0xFFF3E8FF : 0xFF0E1019, 225),
+                BuddyTheme.withAlpha(0xFFC084FC, 150), dp(a, 99), Math.max(1, dp(a, 1))));
+        BuddyTheme.attachInteractive(toggle, 0.92f);
+        toggle.setOnClickListener(v -> {
+            boolean next = !chroma.isChromaEnabled();
+            chroma.setChromaEnabled(next);
+            toggle.setText(next ? "✨ Chroma" : "◻ Classic");
+            toggle.setTextColor(next ? (light ? 0xFF6D28D9 : 0xFF67E8F9) : dim);
+        });
+        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        tlp.setMargins(0, dp(a, 8), dp(a, 10), 0);
+        root.addView(toggle, tlp);
+        return root;
     }
 
     private static CharSequence highlight(String src, int baseColor, boolean light) {
@@ -742,8 +746,10 @@ public final class ArtifactPreviewSheet {
         tv.setTypeface(BuddyTheme.sans(a), primary ? Typeface.BOLD : Typeface.NORMAL);
         tv.setPadding(dp(a, 12), dp(a, 7), dp(a, 12), dp(a, 7));
         tv.setBackground(primary
-                ? BuddyTheme.gradientRound(c1, c2, 0, dp(a, 99), 0)
+                ? BuddyTheme.gradientRound(c1, c2, BuddyTheme.withAlpha(0xFFFFFFFF, 55), dp(a, 99), Math.max(1, dp(a, 1)))
                 : BuddyTheme.round(s2, border, dp(a, 99), dp(a, 1)));
+        tv.setElevation(dp(a, primary ? 3 : 1));
+        BuddyTheme.attachInteractive(tv, 0.94f);
         tv.setOnClickListener(v -> onClick.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(a, 34));
