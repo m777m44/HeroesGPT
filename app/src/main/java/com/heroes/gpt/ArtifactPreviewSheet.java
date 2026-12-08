@@ -206,6 +206,7 @@ public final class ArtifactPreviewSheet {
                 renderRef[0].run();
             }));
             tabRow.addView(makeTabChip(activity, "✎ تعديل", "edit".equals(activeTab[0]), acc, acc2, s2, border, dim, () -> {
+                commitEditorText(editorRef, currentText);
                 activeTab[0] = "edit";
                 renderRef[0].run();
             }));
@@ -295,7 +296,7 @@ public final class ArtifactPreviewSheet {
                     updatedFocus.fileName = artifact.fileName;
                     updatedFocus.ext = artifact.ext;
                     updatedFocus.content = currentText[0];
-                    String merged = CodeArtifacts.mergeWebPreviewHtml(projectFiles, updatedFocus);
+                    String merged = addPreviewErrorProbe(CodeArtifacts.mergeWebPreviewHtml(projectFiles, updatedFocus));
                     WebView wv = createWebView(activity, bgDeep, consoleStrip, true);
                     webRef[0] = wv;
                     if (phoneFrame[0]) {
@@ -430,6 +431,13 @@ public final class ArtifactPreviewSheet {
             w.setAttributes(lp);
         }
         dialog.show();
+    }
+
+    /** Report async promise failures as well as errors already captured by WebChromeClient. */
+    private static String addPreviewErrorProbe(String html) {
+        String probe = "<script>window.addEventListener('unhandledrejection',function(e){console.error('Unhandled promise: '+String(e.reason));});</script>";
+        Matcher head = Pattern.compile("(?i)<head(?:\\s[^>]*)?>").matcher(html);
+        return head.find() ? html.substring(0, head.end()) + probe + html.substring(head.end()) : probe + html;
     }
 
     private static void commitEditorText(EditText[] editorRef, String[] currentText) {
