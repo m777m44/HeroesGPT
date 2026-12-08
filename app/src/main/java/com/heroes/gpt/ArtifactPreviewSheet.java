@@ -249,6 +249,14 @@ public final class ArtifactPreviewSheet {
                 dialog.dismiss();
                 HeroesEmulatorSheet.show(activity, projectFiles, artifact, null);
             }));
+            if ("js".equals(artifact.ext) || "cjs".equals(artifact.ext)
+                    || "html".equals(artifact.ext) || "htm".equals(artifact.ext)) {
+                tabRow.addView(makeTabChip(activity, AppLocale.t(activity, "✓ Check syntax", "✓ فحص الصياغة"),
+                        false, acc, acc2, s2, border, text, () -> {
+                    commitEditorText(editorRef, currentText);
+                    checkScriptSyntax(activity, currentText[0], artifact.ext, consoleStrip);
+                }));
+            }
             if (artifact.runnable || !hasPreview) {
                 tabRow.addView(makeTabChip(activity, "▶ تشغيل", false, ok, ok, s2, BuddyTheme.withAlpha(ok, 120), ok, () -> {
                     commitEditorText(editorRef, currentText);
@@ -431,6 +439,74 @@ public final class ArtifactPreviewSheet {
             w.setAttributes(lp);
         }
         dialog.show();
+    }
+
+    /** Compile classic scripts only; never execute the user's code during this check. */
+    @SuppressLint("SetJavaScriptEnabled")
+    private static void checkScriptSyntax(Activity activity, String source, String ext, TextView output) {
+        WebScriptDiagnostics.Extraction extraction = WebScriptDiagnostics.extract(source, ext);
+        output.setVisibility(View.VISIBLE);
+        output.setMaxLines(8);
+        if (extraction.scripts.isEmpty()) {
+            output.setText(AppLocale.t(activity, "No inline classic scripts to check; modules and external files are not checked.",
+                    "لا توجد سكربتات مضمنة للفحص؛ لا يشمل الفحص الوحدات أو الملفات الخارجية."));
+            return;
+        }
+        JSONArray items = new JSONArray();
+        for (WebScriptDiagnostics.Script script : extraction.scripts) {
+            JSONObject item = new JSONObject();
+            try { item.put("source", script.source); item.put("line", script.startLine); }
+            catch (Exception ignored) { continue; }
+            items.put(item);
+        }
+        WebView validator = new WebView(activity);
+        validator.getSettings().setJavaScriptEnabled(true);
+        String js = "(function(){var scripts=" + items.toString() + ";var errors=[];"
+                + "scripts.forEach(function(s){try{new Function(s.source)}catch(e){errors.push('Script starting at L'+s.line+': '+e.name+': '+e.message)}});"
+                + "return JSON.stringify(errors);})()";
+        java.util.concurrent.atomic.AtomicBoolean completed = new java.util.concurrent.atomic.AtomicBoolean(false);
+        android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        Runnable timeout = () -> {
+            if (completed.compareAndSet(false, true)) {
+                output.setText(AppLocale.t(activity, "Syntax check timed out.", "انتهت مهلة فحص الصياغة."));
+                validator.destroy();
+            }
+        };
+        validator.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (completed.get()) return;
+                try {
+                    view.evaluateJavascript(js, value -> {
+                        if (!completed.compareAndSet(false, true)) return;
+                        handler.removeCallbacks(timeout);
+            try {
+                JSONArray wrapped = new JSONArray("[" + value + "]");
+                JSONArray errors = new JSONArray(wrapped.getString(0));
+                if (errors.length() == 0) {
+                    output.setText(AppLocale.t(activity, "Classic-script syntax check passed", "اجتاز فحص صياغة السكربتات المضمنة")
+                            + " (" + extraction.scripts.size() + "). "
+                            + AppLocale.t(activity, "Not a runtime test; skipped modules/external scripts: ", "هذا ليس اختبار تشغيل؛ الوحدات والملفات الخارجية المستثناة: ")
+                            + extraction.skipped);
+                } else {
+                    StringBuilder text = new StringBuilder();
+                    for (int i = 0; i < errors.length(); i++) text.append(errors.optString(i)).append('\n');
+                    output.setText(text.toString());
+                }
+            } catch (Exception e) {
+                output.setText(AppLocale.t(activity, "Syntax check could not complete: ", "تعذّر إكمال فحص الصياغة: ") + e.getMessage());
+                        } finally { validator.destroy(); }
+                    });
+                } catch (RuntimeException error) {
+                    if (completed.compareAndSet(false, true)) {
+                        handler.removeCallbacks(timeout);
+                        output.setText(AppLocale.t(activity, "Syntax check failed: ", "فشل فحص الصياغة: ") + error.getMessage());
+                        validator.destroy();
+                    }
+                }
+            }
+        });
+        handler.postDelayed(timeout, 10000L);
+        validator.loadDataWithBaseURL("https://heroesgpt.local/", "<!doctype html><html></html>", "text/html", "UTF-8", null);
     }
 
     /** Report async promise failures as well as errors already captured by WebChromeClient. */

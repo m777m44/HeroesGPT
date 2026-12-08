@@ -33,6 +33,11 @@ public final class PreviewRegressionTest {
         edited.content = "<html><body>EDITED</body></html>";
         String preview = CodeArtifacts.mergeWebPreviewHtml(Collections.singletonList(a), edited);
         check(preview.contains("EDITED") && !preview.contains("ORIGINAL"), "unsaved edit missing");
+        WebScriptDiagnostics.Extraction scripts = WebScriptDiagnostics.extract("<html>\n<head>\n<script>\nlet x = ;\n</script>\n<script type='module'>export const x=1</script>\n<script src='app.js'></script></head>", "html");
+        check(scripts.scripts.size() == 1 && scripts.scripts.get(0).startLine == 3, "inline script location");
+        check(scripts.scripts.get(0).source.contains("let x = ;"), "source preserved for syntax check");
+        check(scripts.skipped == 2, "module/external scripts excluded");
+        check(WebScriptDiagnostics.extract("const x = 1;", "js").scripts.size() == 1, "standalone script");
         System.out.println("Preview regression tests passed");
     }
 }
