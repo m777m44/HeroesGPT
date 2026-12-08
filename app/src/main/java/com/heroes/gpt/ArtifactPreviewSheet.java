@@ -291,6 +291,7 @@ public final class ArtifactPreviewSheet {
                 } else {
                     // Merged WebView App / Game / SVG Live Preview
                     CodeArtifacts.Artifact updatedFocus = new CodeArtifacts.Artifact();
+                    updatedFocus.id = artifact.id;
                     updatedFocus.fileName = artifact.fileName;
                     updatedFocus.ext = artifact.ext;
                     updatedFocus.content = currentText[0];
@@ -326,6 +327,33 @@ public final class ArtifactPreviewSheet {
                 ed.setGravity(Gravity.TOP | Gravity.START);
                 ed.setPadding(dp(activity, 10), dp(activity, 10), dp(activity, 10), dp(activity, 10));
                 ed.setHorizontallyScrolling(false);
+                ed.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                        | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                        | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+                ed.setTypeface(BuddyTheme.mono(activity));
+                final android.os.Handler highlightHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+                final Runnable colorize = () -> {
+                    android.text.Editable editable = ed.getText();
+                    if (editable == null || editable.length() > 200_000) return;
+                    for (ForegroundColorSpan span : editable.getSpans(0, editable.length(), ForegroundColorSpan.class)) editable.removeSpan(span);
+                    CharSequence marked = highlight(editable.toString(), text, light);
+                    if (marked instanceof Spanned) {
+                        Spanned spans = (Spanned) marked;
+                        for (ForegroundColorSpan span : spans.getSpans(0, spans.length(), ForegroundColorSpan.class)) {
+                            editable.setSpan(new ForegroundColorSpan(span.getForegroundColor()),
+                                    spans.getSpanStart(span), spans.getSpanEnd(span), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        }
+                    }
+                };
+                ed.addTextChangedListener(new android.text.TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                        highlightHandler.removeCallbacks(colorize);
+                        highlightHandler.postDelayed(colorize, 300);
+                    }
+                    @Override public void afterTextChanged(android.text.Editable s) {}
+                });
+                highlightHandler.post(colorize);
                 sv.addView(ed, new ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 editorRef[0] = ed;
@@ -365,6 +393,8 @@ public final class ArtifactPreviewSheet {
             actRow.addView(makeActionBtn(activity, "🚀 بناء APK / GitHub", false, s2, s2, s2,
                     BuddyTheme.withAlpha(acc, 130), acc, () -> {
                         commitEditorText(editorRef, currentText);
+                        artifact.content = currentText[0];
+                        callbacks.onSaveArtifact(artifact, currentText[0]);
                         dialog.dismiss();
                         callbacks.onOpenPackager();
                     }));
@@ -431,7 +461,15 @@ public final class ArtifactPreviewSheet {
         s.setDisplayZoomControls(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        wv.setWebViewClient(new WebViewClient());
+        wv.setWebViewClient(new WebViewClient() {
+            @Override public void onReceivedError(WebView view, android.webkit.WebResourceRequest request,
+                                                   android.webkit.WebResourceError error) {
+                if (android.os.Build.VERSION.SDK_INT >= 23 && request != null && request.isForMainFrame()) {
+                    consoleStrip.setText("Preview failed: " + error.getDescription());
+                    consoleStrip.setVisibility(View.VISIBLE);
+                }
+            }
+        });
         if (enableJs) {
             wv.setWebChromeClient(new WebChromeClient() {
                 @Override

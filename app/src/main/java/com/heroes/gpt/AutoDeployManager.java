@@ -149,6 +149,12 @@ public final class AutoDeployManager {
             st.releaseUrl = st.repoUrl + "/releases";
         }
 
+        if (score != 100) {
+            st.phase = Phase.FAILED;
+            st.errorAr = "Auto-deploy requires a verified 100/100 evaluation.";
+            emit(listener, st);
+            return st;
+        }
         if (files.isEmpty()) {
             st.phase = Phase.FAILED;
             st.errorAr = AppLocale.t(appCtx, "No code files ready for auto-deploy.", "لا توجد ملفات كود جاهزة للنشر التلقائي.");
@@ -372,15 +378,7 @@ public final class AutoDeployManager {
                 st.statusAr = "✅ اكتمل النشر التلقائي بنجاح! (" + st.releaseTag + ")";
                 emit(listener, st);
             } else {
-                // Build succeeded; surface canonical latest releases link so user is never blocked
-                st.phase = Phase.DONE;
-                st.step = 4;
-                st.releaseTag = "latest";
-                st.releaseUrl = st.repoUrl + "/releases/latest";
-                st.apkName = st.repoSlug + ".apk";
-                st.apkDownloadUrl = st.repoUrl + "/releases/latest/download/app-release.apk";
-                st.statusAr = "✅ اكتمل البناء والنشر على GitHub Releases!";
-                emit(listener, st);
+                fail(st, listener, "نجح البناء لكن لم يُعثر على ملف APK منشور؛ تحقق من صفحة Releases.");
             }
         } catch (Throwable e) {
             String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();

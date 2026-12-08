@@ -14,6 +14,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -141,11 +142,13 @@ public class Github {
         for (int attempt = 0; attempt < 4; attempt++) {
             try {
                 JSONObject body = new JSONObject();
-                body.put("content", content);
-                body.put("encoding", "utf-8");
+                body.put("content", Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.UTF_8)));
+                body.put("encoding", "base64");
                 JSONObject o = new JSONObject(sendNoretry("POST", "/repos/" + repo + "/git/blobs",
                         token, body.toString()));
-                return o.optString("sha", "");
+                String sha = o.optString("sha", "");
+                if (sha.isEmpty()) throw new Exception("GitHub returned an empty blob SHA");
+                return sha;
             } catch (HttpException e) {
                 last = e;
                 if (e.code == 401 || e.code == 403 || e.code == 404
@@ -162,20 +165,16 @@ public class Github {
     }
 
     private static String[] getRef(String token, String repo, String branch) throws Exception {
-        HttpEntity ref = getRaw("/repos/" + repo + "/git/ref/heads/" + branch, token);
-        Handle409:
-        if (ref.code >= 400) {
-            boolean emptyRepo = ref.code == 409 || ref.code == 404;
-            HandleEmpty: {
-                if (!emptyRepo) throw new HttpException(ref.code, friendly(ref.code, ref.body));
-                break HandleEmpty;
-            }
-            break Handle409;
-        }
+        HttpEntity ref = getRaw("/repos/" + repo + "/git/ref/heads/" + encode(branch), token);
+        if (ref.code >= 400) throw new HttpException(ref.code, friendly(ref.code, ref.body));
         String commitSha = new JSONObject(ref.body).getJSONObject("object").optString("sha", "");
+        if (commitSha.isEmpty()) throw new Exception("GitHub returned an empty branch commit SHA");
         HttpEntity commit = getRaw("/repos/" + repo + "/git/commits/" + commitSha, token);
-        return new String[]{commitSha,
-                commit.code < 400 ? new JSONObject(commit.body).optString("tree", "") : ""};
+        if (commit.code >= 400) throw new HttpException(commit.code, friendly(commit.code, commit.body));
+        JSONObject tree = new JSONObject(commit.body).optJSONObject("tree");
+        String treeSha = tree == null ? "" : tree.optString("sha", "");
+        if (treeSha.isEmpty()) throw new Exception("GitHub returned an empty base tree SHA");
+        return new String[]{commitSha, treeSha};
     }
 
     public static CommitResult commitAll(String token, String repo, List<Entry> files,
@@ -189,15 +188,20 @@ public class Github {
         Map<String, String> contents = new HashMap<>();
         List<String> order = new ArrayList<>();
         for (Entry e : files) {
+            if (e == null || e.path == null || e.content == null) throw new Exception("Invalid upload entry");
             String path = (prefix == null || prefix.isEmpty() ? "" : prefix + "/") + e.path;
-            if (!contents.containsKey(path)) order.add(path);
+            if (e == null || e.path == null || e.content == null || path.startsWith("/")
+                    || path.contains("../") || path.contains("//") || path.endsWith("/"))
+                throw new Exception("Invalid upload path: " + path);
+            if (contents.containsKey(path)) throw new Exception("Duplicate upload path: " + path);
+            order.add(path);
             contents.put(path, e.content);
         }
 
         final int total = order.size();
         final AtomicInteger blobDone = new AtomicInteger();
-        final Map<String, String> shas = new HashMap<>();
-        final Map<String, Exception> blobFail = new HashMap<>();
+        final Map<String, String> shas = new ConcurrentHashMap<>();
+        final Map<String, Exception> blobFail = new ConcurrentHashMap<>();
         ExecutorService pool = Executors.newFixedThreadPool(Math.min(4, total));
         try {
             List<Future<?>> futures = new ArrayList<>();
@@ -223,8 +227,8 @@ public class Github {
                 out.log.append("✗ ").append(path).append(" — ").append(shortErr(ex)).append('\n');
             }
         }
-        if (shas.isEmpty()) {
-            throw blobFail.isEmpty() ? new Exception("فشل رفع المحتويات") : blobFail.values().iterator().next();
+        if (!blobFail.isEmpty() || shas.size() != total) {
+            throw new Exception("Upload aborted; no commit was made. " + out.log.toString());
         }
 
         String commitMsg = message == null || message.isEmpty()
@@ -234,24 +238,12 @@ public class Github {
         for (int attempt = 0; attempt < 4; attempt++) {
             String baseSha;
             String baseTree;
-            try {
-                String[] ref = getRef(token, repo, out.branch);
-                baseSha = ref[0];
-                baseTree = ref[1];
-            } catch (HttpException refEx) {
-                if (attempt < 3 && (refEx.code == 409 || refEx.code == 404)) {
-                    String initPath = (prefix == null || prefix.isEmpty()
-                            ? "HeroesGPT-README" : prefix) + "/README.md";
-                    putFile(token, repo, initPath, "# HeroesGPT\n", "HeroesGPT: init", out.branch);
-                    continue;
-                }
-                throw refEx;
-            } catch (Exception refEx) {
-                throw refEx;
-            }
+            String[] ref = getRef(token, repo, out.branch);
+            baseSha = ref[0];
+            baseTree = ref[1];
 
             JSONArray treeArr = new JSONArray();
-            for (String path : shas.keySet()) {
+            for (String path : order) {
                 JSONObject t = new JSONObject();
                 t.put("path", path);
                 t.put("mode", "100644");
@@ -277,9 +269,9 @@ public class Github {
 
                 JSONObject rBody = new JSONObject();
                 rBody.put("sha", newSha);
-                rBody.put("force", attempt >= 2);
+                rBody.put("force", false);
                 HttpEntity refRes = patchJson(token, repo,
-                        "/git/refs/heads/" + out.branch, rBody);
+                        "/git/refs/heads/" + encode(out.branch), rBody);
                 if (refRes.code < 300) {
                     out.uploaded = shas.size();
                     out.log.insert(0, "✓ رُفِع " + shas.size() + " ملفًا في تحديث واحد إلى فرع "
@@ -477,7 +469,17 @@ public class Github {
     }
 
     private static String encode(String path) {
-        return path.replace(" ", "%20");
+        StringBuilder out = new StringBuilder();
+        for (byte b : path.getBytes(StandardCharsets.UTF_8)) {
+            int v = b & 255;
+            if ((v >= 'a' && v <= 'z') || (v >= 'A' && v <= 'Z') ||
+                    (v >= '0' && v <= '9') || v == '-' || v == '_' || v == '.' || v == '~' || v == '/') {
+                out.append((char) v);
+            } else {
+                out.append('%').append("0123456789ABCDEF".charAt(v >>> 4)).append("0123456789ABCDEF".charAt(v & 15));
+            }
+        }
+        return out.toString();
     }
 
     private static String shortErr(Exception e) {
@@ -488,31 +490,33 @@ public class Github {
     private static void req(String token, HttpURLConnection c) {
         c.setRequestProperty("Authorization", "Bearer " + token);
         c.setRequestProperty("Accept", "application/vnd.github+json");
+        c.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+        c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
         c.setRequestProperty("User-Agent", "HeroesGPT/6.2 (Android)");
     }
 
     private static String friendly(int code, String body) {
         String t = body == null ? "" : body;
         if (code == 401) return "🔑 المفتاح الشخصي غير صالح أو منتهي — أنشئ توكنين جديدًا من Settings → Developer settings → Personal access tokens";
-        if (code == 403) return "🚫 صلاحية غير كافية — استخدم توكنين يشمل صلاحية repo كاملة";
+        if (code == 403) return "HTTP 403 — تحقق من صلاحيات التوكن: repo وworkflow للتوكن التقليدي، أو Contents وWorkflows وActions للمستودع في التوكن الدقيق. " + t.substring(0, Math.min(t.length(), 300));
         if (code == 404) return "🔍 غير موجود — تحقق من اسم المستودع أو المسار (HTTP 404)";
         if (code == 409) return "⏳ المستودع يتغيّر حاليًا على GitHub — أعد المحاولة بعد لحظات";
         if (code == 413) return "📦 ملف أكبر من حد GitHub المسموح (100 ميجابايت)";
         if (code == 422 && t.contains("fast")) {
             return "🔄 تعارض تحديث الفرع (fast-forward) — سيُعاد المحاولة تلقائيًا";
         }
-        if (code == 422) return "⚠️ الطلب مرفوض — غالبًا الاسم مستخدم مسبقًا أو الملف الفارغ (HTTP 422)";
+        if (code == 422) return "HTTP 422 — " + t.substring(0, Math.min(t.length(), 600));
         if (code >= 500) return "🛠 خوادم GitHub مشغولة مؤقتًا (" + code + ") — سيُعاد المحاولة تلقائيًا";
         return "HTTP " + code + (t.isEmpty() ? "" : " — " + t.substring(0, Math.min(t.length(), 200)));
     }
 
     private static String readStream(java.io.InputStream is) throws Exception {
         if (is == null) return "";
-        byte[] buf = new byte[8192];
-        StringBuilder sb = new StringBuilder();
-        int n;
-        while ((n = is.read(buf)) > 0) sb.append(new String(buf, 0, n, StandardCharsets.UTF_8));
-        is.close();
-        return sb.toString();
+        try (java.io.InputStream in = is; java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        }
     }
 }
