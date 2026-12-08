@@ -95,8 +95,10 @@ public final class SettingsSheet {
 
         LinearLayout titleCol = new LinearLayout(act);
         titleCol.setOrientation(LinearLayout.VERTICAL);
+        titleCol.setPadding(0, 0, dp(act, 10), 0);
         TextView h1 = new TextView(act);
         h1.setText(AppLocale.t(act, "Settings", "الإعدادات"));
+        h1.setGravity(Gravity.LEFT);
         h1.setTextColor(text);
         h1.setTextSize(17.5f);
         h1.setTypeface(BuddyTheme.sansBold(act), Typeface.BOLD);
@@ -269,7 +271,7 @@ public final class SettingsSheet {
         LinearLayout secAi = cardBox(act, bgDeep, border, st);
         secAi.addView(menuRow(act, "🔑",
                 AppLocale.t(act, "Keys & Providers", "المفاتيح والمزوّدات"),
-                AppLocale.t(act, provCount + " unified · Auto-Routing + Silent Puter",
+                AppLocale.t(act, provCount + " unified · Smart Auto-Routing",
                         provCount + " مزوّد موحّد · توجيه ذكي تلقائي"),
                 "Keys", text, dim, acc, v -> {
                     dialog.dismiss();
