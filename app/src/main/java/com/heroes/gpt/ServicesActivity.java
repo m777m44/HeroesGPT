@@ -36,7 +36,7 @@ public class ServicesActivity extends Activity {
         List<ProviderDirectory.Entry> raw = ProviderDirectory.all();
         entries = new java.util.ArrayList<>();
         for (ProviderDirectory.Entry e : raw) {
-            if (!ProviderDirectory.PUTER.equals(e.id)) entries.add(e);
+            if (!ProviderDirectory.PUTER.equals(e.action)) entries.add(e);
         }
         findViewById(R.id.services_back).setOnClickListener(v -> finish());
         ListView list = findViewById(R.id.services_list);
