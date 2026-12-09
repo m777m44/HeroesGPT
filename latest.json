@@ -5,6 +5,6 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v22.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v22.0.0/HeroesGPT-v22.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v22.0.0.apk",
-  "sha256": "",
+  "sha256": "2a8e476bd046f4437d8ada792cbe7723ef958de6fb922e7c0fc314ff7c7b10aa",
   "notes": "HEROESGPT v22.0.0: إصلاح رسائل خطأ الاتصال المتداخلة، وتحسين الانتقال بين المزوّدات في المحادثات القديمة، وتقليل المحاولات المتكررة غير اللازمة. يعتمد التوفر على خدمات النماذج والشبكة."
 }
