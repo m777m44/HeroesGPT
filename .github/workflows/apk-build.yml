@@ -128,7 +128,7 @@ jobs:
           - Repair the studio adapter after the v24 merge so the app builds and the studio runs again.
           - Send image attachments (up to 2, 3 MB each) to vision-capable OpenAI-compatible and Anthropic models; inline text attachments within a context budget.
           - Stream large workspace files completely instead of truncating them; open studio databases up to 64 MB without data loss.
-          - Stop one studio run without interrupting other chats; request camera and microphone permission only when the studio asks for them.
+          - Stop one studio run without interrupting other chats; request microphone permission only when the studio asks for it.
           - Model availability depends on network and provider services; this release cannot guarantee every request succeeds.
 
           ### Direct APK Downloads
