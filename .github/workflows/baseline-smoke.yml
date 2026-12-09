@@ -1,4 +1,5 @@
 name: Baseline Feature Smoke
+# Runs on an isolated Android emulator; results are checked against captured UI and logcat.
 
 on:
   workflow_dispatch:
