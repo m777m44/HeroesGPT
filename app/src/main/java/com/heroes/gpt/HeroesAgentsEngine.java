@@ -447,6 +447,10 @@ public final class HeroesAgentsEngine {
             if (!vaultHint.isEmpty()) {
                 trace.append("📦 ").append(vaultHint).append('\n');
             }
+            if (Api.CANCEL.get()) { finishStopped(cb, trace); return; }
+            String vaultReference = VaultReference.find(ctx, goal);
+            if (Api.CANCEL.get()) { finishStopped(cb, trace); return; }
+            if (!vaultReference.isEmpty()) trace.append("📦 Offline vault reference selected (untrusted data)\n");
             String webCtx = OmegaInternalTools.autoWebResearch(ctx, goal, forceWebSearch);
             if (!webCtx.isEmpty()) {
                 trace.append("🌐 تم جلب مراجع بحث حي (9 محركات)\n");
@@ -474,7 +478,8 @@ public final class HeroesAgentsEngine {
             StringBuilder buildPrompt = new StringBuilder();
             buildPrompt.append("المطلوب بناؤه:\n").append(goal).append("\n\n");
             buildPrompt.append("التوجيه التقني الأمثل:\n").append(stack.guidance).append("\n\n");
-            if (!vaultHint.isEmpty()) buildPrompt.append(vaultHint).append("\n\n");
+            if (!vaultHint.isEmpty()) buildPrompt.append(BuddyUntrusted.fenced("vault_index", vaultHint)).append("\n\n");
+            if (!vaultReference.isEmpty()) buildPrompt.append(vaultReference).append("\n\n");
             if (!webCtx.isEmpty()) {
                 buildPrompt.append("مراجع ويب حديثة:\n")
                         .append(BuddyUntrusted.fenced("omega_web", webCtx)).append("\n\n");
@@ -609,22 +614,11 @@ public final class HeroesAgentsEngine {
                         ? verifyInHeadlessWebView(ctx, workingFiles)
                         : new WebVerifyResult();
 
-                // Optional real sandbox check for pure single-file CLI scripts (Python/C/C++/Go/Rust/PHP/Ruby)
-                String cliError = "";
-                if (!hasWebArtifacts(workingFiles) && workingFiles.size() == 1) {
-                    CodeArtifacts.Artifact only = workingFiles.get(0);
-                    if (only.runnable || "py".equals(only.ext) || "c".equals(only.ext) || "cpp".equals(only.ext)
-                            || "go".equals(only.ext) || "rs".equals(only.ext) || "js".equals(only.ext)) {
-                        UniversalRunner.Result rr = UniversalRunner.run(ctx, only.fileName, only.ext, only.content, "");
-                        if (!rr.ok && rr.stderr != null && !rr.stderr.isEmpty() && !rr.stderr.contains("تعذّر الاتصال")) {
-                            cliError = rr.stderr;
-                            latestStatic.add(new OmegaInternalTools.Issue(true, only.fileName,
-                                    "خطأ تشغيل (" + rr.compiler + "): " + trimStr(rr.stderr, 220)));
-                        } else if (rr.ok) {
-                            trace.append("✅ فحص تشغيل ").append(only.fileName)
-                                    .append(" عبر ").append(rr.engine).append(" نجح (").append(rr.elapsedMs).append("ms)\n");
-                        }
-                    }
+                // Do not execute generated shell/Python on the phone automatically: the process
+                // inherits this app's permissions and is not an OS sandbox. Native/CLI projects
+                // remain unverified until a dedicated isolated build/test environment is available.
+                if (!hasWebArtifacts(workingFiles) && !workingFiles.isEmpty()) {
+                    trace.append("⚠ Native/CLI execution not verified; local execution requires user approval.\n");
                 }
 
                 int critNow = countCritical(latestStatic) + latestWeb.errors.size() + (latestWeb.blankScreen ? 1 : 0);
@@ -657,9 +651,6 @@ public final class HeroesAgentsEngine {
                 }
                 if (latestWeb.blankScreen) {
                     bugDesc.append("- [WebView] الشاشة ظهرت فارغة عند التشغيل (DOM فارغ أو خطأ أوقف الرسم).\n");
-                }
-                if (!cliError.isEmpty()) {
-                    bugDesc.append("- [Compiler/Runtime] ").append(trimStr(cliError, 400)).append('\n');
                 }
 
                 if (cb != null) {
@@ -1241,8 +1232,8 @@ public final class HeroesAgentsEngine {
         }
 
         if (r.totalScore == 100) {
-            r.verdictAr = "مثالي · 100%";
-            r.verdictEn = "Perfect";
+            r.verdictAr = "مكتمل حسب الفحص المبدئي";
+            r.verdictEn = "Heuristic checks passed";
             r.verdictIcon = "🏆";
             r.verdictColor = 0xFF10B981;
         } else if (r.totalScore >= 90) {
@@ -1272,6 +1263,7 @@ public final class HeroesAgentsEngine {
             r.verdictColor = 0xFFEF4444;
         }
 
+        r.notes.add("الدرجة تقديرية وليست ضمانًا للخلو من الأخطاء؛ لا يشمل الفحص جميع تفاعلات المستخدم أو بناء APK.");
         if (web.ran) {
             r.notes.add("فحص محاكي WebView: " + web.domNodes + " عنصر"
                     + (web.canvasCount > 0 ? (" · " + web.canvasCount + " Canvas/SVG") : "")

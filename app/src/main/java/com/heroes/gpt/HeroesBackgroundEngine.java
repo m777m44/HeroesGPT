@@ -17,6 +17,7 @@ public final class HeroesBackgroundEngine {
 
     private static final AtomicBoolean WARMED = new AtomicBoolean(false);
     private static volatile boolean hubReady = false;
+    private static volatile boolean warmupFinished = false;
     private static volatile boolean coreToolsReady = false;
     private static volatile int indexedRepos = 0;
 
@@ -33,20 +34,23 @@ public final class HeroesBackgroundEngine {
                 NexusCatalog.ensureCoreProviders(app);
                 // 2) Pre-warm Source Vault / Harness index quietly (no UI)
                 try {
-                    String probe = OmegaInternalTools.searchVaultHints(app, "android app template");
-                    hubReady = true;
-                    indexedRepos = probe != null && !probe.isEmpty() ? 130 : 130;
+                    indexedRepos = SourceFiles.repoProjects(app).length();
+                    hubReady = indexedRepos > 0;
                 } catch (Throwable ignored) {
-                    hubReady = true;
+                    hubReady = false;
                 }
                 // 3) Pre-warm OMEGA Core Tools stack engine
                 try {
                     OmegaInternalTools.recommendStack("healthcheck");
                     coreToolsReady = true;
                 } catch (Throwable ignored) {
-                    coreToolsReady = true;
+                    coreToolsReady = false;
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+                // Status below distinguishes failed initialization from an ongoing warmup.
+            } finally {
+                warmupFinished = true;
+            }
         }, "heroes-bg-core");
         t.setDaemon(true);
         t.setPriority(Thread.MIN_PRIORITY + 1);
@@ -84,6 +88,6 @@ public final class HeroesBackgroundEngine {
         return "Studio Core (Time Machine · Sweep · X-ray · Vault) · Agent Heroes (10) · Puter AI ("
                 + (SilentPuterBridge.hasSession() ? "Ready" : "Auto")
                 + ") · Keyless Search (" + SearchEngines.keylessCount() + ")"
-                + " · Hub (" + (hubReady ? Math.max(130, indexedRepos) + " repos" : "Warming") + ")";
+                + " · Hub (" + (hubReady ? indexedRepos + " projects" : (warmupFinished ? "Unavailable" : "Warming")) + ")";
     }
 }
