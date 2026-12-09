@@ -67,9 +67,19 @@ jobs:
           sleep 5
           adb shell uiautomator dump /sdcard/console-ui.xml > /dev/null 2>&1
           adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml > /dev/null 2>&1
-          XY=$(python3 .github/scripts/ui_tap.py .titan-smoke/console-ui.xml "TITAN")
-          if [ -z "$XY" ]; then echo "titan_launcher_missing=1" | tee -a .titan-smoke/checks.txt; exit 1; fi
-          adb shell input tap $XY
+          # The studio launcher is intentionally hidden from the main screen,
+          # so open the (non-exported) activity directly as root.
+          CONSOLE_OK=$(grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml || true)
+          echo "console_ui_nodes=$CONSOLE_OK" | tee -a .titan-smoke/checks.txt
+          if [ "$CONSOLE_OK" -eq 0 ]; then echo "console_missing=1" | tee -a .titan-smoke/checks.txt; exit 1; fi
+          adb root > .titan-smoke/adb-root.txt 2>&1
+          sleep 3
+          adb wait-for-device
+          adb shell am start -W -n com.heroes.gpt/.TitanActivity > .titan-smoke/start-titan.txt 2>&1
+          if ! grep -q 'Status: ok' .titan-smoke/start-titan.txt; then
+            cat .titan-smoke/start-titan.txt
+            echo "titan_launch_failed=1" | tee -a .titan-smoke/checks.txt; exit 1
+          fi
           sleep 15
           adb exec-out screencap -p > .titan-smoke/01-titan-first-run.png
           adb shell uiautomator dump /sdcard/titan-ui.xml > /dev/null 2>&1

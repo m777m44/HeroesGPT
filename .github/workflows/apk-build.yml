@@ -125,9 +125,10 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Treat optional Puter fallback as unverified until its SDK confirms sign-in; never replace the original relay failure with a Puter sign-in error.
-          - Let the builder try eligible alternatives within its time budget and explain failures without exposing provider details.
-          - Preserve cancellation and clean up the fallback WebView on interruption or timeout.
+          - Repair the studio adapter after the v24 merge so the app builds and the studio runs again.
+          - Send image attachments (up to 2, 3 MB each) to vision-capable OpenAI-compatible and Anthropic models; inline text attachments within a context budget.
+          - Stream large workspace files completely instead of truncating them; open studio databases up to 64 MB without data loss.
+          - Stop one studio run without interrupting other chats; request microphone permission only when the studio asks for it.
           - Model availability depends on network and provider services; this release cannot guarantee every request succeeds.
 
           ### Direct APK Downloads
@@ -173,8 +174,8 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: إصلاح خطأ جلسة Puter الاختيارية، وتحسين تبديل المزوّدات في البناء "
-              "وعرض تشخيص آمن عند تعذّر الاتصال. يعتمد التوفر على خدمات النماذج والشبكة."
+              f"HEROESGPT v{ver}: إصلاح محوّل الاستوديو بعد دمج v24، وإرسال الصور المرفقة إلى النماذج الداعمة للرؤية، "
+              "وبث الملفات الكبيرة كاملة، وإيقاف تشغيل واحد دون قطع بقية المحادثات. يعتمد التوفر على خدمات النماذج والشبكة."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

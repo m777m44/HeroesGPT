@@ -951,7 +951,6 @@ final class TitanServer {
             throw new ApiError("URL must start with http://, https://, or wss://");
         }
         JSONObject old = providerConfig(name);
-        if (preservedNative) kind = oldKind;
         String key = b.optString("api_key");
         if (key.isEmpty() || key.startsWith("••••")) key = old == null ? "" : old.optString("api_key");
         JSONObject cfg = new JSONObject().put("kind", kind).put("base_url", base)
@@ -1326,7 +1325,92 @@ final class TitanServer {
     private String chatModel(Provider provider, String system, String user,
                              JSONArray visionParts) throws Exception {
         if (provider == null) throw new Exception("No model is configured. Add one in Settings → Models & APIs.");
+        String kind = provider.kind == null ? "openai" : provider.kind;
+        if (visionParts != null && visionParts.length() > 0) {
+            try {
+                if ("anthropic".equalsIgnoreCase(kind)) {
+                    return anthropicChat(provider, system, user, visionParts);
+                }
+                if ("openai".equalsIgnoreCase(kind) || kind.isEmpty()) {
+                    return Api.chatParts(provider, system, visionParts);
+                }
+            } catch (Exception e) {
+                if (Api.cancelRequested()) throw e;
+                String note = "\n\n[Image attachments could not be sent to this model ("
+                        + (e.getMessage() == null ? e.toString() : e.getMessage())
+                        + "). The answer below uses filenames and available text only.]";
+                return Api.chat(provider, system, user + note);
+            }
+        }
         return Api.chat(provider, system, user);
+    }
+
+    /** Anthropic-native multimodal request used when image attachments are present. */
+    private String anthropicChat(Provider provider, String system, String user,
+                                 JSONArray visionParts) throws Exception {
+        String base = provider.base == null ? "https://api.anthropic.com" : provider.base.trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        if (base.endsWith("/v1")) base = base.substring(0, base.length() - 3);
+        Object content = user == null ? "" : user;
+        if (visionParts != null && visionParts.length() > 0) {
+            JSONArray nativeParts = new JSONArray();
+            nativeParts.put(new JSONObject().put("type", "text")
+                    .put("text", user == null ? "" : user));
+            for (int i = 0; i < visionParts.length(); i++) {
+                JSONObject part = visionParts.optJSONObject(i);
+                if (part == null || !"image_url".equals(part.optString("type"))) continue;
+                String url = part.optJSONObject("image_url") == null ? ""
+                        : part.optJSONObject("image_url").optString("url", "");
+                int comma = url.indexOf(',');
+                int semi = url.indexOf(';');
+                if (!url.startsWith("data:") || comma < 0 || semi < 0) continue;
+                String mediaType = url.substring(5, semi);
+                String data = url.substring(comma + 1);
+                nativeParts.put(new JSONObject().put("type", "image")
+                        .put("source", new JSONObject().put("type", "base64")
+                                .put("media_type", mediaType).put("data", data)));
+            }
+            if (nativeParts.length() > 1) content = nativeParts;
+        }
+        JSONObject body = new JSONObject().put("model", provider.model)
+                .put("max_tokens", 8192)
+                .put("messages", new JSONArray().put(new JSONObject()
+                        .put("role", "user").put("content", content)));
+        if (system != null && !system.trim().isEmpty()) body.put("system", system.trim());
+        HttpURLConnection conn = (HttpURLConnection) new URL(base + "/v1/messages").openConnection();
+        Api.attachConnection(conn);
+        conn.setRequestMethod("POST");
+        conn.setConnectTimeout(30000);
+        conn.setReadTimeout(240000);
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type", "application/json");
+        conn.setRequestProperty("Accept", "application/json");
+        conn.setRequestProperty("anthropic-version", "2023-06-01");
+        if (provider.key != null && !provider.key.isEmpty()) {
+            conn.setRequestProperty("x-api-key", provider.key.trim());
+        }
+        OutputStream out = conn.getOutputStream();
+        out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        out.close();
+        int code = conn.getResponseCode();
+        InputStream responseStream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        Api.attachInput(responseStream);
+        String response = readAll(responseStream);
+        conn.disconnect();
+        if (code >= 400) throw new Exception("HTTP " + code + ": "
+                + response.substring(0, Math.min(500, response.length())));
+        JSONObject result = new JSONObject(response);
+        JSONArray responseContent = result.optJSONArray("content");
+        StringBuilder text = new StringBuilder();
+        if (responseContent != null) {
+            for (int i = 0; i < responseContent.length(); i++) {
+                JSONObject block = responseContent.optJSONObject(i);
+                if (block != null && "text".equals(block.optString("type")))
+                    text.append(block.optString("text"));
+            }
+        }
+        if (text.length() == 0) throw new Exception("Empty response from Anthropic");
+        return text.toString();
     }
 
     private JSONObject testModel(JSONObject b) throws Exception {
@@ -1681,16 +1765,20 @@ final class TitanServer {
         head.append("\r\n");
         out.write(head.toString().getBytes(StandardCharsets.US_ASCII));
         FileInputStream in = new FileInputStream(f);
-        int off = 0, n;
-        while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
-        in.close();
-        if (off < data.length) data = java.util.Arrays.copyOf(data, off);
-        String extra = null;
-        if ("1".equals(req.queryMap.get("dl")) || "true".equalsIgnoreCase(req.queryMap.get("dl"))) {
-            String safeName = f.getName().replace("\"", "_").replace("\r", "").replace("\n", "");
-            extra = "Content-Disposition: attachment; filename=\"" + safeName + "\"\r\n";
+        byte[] buf = new byte[65536];
+        long remaining = length;
+        try {
+            while (remaining > 0) {
+                int n = in.read(buf, 0, (int) Math.min(buf.length, remaining));
+                if (n < 0) break;
+                out.write(buf, 0, n);
+                remaining -= n;
+            }
+        } finally {
+            in.close();
         }
-        sendBytes(out, 200, data, type, extra);
+        out.flush();
+        if (remaining != 0) throw new IOException("File changed while it was being served");
     }
 
     private JSONObject saveUpload(JSONObject b) throws Exception {
@@ -2721,6 +2809,7 @@ final class TitanServer {
                 if (provider == null) throw new Exception("No model is configured. Add one in Settings → Models & APIs.");
                 String system = systemPrompt(chat);
                 String prompt = conversationPrompt(chat);
+                JSONArray visionParts = visionParts(prompt, chat, attachments);
                 int toolsRun = 0;
                 int stuck = 0;
                 boolean nudgedPromise = false;
@@ -2738,7 +2827,12 @@ final class TitanServer {
                     final StringBuilder thinkBuf = new StringBuilder();
                     final StringBuilder leadBuf = new StringBuilder();
 
-                    String answer = Api.chatDeltas(provider, system, prompt, new Api.DeltaListener() {
+                    String answer;
+                    if (visionParts != null) {
+                        answer = chatModel(provider, system, prompt, visionParts);
+                        visionParts = null;
+                    } else {
+                        answer = Api.chatDeltas(provider, system, prompt, new Api.DeltaListener() {
                         @Override
                         public void onReasoningDelta(String delta) {
                             if (delta == null || delta.isEmpty() || stop) return;
@@ -2775,7 +2869,8 @@ final class TitanServer {
                             }
                             try { emit("text", new JSONObject().put("d", delta)); } catch (Exception ignored) { }
                         }
-                    });
+                        });
+                    }
                     if (stop) throw new Exception("GENERATION_STOPPED");
                     if (thinkBuf.length() > 0) {
                         blocks.put(new JSONObject().put("type", "think").put("text", cap(thinkBuf.toString(), 40000)));
@@ -3078,6 +3173,126 @@ final class TitanServer {
                 sb.append(role.equals("assistant") ? "Assistant: " : "User: ").append(body).append("\n\n");
             }
             return sb.toString();
+        }
+
+        private void appendAttachments(StringBuilder out, JSONObject chat,
+                                       JSONArray attachments, int[] budget) {
+            for (int i = 0; i < attachments.length(); i++) {
+                JSONObject a = attachments.optJSONObject(i);
+                if (a == null) continue;
+                String name = a.optString("name", a.optString("path", "attachment"));
+                String path = a.optString("path", "");
+                String ext = extension(name);
+                if (isImage(ext)) {
+                    out.append("\n[Attached image: ").append(name)
+                            .append(" (").append(ext.replace(".", "").toUpperCase(Locale.US))
+                            .append("). It is included in the model request when the provider supports vision.]\n");
+                    continue;
+                }
+                String text = null;
+                File file = findAttachment(chat, path);
+                if (file != null && file.isFile()) {
+                    if (file.length() > 32L * 1024 * 1024) {
+                        out.append("\n[Attached file ").append(name)
+                                .append(" is too large to inline; use titan.workspace tools to inspect it.]\n");
+                        continue;
+                    }
+                    text = readAttachmentText(file, budget[0]);
+                }
+                if (text == null && a.optBoolean("pasted")) {
+                    text = a.optString("preview", "");
+                }
+                if (text == null || text.isEmpty()) {
+                    out.append("\n[Attached file: ").append(name)
+                            .append(" (binary or unsupported content; use workspace tools if needed).]\n");
+                    continue;
+                }
+                if (text.length() > budget[0]) text = text.substring(0, Math.max(0, budget[0]));
+                budget[0] -= text.length();
+                out.append("\n--- Attachment: ").append(name).append(" ---\n");
+                out.append(text);
+                out.append("\n--- End attachment: ").append(name).append(" ---\n");
+                if (budget[0] <= 0) {
+                    out.append("\n[Further attachment content omitted to fit the context budget.]\n");
+                    break;
+                }
+            }
+        }
+
+        private File findAttachment(JSONObject chat, String path) {
+            if (path == null || path.trim().isEmpty()) return null;
+            String project = chat == null ? "" : chat.optString("project", "");
+            try {
+                File f = TitanStore.safeFile(project, path);
+                if (f.isFile()) return f;
+            } catch (Exception ignored) { }
+            try {
+                File f = TitanStore.safeFile("", path);
+                if (f.isFile()) return f;
+            } catch (Exception ignored) { }
+            File root = TitanStore.projects();
+            File[] dirs = root.listFiles();
+            if (dirs == null) return null;
+            for (File dir : dirs) {
+                if (!dir.isDirectory()) continue;
+                try {
+                    File f = TitanStore.safeFile(dir.getName(), path);
+                    if (f.isFile()) return f;
+                } catch (Exception ignored) { }
+            }
+            return null;
+        }
+
+        private String readAttachmentText(File file, int budget) {
+            int limit = (int) Math.min(file.length(), Math.max(0, Math.min(budget, 120000)));
+            if (limit <= 0) return "";
+            try {
+                byte[] data = new byte[limit];
+                FileInputStream in = new FileInputStream(file);
+                int off = 0, n;
+                while (off < limit && (n = in.read(data, off, limit - off)) > 0) off += n;
+                in.close();
+                for (int i = 0; i < Math.min(off, 4096); i++) {
+                    if (data[i] == 0) return null;
+                }
+                String text = new String(data, 0, off, StandardCharsets.UTF_8);
+                if (off < file.length()) text += "\n… attachment truncated …";
+                return text;
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
+        private JSONArray visionParts(String prompt, JSONObject chat, JSONArray attachments) {
+            if (attachments == null || attachments.length() == 0) return null;
+            JSONArray parts = new JSONArray();
+            try {
+                parts.put(new JSONObject().put("type", "text").put("text", prompt));
+                int images = 0;
+                for (int i = 0; i < attachments.length() && images < 2; i++) {
+                    JSONObject a = attachments.optJSONObject(i);
+                    if (a == null) continue;
+                    String name = a.optString("name", a.optString("path", ""));
+                    String ext = extension(name);
+                    if (!(ext.equals(".png") || ext.equals(".jpg") || ext.equals(".jpeg")
+                            || ext.equals(".webp") || ext.equals(".gif"))) continue;
+                    File file = findAttachment(chat, a.optString("path", ""));
+                    if (file == null || !file.isFile() || file.length() > 3L * 1024 * 1024) continue;
+                    byte[] raw = new byte[(int) file.length()];
+                    FileInputStream in = new FileInputStream(file);
+                    int off = 0, n;
+                    while (off < raw.length && (n = in.read(raw, off, raw.length - off)) > 0) off += n;
+                    in.close();
+                    String mime = ext.equals(".jpg") ? "image/jpeg" : "image/" + ext.substring(1);
+                    String url = "data:" + mime + ";base64," + Base64.encodeToString(raw, Base64.NO_WRAP);
+                    parts.put(new JSONObject().put("type", "image_url")
+                            .put("image_url", new JSONObject().put("url", url)));
+                    images++;
+                }
+                return images == 0 ? null : parts;
+            } catch (Exception e) {
+                return null;
+            }
         }
 
         private String parseAsk(String answer) {

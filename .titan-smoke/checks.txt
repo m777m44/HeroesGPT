@@ -1,4 +1,5 @@
 instrumentation_rc=0
+console_ui_nodes=1
 fatal_crashes=0
-titan_activity_displayed=1 titan_screenshot_bytes=32402
+titan_activity_displayed=1 titan_screenshot_bytes=32679
 titan_ui_boot=0
