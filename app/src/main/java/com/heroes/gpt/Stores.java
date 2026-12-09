@@ -433,6 +433,7 @@ public class Stores {
         public boolean archived = false;
         public String messages = "";
         public String preview = "";
+        public boolean saved = true;
     }
 
     private static File settingsFile(Context c) {
@@ -490,8 +491,8 @@ public class Stores {
     public static SavedChat loadChat(Context c, String id) {
         try {
             File f = new File(chatsDir(c), id + ".json");
-            if (!f.exists()) return null;
-            JSONObject o = new JSONObject(read(f));
+            if (!f.exists() && !new File(f.getPath() + ".bak").exists()) return null;
+            JSONObject o = new JSONObject(readChat(f));
             return chatFromJson(o, f);
         } catch (Exception e) {
             return null;
@@ -520,7 +521,7 @@ public class Stores {
         sc.mode = mode == null || mode.isEmpty() ? "chat" : mode;
         if (messagesJson != null) sc.messages = messagesJson;
         sc.updatedAt = System.currentTimeMillis();
-        writeChat(c, sc);
+        sc.saved = writeChat(c, sc);
         return sc;
     }
 
@@ -540,7 +541,18 @@ public class Stores {
         writeChat(c, sc);
     }
 
-    private static void writeChat(Context c, SavedChat sc) {
+    private static String readChat(File file) throws Exception {
+        android.util.AtomicFile atomic = new android.util.AtomicFile(file);
+        try (InputStream in = atomic.openRead(); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192]; int n;
+            while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            return out.toString("UTF-8");
+        }
+    }
+
+    private static boolean writeChat(Context c, SavedChat sc) {
+        android.util.AtomicFile atomic = new android.util.AtomicFile(new File(chatsDir(c), sc.id + ".json"));
+        FileOutputStream out = null;
         try {
             JSONObject o = new JSONObject();
             o.put("id", sc.id);
@@ -551,8 +563,13 @@ public class Stores {
             o.put("mode", sc.mode == null ? "chat" : sc.mode);
             o.put("archived", sc.archived);
             o.put("messages", sc.messages == null ? "" : sc.messages);
-            write(new File(chatsDir(c), sc.id + ".json"), o.toString());
-        } catch (Exception ignored) {
+            out = atomic.startWrite();
+            out.write(o.toString().getBytes(StandardCharsets.UTF_8));
+            atomic.finishWrite(out);
+            return true;
+        } catch (Exception e) {
+            if (out != null) atomic.failWrite(out);
+            return false;
         }
     }
 
@@ -561,8 +578,9 @@ public class Stores {
         File[] files = chatsDir(c).listFiles();
         if (files != null) {
             for (File f : files) {
+                if (!f.getName().endsWith(".json")) continue;
                 try {
-                    SavedChat sc = chatFromJson(new JSONObject(read(f)), f);
+                    SavedChat sc = chatFromJson(new JSONObject(readChat(f)), f);
                     if (sc != null) out.add(sc);
                 } catch (Exception ignored) {
                 }

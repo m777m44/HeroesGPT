@@ -239,12 +239,7 @@ public final class HeroesAgentsEngine {
 
     /** Identifies whether an exception looks like a provider rate limit / quota / transient failure. */
     public static boolean isLimitOrTransientError(String err) {
-        if (err == null) return true;
-        String lo = err.toLowerCase(Locale.ROOT);
-        return containsAny(lo, "429", "402", "500", "502", "503", "504", "408", "401", "403", "404",
-                "rate", "limit", "quota", "freeusagelimit", "overloaded", "busy", "timeout",
-                "timed out", "capacity", "exceeded", "credit", "billing", "reset", "connection",
-                "eof", "empty", "المجاني", "مفتاح", "الحد");
+        return RelayPolicy.transientError(err);
     }
 
     /**
@@ -300,9 +295,14 @@ public final class HeroesAgentsEngine {
         addUnique(raw, seenKeys, makeSlot("MISTRAL", "Mistral Small 3.1",
                 NexusCatalog.CLOUDFLARE_WS, "@cf/mistralai/mistral-small-3.1-24b-instruct", "cloudflare", ""));
 
-        // 3) Any user-keyed / enabled saved providers (Claude, OpenAI, Gemini, Groq, Cerebras, OpenRouter, etc.)
+        // Add every bundled keyless model with a supported transport. Keyed or
+        // potentially paid providers are not selected automatically unless preferred.
+        for (NexusModel model : NexusCatalog.bundled()) {
+            if (model == null || !model.keyless || model.base == null || model.base.trim().isEmpty()) continue;
+            addUnique(raw, seenKeys, slotFor(model.toProvider()));
+        }
         for (Provider p : saved) {
-            if (p != null && p.enabled && hasUsableAuth(p)) {
+            if (p != null && p.enabled && p.noKeyNeeded && hasUsableAuth(p)) {
                 addUnique(raw, seenKeys, slotFor(p));
             }
         }
@@ -350,43 +350,35 @@ public final class HeroesAgentsEngine {
             chain = diff;
         }
 
-        int tries = Math.min(Math.max(1, maxAttempts), chain.size());
-        RelaySlot prev = null;
-        for (int i = 0; i < tries; i++) {
-            if (Api.CANCEL.get()) {
-                res.lastError = "GENERATION_STOPPED";
-                return res;
-            }
-            RelaySlot slot = chain.get(i);
-            if (prev != null) {
-                res.switches++;
-                String note = "⚡ انتهى لمت/تعذّر " + prev.badge + " → انتقال تلقائي إلى " + slot.badge;
-                res.handoffLog.add(note);
-                if (relayCb != null) relayCb.onAgentRelay(prev.badge, slot.badge, shortErr(res.lastError));
-            }
-            try {
-                // Single-attempt fast relay so a hung or rate-limited free endpoint switches in seconds!
-                String out = Api.chatFastRelay(slot.provider, system, userPrompt, liveListener, 14000, 46000);
-                if (out != null && out.trim().length() >= 2) {
-                    COOLDOWNS.remove(slot.key());
-                    res.text = out.trim();
-                    res.slot = slot;
-                    return res;
-                }
-                res.lastError = "رد فارغ من " + slot.badge;
-                markCooldown(slot);
-            } catch (Exception e) {
-                String msg = e.getMessage() == null ? "خطأ شبكة" : e.getMessage();
-                if (msg.contains("GENERATION_STOPPED") || Api.CANCEL.get()) {
-                    res.lastError = "GENERATION_STOPPED";
-                    return res;
-                }
-                res.lastError = msg;
-                if (isLimitOrTransientError(msg)) markCooldown(slot);
-                try { Thread.sleep(200L); } catch (InterruptedException ignored) {}
-            }
-            prev = slot;
+        long started = android.os.SystemClock.elapsedRealtime();
+        final RelaySlot[] last = {null};
+        RelayPolicy.Result<RelaySlot> attempt = RelayPolicy.run(chain, maxAttempts,
+                () -> android.os.SystemClock.elapsedRealtime() - started,
+                () -> Api.CANCEL.get() || Thread.currentThread().isInterrupted(),
+                slot -> Api.chatFastRelay(slot.provider, system, userPrompt, liveListener, 14000, 46000),
+                new RelayPolicy.Hooks<RelaySlot>() {
+                    @Override public void switching(RelaySlot from, RelaySlot to, String error) {
+                        res.handoffLog.add("⚡ تبديل تلقائي من " + from.badge + " إلى " + to.badge);
+                        if (liveListener != null) liveListener.onPartial("", "");
+                        if (relayCb != null) relayCb.onAgentRelay(from.badge, to.badge, shortErr(error));
+                    }
+                    @Override public void failed(RelaySlot slot, String error) {
+                        last[0] = slot;
+                        if (isLimitOrTransientError(error)) markCooldown(slot);
+                    }
+                });
+        res.lastError = attempt.lastError;
+        res.switches = attempt.switches;
+        if (attempt.text != null) {
+            COOLDOWNS.remove(attempt.candidate.key());
+            res.text = attempt.text;
+            res.slot = attempt.candidate;
+            return res;
         }
+        if (Api.CANCEL.get() || "GENERATION_STOPPED".equals(res.lastError)) {
+            res.lastError = "GENERATION_STOPPED"; return res;
+        }
+        RelaySlot prev = last[0];
         // v18.0.0: Silent Puter Keyless AI automatic fallback (zero UI clutter!)
         if (!Api.CANCEL.get() && SilentPuterBridge.hasSession()) {
             try {

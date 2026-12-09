@@ -46,7 +46,9 @@ public class Api {
      */
     public static String chatFastRelay(Provider p, String system, String userContent,
                                        Live live, int connectMs, int readMs) throws Exception {
-        Provider resolved = ProviderLoadBalancer.resolveForCall(p);
+        // Relay slots already identify exact endpoints/models. Do not rotate them
+        // again here, otherwise retries may repeatedly call the same failed model.
+        Provider resolved = ProviderLoadBalancer.resolveExactForCall(p);
         long started = System.currentTimeMillis();
         try {
             String result = chatOnce(resolved, system, userContent, live != null, live, null, connectMs, readMs);
