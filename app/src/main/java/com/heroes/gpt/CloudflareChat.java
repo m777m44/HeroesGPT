@@ -29,8 +29,8 @@ final class CloudflareChat {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final java.util.Set<SSLSocket> ACTIVE = java.util.Collections.newSetFromMap(
             new java.util.concurrent.ConcurrentHashMap<SSLSocket, Boolean>());
-    static void cancelActive() {
-        for (SSLSocket socket : ACTIVE) try { socket.close(); } catch (Exception ignored) { }
+    static java.util.List<SSLSocket> activeSnapshot() {
+        return new java.util.ArrayList<>(ACTIVE);
     }
 
     interface StreamListener {
@@ -97,6 +97,7 @@ final class CloudflareChat {
         SSLSocket socket = (SSLSocket) SSLSocketFactory.getDefault().createSocket();
         ACTIVE.add(socket);
         try {
+        if (Api.CANCEL.get()) throw new java.io.IOException("GENERATION_STOPPED");
         socket.connect(new InetSocketAddress(HOST, 443), connectMs);
         socket.setSoTimeout(readMs);
         javax.net.ssl.SSLParameters parameters = socket.getSSLParameters();

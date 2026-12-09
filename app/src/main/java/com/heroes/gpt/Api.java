@@ -33,10 +33,14 @@ public class Api {
     public static void cancelActive() {
         CANCEL.set(true);
         final HttpURLConnection c = ACTIVE_CONN.getAndSet(null);
+        final HttpURLConnection qwen = QwenGuest.takeActive();
+        final java.util.List<javax.net.ssl.SSLSocket> sockets = CloudflareChat.activeSnapshot();
         new Thread(() -> {
             if (c != null) try { c.disconnect(); } catch (Throwable ignored) {}
-            CloudflareChat.cancelActive();
-            QwenGuest.cancelActive();
+            if (qwen != null) try { qwen.disconnect(); } catch (Throwable ignored) {}
+            for (javax.net.ssl.SSLSocket socket : sockets) {
+                try { socket.close(); } catch (Exception ignored) { }
+            }
         }, "heroes-api-abort").start();
     }
 

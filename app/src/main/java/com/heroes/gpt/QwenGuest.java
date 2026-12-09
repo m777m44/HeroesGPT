@@ -28,9 +28,8 @@ public class QwenGuest {
 
     private static final java.util.concurrent.atomic.AtomicReference<HttpURLConnection> ACTIVE =
             new java.util.concurrent.atomic.AtomicReference<>();
-    static void cancelActive() {
-        HttpURLConnection conn = ACTIVE.getAndSet(null);
-        if (conn != null) conn.disconnect();
+    static HttpURLConnection takeActive() {
+        return ACTIVE.getAndSet(null);
     }
 
     private static final String BASE = "https://chat.qwen.ai/api/v2";
