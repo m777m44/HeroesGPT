@@ -5,6 +5,6 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v21.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v21.0.0/HeroesGPT-v21.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v21.0.0.apk",
-  "sha256": "",
+  "sha256": "5992db3b50b4f412c1ea3c06dbecddf77f308faebdeb1d5183bead3908314e49",
   "notes": "HEROESGPT v21.0.0: تحسين الانتقال التلقائي بين النماذج المتاحة، وحفظ المحادثة فور إرسال الرسالة، وقائمة رسائل زجاجية متحركة. يتوقف الانتقال إذا لم تستجب الخدمات أو انتهت المهلة؛ لا تضمن الاختبارات خلو التطبيق من الأخطاء."
 }
