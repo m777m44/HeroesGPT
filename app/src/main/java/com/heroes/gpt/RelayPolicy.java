@@ -22,6 +22,9 @@ final class RelayPolicy {
         String text;
         String lastError = "";
         int switches;
+        int attempted;
+        NetworkFailure.Kind lastKind = NetworkFailure.Kind.UNKNOWN;
+        boolean budgetExhausted;
     }
     static <T> Result<T> run(java.util.List<T> candidates, int requested,
                              java.util.function.LongSupplier elapsed,
@@ -36,13 +39,16 @@ final class RelayPolicy {
                 result.switches++;
                 hooks.switching(previous, candidate, result.lastError);
             }
+            result.attempted++;
             try {
                 String out = attempt.call(candidate);
-                if (out != null && out.trim().length() >= 2) {
+                if (out != null && !out.trim().isEmpty()) {
                     result.text = out.trim(); result.candidate = candidate; return result;
                 }
                 result.lastError = "Empty response";
+                result.lastKind = NetworkFailure.Kind.UNKNOWN;
             } catch (Exception e) {
+                result.lastKind = NetworkFailure.classify(e);
                 result.lastError = e.getMessage() == null ? "Network error" : e.getMessage();
                 if (result.lastError.contains("GENERATION_STOPPED") || cancelled.getAsBoolean()
                         || Thread.currentThread().isInterrupted()) {
@@ -53,6 +59,7 @@ final class RelayPolicy {
             previous = candidate;
         }
         if (cancelled.getAsBoolean()) result.lastError = "GENERATION_STOPPED";
+        else result.budgetExhausted = result.attempted < limit && elapsed.getAsLong() >= BUDGET_MS;
         return result;
     }
     static boolean transientError(String error) {

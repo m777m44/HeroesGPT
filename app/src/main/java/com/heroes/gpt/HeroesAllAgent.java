@@ -322,7 +322,7 @@ public final class HeroesAllAgent {
         if (Api.CANCEL.get() || "GENERATION_STOPPED".equals(result.lastError)) {
             throw new Exception("GENERATION_STOPPED");
         }
-        throw new Exception("No provider responded. Please try again later.");
+        throw new Exception(result.failureMessage(AppLocale.isArabic(c)));
     }
 
     private static String buildAgentSystemPrompt(Context c, boolean allowPhoneTools) {

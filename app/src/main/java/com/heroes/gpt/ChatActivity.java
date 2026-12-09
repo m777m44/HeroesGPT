@@ -95,8 +95,7 @@ public class ChatActivity extends Activity {
                 answer = result.text != null ? result.text
                         : ("GENERATION_STOPPED".equals(result.lastError)
                             ? NetworkFailure.message(new Exception("GENERATION_STOPPED"), AppLocale.isArabic(this))
-                            : AppLocale.t(this, "No provider responded. Please try again later.",
-                                    "لم يستجب أي مزوّد حاليًا. حاول مجددًا لاحقًا."));
+                            : result.failureMessage(AppLocale.isArabic(this)));
             } catch (Exception e) {
                 answer = NetworkFailure.message(e, AppLocale.isArabic(this));
             }

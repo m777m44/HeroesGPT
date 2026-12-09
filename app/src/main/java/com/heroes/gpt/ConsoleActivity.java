@@ -3158,9 +3158,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         + (split[1].isEmpty() ? "" : split[1]);
                 finalReason = combined.trim();
             } else {
-                finalText = AppLocale.t(this,
-                        "⚠️ No provider responded. Please try again later.",
-                        "⚠️ لم يستجب أي مزوّد حاليًا. يرجى المحاولة لاحقًا.");
+                finalText = "⚠️ " + relayRes.failureMessage(AppLocale.isArabic(this));
                 finalReason = trace.toString().trim();
             }
             final String metaLine = activeBadge + " · " + elapsed(startedAt)
@@ -3308,9 +3306,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 this, provider, h.system, prompt.toString(), null);
         String out = result.text;
         if (out == null && !Api.CANCEL.get()) {
-            ui.post(() -> updateAi(ph, AppLocale.t(this,
-                    "No provider responded. Please try again later.",
-                    "لم يستجب أي مزوّد حاليًا. حاول مجددًا لاحقًا.")));
+            ui.post(() -> updateAi(ph, "⚠️ " + result.failureMessage(AppLocale.isArabic(this))));
         }
         return out;
     }

@@ -9,6 +9,7 @@ import java.io.EOFException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URLEncoder;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -26,6 +27,11 @@ import javax.net.ssl.SSLSocketFactory;
 final class CloudflareChat {
     private static final String HOST = "playground.ai.cloudflare.com";
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final java.util.Set<SSLSocket> ACTIVE = java.util.Collections.newSetFromMap(
+            new java.util.concurrent.ConcurrentHashMap<SSLSocket, Boolean>());
+    static java.util.List<SSLSocket> activeSnapshot() {
+        return new java.util.ArrayList<>(ACTIVE);
+    }
 
     interface StreamListener {
         void onText(String delta);
@@ -56,12 +62,12 @@ final class CloudflareChat {
                 .put("type", "cf_agent_state");
     }
 
-    static String chat(String model, String system, String user) throws Exception {
-        return chatStream(model, system, user, null);
+    static String chat(String model, String system, String user, int connectMs, int readMs) throws Exception {
+        return chatStream(model, system, user, null, connectMs, readMs);
     }
 
-    static String chatLive(String model, String system, String user, Api.Live live) throws Exception {
-        if (live == null) return chat(model, system, user);
+    static String chatLive(String model, String system, String user, Api.Live live, int connectMs, int readMs) throws Exception {
+        if (live == null) return chat(model, system, user, connectMs, readMs);
         final StringBuilder acc = new StringBuilder();
         final long[] lastEmit = {0L};
         String result = chatStream(model, system, user, new StreamListener() {
@@ -74,13 +80,13 @@ final class CloudflareChat {
                     live.onPartial("", acc.toString());
                 }
             }
-        });
+        }, connectMs, readMs);
         if (!result.isEmpty()) live.onPartial("", result);
         return result;
     }
 
     static String chatStream(String model, String system, String user,
-                             StreamListener listener) throws Exception {
+                             StreamListener listener, int connectMs, int readMs) throws Exception {
         String fullModel = resolveModelId(model);
         String queryModel = model == null || model.trim().isEmpty() ? "glm-4.7-flash" : model.trim();
         String agentId = "playground-" + randomLower(13);
@@ -88,8 +94,15 @@ final class CloudflareChat {
         String key = Base64.getEncoder().encodeToString(randomBytes(16));
         String path = "/agents/playground/" + agentId + "?_pk=" + java.util.UUID.randomUUID()
                 + "&model=" + URLEncoder.encode(queryModel, "UTF-8");
-        SSLSocket socket = (SSLSocket) SSLSocketFactory.getDefault().createSocket(HOST, 443);
-        socket.setSoTimeout(60000);
+        SSLSocket socket = (SSLSocket) SSLSocketFactory.getDefault().createSocket();
+        ACTIVE.add(socket);
+        try {
+        if (Api.CANCEL.get()) throw new java.io.IOException("GENERATION_STOPPED");
+        socket.connect(new InetSocketAddress(HOST, 443), connectMs);
+        socket.setSoTimeout(readMs);
+        javax.net.ssl.SSLParameters parameters = socket.getSSLParameters();
+        parameters.setEndpointIdentificationAlgorithm("HTTPS");
+        socket.setSSLParameters(parameters);
         socket.startHandshake();
         OutputStream out = socket.getOutputStream();
         String handshake = "GET " + path + " HTTP/1.1\r\n"
@@ -111,7 +124,6 @@ final class CloudflareChat {
             throw new Exception("Cloudflare Playground refused connection"
                     + (firstLine.isEmpty() ? "" : " (" + firstLine + ")"));
         }
-        try {
             JSONObject identity = new JSONObject().put("name", agentId)
                     .put("agent", "playground").put("type", "cf_agent_identity");
             JSONObject state = buildStateMessage(model, system);
@@ -143,7 +155,7 @@ final class CloudflareChat {
                     break;
                 }
             }
-            socket.setSoTimeout(60000);
+            socket.setSoTimeout(readMs);
             send(out, state);
 
             JSONArray messages = new JSONArray();
@@ -199,6 +211,7 @@ final class CloudflareChat {
             if (answer.length() == 0) throw new Exception("Cloudflare returned an empty response");
             return answer.toString();
         } finally {
+            ACTIVE.remove(socket);
             try { socket.close(); } catch (Exception ignored) { }
         }
     }
