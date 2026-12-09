@@ -46,13 +46,13 @@ public class Updater {
     public static final String LATEST_RELEASE_API =
             "https://api.github.com/repos/m777m44/HeroesGPT/releases/latest";
     public static final String APK_URL =
-            "https://github.com/m777m44/HeroesGPT/releases/download/v21.0.0/app-release.apk";
+            "https://github.com/m777m44/HeroesGPT/releases/download/v22.0.0/app-release.apk";
     public static final String RAW_APK_BASE =
             "https://github.com/m777m44/HeroesGPT/raw/refs/heads/main/apk/";
     public static final String APK_NAME = "HeroesGPT.apk";
     private static final long MIN_VALID_APK_BYTES = 1024L * 1024L; // 1 MB
     private static final int MAX_REDIRECTS = 8;
-    private static final String UA = "HeroesGPT-Updater/21.0.0";
+    private static final String UA = "HeroesGPT-Updater/22.0.0";
 
     public static class Info {
         public int versionCode;
