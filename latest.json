@@ -5,6 +5,6 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v19.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v19.0.0/HeroesGPT-v19.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v19.0.0.apk",
-  "sha256": "ceda8a1a7fbf6508bbd2032c336ab63ac6550460e8d6328b3f696fdc7b155701",
+  "sha256": "c3640cb56033366dee4d774930a50e2ad0fd6a50f248392759d22ca0ad1c67f7",
   "notes": "HEROESGPT v19.0.0: فحص صياغة JavaScript دون تشغيل الكود، تحسين المعاينة وحفظ التعديلات، وإصلاح رفع ملفات ومجلدات GitHub ومتابعة البناء. فحص الوحدات والملفات الخارجية غير مشمول، وأدوات بناء APK محليًا متعددة اللغات وOAuth غير مكتملة بعد."
 }
