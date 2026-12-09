@@ -2690,7 +2690,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
 
         // Sidebar labels
-        setTextIfPresent(R.id.side_brand_sub, AppLocale.t(this, "v21.0 · Unified Heroes All", "v21.0 · نظام Heroes All الموحّد"));
+        setTextIfPresent(R.id.side_brand_sub, AppLocale.t(this, "v22.0 · Unified Heroes All", "v22.0 · نظام Heroes All الموحّد"));
         setTextIfPresent(R.id.side_new_chat, AppLocale.t(this, "New chat", "محادثة جديدة"));
         setTextIfPresent(R.id.side_workspace_label, AppLocale.t(this, "WORKSPACE", "مساحة العمل"));
         setTextIfPresent(R.id.side_chat, AppLocale.t(this, "Chat", "المحادثة"));
@@ -3303,21 +3303,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
               .append("\nأنت الآن ").append(h.name).append(" في فريق HEROESGPT الداخلي. أنجز دورك بأعلى جودة وبنفس لغة المستخدم.")
               .append(modeStyle);
 
-        String out = null;
-        String lastErr = null;
-        for (int a = 0; a < 3 && out == null; a++) {
-            Provider p = Orchestrator.pickProvider(this, h, a);
-            try {
-                out = Api.chatLive(p, h.system, prompt.toString(), null);
-            } catch (Exception e) {
-                if (isStopped(e)) break;
-                lastErr = e.getMessage() == null ? "خطأ غير معروف" : e.getMessage();
-                try { Thread.sleep(1200L * (a + 1)); } catch (InterruptedException ie) { }
-            }
-        }
+        Provider provider = Orchestrator.pickProvider(this, h, 0);
+        HeroesAgentsEngine.RelayCallResult result = HeroesAgentsEngine.callWithAutoRelayProvider(
+                this, provider, h.system, prompt.toString(), null);
+        String out = result.text;
         if (out == null && !Api.CANCEL.get()) {
-            final String e0 = lastErr;
-            ui.post(() -> updateAi(ph, "⚠️ " + getString(R.string.chat_error, String.valueOf(e0))));
+            ui.post(() -> updateAi(ph, AppLocale.t(this,
+                    "No provider responded. Please try again later.",
+                    "لم يستجب أي مزوّد حاليًا. حاول مجددًا لاحقًا.")));
         }
         return out;
     }

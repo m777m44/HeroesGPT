@@ -339,6 +339,7 @@ public class ArenaHomeActivity extends Activity {
     }
 
     private void pickChatHero(List<Hero> heroes) {
+        if (chatBusy || heroes.isEmpty()) return;
         List<String> names = new ArrayList<>();
         for (Hero h : heroes) names.add(h.emoji + " " + h.name);
         new AlertDialog.Builder(this)
@@ -366,17 +367,31 @@ public class ArenaHomeActivity extends Activity {
         chatConvo.add(new String[]{"user", text});
         chatOut.setText(render(chatConvo, chatHero.name));
         chatBusy = true;
+        final Hero selectedHero = chatHero;
+        final String context = buildDirectContext();
+        Api.CANCEL.set(false);
         new Thread(() -> {
+            String answer;
             try {
-                Provider p = Orchestrator.pickProvider(this, chatHero, 0);
-                String res = Api.chat(p, chatHero.system, buildDirectContext());
-                chatConvo.add(new String[]{"assistant", res});
+                Provider p = Orchestrator.pickProvider(this, selectedHero, 0);
+                HeroesAgentsEngine.RelayCallResult result = HeroesAgentsEngine.callWithAutoRelayProvider(
+                        this, p, selectedHero.system, context, null);
+                answer = result.text != null ? result.text
+                        : ("GENERATION_STOPPED".equals(result.lastError)
+                            ? NetworkFailure.message(new Exception("GENERATION_STOPPED"), AppLocale.isArabic(this))
+                            : AppLocale.t(this, "No provider responded. Please try again later.",
+                                    "لم يستجب أي مزوّد حاليًا. حاول مجددًا لاحقًا."));
             } catch (Exception e) {
-                chatConvo.add(new String[]{"assistant", "⚠️ " + safeErr(e)});
+                answer = NetworkFailure.message(e, AppLocale.isArabic(this));
             }
-            chatBusy = false;
-            ui.post(() -> chatOut.setText(render(chatConvo, chatHero.name)));
-        }).start();
+            final String reply = answer;
+            ui.post(() -> {
+                chatBusy = false;
+                if (isFinishing() || isDestroyed()) return;
+                chatConvo.add(new String[]{"assistant", reply});
+                chatOut.setText(render(chatConvo, selectedHero.name));
+            });
+        }, "arena-direct-chat").start();
     }
 
     private String buildDirectContext() {

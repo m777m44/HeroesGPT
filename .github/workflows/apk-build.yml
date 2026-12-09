@@ -124,11 +124,11 @@ jobs:
           - **SHA-256:** \`${APK_SHA256}\`
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
-          ### What's New in HEROESGPT v21.0.0
-          - Automatically tries eligible free providers after quota or network failures, with cancellation and a bounded attempt budget.
-          - Saves a new conversation as soon as the first message is sent and updates recent chats immediately.
-          - Adds an animated translucent message-action sheet, with system blur on supported Android versions.
-          - Provider availability varies; when no model responds the app reports the failure. Tests do not guarantee defect-free operation.
+          ### What's New in HEROESGPT v22.0.0
+          - Fixed nested exception text and misleading retry messages; classify connection failures without exposing server details.
+          - Added provider failover to legacy hero chats and legacy console agent steps.
+          - Avoid repeated retries for quota/auth errors and unnecessary extra retries after streaming failures.
+          - Model availability depends on network and provider services; this release cannot guarantee every request succeeds.
 
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
@@ -173,8 +173,8 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: تحسين الانتقال التلقائي بين النماذج المتاحة، وحفظ المحادثة فور إرسال الرسالة، وقائمة رسائل زجاجية متحركة. "
-              "يتوقف الانتقال إذا لم تستجب الخدمات أو انتهت المهلة؛ لا تضمن الاختبارات خلو التطبيق من الأخطاء."
+              f"HEROESGPT v{ver}: إصلاح رسائل خطأ الاتصال المتداخلة، وتحسين الانتقال بين المزوّدات في المحادثات القديمة، "
+              "وتقليل المحاولات المتكررة غير اللازمة. يعتمد التوفر على خدمات النماذج والشبكة."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

@@ -46,7 +46,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="v21.0 · Unified Heroes All"
+                android:text="v22.0 · Unified Heroes All"
                 android:textColor="@color/accent"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -327,7 +327,7 @@
                 android:gravity="center"
                 android:paddingTop="6dp"
                 android:paddingBottom="4dp"
-                android:text="&#x2066;© 2026 HEROESGPT · v21.0&#x2069;"
+                android:text="&#x2066;© 2026 HEROESGPT · v22.0&#x2069;"
                 android:textColor="@color/text_faint"
                 android:textSize="10sp" />
         </LinearLayout>

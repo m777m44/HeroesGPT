@@ -80,14 +80,14 @@ public class Api {
                         len(system) + len(userContent), 0);
                 if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
-                boolean httpNoRetry = m.startsWith("HTTP 401") || m.startsWith("HTTP 403")
-                        || m.startsWith("HTTP 404") || m.startsWith("HTTP 400")
-                        || m.contains("🔑") || m.contains("OpenCode");
+                boolean httpNoRetry = NetworkFailure.noRetry(e);
                 boolean retryable = !httpNoRetry;
-                last = retryable && !m.startsWith("HTTP") ? new Exception(friendlyNetwork(e)) : e;
+                last = retryable && !m.startsWith("HTTP") ? friendlyNetwork(e) : e;
                 if (!retryable || attempt == 2) break;
                 long wait = retryAfterMs(m);
-                try { Thread.sleep(wait); } catch (InterruptedException ie) { }
+                try { Thread.sleep(wait); } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt(); throw new Exception("GENERATION_STOPPED", ie);
+                }
             }
         }
         throw last;
@@ -109,21 +109,25 @@ public class Api {
                         len(system) + len(userContent), 0);
                 if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
-                boolean httpNoRetry = m.startsWith("HTTP 401") || m.startsWith("HTTP 403")
-                        || m.startsWith("HTTP 404") || m.startsWith("HTTP 400")
-                        || m.contains("🔑") || m.contains("OpenCode");
+                boolean httpNoRetry = NetworkFailure.noRetry(e);
                 if (!httpNoRetry) {
-                    last = m.startsWith("HTTP") ? e : new Exception(friendlyNetwork(e));
+                    last = m.startsWith("HTTP") ? e : friendlyNetwork(e);
                     if (attempt == 2) break;
-                    try { Thread.sleep(retryAfterMs(m)); } catch (InterruptedException ie) { }
+                    try { Thread.sleep(retryAfterMs(m)); } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt(); throw new Exception("GENERATION_STOPPED", ie);
+                    }
                 } else {
                     throw e;
                 }
             }
         }
         last = last == null ? new Exception("فشل البث") : last;
-        if (last.getMessage() != null && last.getMessage().startsWith("HTTP")) throw last;
-        return chat(p, system, userContent);
+        // Retry without streaming only if the server supplied an empty stream;
+        // network/auth/quota failures must not launch three more hidden requests.
+        Throwable cause = last.getCause();
+        String detail = String.valueOf(cause != null ? cause.getMessage() : last.getMessage());
+        if (detail.contains("بث فارغة") || detail.contains("empty stream")) return chat(p, system, userContent);
+        throw last;
     }
 
     /** Real-time delta stream used by Titan's SSE agent loop (emits reasoning + text deltas). */
@@ -144,19 +148,9 @@ public class Api {
 
     private static int len(String s) { return s == null ? 0 : s.length(); }
 
-    private static Exception friendlyNetwork(Throwable e) {
-        String m = String.valueOf(e.getMessage() == null ? e.toString() : e.getMessage());
-        if (m.contains("Cloudflare") || m.contains("⏳") || m.contains("🔑")
-                || m.contains("🔍") || m.contains("🛠") || m.contains("OpenCode")) {
-            return e instanceof Exception ? (Exception) e : new Exception(m);
-        }
-        if (m.contains("abort") || m.contains("reset") || m.contains("ECONN")) {
-            return new Exception("📶 انقطع الاتصال بالخادم أثناء التوليد — جارٍ إعادة المحاولة تلقائيًا…");
-        }
-        if (m.contains("timeout") || m.contains("Timeout")) {
-            return new Exception("⏱ استغرق توليد الإجابة وقتًا طويلًا — جارٍ إعادة المحاولة…");
-        }
-        return new Exception("⚠️ ضعف شبكة مؤقت — جارٍ إعادة المحاولة…");
+    private static Exception friendlyNetwork(Exception e) {
+        // Preserve the original cause without nesting Exception.toString() in the UI.
+        return NetworkFailure.explained(e, true);
     }
 
     private static volatile long lastFreePollAt = 0L;
@@ -725,7 +719,7 @@ public class Api {
             return "🔑 هذا المصدر يحتاج مفتاح API مجاني — افتح قسم «المصادر» أو إعدادات HEROES وأضف مفتاحك.";
         }
         if (code == 404) return "🔍 المسار أو النموذج غير موجود في هذا المصدر — حدّث كتالوج HEROES أو تحقق من اسم النموذج.";
-        if (code >= 500) return "🛠 خادم المصدر مشغول مؤقتًا (" + code + ") — سيحاول التطبيق التبديل إلى مصدر آخر تلقائيًا.";
+        if (code >= 500) return "🛠 خادم المصدر مشغول مؤقتًا (" + code + ") — حاول مجددًا لاحقًا.";
         return "HTTP " + code + " — " + trim(b);
     }
 

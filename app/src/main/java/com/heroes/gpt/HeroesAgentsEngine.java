@@ -332,8 +332,27 @@ public final class HeroesAgentsEngine {
                                                     int maxAttempts,
                                                     Api.Live liveListener,
                                                     Callbacks relayCb) {
+        return callWithRelayChain(ctx, buildRelayChain(ctx, preferredId), avoidFamily,
+                system, userPrompt, maxAttempts, liveListener, relayCb);
+    }
+
+    /** Use a concrete selected provider first, even when it isn't saved in the catalog. */
+    public static RelayCallResult callWithAutoRelayProvider(Context ctx, Provider preferred,
+            String system, String userPrompt, Api.Live liveListener) {
+        List<RelaySlot> chain = buildRelayChain(ctx, preferred == null ? null : preferred.id);
+        if (preferred != null && hasUsableAuth(preferred)
+                && preferred.base != null && !preferred.base.trim().isEmpty()) {
+            RelaySlot selected = slotFor(preferred);
+            chain.removeIf(slot -> slot.key().equals(selected.key()));
+            chain.add(0, selected);
+        }
+        return callWithRelayChain(ctx, chain, null, system, userPrompt, 0, liveListener, null);
+    }
+
+    private static RelayCallResult callWithRelayChain(Context ctx, List<RelaySlot> chain,
+            String avoidFamily, String system, String userPrompt, int maxAttempts,
+            Api.Live liveListener, Callbacks relayCb) {
         RelayCallResult res = new RelayCallResult();
-        List<RelaySlot> chain = buildRelayChain(ctx, preferredId);
         if (chain.isEmpty()) {
             res.lastError = "لا توجد مزوّدات متاحة حاليًا.";
             return res;

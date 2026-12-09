@@ -146,12 +146,14 @@ jobs:
           shot 06a-settings-en
           tap_text "Switch to Arabic"; sleep 2
           shot 06-home-arabic-rtl
-          grep -q "كيف يمكنني مساعدتك" .ci-screens/06-home-arabic-rtl.xml; echo "locale_arabic_rtl=$?" >> .ci-screens/checks.txt
+          # A slow provider may still be running, so New chat can be blocked.
+          # In that case the localized reply hint is visible instead of the home hint.
+          grep -Eq "كيف يمكنني مساعدتك|رد على HEROESGPT" .ci-screens/06-home-arabic-rtl.xml; echo "locale_arabic_rtl=$?" >> .ci-screens/checks.txt
           tap_text "Settings"; sleep 2
           shot 06b-settings-ar
           tap_text "Switch to English"; sleep 2
           shot 07-home-english-ltr
-          grep -q "How can I help you today" .ci-screens/07-home-english-ltr.xml; echo "locale_english_ltr=$?" >> .ci-screens/checks.txt
+          grep -Eq "How can I help you today|Reply to HEROESGPT" .ci-screens/07-home-english-ltr.xml; echo "locale_english_ltr=$?" >> .ci-screens/checks.txt
 
           # Keyless services (Puter silently hidden) & 12-engine Keyless Search UI.
           tap_text "Menu"; sleep 1
