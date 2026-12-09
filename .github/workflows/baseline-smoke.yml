@@ -1,4 +1,5 @@
 name: Baseline Feature Smoke
+# Runs on an isolated Android emulator; results are checked against captured UI and logcat.
 
 on:
   workflow_dispatch:
@@ -76,7 +77,7 @@ jobs:
           scroll_sidebar_to() {
             # Small, low-velocity scrolls keep RECENTS and its three-dot action
             # inside the accessible hierarchy instead of skipping over them.
-            for i in $(seq 1 14); do
+            for i in $(seq 1 22); do
               dump_to .baseline-smoke/target.xml
               if grep -q "$1" .baseline-smoke/target.xml; then return 0; fi
               adb shell input swipe 145 565 145 405 450
@@ -135,10 +136,7 @@ jobs:
           done
           adb shell input keyevent KEYCODE_BACK; sleep 1
           tap_text "Menu"; sleep 2
-          scroll_sidebar_to "Programming"
-          tap_text "Programming"; sleep 2
-          shot 08-programming
-          tap_text "Menu"; sleep 2
+          shot 08-sidebar-clean
           tap_text "Chat"; sleep 2
           shot 09-chat-section
           tap_text "Menu"; sleep 2
@@ -146,10 +144,10 @@ jobs:
           tap_text "Accounts & AI services"; sleep 4
           shot 10-services
           adb shell input keyevent KEYCODE_BACK; sleep 1
-          tap_text "Menu"; sleep 2
-          scroll_sidebar_to "Puter Keyless AI"
-          tap_text "Puter Keyless AI"; sleep 10
-          shot 11-puter
+          tap_text "Settings"; sleep 2
+          shot 10b-settings-clean
+          tap_text "Search"; sleep 3
+          shot 11-keyless-search
           adb logcat -d > .baseline-smoke/logcat.txt 2>&1
           exit 0
       - name: Audit captured screens
@@ -157,11 +155,18 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE"
           : > .baseline-smoke/checks.txt
-          for check in             'chat_response|BASELINE|02-chat.xml'             'persistent_history|BASELINE|03-history-list.xml'             'archive_action|Archive|04-history-actions.xml'             'rename_action|Rename|04-history-actions.xml'             'delete_action|حذف السجل|04-history-actions.xml'             'rename_saved|Renamed|05-renamed.xml'             'sidebar_archive|Archive|02c-sidebar-actions.xml'             'sidebar_rename|Rename|02c-sidebar-actions.xml'             'sidebar_delete|Delete|02c-sidebar-actions.xml'             'separate_programming|Programming|08-programming.xml'             'keyless_services|NEXUS Harness|10-services.xml'             'puter_surface|Puter|11-puter.xml'             'puter_official_auth|Sign in|11-puter.xml'; do
+          for check in             'chat_response|BASELINE|02-chat.xml'             'persistent_history|BASELINE|03-history-list.xml'             'archive_action|Archive|04-history-actions.xml'             'rename_action|Rename|04-history-actions.xml'             'delete_action|حذف السجل|04-history-actions.xml'             'rename_saved|Renamed|05-renamed.xml'             'sidebar_archive|Archive|02c-sidebar-actions.xml'             'sidebar_rename|Rename|02c-sidebar-actions.xml'             'sidebar_delete|Delete|02c-sidebar-actions.xml'             'keyless_services|NEXUS Harness|10-services.xml'             'keyless_search_surface|DuckDuckGo|11-keyless-search.xml'             'keyless_search_wiki|Wikipedia|11-keyless-search.xml'; do
             name=${check%%|*}; rest=${check#*|}; pattern=${rest%%|*}; file=${rest##*|}
             if [ -f ".baseline-smoke/$file" ] && grep -Eiq "$pattern" ".baseline-smoke/$file"; then rc=0; else rc=1; fi
             echo "$name=$rc" >> .baseline-smoke/checks.txt
           done
+          # v18.0.0: verify Projects, Programming, Puter Keyless AI, Agent Heroes & Inline Studio stay hidden
+          if [ -f ".baseline-smoke/08-sidebar-clean.xml" ] && grep -Eiq "Agent Heroes|Programming|Projects|Puter Keyless" ".baseline-smoke/08-sidebar-clean.xml"; then sc=1; else sc=0; fi
+          echo "sidebar_merged_clean=$sc" >> .baseline-smoke/checks.txt
+          if [ -f ".baseline-smoke/10-services.xml" ] && grep -Eiq "Puter Keyless" ".baseline-smoke/10-services.xml"; then sp=1; else sp=0; fi
+          echo "services_puter_hidden=$sp" >> .baseline-smoke/checks.txt
+          if [ -f ".baseline-smoke/10b-settings-clean.xml" ] && grep -Eiq "Puter Keyless|Inline Studio" ".baseline-smoke/10b-settings-clean.xml"; then stc=1; else stc=0; fi
+          echo "settings_studio_puter_hidden=$stc" >> .baseline-smoke/checks.txt
           if grep -q '"archived":true' .baseline-smoke/archived-data.json 2>/dev/null; then arc=0; else arc=1; fi
           echo "archive_kept=$arc" >> .baseline-smoke/checks.txt
           if grep -q 'BASELINE SMOKE' .baseline-smoke/06-archived-action.xml 2>/dev/null; then gone=1; else gone=0; fi

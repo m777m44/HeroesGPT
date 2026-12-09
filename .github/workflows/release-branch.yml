@@ -24,40 +24,35 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build signed release
+      - name: Build & verify signed release
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           set -o pipefail
           gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/release-build.log
+          APK="app/build/outputs/apk/release/app-release.apk"
           ls -la app/build/outputs/apk/release/
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs \
-            app/build/outputs/apk/release/app-release.apk
-          APK_SIZE=$(stat -c %s app/build/outputs/apk/release/app-release.apk)
-          echo "Signed APK size: $APK_SIZE bytes"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
+          VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle)
+          VCODE=$(grep -oP 'versionCode\s+\K[0-9]+' app/build.gradle)
+          BADGING=$("$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$APK" | head -n 5)
+          echo "$BADGING"
+          echo "$BADGING" | grep -q "name='com.heroes.gpt'"
+          echo "$BADGING" | grep -q "versionCode='${VCODE}'"
+          echo "$BADGING" | grep -q "versionName='${VERSION}'"
+          APK_SIZE=$(stat -c %s "$APK")
+          echo "Signed APK size: $APK_SIZE bytes (v${VERSION} code ${VCODE})"
           test "$APK_SIZE" -le 104857600
 
-      - name: Capture release failure
+      - name: Upload release build log on failure
         if: failure()
-        run: |
-          mkdir -p .ci-logs
-          cp /tmp/release-build.log .ci-logs/release-${GITHUB_SHA}.log || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .ci-logs
-          git commit -m "ci: capture release failure [skip ci]" || true
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push origin HEAD:"${GITHUB_REF_NAME}" || true
-      - name: Store signed APK on branch
-        run: |
-          VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle)
-          mkdir -p apk
-          SHORT_VERSION=$(printf '%s' "$VERSION" | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')
-          cp app/build/outputs/apk/release/app-release.apk apk/HeroesGPT.apk
-          cp app/build/outputs/apk/release/app-release.apk "apk/HeroesGPT-v${VERSION}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "apk/HeroesGPT-v${SHORT_VERSION}.apk"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apk
-          git commit -m "release: signed v${VERSION} APK [skip ci]" || true
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push origin HEAD:"${GITHUB_REF_NAME}"
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-build-log
+          path: /tmp/release-build.log
+          if-no-files-found: ignore
+      - name: Upload verified branch APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HeroesGPT-signed-branch-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error

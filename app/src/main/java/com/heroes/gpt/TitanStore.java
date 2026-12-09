@@ -1,43 +1,68 @@
 package com.heroes.gpt;
 
 import android.content.Context;
+import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.zip.Deflater;
+import java.util.zip.Inflater;
 
+import javax.crypto.Cipher;
 import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
 
-/** Private persistent store for the Titan workspace, account and chat surface. */
+/**
+ * Private persistent store for the Titan workspace, account, encrypted secrets vault
+ * (AES-256-GCM with per-device master.key), daily rotating backups, scrypt passwords,
+ * and desktop-compatible PTB2 encrypted export archives.
+ */
 final class TitanStore {
     private static final Object LOCK = new Object();
+    private static final SecureRandom RNG = new SecureRandom();
     private static final Pattern ID = Pattern.compile("^[a-f0-9]{12}$");
     private static final Pattern PROJECT = Pattern.compile("^[^\\x00-\\x1f<>:\"/\\\\|?*]{1,60}$");
+    private static final String ENC_PREFIX = "enc:v1:";
+    private static final byte[] PTB2_MAGIC = new byte[]{'P', 'T', 'B', '2'};
+    private static final int SCRYPT_AUTH_N = 4096;
+    private static final int SCRYPT_BACKUP_N = 32768;
+    private static final int SCRYPT_R = 8;
+    private static final int SCRYPT_P = 1;
+
     private static JSONObject db;
     private static Context app;
-    private static volatile boolean storageHealthy = true;
+    private static byte[] masterKey;
 
     private TitanStore() { }
 
     static void init(Context c) {
         synchronized (LOCK) {
             app = c.getApplicationContext();
+            if (masterKey == null) masterKey = loadOrCreateMasterKey();
             if (db == null) db = read();
             ensureShape(db);
+            decryptSecretsInPlace(db);
         }
     }
 
@@ -73,24 +98,185 @@ final class TitanStore {
         return new File(root(), "db.json");
     }
 
-    private static File vaultFile() {
-        return new File(root(), "db.vault");
+    private static File masterKeyFile() {
+        return new File(root(), "master.key");
+    }
+
+    private static byte[] loadOrCreateMasterKey() {
+        try {
+            File kf = masterKeyFile();
+            if (kf.isFile() && kf.length() == 32) {
+                byte[] buf = new byte[32];
+                try (FileInputStream in = new FileInputStream(kf)) {
+                    int off = 0, n;
+                    while (off < 32 && (n = in.read(buf, off, 32 - off)) > 0) off += n;
+                    if (off == 32) return buf;
+                }
+            }
+            byte[] fresh = new byte[32];
+            RNG.nextBytes(fresh);
+            try (FileOutputStream out = new FileOutputStream(kf)) {
+                out.write(fresh);
+                out.flush();
+            }
+            try {
+                kf.setReadable(false, false);
+                kf.setReadable(true, true);
+                kf.setWritable(false, false);
+                kf.setWritable(true, true);
+            } catch (Exception ignored) { }
+            return fresh;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String sealSecret(String plain) {
+        if (plain == null || plain.isEmpty() || plain.startsWith(ENC_PREFIX) || masterKey == null) {
+            return plain == null ? "" : plain;
+        }
+        try {
+            byte[] nonce = new byte[12];
+            RNG.nextBytes(nonce);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(masterKey, "AES"),
+                    new GCMParameterSpec(128, nonce));
+            cipher.updateAAD("titan-vault-v1".getBytes(StandardCharsets.US_ASCII));
+            byte[] ct = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
+            byte[] packed = new byte[12 + ct.length];
+            System.arraycopy(nonce, 0, packed, 0, 12);
+            System.arraycopy(ct, 0, packed, 12, ct.length);
+            return ENC_PREFIX + Base64.encodeToString(packed, Base64.NO_WRAP);
+        } catch (Exception e) {
+            return plain;
+        }
+    }
+
+    private static String openSecret(String stored) {
+        if (stored == null || !stored.startsWith(ENC_PREFIX) || masterKey == null) {
+            return stored == null ? "" : stored;
+        }
+        try {
+            byte[] packed = Base64.decode(stored.substring(ENC_PREFIX.length()), Base64.DEFAULT);
+            if (packed.length < 28) return "";
+            byte[] nonce = Arrays.copyOfRange(packed, 0, 12);
+            byte[] ct = Arrays.copyOfRange(packed, 12, packed.length);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(masterKey, "AES"),
+                    new GCMParameterSpec(128, nonce));
+            cipher.updateAAD("titan-vault-v1".getBytes(StandardCharsets.US_ASCII));
+            return new String(cipher.doFinal(ct), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static void decryptSecretsInPlace(JSONObject root) {
+        try {
+            JSONObject providers = root.optJSONObject("providers");
+            if (providers != null) {
+                for (Iterator<String> it = providers.keys(); it.hasNext(); ) {
+                    JSONObject p = providers.optJSONObject(it.next());
+                    if (p == null) continue;
+                    String k = p.optString("api_key", "");
+                    if (k.startsWith(ENC_PREFIX)) p.put("api_key", openSecret(k));
+                }
+            }
+            JSONObject env = root.optJSONObject("env");
+            if (env != null) {
+                for (Iterator<String> it = env.keys(); it.hasNext(); ) {
+                    String k = it.next();
+                    String v = env.optString(k, "");
+                    if (v.startsWith(ENC_PREFIX)) env.put(k, openSecret(v));
+                }
+            }
+            JSONObject mcp = root.optJSONObject("mcp");
+            JSONObject servers = mcp == null ? null : mcp.optJSONObject("servers");
+            if (servers != null) {
+                for (Iterator<String> it = servers.keys(); it.hasNext(); ) {
+                    JSONObject srv = servers.optJSONObject(it.next());
+                    if (srv == null) continue;
+                    JSONObject sEnv = srv.optJSONObject("env");
+                    if (sEnv != null) {
+                        for (Iterator<String> ek = sEnv.keys(); ek.hasNext(); ) {
+                            String k = ek.next();
+                            String v = sEnv.optString(k, "");
+                            if (v.startsWith(ENC_PREFIX)) sEnv.put(k, openSecret(v));
+                        }
+                    }
+                    JSONObject sHdr = srv.optJSONObject("headers");
+                    if (sHdr != null) {
+                        for (Iterator<String> hk = sHdr.keys(); hk.hasNext(); ) {
+                            String k = hk.next();
+                            String v = sHdr.optString(k, "");
+                            if (v.startsWith(ENC_PREFIX)) sHdr.put(k, openSecret(v));
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private static JSONObject snapshotWithEncryptedSecrets(JSONObject src) {
+        try {
+            JSONObject copy = new JSONObject(src.toString());
+            JSONObject providers = copy.optJSONObject("providers");
+            if (providers != null) {
+                for (Iterator<String> it = providers.keys(); it.hasNext(); ) {
+                    JSONObject p = providers.optJSONObject(it.next());
+                    if (p == null) continue;
+                    String k = p.optString("api_key", "");
+                    if (!k.isEmpty()) p.put("api_key", sealSecret(k));
+                }
+            }
+            JSONObject env = copy.optJSONObject("env");
+            if (env != null) {
+                for (Iterator<String> it = env.keys(); it.hasNext(); ) {
+                    String k = it.next();
+                    String v = env.optString(k, "");
+                    if (!v.isEmpty()) env.put(k, sealSecret(v));
+                }
+            }
+            JSONObject mcp = copy.optJSONObject("mcp");
+            JSONObject servers = mcp == null ? null : mcp.optJSONObject("servers");
+            if (servers != null) {
+                for (Iterator<String> it = servers.keys(); it.hasNext(); ) {
+                    JSONObject srv = servers.optJSONObject(it.next());
+                    if (srv == null) continue;
+                    JSONObject sEnv = srv.optJSONObject("env");
+                    if (sEnv != null) {
+                        for (Iterator<String> ek = sEnv.keys(); ek.hasNext(); ) {
+                            String k = ek.next();
+                            String v = sEnv.optString(k, "");
+                            if (!v.isEmpty()) sEnv.put(k, sealSecret(v));
+                        }
+                    }
+                    JSONObject sHdr = srv.optJSONObject("headers");
+                    if (sHdr != null) {
+                        for (Iterator<String> hk = sHdr.keys(); hk.hasNext(); ) {
+                            String k = hk.next();
+                            String v = sHdr.optString(k, "");
+                            if (!v.isEmpty()) sHdr.put(k, sealSecret(v));
+                        }
+                    }
+                }
+            }
+            return copy;
+        } catch (Exception e) {
+            return src;
+        }
     }
 
     private static JSONObject read() {
         try {
-            File encrypted = vaultFile();
-            if (encrypted.isFile()) {
-                byte[] sealed = readWhole(encrypted);
-                return new JSONObject(new String(TitanVault.openDatabase(app, sealed),
-                        StandardCharsets.UTF_8));
+            File f = dbFile();
+            if (!f.exists()) return new JSONObject();
+            byte[] data = new byte[(int) Math.min(f.length(), 16L * 1024 * 1024)];
+            try (FileInputStream in = new FileInputStream(f)) {
+                int off = 0, n;
+                while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+                return new JSONObject(new String(data, 0, off, StandardCharsets.UTF_8));
             }
-            // One-time migration from the early Android Titan adapter, which
-            // wrote plaintext JSON before the encrypted store was introduced.
-            File legacy = dbFile();
-            if (!legacy.exists()) return new JSONObject();
-            byte[] data = readWhole(legacy);
-            return new JSONObject(new String(data, StandardCharsets.UTF_8));
         } catch (Exception e) {
             // Never replace an unreadable or oversized database with an empty
             // one on the next save. Keep the original bytes untouched so a
@@ -118,29 +304,34 @@ final class TitanStore {
     }
 
     private static void ensureShape(JSONObject d) {
-        obj(d, "admin");
-        obj(d, "sessions");
-        obj(d, "providers");
-        arr(d, "models");
-        arr(d, "local_models");
-        arr(d, "custom_skills");
-        arr(d, "custom_tools");
-        obj(d, "mcp");
-        put(obj(d, "mcp"), "servers", obj(obj(d, "mcp"), "servers"));
-        obj(d, "env");
-        obj(d, "chats");
-        arr(d, "projects");
-        obj(d, "modalities");
-        if (!d.has("default_model")) put(d, "default_model", "");
-        if (!d.has("seeded")) put(d, "seeded", false);
+        try {
+            obj(d, "admin");
+            obj(d, "sessions");
+            obj(d, "providers");
+            arr(d, "models");
+            arr(d, "local_models");
+            arr(d, "custom_skills");
+            arr(d, "custom_tools");
+            JSONObject mcp = obj(d, "mcp");
+            mcp.put("servers", obj(mcp, "servers"));
+            obj(d, "env");
+            obj(d, "chats");
+            arr(d, "projects");
+            obj(d, "modalities");
+            if (!d.has("default_model")) d.put("default_model", "");
+            if (!d.has("seeded")) d.put("seeded", false);
+            if (!d.has("seed_version")) d.put("seed_version", 0);
+        } catch (Exception ignored) { }
     }
 
     static JSONObject db() {
         synchronized (LOCK) {
             if (app == null) throw new IllegalStateException("TitanStore not initialized");
+            if (masterKey == null) masterKey = loadOrCreateMasterKey();
             if (db == null) {
                 db = read();
                 ensureShape(db);
+                decryptSecretsInPlace(db);
             }
             return db;
         }
@@ -151,36 +342,48 @@ final class TitanStore {
             if (!storageHealthy) return;
             try {
                 ensureShape(db);
-                byte[] sealed = TitanVault.sealDatabase(app,
-                        db.toString().getBytes(StandardCharsets.UTF_8));
-                File f = vaultFile();
+                byte[] bytes = snapshotWithEncryptedSecrets(db).toString()
+                        .getBytes(StandardCharsets.UTF_8);
+                File f = dbFile();
                 File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
-                FileOutputStream out = new FileOutputStream(tmp);
-                out.write(sealed);
-                out.flush();
-                out.getFD().sync();
-                out.close();
+                try (FileOutputStream out = new FileOutputStream(tmp)) {
+                    out.write(bytes);
+                    out.flush();
+                }
                 if (!tmp.renameTo(f)) {
-                    FileOutputStream direct = new FileOutputStream(f);
-                    direct.write(sealed);
-                    direct.close();
+                    try (FileOutputStream direct = new FileOutputStream(f)) {
+                        direct.write(bytes);
+                    }
                     tmp.delete();
                 }
-                File legacy = dbFile();
-                if (legacy.exists()) legacy.delete();
+                maybeRotateDailyBackup(bytes);
             } catch (Exception ignored) { }
         }
     }
 
-    private static void put(JSONObject parent, String key, Object value) {
-        try { parent.put(key, value); } catch (Exception ignored) { }
+    /** Creates one automatic daily backup of the encrypted DB and retains the newest 7. */
+    private static void maybeRotateDailyBackup(byte[] encryptedDbBytes) {
+        try {
+            File dir = backups();
+            String day = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
+            File today = new File(dir, "titan-db-" + day + ".json");
+            if (today.isFile()) return;
+            try (FileOutputStream out = new FileOutputStream(today)) {
+                out.write(encryptedDbBytes);
+            }
+            File[] all = dir.listFiles((d, name) -> name.startsWith("titan-db-") && name.endsWith(".json"));
+            if (all != null && all.length > 7) {
+                Arrays.sort(all, Comparator.comparing(File::getName));
+                for (int i = 0; i < all.length - 7; i++) all[i].delete();
+            }
+        } catch (Exception ignored) { }
     }
 
     static JSONObject obj(JSONObject parent, String key) {
         JSONObject o = parent.optJSONObject(key);
         if (o == null) {
             o = new JSONObject();
-            put(parent, key, o);
+            try { parent.put(key, o); } catch (Exception ignored) { }
         }
         return o;
     }
@@ -189,7 +392,7 @@ final class TitanStore {
         JSONArray a = parent.optJSONArray(key);
         if (a == null) {
             a = new JSONArray();
-            put(parent, key, a);
+            try { parent.put(key, a); } catch (Exception ignored) { }
         }
         return a;
     }
@@ -252,34 +455,37 @@ final class TitanStore {
         }
     }
 
-    /** New Titan-compatible scrypt password record. */
-    static String passwordRecord(String password) {
+    /** Hashes a password with scrypt matching Titan's auth.py record format. */
+    static String hashPasswordScrypt(String password) {
         byte[] salt = new byte[16];
-        new SecureRandom().nextBytes(salt);
-        byte[] hash = Scrypt.derive(password.getBytes(StandardCharsets.UTF_8), salt,
-                1 << 15, 8, 1, 32);
-        return "scrypt$32768$8$1$" + hex(salt) + "$" + hex(hash);
+        RNG.nextBytes(salt);
+        byte[] derived = Scrypt.derive(password.getBytes(StandardCharsets.UTF_8),
+                salt, SCRYPT_AUTH_N, SCRYPT_R, SCRYPT_P, 32);
+        return "scrypt$" + SCRYPT_AUTH_N + "$" + SCRYPT_R + "$" + SCRYPT_P + "$"
+                + hex(salt) + "$" + hex(derived);
     }
 
-    /** Verify both current scrypt records and the early adapter's PBKDF2 records. */
-    static boolean passwordMatches(String password, String stored, String legacySaltHex) {
-        try {
-            if (stored != null && stored.startsWith("scrypt$")) {
-                String[] p = stored.split("\\$");
-                if (p.length != 6) return false;
-                int n = Integer.parseInt(p[1]), r = Integer.parseInt(p[2]), rounds = Integer.parseInt(p[3]);
-                byte[] hash = Scrypt.derive(password.getBytes(StandardCharsets.UTF_8),
-                        hex(p[4]), n, r, rounds, 32);
-                return secureEquals(hex(hash), p[5]);
+    /** Verifies scrypt or legacy PBKDF2WithHmacSHA256 admin records in constant time. */
+    static boolean verifyPassword(String password, JSONObject admin) {
+        if (password == null || admin == null) return false;
+        String stored = admin.optString("hash", "");
+        if (stored.startsWith("scrypt$")) {
+            String[] parts = stored.split("\\$");
+            if (parts.length != 6) return false;
+            try {
+                int n = Integer.parseInt(parts[1]);
+                int r = Integer.parseInt(parts[2]);
+                int p = Integer.parseInt(parts[3]);
+                byte[] salt = hex(parts[4]);
+                String got = hex(Scrypt.derive(password.getBytes(StandardCharsets.UTF_8), salt, n, r, p, 32));
+                return secureEquals(got, parts[5]);
+            } catch (Exception e) {
+                return false;
             }
-            if (stored == null || legacySaltHex == null) return false;
-            byte[] salt = hex(legacySaltHex);
-            PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 120000, 256);
-            byte[] out = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
-            return secureEquals(hex(out), stored);
-        } catch (Exception e) {
-            return false;
         }
+        String saltHex = admin.optString("salt", "");
+        if (saltHex.isEmpty() || stored.isEmpty()) return false;
+        return secureEquals(passwordHash(password, saltHex), stored);
     }
 
     static String passwordHash(String password, String saltHex) {
@@ -293,9 +499,86 @@ final class TitanStore {
         }
     }
 
+    /**
+     * Seals an encrypted backup in Titan's desktop-compatible PTB2 format:
+     * "PTB2" || salt(16) || nonce(12) || AES-256-GCM(scrypt(pass,salt,32768,8,1,32), zlib(json), aad="PTB2"||salt)
+     */
+    static byte[] sealPtb2Backup(byte[] jsonUtf8, String passphrase) throws Exception {
+        byte[] salt = new byte[16];
+        byte[] nonce = new byte[12];
+        RNG.nextBytes(salt);
+        RNG.nextBytes(nonce);
+        byte[] aad = new byte[20];
+        System.arraycopy(PTB2_MAGIC, 0, aad, 0, 4);
+        System.arraycopy(salt, 0, aad, 4, 16);
+        byte[] compressed = zlibCompress(jsonUtf8);
+        byte[] key = Scrypt.derive(passphrase.getBytes(StandardCharsets.UTF_8),
+                salt, SCRYPT_BACKUP_N, SCRYPT_R, SCRYPT_P, 32);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, nonce));
+        cipher.updateAAD(aad);
+        byte[] ct = cipher.doFinal(compressed);
+        ByteArrayOutputStream out = new ByteArrayOutputStream(20 + 12 + ct.length);
+        out.write(aad);
+        out.write(nonce);
+        out.write(ct);
+        return out.toByteArray();
+    }
+
+    /** Decrypts a desktop or Android Titan PTB2 encrypted backup file. */
+    static byte[] openPtb2Backup(byte[] blob, String passphrase) throws Exception {
+        if (blob == null || blob.length < 48
+                || blob[0] != 'P' || blob[1] != 'T' || blob[2] != 'B' || blob[3] != '2') {
+            throw new Exception("Not a Titan PTB2 backup");
+        }
+        byte[] aad = Arrays.copyOfRange(blob, 0, 20);
+        byte[] salt = Arrays.copyOfRange(blob, 4, 20);
+        byte[] nonce = Arrays.copyOfRange(blob, 20, 32);
+        byte[] ct = Arrays.copyOfRange(blob, 32, blob.length);
+        byte[] key = Scrypt.derive(passphrase.getBytes(StandardCharsets.UTF_8),
+                salt, SCRYPT_BACKUP_N, SCRYPT_R, SCRYPT_P, 32);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, nonce));
+        cipher.updateAAD(aad);
+        byte[] compressed = cipher.doFinal(ct);
+        return zlibDecompress(compressed);
+    }
+
+    private static byte[] zlibCompress(byte[] input) {
+        Deflater deflater = new Deflater(6);
+        deflater.setInput(input);
+        deflater.finish();
+        ByteArrayOutputStream out = new ByteArrayOutputStream(Math.max(128, input.length / 2));
+        byte[] buf = new byte[8192];
+        while (!deflater.finished()) {
+            int n = deflater.deflate(buf);
+            if (n > 0) out.write(buf, 0, n);
+        }
+        deflater.end();
+        return out.toByteArray();
+    }
+
+    private static byte[] zlibDecompress(byte[] input) throws Exception {
+        Inflater inflater = new Inflater();
+        inflater.setInput(input);
+        ByteArrayOutputStream out = new ByteArrayOutputStream(input.length * 2);
+        byte[] buf = new byte[8192];
+        try {
+            while (!inflater.finished()) {
+                int n = inflater.inflate(buf);
+                if (n > 0) out.write(buf, 0, n);
+                else if (inflater.needsInput() || inflater.needsDictionary()) break;
+                if (out.size() > 64 * 1024 * 1024) throw new Exception("Backup archive too large");
+            }
+        } finally {
+            inflater.end();
+        }
+        return out.toByteArray();
+    }
+
     static String randomHex(int bytes) {
         byte[] b = new byte[bytes];
-        new SecureRandom().nextBytes(b);
+        RNG.nextBytes(b);
         return hex(b);
     }
 
@@ -307,7 +590,7 @@ final class TitanStore {
     }
 
     static String hex(byte[] b) {
-        StringBuilder s = new StringBuilder();
+        StringBuilder s = new StringBuilder(b.length * 2);
         for (byte x : b) s.append(String.format(Locale.US, "%02x", x));
         return s.toString();
     }

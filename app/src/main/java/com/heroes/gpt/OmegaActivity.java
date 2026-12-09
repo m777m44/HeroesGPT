@@ -32,7 +32,7 @@ public class OmegaActivity extends Activity {
         titles.setPadding(NexusUi.dp(this, 6), 0, 0, 0);
         header.addView(titles, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        titles.addView(NexusUi.text(this, "PROJECT OMEGA", 20, NexusUi.TEXT, true));
+        titles.addView(NexusUi.text(this, "HEROES CORE TOOLS", 20, NexusUi.TEXT, true));
         TextView sub = NexusUi.text(this, "ANDROIDHARNESS × NINE REPOSITORIES", 9.5f, NexusUi.CYAN, true);
         sub.setLetterSpacing(0.10f);
         titles.addView(sub);
@@ -56,7 +56,7 @@ public class OmegaActivity extends Activity {
         hc.setOrientation(LinearLayout.VERTICAL);
         hero.addView(hc, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView eyebrow = NexusUi.text(this, "CENTRAL AGENT RUNTIME · v10.0", 10,
+        TextView eyebrow = NexusUi.text(this, "CENTRAL AGENT RUNTIME · v11.0", 10,
                 NexusUi.MINT, true);
         eyebrow.setLetterSpacing(0.12f);
         hc.addView(eyebrow);
@@ -85,11 +85,11 @@ public class OmegaActivity extends Activity {
         LinearLayout secondary = NexusUi.row(this);
         secondary.setPadding(0, NexusUi.dp(this, 8), 0, 0);
         content.addView(secondary, NexusUi.matchWrap(this));
-        action(secondary, "MODEL NEXUS", NexusUi.GOLD, v ->
+        action(secondary, "HEROES MODELS", NexusUi.GOLD, v ->
                 startActivity(new Intent(this, NexusActivity.class)));
-        action(secondary, "SOURCE VAULT", NexusUi.MINT, v -> openVault("", "", "OMEGA Source Vault"));
+        action(secondary, "SOURCE VAULT", NexusUi.MINT, v -> openVault("", "", "HEROES Source Vault"));
 
-        content.addView(NexusUi.section(this, "18 OMEGA MODULES · EVERY CONTROL IS LIVE"));
+        content.addView(NexusUi.section(this, "18 INTERNAL HEROES TOOLS · AUTO-ACTIVE"));
         String[][] modules = {
                 {"Agent Core", "agent"}, {"Tool Fabric", "tools"},
                 {"Model Router", "route"}, {"Model Telemetry", "stats"},

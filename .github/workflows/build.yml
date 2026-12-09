@@ -19,6 +19,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Preview regression tests
+        run: tests/run-preview-tests.sh
+
+      - name: Verify vault index and bundled source
+        run: python3 tests/vault-assets-test.py
+
       - name: Set up Android SDK
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true

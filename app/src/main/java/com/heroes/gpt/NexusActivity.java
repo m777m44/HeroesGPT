@@ -3,11 +3,12 @@ package com.heroes.gpt;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
@@ -28,7 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** NEXUS Models — مركز كل النماذج المجانية والمصادر المتصلة. */
+/** NEXUS Models — مركز كل النماذج المجانية (Kilo · OpenCode Zen/Mobile · Titan Cloudflare · OpenRouter :free والمزيد). */
 public class NexusActivity extends Activity {
 
     private final List<NexusModel> all = new ArrayList<>();
@@ -69,8 +70,10 @@ public class NexusActivity extends Activity {
         titles.setPadding(NexusUi.dp(this, 4), 0, 0, 0);
         header.addView(titles, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        titles.addView(NexusUi.text(this, "NEXUS // MODELS", 19, NexusUi.TEXT, true));
-        TextView sub = NexusUi.text(this, "MODEL FABRIC · ONE INTELLIGENCE LAYER", 9.5f,
+        TextView hTitle = NexusUi.text(this, "HEROES // MODELS", 19, NexusUi.TEXT, true);
+        hTitle.setContentDescription("NEXUS // MODELS");
+        titles.addView(hTitle);
+        TextView sub = NexusUi.text(this, "MODEL FABRIC · UNIFIED BY HEROESGPT", 9.5f,
                 NexusUi.CYAN, true);
         sub.setLetterSpacing(0.12f);
         titles.addView(sub);
@@ -90,45 +93,45 @@ public class NexusActivity extends Activity {
         content.setPadding(NexusUi.dp(this, 14), 0, NexusUi.dp(this, 14), NexusUi.dp(this, 8));
         top.addView(content);
         root.addView(top, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.52f));
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.50f));
 
         FrameLayout hero = new FrameLayout(this);
         hero.setBackground(NexusUi.gradient(0xFF122A49, 0xFF271B4D, 26, this));
-        hero.setPadding(NexusUi.dp(this, 20), NexusUi.dp(this, 20),
-                NexusUi.dp(this, 20), NexusUi.dp(this, 20));
+        hero.setPadding(NexusUi.dp(this, 20), NexusUi.dp(this, 18),
+                NexusUi.dp(this, 20), NexusUi.dp(this, 18));
         content.addView(hero, NexusUi.matchWrap(this));
 
         LinearLayout heroContent = new LinearLayout(this);
         heroContent.setOrientation(LinearLayout.VERTICAL);
         hero.addView(heroContent, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView eyebrow = NexusUi.text(this, "HEROESGPT · INTELLIGENCE FABRIC", 10,
+        TextView eyebrow = NexusUi.text(this, "HEROESGPT v15.0 · © 2026 HEROESGPT", 10,
                 NexusUi.CYAN, true);
         eyebrow.setLetterSpacing(0.13f);
         heroContent.addView(eyebrow);
-        TextView headline = NexusUi.text(this, "Every mind.\nOne command center.", 27,
+        TextView headline = NexusUi.text(this, "Every mind.\nOne command center.", 25,
                 NexusUi.TEXT, true);
-        headline.setPadding(0, NexusUi.dp(this, 9), 0, NexusUi.dp(this, 8));
+        headline.setPadding(0, NexusUi.dp(this, 7), 0, NexusUi.dp(this, 6));
         heroContent.addView(headline);
         TextView body = NexusUi.text(this,
-                "Keyless cloud models, official Puter access, AndroidHarness routing and on-device research — curated into one fast surface.",
-                12.5f, NexusUi.MUTED, false);
+                "Kilo, OpenCode Zen / Mobile, HEROESGPT Cloudflare Playground, Pollinations, LLM7, OVHcloud, Qwen Guest, Puter, OpenRouter :free & local Ollama.",
+                12f, NexusUi.MUTED, false);
         heroContent.addView(body);
         stats = NexusUi.text(this, "", 11, NexusUi.MINT, true);
-        stats.setPadding(0, NexusUi.dp(this, 13), 0, 0);
+        stats.setPadding(0, NexusUi.dp(this, 11), 0, 0);
         heroContent.addView(stats);
 
         search = new EditText(this);
-        search.setHint("Search model, provider or capability…");
+        search.setHint("Search model, provider (opencode, cloudflare, gemma…)");
         search.setSingleLine(true);
         search.setTextSize(14);
         search.setTextColor(NexusUi.TEXT);
         search.setHintTextColor(NexusUi.FAINT);
-        search.setPadding(NexusUi.dp(this, 16), NexusUi.dp(this, 13),
-                NexusUi.dp(this, 16), NexusUi.dp(this, 13));
+        search.setPadding(NexusUi.dp(this, 16), NexusUi.dp(this, 12),
+                NexusUi.dp(this, 16), NexusUi.dp(this, 12));
         search.setBackground(NexusUi.rounded(NexusUi.SURFACE, 16, this,
                 NexusUi.STROKE, 1));
-        NexusUi.margins(search, this, 0, 14, 0, 4);
+        NexusUi.margins(search, this, 0, 12, 0, 4);
         content.addView(search, NexusUi.matchWrap(this));
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
@@ -139,15 +142,20 @@ public class NexusActivity extends Activity {
         HorizontalScrollView chipsScroll = new HorizontalScrollView(this);
         chipsScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout chips = NexusUi.row(this);
-        chips.setPadding(0, NexusUi.dp(this, 8), 0, NexusUi.dp(this, 6));
+        chips.setPadding(0, NexusUi.dp(this, 7), 0, NexusUi.dp(this, 5));
         chipsScroll.addView(chips);
         content.addView(chipsScroll, NexusUi.matchWrap(this));
         addChip(chips, "all", "ALL");
+        addChip(chips, "opencode", "OPENCODE");
+        addChip(chips, "titan", "CLOUDFLARE");
+        addChip(chips, "keyless", "KEYLESS");
+        addChip(chips, "freekey", "FREE KEY");
         addChip(chips, "reasoning", "REASONING");
         addChip(chips, "coding", "CODING");
         addChip(chips, "vision", "VISION");
         addChip(chips, "tools", "TOOLS");
         addChip(chips, "puter", "PUTER");
+        addChip(chips, "local", "LOCAL");
 
         status = NexusUi.text(this, "Ready", 10.5f, NexusUi.FAINT, false);
         status.setPadding(NexusUi.dp(this, 4), NexusUi.dp(this, 2),
@@ -162,7 +170,7 @@ public class NexusActivity extends Activity {
         list.setPadding(NexusUi.dp(this, 14), 0, NexusUi.dp(this, 14), NexusUi.dp(this, 20));
         list.setClipToPadding(false);
         root.addView(list, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.48f));
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.50f));
         adapter = new ModelAdapter();
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, pos, id) -> useModel(shown.get(pos)));
@@ -183,8 +191,8 @@ public class NexusActivity extends Activity {
                 "all".equals(id) ? NexusUi.BG : NexusUi.MUTED, true);
         chip.setLetterSpacing(0.06f);
         chip.setGravity(Gravity.CENTER);
-        chip.setPadding(NexusUi.dp(this, 13), NexusUi.dp(this, 8),
-                NexusUi.dp(this, 13), NexusUi.dp(this, 8));
+        chip.setPadding(NexusUi.dp(this, 12), NexusUi.dp(this, 7),
+                NexusUi.dp(this, 12), NexusUi.dp(this, 7));
         chip.setTag(id);
         chip.setOnClickListener(v -> {
             filter = id;
@@ -199,10 +207,8 @@ public class NexusActivity extends Activity {
             }
             applyFilter();
         });
-        if ("all".equals(id)) {
-            chip.setBackground(NexusUi.rounded(NexusUi.CYAN, 20, this,
-                    NexusUi.CYAN, 1));
-        }
+        chip.setBackground(NexusUi.rounded("all".equals(id) ? NexusUi.CYAN : NexusUi.SURFACE,
+                20, this, "all".equals(id) ? NexusUi.CYAN : NexusUi.STROKE, 1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMarginEnd(NexusUi.dp(this, 7));
@@ -220,7 +226,7 @@ public class NexusActivity extends Activity {
                 applyFilter();
                 status.setText(state + " · live catalog cached");
                 if (userRequested) Toast.makeText(NexusActivity.this,
-                        "NEXUS catalog updated", Toast.LENGTH_SHORT).show();
+                        "HEROES catalog updated", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -231,16 +237,59 @@ public class NexusActivity extends Activity {
         shown.addAll(NexusCatalog.filter(all, q, filter));
         if (stats != null) {
             Set<String> providers = new HashSet<>();
-            for (NexusModel m : all) providers.add(m.provider);
-            stats.setText(all.size() + " MODELS  ·  " + providers.size()
-                    + " SOURCES  ·  KEYLESS FIRST");
+            int keylessCount = 0;
+            for (NexusModel m : all) {
+                providers.add(m.provider);
+                if (m.keyless) keylessCount++;
+            }
+            stats.setText(all.size() + " MODELS  ·  " + keylessCount + " KEYLESS  ·  "
+                    + providers.size() + " SOURCES");
         }
         if (adapter != null) adapter.notifyDataSetChanged();
         if (status != null && !all.isEmpty() && filter != null) {
             String suffix = shown.size() + " shown · tap USE to activate · long-press to copy ID";
             if (status.getText().toString().startsWith("Contacting")) status.setText(suffix);
-            else if (!status.getText().toString().contains("catalog")) status.setText(suffix);
+            else if (!status.getText().toString().contains("catalog")
+                    && !status.getText().toString().contains("Kilo:")) status.setText(suffix);
         }
+    }
+
+    private void promptForKey(NexusModel m, boolean optional, Runnable onSaved) {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        input.setHint(optional ? "Optional API key (leave empty for public free tier)" : "Paste free API key…");
+        String existing = NexusCatalog.savedKeyFor(this, m);
+        if (!existing.equals("public") && !existing.equals("unused")) input.setText(existing);
+        int pad = NexusUi.dp(this, 16);
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input);
+
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle(m.provider + " API Key")
+                .setMessage(optional
+                        ? "يعمل مجانًا بلا مفتاح، لكن إدخال مفتاح مجاني يرفع الحد عند ظهور 429."
+                        : "هذا النموذج مجاني تمامًا لكنه يتطلب مفتاح API مجانيًا من المزوّد (يُحفظ مرة واحدة لكل نماذج المزوّد).")
+                .setView(box)
+                .setPositiveButton("Save", (d, w) -> {
+                    String val = input.getText().toString().trim();
+                    if (!optional && val.isEmpty()) {
+                        Toast.makeText(this, "API key is required for " + m.provider, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    NexusCatalog.saveKeyFor(this, m, val);
+                    if (adapter != null) adapter.notifyDataSetChanged();
+                    if (onSaved != null) onSaved.run();
+                })
+                .setNegativeButton(R.string.close, null);
+        if (m.keyUrl != null && !m.keyUrl.isEmpty()) {
+            b.setNeutralButton("Get free key ↗", (d, w) -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(m.keyUrl))); }
+                catch (Exception ignored) { }
+            });
+        }
+        b.show();
     }
 
     private void useModel(NexusModel m) {
@@ -250,6 +299,14 @@ public class NexusActivity extends Activity {
             startActivity(i);
             return;
         }
+        if (!m.keyless && NexusCatalog.savedKeyFor(this, m).isEmpty()) {
+            promptForKey(m, false, () -> activateAndReturn(m));
+            return;
+        }
+        activateAndReturn(m);
+    }
+
+    private void activateAndReturn(NexusModel m) {
         NexusCatalog.activate(this, m);
         Toast.makeText(this, "Activated: " + m.id, Toast.LENGTH_SHORT).show();
         Intent i = new Intent(this, ConsoleActivity.class);
@@ -261,15 +318,22 @@ public class NexusActivity extends Activity {
 
     private void testModel(NexusModel m) {
         if (NexusCatalog.isPuter(m)) { useModel(m); return; }
+        if (!m.keyless && NexusCatalog.savedKeyFor(this, m).isEmpty()) {
+            promptForKey(m, false, () -> testModel(m));
+            return;
+        }
         AlertDialog progress = new AlertDialog.Builder(this)
                 .setTitle("Testing " + m.id)
-                .setMessage("Sending a small keyless request…")
+                .setMessage(m.keyless ? "Sending a small keyless request…" : "Testing connection with your saved key…")
                 .setNegativeButton(R.string.close, null)
                 .show();
         new Thread(() -> {
             try {
                 Provider p = m.toProvider();
+                String saved = NexusCatalog.savedKeyFor(this, m);
+                if (!saved.isEmpty()) p.key = saved;
                 if (m.provider.startsWith("Qwen")) p.kind = "qwen_guest";
+                else if (NexusCatalog.isTitanCloudflare(m)) p.kind = "cloudflare";
                 String answer = Api.chat(p,
                         "You are a connectivity test. Be concise.",
                         "Reply with NEXUS_OK and your model name.");
@@ -327,37 +391,56 @@ public class NexusActivity extends Activity {
             top.addView(use);
 
             TextView note = NexusUi.text(NexusActivity.this, m.note, 12, NexusUi.MUTED, false);
-            note.setPadding(0, NexusUi.dp(NexusActivity.this, 11), 0,
-                    NexusUi.dp(NexusActivity.this, 10));
+            note.setPadding(0, NexusUi.dp(NexusActivity.this, 10), 0,
+                    NexusUi.dp(NexusActivity.this, 9));
             card.addView(note);
 
+            HorizontalScrollView badgeScroll = new HorizontalScrollView(NexusActivity.this);
+            badgeScroll.setHorizontalScrollBarEnabled(false);
             LinearLayout badges = NexusUi.row(NexusActivity.this);
-            card.addView(badges);
-            badges.addView(NexusUi.pill(NexusActivity.this,
-                    NexusCatalog.isPuter(m) ? "OFFICIAL" : "KEYLESS",
-                    NexusCatalog.isPuter(m) ? NexusUi.GOLD : NexusUi.MINT));
+            badgeScroll.addView(badges);
+            card.addView(badgeScroll);
+
+            if (NexusCatalog.isPuter(m)) {
+                addBadge(badges, "OFFICIAL", NexusUi.GOLD);
+            } else if (NexusCatalog.isLocal(m)) {
+                addBadge(badges, "LOCAL", NexusUi.MUTED);
+            } else if (!m.keyless) {
+                boolean hasKey = !NexusCatalog.savedKeyFor(NexusActivity.this, m).isEmpty();
+                addBadge(badges, hasKey ? "KEY SAVED" : "FREE KEY", hasKey ? NexusUi.MINT : NexusUi.GOLD);
+            } else {
+                addBadge(badges, "KEYLESS", NexusUi.MINT);
+            }
+            if (NexusCatalog.isTitanCloudflare(m)) addBadge(badges, "CF WS", NexusUi.VIOLET);
             if (m.reasoning) addBadge(badges, "REASONING", NexusUi.VIOLET);
             if (NexusCatalog.isCoding(m)) addBadge(badges, "CODING", NexusUi.CYAN);
             if (m.vision) addBadge(badges, "VISION", NexusUi.GOLD);
             if (m.tools) addBadge(badges, "TOOLS", NexusUi.MINT);
-            if (m.context > 0) {
-                addBadge(badges, formatContext(m.context), NexusUi.MUTED);
-            }
+            if (m.context > 0) addBadge(badges, formatContext(m.context), NexusUi.MUTED);
 
+            LinearLayout actions = NexusUi.row(NexusActivity.this);
+            actions.setPadding(0, NexusUi.dp(NexusActivity.this, 12), 0, 0);
+            card.addView(actions);
             if (!NexusCatalog.isPuter(m)) {
                 TextView test = NexusUi.text(NexusActivity.this, "TEST CONNECTION  ↗", 10,
                         NexusUi.CYAN, true);
                 test.setLetterSpacing(0.06f);
-                test.setPadding(0, NexusUi.dp(NexusActivity.this, 13), 0, 0);
                 test.setOnClickListener(v -> testModel(m));
-                card.addView(test);
+                actions.addView(test);
+                if (!m.keyless || (NexusCatalog.isOpenCode(m) && !NexusCatalog.isLocal(m))) {
+                    TextView keyBtn = NexusUi.text(NexusActivity.this,
+                            m.keyless ? "   ·   OPTIONAL KEY" : "   ·   SET FREE KEY",
+                            10, NexusUi.GOLD, true);
+                    keyBtn.setLetterSpacing(0.06f);
+                    keyBtn.setOnClickListener(v -> promptForKey(m, m.keyless, null));
+                    actions.addView(keyBtn);
+                }
             } else {
                 TextView test = NexusUi.text(NexusActivity.this,
                         "OPEN SECURE PUTER SESSION  ↗", 10, NexusUi.GOLD, true);
                 test.setLetterSpacing(0.06f);
-                test.setPadding(0, NexusUi.dp(NexusActivity.this, 13), 0, 0);
                 test.setOnClickListener(v -> useModel(m));
-                card.addView(test);
+                actions.addView(test);
             }
             return card;
         }
@@ -373,7 +456,9 @@ public class NexusActivity extends Activity {
 
     private int providerColor(NexusModel m) {
         if (m.provider.contains("Kilo") || m.provider.contains("Harness")) return NexusUi.CYAN;
-        if (m.provider.contains("Puter")) return NexusUi.GOLD;
+        if (NexusCatalog.isOpenCode(m)) return NexusUi.MINT;
+        if (NexusCatalog.isTitanCloudflare(m)) return NexusUi.VIOLET;
+        if (m.provider.contains("Puter") || !m.keyless) return NexusUi.GOLD;
         if (m.provider.contains("Qwen")) return NexusUi.VIOLET;
         if (m.provider.contains("Pollinations")) return NexusUi.MINT;
         return NexusUi.MUTED;

@@ -2,8 +2,32 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
+    <supports-screens
+        android:anyDensity="true"
+        android:largeScreens="true"
+        android:normalScreens="true"
+        android:smallScreens="true"
+        android:xlargeScreens="true" />
 
     <application
         android:name=".App"
@@ -11,6 +35,7 @@
         android:icon="@drawable/ic_app"
         android:theme="@style/AppTheme"
         android:allowBackup="true"
+        android:resizeableActivity="true"
         android:usesCleartextTraffic="true"
         android:supportsRtl="true">
 
@@ -47,6 +72,8 @@
         <activity
             android:name=".ConsoleActivity"
             android:exported="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -98,6 +125,44 @@
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".MemoryLogActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".BuddyControlActivity"
+            android:exported="false"
+            android:label="Heroes All · Buddy Hub"
+            android:windowSoftInputMode="adjustResize" />
+
+        <service
+            android:name=".BuddyAccessibilityService"
+            android:exported="false"
+            android:label="Heroes All (HEROESGPT)"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/buddy_accessibility_config" />
+        </service>
+
+        <service
+            android:name=".BuddyNotificationService"
+            android:exported="false"
+            android:label="Heroes All Notifications"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".FloatingBubbleService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating AI phone assistant bubble and local 127.0.0.1 MCP server" />
+        </service>
 
         <provider
             android:name=".ApkProvider"

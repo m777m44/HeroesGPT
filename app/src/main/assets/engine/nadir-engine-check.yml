@@ -1,0 +1,39 @@
+name: nadir-engine-check
+run-name: engine check ${{ inputs.only }}
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: engine name or all
+        required: false
+        default: all
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: check engines
+        env:
+          MODEL: nvidia/nemotron-3-ultra-550b-a55b:free
+          MODE: build
+          ONLY: ${{ inputs.only }}
+        run: |
+          set +e
+          for e in opencode aider goose qwen cline crush pi continue openhands mini xcode; do
+            if [ "$ONLY" != "all" ] && [ "$ONLY" != "$e" ]; then continue; fi
+            echo "===== ENGINE $e ====="
+            ENGINE="$e" python3 .nadir/runner.py --check 2>&1 | tail -25
+            echo "===== END $e ====="
+          done
+          exit 0

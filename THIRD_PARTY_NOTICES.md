@@ -1,8 +1,53 @@
-# Third-party sources bundled in HEROESGPT PROJECT OMEGA v10.0
+# Third-party sources bundled in HEROESGPT v15.0 · HEROES AGENTS
 
 HEROESGPT bundles source snapshots for inspection and interoperability. The
-application name, original Agent Heroes implementation and new NEXUS/OMEGA UI remain
-HEROESGPT work. Upstream files are not relicensed by this project.
+application name, original Agent Heroes implementation, unified HEROES AGENTS engine,
+and UI integrations remain HEROESGPT work. Upstream files are not relicensed by this project.
+
+## m777m44 / Mahdi-editor (MIT) & Gpt.Nader.heroes integrations (v15.0)
+
+- **Mahdi-editor** (`https://github.com/m777m44/Mahdi-editor`, **MIT License**): Arabic RTL multi-tab code editor architecture (`MahdiEditorSheet.java`), 42-language toolchain installation map (`LanguageToolchain.kt` -> `UniversalRunner.java`), reference model entries (`BuiltinProviders.kt`), 20 built-in text/JSON/Arabic/crypto/diff utilities, and 8 editor color presets (`BuddyTheme.java`).
+- **Gpt.Nader.heroes** (`https://github.com/m777m44/Gpt.Nader.heroes`):
+  - `app/src/main/assets/engine/` (`runner.py`, `nadir-agent.yml`, `android-build.yml`, `nadir-engine-check.yml`) — 11-CLI-agent GitHub Actions orchestration & fast no-Gradle `aapt2 + javac + d8 + apksigner` APK build workflow (`NadirCloudBridge.java`).
+  - `app/src/main/assets/fonts/Tajawal-*.ttf` — Tajawal Arabic typeface (**SIL Open Font License 1.1**).
+  - Keyless Kilo Gateway v1 model registry (`https://ai-gateway.kilo.ai/api/v1`) and multi-runtime concepts (OpenCode / Claude Code / Antigravity).
+- **Wandbox Public Compiler API** (`https://wandbox.org/api/`): optional keyless multi-language execution backend invoked by `UniversalRunner.java` when executing non-local scripts.
+
+## ghorbelhamdi / Buddy Android source & assets snapshot
+
+Archives / assets:
+- `app/src/main/assets/repos/buddy-bundle.tar.xz` (5 original repositories, 786 files, 16,904,126 bytes uncompressed; excludes `.git` and large demo video/screenshots `docs/buddy-demo.mp4`, `docs/banner.png`, `docs/images`, `docs/screens` to keep the signed APK under Git's 100 MiB object cap)
+- `app/src/main/assets/fonts/` (`Geist.ttf`, `GeistMono.ttf`, `OFL-Geist.txt` — SIL Open Font License 1.1)
+- `app/src/main/assets/buddy/` (`android-app/{build-apk.sh,setup-toolchain.sh,SKILL.md}`, `mcp-bridge/{bridge.mjs,tools.json,package.json,README.md}`, `system-prompt.md`, `lite-prompt.md`, `browser-prompt.md`, `profile.sh` — Apache-2.0)
+- `app/src/main/res/drawable/bubble_face*.xml` (Buddy Android mascot vectors — Apache-2.0) and `ms_*.xml` (Google Material Symbols — Apache-2.0)
+
+| Repository | Default branch | Snapshot commit | License detected on upstream |
+|---|---|---|---|
+| ghorbelhamdi/buddy-android | main | c59e796 | **Apache-2.0** (bundles third-party notes for Geist OFL-1.1, Material Symbols Apache-2.0, proot GPL-2.0, talloc LGPL-3.0, libandroid-shmem BSD-3-Clause, JLaTeXMath) |
+| ghorbelhamdi/ghorbelhamdi.github.io | main | c2b0dab | Upstream (Buddy landing site & icons) |
+| ghorbelhamdi/empire-earth-mmr | main | 75e672f | Upstream |
+| ghorbelhamdi/crumbs-and-coins-privacy | main | 8d6c5ec | Upstream |
+| ghorbelhamdi/duoboard-privacy | main | 9bb0f57 | Upstream |
+
+Note on `ghorbelhamdi`'s 5 large third-party upstream forks (`opencode` ~628 MB, `awesome-mcp-servers` ~559 MB, `ollama` ~98 MB, `halo` ~55 MB, `awesome-agents` ~398 KB): these are mirrors of external upstream repositories and are **not** duplicated into the APK binary; OpenCode Zen/Mobile, Ollama (`127.0.0.1:11434`), and MCP (`127.0.0.1:8765`) are integrated directly at runtime instead.
+
+## dark-ps/Titan source & web workspace snapshot
+
+Archives / assets:
+- `app/src/main/assets/repos/titan-bundle.tar.xz` (1,194 files, 14,664,309 bytes uncompressed)
+- `app/src/main/assets/titan/` (compiled `static/app.js`, `static/app.css`, logo, fonts, 10 `.tgs` animations, 23 `i18/*.json` locales, `skills-index.json` with 1,002 skills, `mcp-catalog.json` with 10 entries, and `index.html`)
+
+| Repository | Default branch | Snapshot commit | License detected on upstream |
+|---|---|---|---|
+| dark-ps/Titan | main | ab4916f | Dual license: **Apache-2.0** outside `webui/`; **DarkPs NonCommercial License 1.0** inside `webui/` |
+
+Upstream `LICENSE` and `webui/LICENSE` files are preserved verbatim inside `titan-bundle.tar.xz`. The `webui/` frontend assets (`static/app.js`, `static/app.css`, `index.html`, fonts, animations, translations) remain subject to the **DarkPs NonCommercial License 1.0** and are **not** relicensed under Apache-2.0 or commercial terms by HEROESGPT.
+
+Runtime notes for Titan & external endpoints:
+- Titan's Cloudflare Playground WebSocket route connects to `wss://playground.ai.cloudflare.com`.
+- Optional remote interpreter tools (`sandbox` -> `https://runlet.codealong.live/execute`, `upload_catbox` -> `https://catbox.moe/user/api.php`) contact third-party public services only when explicitly invoked by the user/approved tool call.
+- **OpenCode Zen / Mobile** (`https://opencode.ai/zen/v1`) and **models.dev** (`https://models.dev/api.json`) are queried for live `$0` free models and metadata; unauthenticated usage may encounter provider `429 FreeUsageLimitError` rate limits and users may optionally supply their own `OPENCODE_API_KEY`.
+- `FREE KEY` cards (OpenRouter `:free`, Groq, Cerebras, Google Gemini, GitHub Models, NVIDIA NIM, Hugging Face Router, Z.ai) represent provider-documented free tiers that require the user's own free API key.
 
 ## Sanuu7 source snapshot
 

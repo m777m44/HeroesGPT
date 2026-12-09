@@ -1,17 +1,50 @@
-# HEROESGPT · PROJECT OMEGA 10.0
+# HEROESGPT v12.0 · HEROES ALL × BUDDY ANDROID
 
-**HEROESGPT** is an Arabic-first Android AI workspace. v10.0 makes
-**Sanuu7/AndroidHarness** the central agent runtime and connects eight additional
-source-backed systems to one executable tool fabric. The v9.2 feature baseline is
-retained: Agent Heroes, separate Chat and Programming, permanent history,
-voice, multi-model routing, offline Ollama endpoints, on-device Android support,
-all themes, attachments, Puter, sources, services and internal updates.
+**HEROESGPT** is a local autonomous AI phone-control agent, coder, and app builder
+for Android (Arabic + English). **v12.0** fuses the design, UX, and full phone-control
+capabilities of **[`ghorbelhamdi/buddy-android`](https://github.com/ghorbelhamdi/buddy-android)**
+(`c59e796`, Apache-2.0) + all 4 of the author's other original repositories into the
+unified **"Heroes All / هيروس الكل"** interface, while preserving 100% of **v11.0**
+(`dark-ps/Titan`, OpenCode Zen/Mobile keyless free models, `PROJECT OMEGA`, and `NEXUS`).
 
 ## Download
 
-- **Signed production APK:** [HeroesGPT-v10.0.apk](https://github.com/m777m44/HeroesGPT/releases/download/v10.0/HeroesGPT-v10.0.apk)
-- **Release:** [v10.0](https://github.com/m777m44/HeroesGPT/releases/tag/v10.0)
-- **Internal update manifest:** [`latest.json`](latest.json) (`versionCode 10`, `versionName 10.0.0`, `minSdk 26`, non-mandatory).
+- **Signed production APK (`app-release.apk`):** [app-release.apk](https://github.com/m777m44/HeroesGPT/releases/download/v12.0.0/app-release.apk)
+- **Signed production APK (versioned):** [HeroesGPT-v12.0.0.apk](https://github.com/m777m44/HeroesGPT/releases/download/v12.0.0/HeroesGPT-v12.0.0.apk)
+- **Release:** [v12.0.0](https://github.com/m777m44/HeroesGPT/releases/tag/v12.0.0)
+- **Internal update manifest:** [`latest.json`](latest.json) (`versionCode 12`, `versionName 12.0.0`, `minSdk 26`, `targetSdk 34`).
+
+## What's new in v12.0 (HEROES ALL × BUDDY ANDROID)
+
+- **Unified "Heroes All / هيروس الكل" Buddy UI (`BuddyTheme` + `ConsoleActivity` + `BuddyControlActivity`):** Deep dark (`#07070B`), Warm, Neutral, True Black, and Light modes; 6 accent swatches (`#D77757` Coral, `#4F8BFF` Ocean, `#3FB98A` Mint, `#9A7CFF` Violet, `#E5678F` Rose, `#E0A43A` Amber); official Geist & GeistMono fonts; minimalist toolbar (`Search All`, `Keys`, `Floating Bubble`, `Settings/Setup`, `New Chat`).
+- **60fps Smooth Thinking Animation (`ThinkingView`):** Hardware-accelerated 360°-rotating & vertical sine-wave bobbing `🤔` / `💭` emoji with pulsing accent halo and smooth fade-in/fade-out, reused across chat, floating bubble, search, team agents, and tool steps.
+- **Full Phone Control (`BuddyAccessibilityService`):** Reads active app UI tree with numbered elements, taps, long-presses, types text, scrolls, swipes, presses system keys, opens/lists apps, opens URLs, takes screenshots (Android 11+ / API 30+), visually highlights elements (`point_out`), checks device status, clipboard, alarms/timers, share, and saves to `Downloads/HeroesGPT/`. Ignores `com.heroes.gpt` own overlay windows so agents can never tap their own `Approve` button.
+- **App-Enforced Safety & Prompt-Injection Guards (`BuddyGuard` + `BuddyUntrusted`):** Hard-coded multilingual risky-action detector (incl. Arabic `إرسال / دفع / شراء / حذف / تأكيد / تثبيت / اتصال`), default hard-limit protection on messaging/banking/shopping apps, per-app rules (`risky` / `always` / `trusted`), strict `NEEDS YOUR OK` cards (`Approve` / `Deny` / editable `Change`), hard block on password/OTP/CVV/payment inputs, instant emergency Stop ("Take back control"), and random-nonce fencing (`<<<nonce ... nonce>>>`) around all screen/web/notification text.
+- **Floating Buddy Bubble (`FloatingBubbleService`):** Draggable smiling/thinking/paused/brace Buddy vector mascot (`bubble_face*.xml`) with live status pill (`Using your phone · Reading the screen…`) and expandable translucent dark overlay sheet over any app (supports `TYPE_APPLICATION_OVERLAY` and `TYPE_ACCESSIBILITY_OVERLAY`).
+- **Notification Listener (`BuddyNotificationService`):** Reads recent notifications and sends `RemoteInput` direct replies **only** with explicit user approval.
+- **Background Browser (`BuddyBrowser`):** Silent headless WebView opens, reads, and clicks web pages without interrupting the user's screen.
+- **Local MCP Server (`BuddyMcpServer`):** Strictly bound to **`127.0.0.1:8765`** with a random 256-bit per-install `Bearer` token (`POST /mcp`, Streamable HTTP JSON-RPC 2.0 `2025-06-18`, 35 tools) ready for Claude Code, Codex, OpenCode, Gemini (Antigravity CLI), Grok, Copilot, and Pi (plus bundled `mcp-bridge/bridge.mjs`).
+- **Local Linux (Alpine `proot`) & Offline GGUF Models (`BuddyEnvManager`):** One-tap Alpine 3.21 minirootfs downloader, bundled Buddy scripts (`build-apk.sh`, `setup-toolchain.sh`), per-command approved local shell, and direct Hugging Face GGUF downloader (Gemma 4 E2B/E4B, Qwen 3.5 4B, Qwen 2.5 Coder 3B, SmolLM2 1.7B) with GGUF magic verification.
+- **Sketchware Pro (`.swb`), Android APK & HTML5 Game Builder (`SketchwareBuilder`):** Exports importable `.swb` Sketchware Pro backups to `Downloads/HeroesGPT/`, generates standalone plain-Java Android projects compatible with `build-apk.sh`, builds instant playable HTML5 games, and installs APKs with explicit user approval.
+- **Hidden Multi-Agent Team Modes (`HeroesAllAgent`):** Switch between `Solo`, `Leader + Workers`, `Pipeline` (`Architect → Builder → Reviewer`), and `Doer + Checker` inside the same chat with a live collapsible Team Panel and monospace step logs.
+- **SQLite Session DB, SAF Persistence & Voice (`BuddyDb`):** Search/rename/archive/delete/export chats to JSON, saved routines, notification rules, action audit log, persistent SAF `ACTION_OPEN_DOCUMENT` (`*/*`) & `ACTION_OPEN_DOCUMENT_TREE` per-chat folders (`takePersistableUriPermission`), Voice STT input & TTS playback.
+- **Unified Search All (`SearchEngines` + `KeyConfig`):** 9 engines (Brave, Serper.dev, Tavily, Google Programmable Search, Bing, DuckDuckGo with HTML fallback, SearXNG, Exa.ai, Perplexity API) with 5-minute caching & retry; keys auto-loaded from `keys.json` (never hard-coded).
+- **Bundled `ghorbelhamdi` Source Vault:** `buddy-bundle.tar.xz` (786 files across 5 original repositories). See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+## What's retained from v11.0 (TITAN × OpenCode)
+
+- **Full `dark-ps/Titan` workspace (`TitanActivity` + `TitanServer`):** Original compiled React UI synced to `ab4916f` (23 languages with Arabic/Persian/Urdu RTL, 10 TGS animations, fonts, logo, `fix2.css`, dark/light edge-to-edge system bars, SPA back navigation, Blob & `data:` downloads, runtime microphone permission).
+- **16-step streaming agent loop:** Live SSE deltas (`think`, `text`, `demote`, `close`, `tool`, `out`, `toolend`, `approve`/`approved`, `ask`/`asked`, `file`, `sources`), `TOOL:` / `FINAL:` / `ASK:` / fenced JSON block parsing, plus upstream `ab4916f` unfulfilled plain-text promise nudge.
+- **19 native Android Titan tools + 72 OMEGA tools (`TitanTools`):** `read`, `write`, `replace`, `list`, `delete`, `move`, `grep`, `titan.workspace.search`, `shell`, `sandbox` (Runlet), `web_search` (DuckDuckGo + Wikipedia AR/EN + GitHub), `web_fetch`, `github_search`, `github_repo`, `huggingface_search`, `upload_catbox`, `environment`, `titan.skill.search`, `titan.skill.read`, plus `xray`, `sweep`, `snapshot_create`, `snapshot_list`, and live **HTTP/SSE MCP** (`MCP-Protocol-Version: 2025-06-18`) + **`curl` API Builder**.
+- **Titan security & storage (`TitanStore` + `Scrypt`):** AES-256-GCM at-rest secret vault (`enc:v1:`), daily rotating encrypted backups (keeps 7), RFC 7914 `scrypt` password auth (`N=4096, r=8, p=1` with PBKDF2 migration), `HttpOnly; SameSite=Strict` `titan_session` cookie (400-day TTL), login backoff rate-limiting (HTTP 429), and upstream-compatible **`PTB2`** encrypted backup export & restore (`scrypt N=32768` + zlib + AES-256-GCM).
+- **OpenCode Zen / Mobile & expanded free models (`NexusCatalog` + `Api`):**
+  - **OpenCode Zen / Mobile** (`https://opencode.ai/zen/v1`, keyless `Bearer public` + optional `OPENCODE_API_KEY`): `big-pickle`, `glm-5.3-flash-free`, `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free`, `mimo-v2.5-free`, `nemotron-3-ultra-free`, `nemotron-3.5-lightning-free`, `nemotron-3.5-super-vl-free`, `beam-free`, `flint-40b-free`, `longcat-2.5-free`, `hy4-flash-free`, `iceman-free`, `inkling-2-small-free`, `ling-3.0-flash-fin-free`, and `muse-spark-free` (routed automatically to `/responses`), with live `/models` refresh enriched by `models.dev/api.json`.
+  - **Titan Cloudflare Workers AI Playground** (`wss://playground.ai.cloudflare.com`, fixed `cf_agent_state` envelope): `glm-4.7-flash`, `glm-5.2`, `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, `@cf/qwen/qwen2.5-coder-32b-instruct`, `@cf/deepseek-ai/deepseek-r1-distill-qwen-32b`, `@cf/mistralai/mistral-small-3.1-24b-instruct`.
+  - **Kilo**, **Pollinations**, **LLM7**, **OVHcloud**, **Qwen Guest**, **Puter**, **OpenRouter `:free`** (live filtered `FREE KEY`), **Groq**, **Cerebras**, **Google Gemini**, **GitHub Models**, **NVIDIA NIM**, **Hugging Face Router**, **Z.ai**, **OpenCode Mobile Local Server (`:4096`)**, and **Ollama** on-device tags.
+- **1,002 bundled Titan skills** (incl. `product-experience-builder` / `website-builder.md`) and full `titan-bundle.tar.xz` source vault (1,194 files, 14.66 MB uncompressed).
+- **Dynamic internal updater (`Updater`):** Reads `apkUrl` directly from `latest.json` with automatic fallback to GitHub Releases API `/releases/latest`.
+
+See [`docs/TITAN_INTEGRATION.md`](docs/TITAN_INTEGRATION.md) for architecture details and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for licensing (`dark-ps/Titan` dual license: Apache-2.0 outside `webui/`, DarkPs NonCommercial License 1.0 inside `webui/`).
 
 ## PROJECT OMEGA
 

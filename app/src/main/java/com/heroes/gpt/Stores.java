@@ -81,21 +81,35 @@ public class Stores {
         try {
             String s = read(file(c, PROVIDERS));
             if (!s.isEmpty()) {
-                List<Provider> out = new ArrayList<>();
+                List<Provider> raw = new ArrayList<>();
                 JSONArray a = new JSONArray(s);
-                for (int i = 0; i < a.length(); i++) out.add(Provider.fromJson(a.getJSONObject(i)));
-                return out;
+                for (int i = 0; i < a.length(); i++) raw.add(Provider.fromJson(a.getJSONObject(i)));
+                List<Provider> clean = ProviderLoadBalancer.deduplicateAndConsolidate(raw);
+                if (clean.size() != raw.size() || needsLabelMigration(raw, clean)) {
+                    saveProvidersRaw(c, clean);
+                }
+                return clean;
             }
         } catch (Exception ignored) {
         }
         List<Provider> d = new ArrayList<>();
         d.add(Provider.freeDefault());
         d.add(Provider.make("GLM-4.5-Flash — مجاني (z.ai)", "https://api.z.ai/api/paas/v4", "glm-4.5-flash", "", false));
-        d.add(Provider.make("Gemini — مجاني (Google AI Studio)", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash", "", false));
-        d.add(Provider.make("OpenRouter — نماذج :free", "https://openrouter.ai/api/v1", "deepseek/deepseek-chat-v3-0324:free", "", false));
-        d.add(Provider.make("DeepSeek", "https://api.deepseek.com", "deepseek-chat", "", false));
-        saveProviders(c, d);
+        d.add(Provider.make("Gemini — مجاني (Google AI Studio)", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-flash", "", false, "https://aistudio.google.com/api-keys"));
+        d.add(Provider.make("OpenRouter — نماذج :free", "https://openrouter.ai/api/v1", "google/gemma-4-31b-it:free", "", false, "https://openrouter.ai/settings/keys"));
+        d.add(Provider.make("DeepSeek", "https://api.deepseek.com", "deepseek-chat", "", false, "https://platform.deepseek.com/api_keys"));
+        saveProvidersRaw(c, d);
         return d;
+    }
+
+    private static boolean needsLabelMigration(List<Provider> raw, List<Provider> clean) {
+        if (raw.size() != clean.size()) return true;
+        for (int i = 0; i < raw.size(); i++) {
+            String a = raw.get(i).name == null ? "" : raw.get(i).name;
+            String b = clean.get(i).name == null ? "" : clean.get(i).name;
+            if (!a.equals(b)) return true;
+        }
+        return false;
     }
 
     public static void ensureRecommendedFreeProviders(Context c) {
@@ -114,18 +128,32 @@ public class Stores {
                 if (b.contains("openrouter.ai") && p.model.contains("deepseek-chat-v3-0324:free")) { p.model = "google/gemma-4-31b-it:free"; changed = true; }
                 if (b.contains("generativelanguage.googleapis.com") && p.model.contains("gemini-2.5-flash")) { p.model = "gemini-3.8-flash"; changed = true; }
             }
+            if (!hasBase(ps, "opencode.ai/zen")) {
+                ps.add(Provider.make("OpenCode Zen (Auto-Routing)",
+                        "https://opencode.ai/zen/v1", "big-pickle", "public", true, "https://opencode.ai/auth"));
+                changed = true;
+            }
+            if (!hasBase(ps, "playground.ai.cloudflare.com")) {
+                Provider cf1 = Provider.make("HEROES Cloudflare (Auto-Routing)",
+                        "wss://playground.ai.cloudflare.com", "glm-4.7-flash", "", true);
+                cf1.kind = "cloudflare";
+                ps.add(cf1);
+                changed = true;
+            }
+            if (!hasBase(ps, "models.github.ai")) {
+                ps.add(Provider.make("GitHub Models — GPT-4.1 mini (مجاني برمز GitHub)",
+                        "https://models.github.ai/inference", "openai/gpt-4.1-mini", "", false,
+                        "https://github.com/settings/tokens"));
+                changed = true;
+            }
             if (!hasBase(ps, "api.bazaarlink.ai")) {
                 ps.add(Provider.make("BazaarLink — 130 نموذجًا", "https://api.bazaarlink.ai/v1",
                         "glm-4.7-flash", "", false, "https://bazaarlink.ai/keys"));
                 changed = true;
             }
             if (!hasBase(ps, "chatgpt-proxy-chi-five")) {
-                ps.add(Provider.make("Heroes Free GPT — مجاني بلا مفتاح (GPT-4o)",
+                ps.add(Provider.make("Heroes Free GPT (Auto-Routing)",
                         "https://chatgpt-proxy-chi-five.vercel.app/v1", "gpt-4o", "", true));
-                ps.add(Provider.make("Heroes Free GPT Pro — مجاني بلا مفتاح (GPT-5.6)",
-                        "https://chatgpt-proxy-chi-five.vercel.app/v1", "gpt-5-6", "", true));
-                ps.add(Provider.make("Pollinations Mistral — مجاني بلا مفتاح",
-                        "https://text.pollinations.ai/openai", "mistral", "", true));
                 changed = true;
             }
             if (!hasBase(ps, "apigpt6")) {
@@ -142,14 +170,10 @@ public class Stores {
                 changed = true;
             }
             if (!hasBase(ps, "chat.qwen.ai")) {
-                Provider q1 = Provider.make("Qwen 3.7 Plus \u2014 \u0645\u062c\u0627\u0646\u064a \u0628\u0644\u0627 \u062d\u0633\u0627\u0628 \u0648\u0628\u0644\u0627 \u0645\u0641\u062a\u0627\u062d",
+                Provider q1 = Provider.make("Qwen Guest (Auto-Routing)",
                         "https://chat.qwen.ai/api/v2", "qwen3.7-plus", "", true);
                 q1.kind = "qwen_guest";
-                Provider q2 = Provider.make("Qwen 3.8 Max \u2014 \u0645\u062c\u0627\u0646\u064a \u0628\u0644\u0627 \u062d\u0633\u0627\u0628 \u0648\u0628\u0644\u0627 \u0645\u0641\u062a\u0627\u062d",
-                        "https://chat.qwen.ai/api/v2", "qwen3.8-max", "", true);
-                q2.kind = "qwen_guest";
                 ps.add(q1);
-                ps.add(q2);
                 changed = true;
             }
             if (!hasBase(ps, "blockrun.ai")) {
@@ -184,9 +208,8 @@ public class Stores {
                     }
                 }
             }
-            if (!hasBase(ps, "gpt-oss-20b")) {
-                ps.add(Provider.make("Pollinations GPT-OSS — مجهول بلا مفتاح",
-                        "https://text.pollinations.ai/openai", "gpt-oss-20b", "", true));
+            if (!hasBase(ps, "pollinations.ai")) {
+                ps.add(0, Provider.freeDefault());
                 changed = true;
             }
             if (!hasBase(ps, "api.groq.com")) {
@@ -212,8 +235,72 @@ public class Stores {
                         "Meta-Llama-3.3-70B-Instruct", "", false, "https://cloud.sambanova.ai/apis"));
                 changed = true;
             }
+            if (applyKeyFromConfig(c, ps, "openai", "api.openai.com",
+                    "OpenAI (keys.json)", "https://api.openai.com/v1", "gpt-4o-mini", "https://platform.openai.com/api-keys")) changed = true;
+            if (applyKeyFromConfig(c, ps, "anthropic", "api.anthropic.com",
+                    "Anthropic Claude (keys.json)", "https://api.anthropic.com", "claude-sonnet-4-20250514", "https://console.anthropic.com/settings/keys", "anthropic")) changed = true;
+            if (applyKeyFromConfig(c, ps, "google", "generativelanguage.googleapis.com",
+                    "Google Gemini (keys.json)", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash", "https://aistudio.google.com/api-keys")) changed = true;
+            if (applyKeyFromConfig(c, ps, "groq", "api.groq.com",
+                    "Groq (keys.json)", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", "https://console.groq.com/keys")) changed = true;
+            if (applyKeyFromConfig(c, ps, "openrouter", "openrouter.ai",
+                    "OpenRouter (keys.json)", "https://openrouter.ai/api/v1", "google/gemma-4-31b-it:free", "https://openrouter.ai/settings/keys")) changed = true;
+            if (applyKeyFromConfig(c, ps, "deepseek", "api.deepseek.com",
+                    "DeepSeek (keys.json)", "https://api.deepseek.com", "deepseek-chat", "https://platform.deepseek.com/api_keys")) changed = true;
+            if (applyKeyFromConfig(c, ps, "xai", "api.x.ai",
+                    "xAI Grok (keys.json)", "https://api.x.ai/v1", "grok-3-mini", "https://console.x.ai")) changed = true;
+            if (applyKeyFromConfig(c, ps, "gh_token", "models.github.ai",
+                    "GitHub Models (keys.json)", "https://models.github.ai/inference", "openai/gpt-4.1-mini", "https://github.com/settings/tokens")) changed = true;
+
+            String ollamaUrl = KeyConfig.key(c, "ollama_url");
+            if (!ollamaUrl.isEmpty() && !hasBase(ps, "11434")) {
+                Provider ol = Provider.make("Ollama Local (GGUF / 127.0.0.1)", ollamaUrl, "gemma4:e2b", "ollama", true);
+                ol.enabled = false; // enabled manually when local server is running
+                ps.add(ol);
+                changed = true;
+            }
+            String llamaUrl = KeyConfig.key(c, "llama_url");
+            if (!llamaUrl.isEmpty() && !hasBase(ps, ":8080")) {
+                Provider ll = Provider.make("llama.cpp Local Server (GGUF)", llamaUrl, "local-model", "local", true);
+                ll.enabled = false;
+                ps.add(ll);
+                changed = true;
+            }
             if (changed) saveProviders(c, ps);
         } catch (Exception ignored) { }
+    }
+
+    private static boolean applyKeyFromConfig(Context c, List<Provider> ps, String keyId,
+                                              String baseMatch, String label, String baseUrl,
+                                              String defaultModel, String keyUrl) {
+        return applyKeyFromConfig(c, ps, keyId, baseMatch, label, baseUrl, defaultModel, keyUrl, null);
+    }
+
+    private static boolean applyKeyFromConfig(Context c, List<Provider> ps, String keyId,
+                                              String baseMatch, String label, String baseUrl,
+                                              String defaultModel, String keyUrl, String kind) {
+        String val = KeyConfig.key(c, keyId);
+        if (val.isEmpty()) return false;
+        boolean found = false;
+        boolean dirty = false;
+        for (Provider p : ps) {
+            if (p.base != null && p.base.contains(baseMatch)) {
+                found = true;
+                if (p.key == null || p.key.trim().isEmpty()) {
+                    p.key = val;
+                    p.enabled = true;
+                    if (kind != null) p.kind = kind;
+                    dirty = true;
+                }
+            }
+        }
+        if (!found) {
+            Provider np = Provider.make(label, baseUrl, defaultModel, val, false, keyUrl);
+            if (kind != null) np.kind = kind;
+            ps.add(np);
+            dirty = true;
+        }
+        return dirty;
     }
 
     private static boolean hasBase(List<Provider> ps, String basePart) {
@@ -224,22 +311,18 @@ public class Stores {
     public static void ensureFreeRotationBackup(Context c) {
         try {
             List<Provider> ps = providers(c);
-            int usable = 0;
-            for (Provider p : ps) {
-                if (p.enabled && !p.base.trim().isEmpty()
-                        && (p.noKeyNeeded || !p.key.trim().isEmpty())) usable++;
+            if (!hasBase(ps, "pollinations.ai")) {
+                ps.add(0, Provider.freeDefault());
+                saveProviders(c, ps);
             }
-            if (usable >= 2) return;
-            for (Provider p : ps) {
-                if (p.base.contains("openai-fast") && p.noKeyNeeded) return;
-            }
-            ps.add(Provider.make("Pollinations Turbo — مجاني بلا مفتاح",
-                    "https://text.pollinations.ai/openai", "openai-fast", "", true));
-            saveProviders(c, ps);
         } catch (Exception ignored) { }
     }
 
     public static void saveProviders(Context c, List<Provider> providers) {
+        saveProvidersRaw(c, ProviderLoadBalancer.deduplicateAndConsolidate(providers));
+    }
+
+    private static void saveProvidersRaw(Context c, List<Provider> providers) {
         try {
             JSONArray a = new JSONArray();
             for (Provider p : providers) a.put(p.toJson());
@@ -350,6 +433,7 @@ public class Stores {
         public boolean archived = false;
         public String messages = "";
         public String preview = "";
+        public boolean saved = true;
     }
 
     private static File settingsFile(Context c) {
@@ -407,8 +491,8 @@ public class Stores {
     public static SavedChat loadChat(Context c, String id) {
         try {
             File f = new File(chatsDir(c), id + ".json");
-            if (!f.exists()) return null;
-            JSONObject o = new JSONObject(read(f));
+            if (!f.exists() && !new File(f.getPath() + ".bak").exists()) return null;
+            JSONObject o = new JSONObject(readChat(f));
             return chatFromJson(o, f);
         } catch (Exception e) {
             return null;
@@ -437,7 +521,7 @@ public class Stores {
         sc.mode = mode == null || mode.isEmpty() ? "chat" : mode;
         if (messagesJson != null) sc.messages = messagesJson;
         sc.updatedAt = System.currentTimeMillis();
-        writeChat(c, sc);
+        sc.saved = writeChat(c, sc);
         return sc;
     }
 
@@ -457,7 +541,18 @@ public class Stores {
         writeChat(c, sc);
     }
 
-    private static void writeChat(Context c, SavedChat sc) {
+    private static String readChat(File file) throws Exception {
+        android.util.AtomicFile atomic = new android.util.AtomicFile(file);
+        try (InputStream in = atomic.openRead(); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192]; int n;
+            while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            return out.toString("UTF-8");
+        }
+    }
+
+    private static boolean writeChat(Context c, SavedChat sc) {
+        android.util.AtomicFile atomic = new android.util.AtomicFile(new File(chatsDir(c), sc.id + ".json"));
+        FileOutputStream out = null;
         try {
             JSONObject o = new JSONObject();
             o.put("id", sc.id);
@@ -468,8 +563,13 @@ public class Stores {
             o.put("mode", sc.mode == null ? "chat" : sc.mode);
             o.put("archived", sc.archived);
             o.put("messages", sc.messages == null ? "" : sc.messages);
-            write(new File(chatsDir(c), sc.id + ".json"), o.toString());
-        } catch (Exception ignored) {
+            out = atomic.startWrite();
+            out.write(o.toString().getBytes(StandardCharsets.UTF_8));
+            atomic.finishWrite(out);
+            return true;
+        } catch (Exception e) {
+            if (out != null) atomic.failWrite(out);
+            return false;
         }
     }
 
@@ -478,8 +578,9 @@ public class Stores {
         File[] files = chatsDir(c).listFiles();
         if (files != null) {
             for (File f : files) {
+                if (!f.getName().endsWith(".json")) continue;
                 try {
-                    SavedChat sc = chatFromJson(new JSONObject(read(f)), f);
+                    SavedChat sc = chatFromJson(new JSONObject(readChat(f)), f);
                     if (sc != null) out.add(sc);
                 } catch (Exception ignored) {
                 }

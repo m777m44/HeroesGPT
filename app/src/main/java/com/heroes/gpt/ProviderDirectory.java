@@ -44,6 +44,24 @@ public final class ProviderDirectory {
                         + " حدود تقريبية 200 طلب/ساعة لكل IP وقد تتغير availability."
                         + " يمكن اختبار كل نموذج قبل تفعيله.",
                 "https://kilo.ai", NATIVE, true));
+        out.add(new Entry("OpenCode Zen / Mobile — نماذج $0 المجانية",
+                "مدمج · بلا مفتاح (أو مفتاح اختياري)",
+                "بوابة opencode.ai/zen/v1 المعتمدة في OpenCode Mobile وCLI، مع تحديث حيّ للنماذج"
+                        + " وإثراء البيانات من models.dev/api.json (مثل big-pickle وglm-5.3-flash-free"
+                        + " وdeepseek-v4.1-flash-free وmimo-v2.6-flash-free وnemotron وmuse-spark عبر /responses)."
+                        + " الاستخدام بلا مفتاح قد يواجه حد 429 FreeUsageLimitError؛ يمكن إضافة OPENCODE_API_KEY مجانًا.",
+                "https://opencode.ai/zen", NATIVE, true));
+        out.add(new Entry("Titan — Cloudflare Workers AI Playground",
+                "مدمج · WebSocket بلا مفتاح",
+                "محرّك Titan الأصلي المدمج من dark-ps/Titan عبر بث WebSocket مباشر إلى"
+                        + " playground.ai.cloudflare.com لنماذج glm-4.7-flash وglm-5.2"
+                        + " ونماذج @cf/* مثل Llama 3.3 70B وQwen 2.5 Coder 32B وDeepSeek R1 Distill.",
+                "https://playground.ai.cloudflare.com", NATIVE, true));
+        out.add(new Entry("OpenRouter :free — Groq · Cerebras · Gemini · GitHub · NVIDIA · HF",
+                "خطة مجانية · مفتاح API مجاني",
+                "نماذج مجانية موثّقة بلا بطاقة بنكية داخل كتالوج NEXUS (فلتر FREE KEY)،"
+                        + " مع جلب حيّ لقائمة OpenRouter :free وحفظ المفتاح مرة واحدة لكل مزوّد.",
+                "https://openrouter.ai/settings/keys", NATIVE, true));
         out.add(new Entry("Qwen — ضيف رسمي",
                 "مدمج · بلا حساب أو مفتاح",
                 "يعمل داخل Agent Heroes والمحادثة عبر وضع الضيف الرسمي في chat.qwen.ai."

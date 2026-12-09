@@ -2,17 +2,18 @@ plugins {
     id 'com.android.application'
 }
 
-// NEXUS direct source viewer + persistent history release marker
+// HEROESGPT v18.0.0 · Deep System Merging (Studio Core, Programming, Agent Heroes, Silent Puter AI), Dynamic Per-Chat Glassmorphic Background (60fps), Full Arabic RTL / English LTR Localization, 12 Keyless Parallel Search Engines & Animated Multi-Color Search UI
 android {
     namespace 'com.heroes.gpt'
     compileSdk 34
 
     signingConfigs {
         heroes {
-            storeFile rootProject.file('keystore/heroes.jks')
-            storePassword 'HeroesGPT2026'
-            keyAlias 'heroes'
-            keyPassword 'HeroesGPT2026'
+            def ksPath = System.getenv("HEROES_KEYSTORE_PATH")
+            storeFile ksPath ? file(ksPath) : rootProject.file('keystore/heroes.jks')
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: 'HeroesGPT2026'
+            keyAlias System.getenv("KEY_ALIAS") ?: 'heroes'
+            keyPassword System.getenv("KEY_PASSWORD") ?: 'HeroesGPT2026'
         }
     }
 
@@ -24,9 +25,8 @@ android {
         applicationId "com.heroes.gpt"
         minSdk 26
         targetSdk 34
-        versionCode 10
-        versionName "10.0.0"
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        versionCode 24
+        versionName "24.0.0"
     }
 
     buildTypes {

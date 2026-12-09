@@ -58,8 +58,10 @@ public class HarnessActivity extends Activity {
         titles.setPadding(NexusUi.dp(this, 4), 0, 0, 0);
         header.addView(titles, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        titles.addView(NexusUi.text(this, "NEXUS // HARNESS", 19, NexusUi.TEXT, true));
-        TextView sub = NexusUi.text(this, "SANUU7 INTEGRATION · SOURCE TO SURFACE", 9.5f,
+        TextView hhTitle = NexusUi.text(this, "HEROES // HARNESS", 19, NexusUi.TEXT, true);
+        hhTitle.setContentDescription("NEXUS // HARNESS");
+        titles.addView(hhTitle);
+        TextView sub = NexusUi.text(this, "HEROES AGENTS INTEGRATION · SOURCE TO SURFACE", 9.5f,
                 NexusUi.VIOLET, true);
         sub.setLetterSpacing(0.11f);
         titles.addView(sub);
@@ -105,7 +107,7 @@ public class HarnessActivity extends Activity {
         LinearLayout actions = NexusUi.row(this);
         actions.setPadding(0, NexusUi.dp(this, 12), 0, 0);
         content.addView(actions, NexusUi.matchWrap(this));
-        addAction(actions, "NEXUS MODELS", NexusUi.CYAN, v ->
+        addAction(actions, "HEROES MODELS", NexusUi.CYAN, v ->
                 startActivity(new Intent(this, NexusActivity.class)));
         addAction(actions, "AGENT HEROES", NexusUi.VIOLET, v ->
                 startActivity(new Intent(this, AgentHeroesActivity.class)));
@@ -119,7 +121,7 @@ public class HarnessActivity extends Activity {
         LinearLayout actions3 = NexusUi.row(this);
         actions3.setPadding(0, NexusUi.dp(this, 8), 0, 0);
         content.addView(actions3, NexusUi.matchWrap(this));
-        addAction(actions3, "PROJECT OMEGA", NexusUi.CYAN, v ->
+        addAction(actions3, "HEROES TOOLS", NexusUi.CYAN, v ->
                 startActivity(new Intent(this, OmegaActivity.class)));
         addAction(actions3, "AGENT CORE", NexusUi.VIOLET, v ->
                 startActivity(new Intent(this, OmegaAgentActivity.class)));
@@ -127,16 +129,18 @@ public class HarnessActivity extends Activity {
         LinearLayout actions4 = NexusUi.row(this);
         actions4.setPadding(0, NexusUi.dp(this, 8), 0, 0);
         content.addView(actions4, NexusUi.matchWrap(this));
-        addAction(actions4, "TITAN AGENT", NexusUi.CYAN, v ->
+        addAction(actions4, "HEROES STUDIO", NexusUi.CYAN, v ->
                 startActivity(new Intent(this, TitanActivity.class)));
-        addAction(actions4, "TITAN SOURCE", NexusUi.GOLD, v -> openVault("dark-ps_Titan/", ""));
+        addAction(actions4, "HEROES SOURCE", NexusUi.GOLD, v -> openVault("dark-ps_Titan/", ""));
 
-        content.addView(NexusUi.section(this, "PROJECT OMEGA · NINE INTEGRATED SYSTEMS"));
+        content.addView(NexusUi.section(this, "HEROES CORE · INTEGRATED SYSTEMS"));
         TextView omegaIntro = NexusUi.text(this,
                 "AndroidHarness remains the central runtime. Echo, RCLI, The harness, Rover, WeKnora, FinRobot, cursor-security-automation and phantom-lang are connected to the same executable tool fabric, source vault, voice and model routing.",
                 12, NexusUi.MUTED, false);
         omegaIntro.setPadding(0, 0, 0, NexusUi.dp(this, 12));
         content.addView(omegaIntro);
+        addOmegaRepo(content, "HEROES Studio Workspace", "dark-ps_Titan",
+                "Web workspace (23 languages, RTL, 10 TGS animations), Cloudflare WS models, 1,002 skills, 19 native tools, HTTP/SSE MCP, API Builder & encrypted backups.");
         addOmegaRepo(content, "Echo", "hari8421_Echo", "Documents, durable memory and cited local Q&A.");
         addOmegaRepo(content, "RCLI", "RunanywhereAI_RCLI", "Model routing, endpoint profiles and CLI intent parsing.");
         addOmegaRepo(content, "The harness", "EvolvingLMMs-Lab_the-harness", "Environment runs, events and replay.");
@@ -352,7 +356,9 @@ public class HarnessActivity extends Activity {
         Intent i = new Intent(this, RepoLibraryActivity.class);
         i.putExtra("repo_prefix", prefix);
         i.putExtra("repo_source", source);
-        i.putExtra("repo_title", "Sanuu7 Source Vault");
+        String title = prefix != null && prefix.startsWith("dark-ps_Titan")
+                ? "HEROES Studio Vault" : "HEROES Source Vault";
+        i.putExtra("repo_title", title);
         startActivity(i);
     }
 

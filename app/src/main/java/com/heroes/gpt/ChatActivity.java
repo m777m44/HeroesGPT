@@ -64,6 +64,7 @@ public class ChatActivity extends Activity {
     }
 
     private void pickHero(List<Hero> heroes) {
+        if (busy || heroes.isEmpty()) return;
         List<String> names = new ArrayList<>();
         for (Hero h : heroes) names.add(h.emoji + " " + h.name);
         new AlertDialog.Builder(this)
@@ -82,19 +83,30 @@ public class ChatActivity extends Activity {
     private void send() {
         busy = true;
         final int step = (int) (System.currentTimeMillis() / 1000);
+        final Hero selectedHero = hero;
+        final String context = buildContext();
+        Api.CANCEL.set(false);
         new Thread(() -> {
+            String answer;
             try {
-                Provider p = Orchestrator.pickProvider(this, hero, step);
-                String res = Api.chat(p, hero.system, buildContext());
-                messages.add(new String[]{"assistant", res});
+                Provider p = Orchestrator.pickProvider(this, selectedHero, step);
+                HeroesAgentsEngine.RelayCallResult result = HeroesAgentsEngine.callWithAutoRelayProvider(
+                        this, p, selectedHero.system, context, null);
+                answer = result.text != null ? result.text
+                        : ("GENERATION_STOPPED".equals(result.lastError)
+                            ? NetworkFailure.message(new Exception("GENERATION_STOPPED"), AppLocale.isArabic(this))
+                            : result.failureMessage(AppLocale.isArabic(this)));
             } catch (Exception e) {
-                String msg = e.getMessage() == null ? "خطأ" : e.getMessage();
-                messages.add(new String[]{"assistant", "⚠️ " + getString(R.string.chat_error, msg)});
-            } finally {
-                busy = false;
-                ui.post(() -> adapter.notifyDataSetChanged());
+                answer = NetworkFailure.message(e, AppLocale.isArabic(this));
             }
-        }).start();
+            final String reply = answer;
+            ui.post(() -> {
+                busy = false;
+                if (isFinishing() || isDestroyed()) return;
+                messages.add(new String[]{"assistant", reply});
+                adapter.notifyDataSetChanged();
+            });
+        }, "hero-chat").start();
     }
 
     private String buildContext() {
