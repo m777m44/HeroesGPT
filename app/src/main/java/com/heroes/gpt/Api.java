@@ -26,6 +26,64 @@ public class Api {
     public static final java.util.concurrent.atomic.AtomicBoolean CANCEL =
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
+    /**
+     * Per-run cancellation for isolated agents such as Titan. The legacy global
+     * flag remains for the original screens; a scope lets one run stop its own
+     * HTTP request without interrupting unrelated streaming chats.
+     */
+    public static final class CancelScope {
+        private volatile boolean cancelled = false;
+        private volatile HttpURLConnection connection;
+        private volatile InputStream input;
+
+        public void cancel() {
+            cancelled = true;
+            HttpURLConnection c = connection;
+            InputStream in = input;
+            if (in != null) try { in.close(); } catch (Exception ignored) { }
+            if (c != null) try { c.disconnect(); } catch (Exception ignored) { }
+        }
+    }
+
+    private static final ThreadLocal<CancelScope> CANCEL_SCOPE = new ThreadLocal<>();
+
+    public static CancelScope openCancelScope() {
+        CancelScope scope = new CancelScope();
+        CANCEL_SCOPE.set(scope);
+        return scope;
+    }
+
+    public static void closeCancelScope(CancelScope scope) {
+        if (scope == null) return;
+        if (CANCEL_SCOPE.get() == scope) CANCEL_SCOPE.remove();
+        scope.connection = null;
+        scope.input = null;
+    }
+
+    public static boolean cancelRequested() {
+        CancelScope scope = CANCEL_SCOPE.get();
+        return scope != null && scope.cancelled;
+    }
+
+    public static boolean cancelScopeActive() {
+        return CANCEL_SCOPE.get() != null;
+    }
+
+    /** Used by transport clients that own their connection (for example Qwen). */
+    public static void attachConnection(HttpURLConnection connection) {
+        CancelScope scope = CANCEL_SCOPE.get();
+        if (scope != null) scope.connection = connection;
+    }
+
+    public static void attachInput(InputStream input) {
+        CancelScope scope = CANCEL_SCOPE.get();
+        if (scope != null) scope.input = input;
+    }
+
+    public static void throwIfCancelled() throws java.io.IOException {
+        if (cancelRequested()) throw new java.io.IOException("GENERATION_STOPPED");
+    }
+
     private static final java.util.concurrent.atomic.AtomicReference<HttpURLConnection> ACTIVE_CONN =
             new java.util.concurrent.atomic.AtomicReference<>(null);
 
@@ -228,7 +286,7 @@ public class Api {
         return b.contains("opencode.ai") && m.startsWith("muse-spark");
     }
 
-    private static String chatOnce(Provider p, String system, String userContent,
+    private static String chatOnce(Provider p, String system, Object userContent,
                                    boolean stream, Live live, DeltaListener deltas) throws Exception {
         Provider resolved = ProviderLoadBalancer.resolveForCall(p);
         try {
@@ -243,38 +301,40 @@ public class Api {
         }
     }
 
-    private static String chatOnce(Provider p, String system, String userContent,
+    private static String chatOnce(Provider p, String system, Object userContent,
                                    boolean stream, Live live, DeltaListener deltas,
                                    int connectMs, int readMs) throws Exception {
         if (CANCEL.get()) throw new Exception("GENERATION_STOPPED");
         String kind = p.kind == null ? "" : p.kind.trim();
+        String plainContent = userContent == null ? ""
+                : userContent instanceof String ? (String) userContent : userContent.toString();
         if ("cloudflare".equalsIgnoreCase(kind)
                 || (p.base != null && p.base.contains("playground.ai.cloudflare.com"))) {
             if (deltas != null) {
-                return CloudflareChat.chatStream(p.model, system, userContent,
+                return CloudflareChat.chatStream(p.model, system, plainContent,
                         new CloudflareChat.StreamListener() {
                             @Override public void onText(String delta) { deltas.onTextDelta(delta); }
                             @Override public void onThinking(String delta) { deltas.onReasoningDelta(delta); }
                         }, connectMs, readMs);
             }
             return stream && live != null
-                    ? CloudflareChat.chatLive(p.model, system, userContent, live, connectMs, readMs)
-                    : CloudflareChat.chat(p.model, system, userContent, connectMs, readMs);
+                    ? CloudflareChat.chatLive(p.model, system, plainContent, live, connectMs, readMs)
+                    : CloudflareChat.chat(p.model, system, plainContent, connectMs, readMs);
         }
         if ("qwen_guest".equalsIgnoreCase(kind)) {
             if (!(userContent instanceof String)) {
                 throw new Exception("Qwen Guest does not accept multimodal content");
             }
             android.content.Context c = App.context();
-            String res = QwenGuest.chat(c, p, system, userContent, live, connectMs, readMs);
+            String res = QwenGuest.chat(c, p, system, (String) userContent, live, connectMs, readMs);
             if (deltas != null && res != null && !res.isEmpty()) deltas.onTextDelta(res);
             return res;
         }
         if ("anthropic".equalsIgnoreCase(kind)) {
-            return anthropicChat(p, system, userContent, stream, live, deltas, connectMs, readMs);
+            return anthropicChat(p, system, plainContent, stream, live, deltas, connectMs, readMs);
         }
         if ("simple".equalsIgnoreCase(kind)) {
-            String res = simpleChat(p, system, userContent, live, connectMs, readMs);
+            String res = simpleChat(p, system, plainContent, live, connectMs, readMs);
             if (deltas != null && res != null && !res.isEmpty()) deltas.onTextDelta(res);
             return res;
         }
@@ -393,7 +453,7 @@ public class Api {
 
     /** OpenAI Responses API handler (required by OpenCode Zen models such as muse-spark-*-free). */
     private static String openAiResponsesChat(Provider p, String base, String modelId,
-                                              String system, String userContent,
+                                              String system, Object userContent,
                                               boolean stream, Live live, DeltaListener deltas,
                                               int connectMs, int readMs) throws Exception {
         String url = base.endsWith("/responses") ? base : base + "/responses";

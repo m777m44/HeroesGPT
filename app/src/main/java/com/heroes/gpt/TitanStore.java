@@ -53,6 +53,8 @@ final class TitanStore {
     private static JSONObject db;
     private static Context app;
     private static byte[] masterKey;
+    /** Set when an unreadable database must not be overwritten by a later save. */
+    private static volatile boolean storageHealthy = true;
 
     private TitanStore() { }
 
@@ -271,7 +273,10 @@ final class TitanStore {
         try {
             File f = dbFile();
             if (!f.exists()) return new JSONObject();
-            byte[] data = new byte[(int) Math.min(f.length(), 16L * 1024 * 1024)];
+            if (f.length() > 64L * 1024 * 1024) {
+                throw new java.io.IOException("Titan database is too large to open safely");
+            }
+            byte[] data = new byte[(int) f.length()];
             try (FileInputStream in = new FileInputStream(f)) {
                 int off = 0, n;
                 while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
