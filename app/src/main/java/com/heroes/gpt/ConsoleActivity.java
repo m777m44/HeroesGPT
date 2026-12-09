@@ -1308,6 +1308,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             row.addView(menu);
 
             textBox.setOnClickListener(v -> {
+                if (busy) { Toast.makeText(this, R.string.console_busy, Toast.LENGTH_SHORT).show(); return; }
                 if ("agents".equals(chat.mode)) {
                     closeDrawer();
                     Intent intent = new Intent(this, AgentHeroesActivity.class);
@@ -1450,9 +1451,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 arr.put(o);
             }
         } catch (Exception ignored) { }
+        Stores.SavedChat existing = currentChatId == null ? null : Stores.loadChat(this, currentChatId);
+        if (existing != null && existing.title != null && !existing.title.trim().isEmpty()) title = existing.title;
         Stores.SavedChat sc = Stores.upsertChat(this, currentChatId, title,
                 transcript.toString(), section, arr.toString());
         currentChatId = sc.id;
+        if (!sc.saved) {
+            Toast.makeText(this, AppLocale.t(this, "Could not save chat on this device.",
+                    "تعذّر حفظ المحادثة على الجهاز."), Toast.LENGTH_LONG).show();
+            return;
+        }
         if (auroraView != null && currentChatId != null && !currentChatId.isEmpty()) {
             auroraView.setChatSessionSeed(currentChatId);
         }
@@ -2240,6 +2248,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
         adapter.notifyDataSetChanged();
         scrollChat();
+        // Persist the first user turn before waiting for any network response.
+        persistConversation();
 
         if (!HeroesAllAgent.TEAM_SOLO.equals(teamMode) || HeroesAllAgent.looksLikeAgentTask(text)) {
             lastWasTeam = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
@@ -2842,27 +2852,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void showMessageActions(int position) {
         final String[] m = messages.get(position);
         boolean isAi = m[0].equals("ai");
-        List<String> opts = new ArrayList<>();
-        opts.add(getString(R.string.search_copy));
-        opts.add("🔊 Speak (TTS)");
         boolean canRegen = isAi && !busy && lastUserText != null
                 && position == messages.size() - 1;
-        if (canRegen) opts.add(getString(R.string.con_regen));
-        new AlertDialog.Builder(this)
-                .setTitle(isAi ? "HEROESGPT" : "Your message")
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
-                    String pick = opts.get(w);
-                    if (pick.equals(getString(R.string.con_regen))) {
-                        regenerate();
-                    } else if (pick.contains("Speak")) {
-                        speakText(m[1]);
-                    } else {
-                        Utils.copy(this, m[1]);
-                        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton(R.string.close, null)
-                .show();
+        MessageActionsSheet.show(this, isAi, canRegen,
+                () -> { Utils.copy(this, m[1]); Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show(); },
+                () -> speakText(m[1]), this::regenerate);
     }
 
     private void regenerate() {
@@ -3131,20 +3125,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     null,
                     sys,
                     ctx,
-                    6,
+                    0,
                     (header, partial) -> {
                         updateAi(ph, compactStreamingMarkdown(partial));
                     },
                     new HeroesAgentsEngine.Callbacks() {
                         @Override public void onStage(String s, String d, String g) {}
-                        @Override public void onAgentRelay(String fromA, String toA, String reason) {
-                            ui.post(() -> {
-                                if (stepsTv != null) {
-                                    stepsTv.setText("⚡ انتهى اللمت في " + fromA + " → انتقال تلقائي إلى " + toA);
-                                    stepsTv.setVisibility(View.VISIBLE);
-                                }
-                            });
-                        }
+                        @Override public void onAgentRelay(String fromA, String toA, String reason) { }
                         @Override public void onStreamPreview(String m) {}
                         @Override public void onComplete(String fm, String ft, HeroesAgentsEngine.EvaluationReport r, String ml) {}
                         @Override public void onError(String msg, String ft) {}
@@ -3167,7 +3154,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         + (split[1].isEmpty() ? "" : split[1]);
                 finalReason = combined.trim();
             } else {
-                finalText = "⚠️ " + getString(R.string.chat_error, String.valueOf(lastErr));
+                finalText = AppLocale.t(this,
+                        "⚠️ No provider responded. Please try again later.",
+                        "⚠️ لم يستجب أي مزوّد حاليًا. يرجى المحاولة لاحقًا.");
                 finalReason = trace.toString().trim();
             }
             final String metaLine = activeBadge + " · " + elapsed(startedAt)
@@ -3457,6 +3446,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         .inflate(R.layout.item_message_user, parent, false);
                 TextView tv = row.findViewById(R.id.msg_user);
                 tv.setText(m[1]);
+                tv.setOnLongClickListener(v -> { showMessageActions(position); return true; });
                 tv.setTextColor(textCol);
                 // Translucent frosted glass user bubble tinted softly with this chat's dynamic aura
                 int chatAccent = auroraView != null ? auroraView.currentPrimaryColor() : BuddyTheme.accent(ConsoleActivity.this);
@@ -3489,6 +3479,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 }
             }
             TextView body = row.findViewById(R.id.msg_ai);
+            if (body != null) body.setOnLongClickListener(v -> { showMessageActions(position); return true; });
             TextView meta = row.findViewById(R.id.msg_meta);
             TextView reasoning = row.findViewById(R.id.msg_reasoning);
             final String display = displayAiText(m[1]);

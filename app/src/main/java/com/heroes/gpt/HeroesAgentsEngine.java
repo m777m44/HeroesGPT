@@ -239,12 +239,7 @@ public final class HeroesAgentsEngine {
 
     /** Identifies whether an exception looks like a provider rate limit / quota / transient failure. */
     public static boolean isLimitOrTransientError(String err) {
-        if (err == null) return true;
-        String lo = err.toLowerCase(Locale.ROOT);
-        return containsAny(lo, "429", "402", "500", "502", "503", "504", "408", "401", "403", "404",
-                "rate", "limit", "quota", "freeusagelimit", "overloaded", "busy", "timeout",
-                "timed out", "capacity", "exceeded", "credit", "billing", "reset", "connection",
-                "eof", "empty", "المجاني", "مفتاح", "الحد");
+        return RelayPolicy.transientError(err);
     }
 
     /**
@@ -300,9 +295,14 @@ public final class HeroesAgentsEngine {
         addUnique(raw, seenKeys, makeSlot("MISTRAL", "Mistral Small 3.1",
                 NexusCatalog.CLOUDFLARE_WS, "@cf/mistralai/mistral-small-3.1-24b-instruct", "cloudflare", ""));
 
-        // 3) Any user-keyed / enabled saved providers (Claude, OpenAI, Gemini, Groq, Cerebras, OpenRouter, etc.)
+        // Add every bundled keyless model with a supported transport. Keyed or
+        // potentially paid providers are not selected automatically unless preferred.
+        for (NexusModel model : NexusCatalog.bundled()) {
+            if (model == null || !model.keyless || model.base == null || model.base.trim().isEmpty()) continue;
+            addUnique(raw, seenKeys, slotFor(model.toProvider()));
+        }
         for (Provider p : saved) {
-            if (p != null && p.enabled && hasUsableAuth(p)) {
+            if (p != null && p.enabled && p.noKeyNeeded && hasUsableAuth(p)) {
                 addUnique(raw, seenKeys, slotFor(p));
             }
         }
@@ -350,9 +350,11 @@ public final class HeroesAgentsEngine {
             chain = diff;
         }
 
-        int tries = Math.min(Math.max(1, maxAttempts), chain.size());
+        int tries = RelayPolicy.attempts(maxAttempts, chain.size());
+        long started = android.os.SystemClock.elapsedRealtime();
         RelaySlot prev = null;
-        for (int i = 0; i < tries; i++) {
+        for (int i = 0; RelayPolicy.canTry(i, tries,
+                android.os.SystemClock.elapsedRealtime() - started, Api.CANCEL.get()); i++) {
             if (Api.CANCEL.get()) {
                 res.lastError = "GENERATION_STOPPED";
                 return res;
@@ -362,6 +364,7 @@ public final class HeroesAgentsEngine {
                 res.switches++;
                 String note = "⚡ انتهى لمت/تعذّر " + prev.badge + " → انتقال تلقائي إلى " + slot.badge;
                 res.handoffLog.add(note);
+                if (liveListener != null) liveListener.onPartial("", "");
                 if (relayCb != null) relayCb.onAgentRelay(prev.badge, slot.badge, shortErr(res.lastError));
             }
             try {
@@ -383,10 +386,14 @@ public final class HeroesAgentsEngine {
                 }
                 res.lastError = msg;
                 if (isLimitOrTransientError(msg)) markCooldown(slot);
-                try { Thread.sleep(200L); } catch (InterruptedException ignored) {}
+                if (Thread.currentThread().isInterrupted()) {
+                    res.lastError = "GENERATION_STOPPED";
+                    return res;
+                }
             }
             prev = slot;
         }
+        if (Api.CANCEL.get()) { res.lastError = "GENERATION_STOPPED"; return res; }
         // v18.0.0: Silent Puter Keyless AI automatic fallback (zero UI clutter!)
         if (!Api.CANCEL.get() && SilentPuterBridge.hasSession()) {
             try {

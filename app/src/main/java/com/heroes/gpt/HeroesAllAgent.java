@@ -313,24 +313,16 @@ public final class HeroesAllAgent {
 
     private static String callWithFallback(Context c, Provider primary, String system, String user,
                                            Api.DeltaListener onDelta) throws Exception {
-        try {
-            if (onDelta != null) return Api.chatDeltas(primary, system, user, onDelta);
-            return Api.chat(primary, system, user);
-        } catch (Exception firstErr) {
-            if (Api.CANCEL.get()) throw firstErr;
-            // Try first keyless fallback provider automatically
-            List<Provider> all = Stores.providers(c);
-            for (Provider alt : all) {
-                if (alt == null || !alt.enabled || !alt.noKeyNeeded) continue;
-                if (primary != null && alt.model != null && alt.model.equals(primary.model)
-                        && alt.base != null && alt.base.equals(primary.base)) continue;
-                try {
-                    if (onDelta != null) return Api.chatDeltas(alt, system, user, onDelta);
-                    return Api.chat(alt, system, user);
-                } catch (Exception ignored) {}
-            }
-            throw firstErr;
+        HeroesAgentsEngine.RelayCallResult result = HeroesAgentsEngine.callWithAutoRelay(
+                c, primary == null ? "auto" : primary.id, null, system, user, 0, null, null);
+        if (result.text != null && !result.text.isEmpty()) {
+            if (onDelta != null) onDelta.onTextDelta(result.text);
+            return result.text;
         }
+        if (Api.CANCEL.get() || "GENERATION_STOPPED".equals(result.lastError)) {
+            throw new Exception("GENERATION_STOPPED");
+        }
+        throw new Exception("No provider responded. Please try again later.");
     }
 
     private static String buildAgentSystemPrompt(Context c, boolean allowPhoneTools) {

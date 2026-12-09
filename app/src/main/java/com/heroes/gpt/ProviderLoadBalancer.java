@@ -325,20 +325,21 @@ public final class ProviderLoadBalancer {
         return "Needs API key";
     }
 
+    /** Resolve a key pool without changing the explicit relay model. */
+    public static Provider resolveExactForCall(Provider p) {
+        if (p == null) return null;
+        Provider resolved = copyOf(p);
+        List<String> keys = new ArrayList<>();
+        for (String k : splitKeys(p.key)) if (!isPlaceholderKey(k)) keys.add(k);
+        if (!keys.isEmpty()) resolved.key = pickHealthy(groupKey(p) + ":key", keys);
+        return resolved;
+    }
+
     /** Returns an immutable clone of `p` resolved to the next healthy endpoint & API key. */
     public static Provider resolveForCall(Provider p) {
         if (p == null) return null;
-        Provider resolved = copyOf(p);
+        Provider resolved = resolveExactForCall(p);
         String gk = groupKey(p);
-
-        // 1) Rotate multi-key pools silently when 2+ fallback keys are merged
-        List<String> keys = new ArrayList<>();
-        for (String k : splitKeys(p.key)) {
-            if (!isPlaceholderKey(k)) keys.add(k);
-        }
-        if (!keys.isEmpty()) {
-            resolved.key = pickHealthy(gk + ":key", keys);
-        }
 
         // 2) Rotate free keyless model pools silently for consolidated auto-routing cards
         boolean isPollinations = "family:pollinations".equals(gk);
