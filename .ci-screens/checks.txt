@@ -1,13 +1,11 @@
 home_minimal=0
 sidebar_clean_v18=0
-immediate_recents=0
-message_actions=0
 chat_response=0
 sidebar_archive=0
 sidebar_rename=0
 sidebar_delete=0
-locale_arabic_rtl=1
-locale_english_ltr=1
+locale_arabic_rtl=0
+locale_english_ltr=0
 keyless_services=0
 services_puter_hidden=0
 keyless_search_ui=0
