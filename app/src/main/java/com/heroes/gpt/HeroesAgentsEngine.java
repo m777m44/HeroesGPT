@@ -74,6 +74,12 @@ public final class HeroesAgentsEngine {
         public final List<String> handoffLog = new ArrayList<>();
         public int switches = 0;
         public String lastError = "";
+        public int attempted;
+        public boolean budgetExhausted;
+        public NetworkFailure.Kind lastFailure = NetworkFailure.Kind.UNKNOWN;
+        public String failureMessage(boolean arabic) {
+            return RelayFailureMessage.format(attempted, budgetExhausted, lastFailure, arabic);
+        }
     }
 
     public static final class WebVerifyResult {
@@ -316,8 +322,13 @@ public final class HeroesAgentsEngine {
             if (until != null && until > now) cooled.add(s);
             else fresh.add(s);
         }
-        fresh.addAll(cooled);
-        return fresh;
+        // Give distinct services a chance before exhausting the deadline on
+        // multiple models from the same unavailable provider.
+        List<RelaySlot> ordered = RelayOrdering.diversify(fresh,
+                s -> ProviderLoadBalancer.groupKey(s.provider));
+        ordered.addAll(RelayOrdering.diversify(cooled,
+                s -> ProviderLoadBalancer.groupKey(s.provider)));
+        return ordered;
     }
 
     /**
@@ -387,6 +398,9 @@ public final class HeroesAgentsEngine {
                     }
                 });
         res.lastError = attempt.lastError;
+        res.attempted = attempt.attempted;
+        res.budgetExhausted = attempt.budgetExhausted;
+        res.lastFailure = attempt.lastKind;
         res.switches = attempt.switches;
         if (attempt.text != null) {
             COOLDOWNS.remove(attempt.candidate.key());

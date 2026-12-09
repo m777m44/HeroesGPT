@@ -33,11 +33,11 @@ public class Api {
     public static void cancelActive() {
         CANCEL.set(true);
         final HttpURLConnection c = ACTIVE_CONN.getAndSet(null);
-        if (c != null) {
-            new Thread(() -> {
-                try { c.disconnect(); } catch (Throwable ignored) {}
-            }, "heroes-api-abort").start();
-        }
+        new Thread(() -> {
+            if (c != null) try { c.disconnect(); } catch (Throwable ignored) {}
+            CloudflareChat.cancelActive();
+            QwenGuest.cancelActive();
+        }, "heroes-api-abort").start();
     }
 
     /**
@@ -51,7 +51,19 @@ public class Api {
         Provider resolved = ProviderLoadBalancer.resolveExactForCall(p);
         long started = System.currentTimeMillis();
         try {
-            String result = chatOnce(resolved, system, userContent, live != null, live, null, connectMs, readMs);
+            final boolean[] receivedPartial = {false};
+            Live tracked = live == null ? null : (header, partial) -> {
+                if (partial != null && !partial.trim().isEmpty()) receivedPartial[0] = true;
+                live.onPartial(header, partial);
+            };
+            boolean canRetryWithoutStreaming = live != null && !"qwen_guest".equalsIgnoreCase(resolved.kind)
+                    && !"cloudflare".equalsIgnoreCase(resolved.kind)
+                    && (resolved.base == null || !resolved.base.contains("playground.ai.cloudflare.com"));
+            String result = StreamRetry.run(canRetryWithoutStreaming,
+                    streaming -> chatOnce(resolved, system, userContent, live != null && (streaming || !canRetryWithoutStreaming),
+                            live != null && (streaming || !canRetryWithoutStreaming) ? tracked : null,
+                            null, connectMs, readMs),
+                    () -> receivedPartial[0] || CANCEL.get());
             ProviderLoadBalancer.recordSuccess(resolved);
             NexusTelemetry.record(App.context(), resolved, true, System.currentTimeMillis() - started,
                     len(system) + len(userContent), len(result));
@@ -219,23 +231,23 @@ public class Api {
                         new CloudflareChat.StreamListener() {
                             @Override public void onText(String delta) { deltas.onTextDelta(delta); }
                             @Override public void onThinking(String delta) { deltas.onReasoningDelta(delta); }
-                        });
+                        }, connectMs, readMs);
             }
             return stream && live != null
-                    ? CloudflareChat.chatLive(p.model, system, userContent, live)
-                    : CloudflareChat.chat(p.model, system, userContent);
+                    ? CloudflareChat.chatLive(p.model, system, userContent, live, connectMs, readMs)
+                    : CloudflareChat.chat(p.model, system, userContent, connectMs, readMs);
         }
         if ("qwen_guest".equalsIgnoreCase(kind)) {
             android.content.Context c = App.context();
-            String res = QwenGuest.chat(c, p, system, userContent, live);
+            String res = QwenGuest.chat(c, p, system, userContent, live, connectMs, readMs);
             if (deltas != null && res != null && !res.isEmpty()) deltas.onTextDelta(res);
             return res;
         }
         if ("anthropic".equalsIgnoreCase(kind)) {
-            return anthropicChat(p, system, userContent, stream, live, deltas);
+            return anthropicChat(p, system, userContent, stream, live, deltas, connectMs, readMs);
         }
         if ("simple".equalsIgnoreCase(kind)) {
-            String res = simpleChat(p, system, userContent, live);
+            String res = simpleChat(p, system, userContent, live, connectMs, readMs);
             if (deltas != null && res != null && !res.isEmpty()) deltas.onTextDelta(res);
             return res;
         }
@@ -247,7 +259,7 @@ public class Api {
             modelId = modelId.substring("opencode/".length());
         }
         if (usesResponsesApi(base, modelId)) {
-            return openAiResponsesChat(p, base, modelId, system, userContent, stream, live, deltas);
+            return openAiResponsesChat(p, base, modelId, system, userContent, stream, live, deltas, connectMs, readMs);
         }
 
         String url = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
@@ -353,7 +365,8 @@ public class Api {
     /** OpenAI Responses API handler (required by OpenCode Zen models such as muse-spark-*-free). */
     private static String openAiResponsesChat(Provider p, String base, String modelId,
                                               String system, String userContent,
-                                              boolean stream, Live live, DeltaListener deltas) throws Exception {
+                                              boolean stream, Live live, DeltaListener deltas,
+                                              int connectMs, int readMs) throws Exception {
         String url = base.endsWith("/responses") ? base : base + "/responses";
         boolean isOpenCode = base.contains("opencode.ai");
         JSONObject body = new JSONObject();
@@ -367,8 +380,8 @@ public class Api {
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
         ACTIVE_CONN.set(conn);
         conn.setRequestMethod("POST");
-        conn.setConnectTimeout(20000);
-        conn.setReadTimeout(65000);
+        conn.setConnectTimeout(connectMs);
+        conn.setReadTimeout(readMs);
         conn.setDoOutput(true);
         conn.setRequestProperty("Content-Type", "application/json");
         conn.setRequestProperty("Accept", stream ? "text/event-stream, application/json" : "application/json");
@@ -430,17 +443,18 @@ public class Api {
 
     private static String readResponsesStreaming(InputStream is, Live live,
                                                  DeltaListener deltas) throws Exception {
-        byte[] buf = new byte[8192];
+        char[] buf = new char[8192];
+        java.io.Reader reader = new java.io.InputStreamReader(is, StandardCharsets.UTF_8);
         StringBuilder raw = new StringBuilder();
         StringBuilder text = new StringBuilder();
         long lastEmit = 0;
         int n;
-        while ((n = is.read(buf)) > 0) {
+        while ((n = reader.read(buf)) > 0) {
             if (CANCEL.get()) {
                 is.close();
                 throw new java.io.IOException("GENERATION_STOPPED");
             }
-            raw.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+            raw.append(buf, 0, n);
             int sep;
             while ((sep = raw.indexOf("\n")) >= 0) {
                 String line = raw.substring(0, sep).trim();
@@ -490,7 +504,8 @@ public class Api {
 
     /** Native Anthropic Messages API client supporting both blocking and SSE streaming replies. */
     private static String anthropicChat(Provider p, String system, String userContent,
-                                        boolean stream, Live live, DeltaListener deltas) throws Exception {
+                                        boolean stream, Live live, DeltaListener deltas,
+                                        int connectMs, int readMs) throws Exception {
         String base = p.base == null || p.base.trim().isEmpty()
                 ? "https://api.anthropic.com" : p.base.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
@@ -504,9 +519,10 @@ public class Api {
         if (stream) body.put("stream", true);
 
         HttpURLConnection conn = (HttpURLConnection) new URL(base + "/v1/messages").openConnection();
+        ACTIVE_CONN.set(conn);
         conn.setRequestMethod("POST");
-        conn.setConnectTimeout(30000);
-        conn.setReadTimeout(240000);
+        conn.setConnectTimeout(connectMs);
+        conn.setReadTimeout(readMs);
         conn.setDoOutput(true);
         conn.setRequestProperty("Content-Type", "application/json");
         conn.setRequestProperty("Accept", stream ? "text/event-stream, application/json" : "application/json");
@@ -521,18 +537,19 @@ public class Api {
         InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
         String serverType = conn.getHeaderField("Content-Type");
         if (stream && code < 400 && serverType != null && serverType.contains("text/event-stream")) {
-            byte[] buf = new byte[8192];
+            char[] buf = new char[8192];
+            java.io.Reader reader = new java.io.InputStreamReader(is, StandardCharsets.UTF_8);
             StringBuilder raw = new StringBuilder();
             StringBuilder text = new StringBuilder();
             long lastEmit = 0;
             int n;
-            while ((n = is.read(buf)) > 0) {
+            while ((n = reader.read(buf)) > 0) {
                 if (CANCEL.get()) {
                     is.close();
                     conn.disconnect();
                     throw new java.io.IOException("GENERATION_STOPPED");
                 }
-                raw.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+                raw.append(buf, 0, n);
                 int sep;
                 while ((sep = raw.indexOf("\n")) >= 0) {
                     String line = raw.substring(0, sep).trim();
@@ -595,7 +612,7 @@ public class Api {
     }
 
     private static String simpleChat(Provider p, String system, String userContent,
-                                     Live live) throws Exception {
+                                     Live live, int connectMs, int readMs) throws Exception {
         String prompt = (system == null || system.trim().isEmpty() ? ""
                 : system.trim() + "\n\n") + userContent;
         String url = p.base.trim();
@@ -603,9 +620,10 @@ public class Api {
         url += "?prompt=" + java.net.URLEncoder.encode(prompt, "UTF-8");
 
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        ACTIVE_CONN.set(conn);
         conn.setRequestMethod("GET");
-        conn.setConnectTimeout(30000);
-        conn.setReadTimeout(240000);
+        conn.setConnectTimeout(connectMs);
+        conn.setReadTimeout(readMs);
         conn.setRequestProperty("User-Agent", "HeroesGPT/11.0 (Android)");
         int code = conn.getResponseCode();
         String response = read(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
@@ -640,17 +658,18 @@ public class Api {
     private static final long EMIT_GAP_MS = 110L;
 
     private static String readStreaming(InputStream is, Live live, DeltaListener deltas) throws Exception {
-        byte[] buf = new byte[8192];
+        char[] buf = new char[8192];
+        java.io.Reader reader = new java.io.InputStreamReader(is, StandardCharsets.UTF_8);
         StringBuilder raw = new StringBuilder();
         StringBuilder text = new StringBuilder();
         long lastEmit = 0;
         int n;
-        while ((n = is.read(buf)) > 0) {
+        while ((n = reader.read(buf)) > 0) {
             if (CANCEL.get()) {
                 is.close();
                 throw new java.io.IOException("GENERATION_STOPPED");
             }
-            raw.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+            raw.append(buf, 0, n);
             int sep;
             while ((sep = raw.indexOf("\n")) >= 0) {
                 String line = raw.substring(0, sep).trim();
@@ -744,11 +763,12 @@ public class Api {
 
     private static String read(InputStream is) throws Exception {
         if (is == null) return "";
-        byte[] buf = new byte[8192];
+        char[] buf = new char[8192];
+        java.io.Reader reader = new java.io.InputStreamReader(is, StandardCharsets.UTF_8);
         StringBuilder sb = new StringBuilder();
         int n;
-        while ((n = is.read(buf)) > 0) {
-            sb.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+        while ((n = reader.read(buf)) > 0) {
+            sb.append(buf, 0, n);
         }
         is.close();
         return sb.toString();

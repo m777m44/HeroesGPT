@@ -26,6 +26,13 @@ import java.util.Map;
  */
 public class QwenGuest {
 
+    private static final java.util.concurrent.atomic.AtomicReference<HttpURLConnection> ACTIVE =
+            new java.util.concurrent.atomic.AtomicReference<>();
+    static void cancelActive() {
+        HttpURLConnection conn = ACTIVE.getAndSet(null);
+        if (conn != null) conn.disconnect();
+    }
+
     private static final String BASE = "https://chat.qwen.ai/api/v2";
 
     private static final String DEF_UA =
@@ -61,6 +68,11 @@ public class QwenGuest {
 
     /** يفتح محادثة ضيف جديدة ويعيد chat_id (أو يعيد استخدام محادثة مفتوحة للنموذج نفسه). */
     public static String newChatId(Context c, String model) throws Exception {
+        return newChatId(c, model, 20000, 30000);
+    }
+
+    private static String newChatId(Context c, String model, int connectMs, int readMs) throws Exception {
+        if (Api.CANCEL.get()) throw new java.io.IOException("GENERATION_STOPPED");
         String existing = CHATS.get(model);
         if (existing != null && !existing.isEmpty()) return existing;
 
@@ -73,9 +85,11 @@ public class QwenGuest {
         String wua = cfg(c, "qwen_wua", DEF_WUA_NEW);
 
         HttpURLConnection conn = (HttpURLConnection) new URL(BASE + "/chats/new").openConnection();
+        ACTIVE.set(conn);
+        if (Api.CANCEL.get()) { conn.disconnect(); throw new java.io.IOException("GENERATION_STOPPED"); }
         conn.setRequestMethod("POST");
-        conn.setConnectTimeout(20000);
-        conn.setReadTimeout(30000);
+        conn.setConnectTimeout(connectMs);
+        conn.setReadTimeout(readMs);
         conn.setDoOutput(true);
         conn.setRequestProperty("User-Agent", DEF_UA);
         conn.setRequestProperty("Accept", "application/json");
@@ -113,20 +127,14 @@ public class QwenGuest {
 
     /** دردشة كاملة داخل المحادثة: يرسل الرسالة ويبث الإجابة (مرحلة answer فقط). */
     public static String chat(Context c, Provider p, String system, String userContent,
-                              Api.Live live) throws Exception {
+                              Api.Live live, int connectMs, int readMs) throws Exception {
         String model = (p.model == null || p.model.trim().isEmpty())
                 ? "qwen3.7-plus" : p.model.trim();
         String content = (system != null && !system.trim().isEmpty())
                 ? system.trim() + "\n\n" + userContent : userContent;
 
-        String chatId;
-        try {
-            chatId = newChatId(c, model);
-        } catch (Exception e) {
-            // الهيدرات المدمجة قد تكون انتهت — إعادة تعيين ومحاولة جديدة بمحادثة نظيفة
-            resetChat(model);
-            chatId = newChatId(c, model);
-        }
+        String chatId = newChatId(c, model, connectMs, readMs);
+        if (Api.CANCEL.get()) throw new java.io.IOException("GENERATION_STOPPED");
 
         long ts = System.currentTimeMillis() / 1000L;
         JSONObject msg = new JSONObject();
@@ -167,9 +175,11 @@ public class QwenGuest {
 
         HttpURLConnection conn = (HttpURLConnection) new URL(
                 BASE + "/chat/completions?chat_id=" + chatId).openConnection();
+        ACTIVE.set(conn);
+        if (Api.CANCEL.get()) { conn.disconnect(); throw new java.io.IOException("GENERATION_STOPPED"); }
         conn.setRequestMethod("POST");
-        conn.setConnectTimeout(30000);
-        conn.setReadTimeout(240000);
+        conn.setConnectTimeout(connectMs);
+        conn.setReadTimeout(readMs);
         conn.setDoOutput(true);
         conn.setRequestProperty("User-Agent", DEF_UA_SSE);
         conn.setRequestProperty("Accept", "*/*,text/event-stream");
@@ -199,13 +209,14 @@ public class QwenGuest {
         StringBuilder answer = new StringBuilder();
         StringBuilder raw = new StringBuilder();
         StringBuilder lastThink = new StringBuilder();
-        byte[] buf = new byte[8192];
+        char[] buf = new char[8192];
+        java.io.Reader reader = new java.io.InputStreamReader(is, StandardCharsets.UTF_8);
         long lastEmit = 0;
         int n;
         try {
-            while ((n = is.read(buf)) > 0) {
+            while ((n = reader.read(buf)) > 0) {
                 if (Api.CANCEL.get()) throw new java.io.IOException("GENERATION_STOPPED");
-                raw.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+                raw.append(buf, 0, n);
                 int sep;
                 while ((sep = raw.indexOf("\n")) >= 0) {
                     String line = raw.substring(0, sep).trim();
@@ -278,10 +289,11 @@ public class QwenGuest {
 
     private static String read(InputStream is) throws Exception {
         if (is == null) return "";
-        byte[] buf = new byte[8192];
+        char[] buf = new char[8192];
+        java.io.Reader reader = new java.io.InputStreamReader(is, StandardCharsets.UTF_8);
         StringBuilder sb = new StringBuilder();
         int n;
-        while ((n = is.read(buf)) > 0) sb.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+        while ((n = reader.read(buf)) > 0) sb.append(buf, 0, n);
         is.close();
         return sb.toString();
     }
