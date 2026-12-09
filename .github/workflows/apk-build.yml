@@ -125,9 +125,9 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Try distinct provider services earlier in the relay and accept short valid responses.
-          - Respect relay timeouts across supported transports and retry compatible empty or unsupported streams without streaming.
-          - Explain failures without exposing provider details and preserve multilingual streaming text.
+          - Treat optional Puter fallback as unverified until its SDK confirms sign-in; never replace the original relay failure with a Puter sign-in error.
+          - Let the builder try eligible alternatives within its time budget and explain failures without exposing provider details.
+          - Preserve cancellation and clean up the fallback WebView on interruption or timeout.
           - Model availability depends on network and provider services; this release cannot guarantee every request succeeds.
 
           ### Direct APK Downloads
@@ -173,8 +173,8 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: تحسين الانتقال بين خدمات النماذج ومهلات الاتصال، وإصلاح بث النصوص متعددة اللغات، "
-              "وتوضيح أسباب فشل المحاولة دون كشف بيانات حساسة. يعتمد التوفر على الخدمات والشبكة."
+              f"HEROESGPT v{ver}: إصلاح خطأ جلسة Puter الاختيارية، وتحسين تبديل المزوّدات في البناء "
+              "وعرض تشخيص آمن عند تعذّر الاتصال. يعتمد التوفر على خدمات النماذج والشبكة."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

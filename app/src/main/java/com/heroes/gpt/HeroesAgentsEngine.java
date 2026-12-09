@@ -381,7 +381,6 @@ public final class HeroesAgentsEngine {
         }
 
         long started = android.os.SystemClock.elapsedRealtime();
-        final RelaySlot[] last = {null};
         RelayPolicy.Result<RelaySlot> attempt = RelayPolicy.run(chain, maxAttempts,
                 () -> android.os.SystemClock.elapsedRealtime() - started,
                 () -> Api.CANCEL.get() || Thread.currentThread().isInterrupted(),
@@ -390,10 +389,9 @@ public final class HeroesAgentsEngine {
                     @Override public void switching(RelaySlot from, RelaySlot to, String error) {
                         res.handoffLog.add("⚡ تبديل تلقائي من " + from.badge + " إلى " + to.badge);
                         if (liveListener != null) liveListener.onPartial("", "");
-                        if (relayCb != null) relayCb.onAgentRelay(from.badge, to.badge, shortErr(error));
+                        if (relayCb != null) relayCb.onAgentRelay(from.badge, to.badge, AppLocale.t(ctx, "Trying another provider", "جارٍ تجربة مزوّد آخر"));
                     }
                     @Override public void failed(RelaySlot slot, String error) {
-                        last[0] = slot;
                         if (isLimitOrTransientError(error)) markCooldown(slot);
                     }
                 });
@@ -411,32 +409,28 @@ public final class HeroesAgentsEngine {
         if (Api.CANCEL.get() || "GENERATION_STOPPED".equals(res.lastError)) {
             res.lastError = "GENERATION_STOPPED"; return res;
         }
-        RelaySlot prev = last[0];
-        // v18.0.0: Silent Puter Keyless AI automatic fallback (zero UI clutter!)
-        if (!Api.CANCEL.get() && SilentPuterBridge.hasSession()) {
-            try {
-                if (relayCb != null && prev != null) {
-                    relayCb.onAgentRelay(prev.badge, "Puter Auto", "silent keyless fallback");
-                }
-                String puterOut = SilentPuterBridge.tryChatSilent(ctx, system, userPrompt, "openai/gpt-4o-mini");
-                if (puterOut != null && puterOut.trim().length() >= 2) {
-                    Provider p = new Provider();
-                    p.id = "puter-auto";
-                    p.name = "Puter Auto";
-                    p.kind = "puter";
-                    p.base = "https://puter.com";
-                    p.key = "";
-                    p.model = "openai/gpt-4o-mini";
-                    p.noKeyNeeded = true;
-                    res.switches++;
-                    res.text = puterOut.trim();
-                    res.slot = new RelaySlot("PUTER", "Puter Auto", p);
-                    res.handoffLog.add("⚡ Silent automatic routing via Puter Keyless AI ✓");
-                    return res;
-                }
-            } catch (Exception pex) {
-                res.lastError = pex.getMessage();
+        // Cookies are only a hint, not proof of an authenticated Puter session.
+        // If this optional route fails, keep the primary relay's failure and diagnostics.
+        try {
+            String puterOut = RelayOptionalFallback.run(SilentPuterBridge.hasSession(),
+                    () -> Api.CANCEL.get() || Thread.currentThread().isInterrupted(),
+                    () -> SilentPuterBridge.tryChatSilent(ctx, system, userPrompt, "openai/gpt-4o-mini"));
+            if (puterOut != null) {
+                Provider p = new Provider();
+                p.id = "puter-auto";
+                p.name = "Puter Auto";
+                p.kind = "puter";
+                p.base = "https://puter.com";
+                p.key = "";
+                p.model = "openai/gpt-4o-mini";
+                p.noKeyNeeded = true;
+                res.switches++;
+                res.text = puterOut;
+                res.slot = new RelaySlot("PUTER", "Puter Auto", p);
+                res.handoffLog.add("⚡ Silent automatic routing via Puter Keyless AI ✓");
             }
+        } catch (Exception stopped) {
+            res.lastError = "GENERATION_STOPPED";
         }
         return res;
     }
@@ -484,7 +478,7 @@ public final class HeroesAgentsEngine {
 
             // ===== STAGE 2: Core Multi-File Builder (Agent A with Auto-Relay) =====
             if (cb != null) cb.onStage("⚙️ وكيل البناء الأساسي يكتب المشروع…",
-                    stack.labelAr + " · تبديل تلقائي عند انتهاء اللمت", "⚙️");
+                    stack.labelAr + " · تبديل تلقائي بين المزوّدات", "⚙️");
 
             String buildSystem =
                     "You are HEROES AGENTS (© 2026 HEROESGPT) — Lead Full-Stack & Game/App Architect.\n"
@@ -519,7 +513,7 @@ public final class HeroesAgentsEngine {
             buildPrompt.append("أنتج الكود الكامل القابل للتشغيل فورًا بدون أي نقص.");
 
             RelayCallResult buildRes = callWithAutoRelay(
-                    ctx, preferredProviderId, null, buildSystem, buildPrompt.toString(), 7,
+                    ctx, preferredProviderId, null, buildSystem, buildPrompt.toString(), 0,
                     (hdr, partial) -> {
                         if (cb != null && partial != null && partial.length() > 8) {
                             cb.onStreamPreview(partial);
@@ -528,9 +522,12 @@ public final class HeroesAgentsEngine {
             totalSwitches[0] += buildRes.switches;
             for (String h : buildRes.handoffLog) trace.append(h).append('\n');
 
-            if (Api.CANCEL.get()) { finishStopped(cb, trace); return; }
+            if (Api.CANCEL.get() || "GENERATION_STOPPED".equals(buildRes.lastError)) {
+                finishStopped(cb, trace); return;
+            }
             if (buildRes.text == null || buildRes.text.isEmpty()) {
-                if (cb != null) cb.onError("تعذّر إكمال البناء عبر جميع الوكلاء: " + buildRes.lastError, trace.toString());
+                if (cb != null) cb.onError(AppLocale.t(ctx, "Could not complete the build. ", "تعذّر إكمال البناء. ")
+                        + buildRes.failureMessage(AppLocale.isArabic(ctx)), trace.toString());
                 return;
             }
             String builderFamily = buildRes.slot != null ? buildRes.slot.family : "CLOUD";
@@ -553,7 +550,7 @@ public final class HeroesAgentsEngine {
                 RelayCallResult retryRes = callWithAutoRelay(
                         ctx, "auto", builderFamily, buildSystem,
                         buildPrompt + "\n\nCRITICAL: You MUST output complete ```html index.html``` (or proper language) fenced code blocks right now!",
-                        5, null, cb);
+                        0, null, cb);
                 totalSwitches[0] += retryRes.switches;
                 if (retryRes.text != null) {
                     if (retryRes.slot != null) {
@@ -837,7 +834,7 @@ public final class HeroesAgentsEngine {
                     }
                 } else {
                     trace.append("🔄 [Auto-Perfect #").append(perfectRounds)
-                            .append("] تعذّر استجابة وكيل إضافي (").append(perfRes.lastError).append(").\n");
+                            .append("] ").append(perfRes.failureMessage(AppLocale.isArabic(ctx))).append('\n');
                 }
 
                 // Re-score honestly after each round
@@ -946,7 +943,12 @@ public final class HeroesAgentsEngine {
             }
         } catch (Throwable t) {
             if (cb != null) {
-                cb.onError("حدث خطأ أثناء تنفيذ HEROES AGENTS: " + t.getMessage(), trace.toString().trim());
+                if (Api.CANCEL.get() || Thread.currentThread().isInterrupted()) {
+                    finishStopped(cb, trace);
+                } else {
+                    cb.onError(AppLocale.t(ctx, "An unexpected error interrupted the build.",
+                            "حدث خطأ غير متوقع أثناء البناء."), trace.toString().trim());
+                }
             }
         }
     }
@@ -1580,12 +1582,6 @@ public final class HeroesAgentsEngine {
         if (slot == null || slot.provider == null) return;
         String k = slot.key();
         if (seen.add(k)) list.add(slot);
-    }
-
-    private static String shortErr(String e) {
-        if (e == null || e.isEmpty()) return "تبديل تلقائي";
-        String c = e.replace('\n', ' ').trim();
-        return c.length() > 55 ? c.substring(0, 55) + "…" : c;
     }
 
     private static String trimStr(String s, int max) {

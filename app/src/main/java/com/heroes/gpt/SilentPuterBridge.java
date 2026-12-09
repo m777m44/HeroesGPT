@@ -38,7 +38,7 @@ public final class SilentPuterBridge {
 
     private SilentPuterBridge() {}
 
-    /** Fast non-blocking check: returns true only if an official Puter session cookie exists. */
+    /** A cookie is only a hint; authentication is verified by Puter's SDK during the attempt. */
     public static boolean hasSession() {
         if (System.currentTimeMillis() < cooldownUntil) return false;
         try {
@@ -72,6 +72,7 @@ public final class SilentPuterBridge {
         final AtomicReference<String> replyRef = new AtomicReference<>("");
         final AtomicReference<String> errRef = new AtomicReference<>("");
         final WebView[] holder = {null};
+        final java.util.concurrent.atomic.AtomicBoolean finished = new java.util.concurrent.atomic.AtomicBoolean(false);
 
         final String promptJson = JSONObject.quote(combined);
         final String modelJson = JSONObject.quote(chosenModel);
@@ -91,6 +92,7 @@ public final class SilentPuterBridge {
                 + "})();</script></body></html>";
 
         MAIN.post(() -> {
+            if (finished.get()) return;
             try {
                 WebView wv = new WebView(ctx.getApplicationContext());
                 holder[0] = wv;
@@ -116,22 +118,25 @@ public final class SilentPuterBridge {
             }
         });
 
-        // Poll latch with cancellation sensitivity (max 22s)
-        long deadline = System.currentTimeMillis() + 22_000L;
-        while (System.currentTimeMillis() < deadline) {
-            if (Api.CANCEL.get()) break;
-            if (latch.await(250L, TimeUnit.MILLISECONDS)) break;
-        }
-
-        MAIN.post(() -> {
-            if (holder[0] != null) {
-                try {
-                    holder[0].stopLoading();
-                    holder[0].destroy();
-                } catch (Throwable ignored) {}
-                holder[0] = null;
+        // Always destroy the WebView, including interruption or timeout before initialization.
+        try {
+            long deadline = android.os.SystemClock.elapsedRealtime() + 22_000L;
+            while (android.os.SystemClock.elapsedRealtime() < deadline) {
+                if (Api.CANCEL.get()) break;
+                if (latch.await(250L, TimeUnit.MILLISECONDS)) break;
             }
-        });
+        } finally {
+            finished.set(true);
+            MAIN.post(() -> {
+                if (holder[0] != null) {
+                    try {
+                        holder[0].stopLoading();
+                        holder[0].destroy();
+                    } catch (Throwable ignored) {}
+                    holder[0] = null;
+                }
+            });
+        }
 
         if (Api.CANCEL.get()) throw new Exception("GENERATION_STOPPED");
         String out = replyRef.get();
