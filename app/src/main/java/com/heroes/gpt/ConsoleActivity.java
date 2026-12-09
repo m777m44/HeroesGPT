@@ -145,6 +145,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private Updater.Info pendingUpdateInfo = null;
     private boolean chatStarted = false;
     private boolean drawerOpen = false;
+    private Dialog messageActionsDialog;
     private boolean webEnabled = false;
     private boolean deepThinkEnabled = false;
     private boolean quickTrayOpen = false;
@@ -286,6 +287,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     @Override
     protected void onDestroy() {
+        MessageActionsSheet.dismissNow(messageActionsDialog);
+        messageActionsDialog = null;
         cancelActiveDeploys();
         BuddyGuard.detachActivityUi(this);
         if (logoBreath != null) {
@@ -2687,7 +2690,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
 
         // Sidebar labels
-        setTextIfPresent(R.id.side_brand_sub, AppLocale.t(this, "v20.0 · Unified Heroes All", "v20.0 · نظام Heroes All الموحّد"));
+        setTextIfPresent(R.id.side_brand_sub, AppLocale.t(this, "v21.0 · Unified Heroes All", "v21.0 · نظام Heroes All الموحّد"));
         setTextIfPresent(R.id.side_new_chat, AppLocale.t(this, "New chat", "محادثة جديدة"));
         setTextIfPresent(R.id.side_workspace_label, AppLocale.t(this, "WORKSPACE", "مساحة العمل"));
         setTextIfPresent(R.id.side_chat, AppLocale.t(this, "Chat", "المحادثة"));
@@ -2854,7 +2857,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         boolean isAi = m[0].equals("ai");
         boolean canRegen = isAi && !busy && lastUserText != null
                 && position == messages.size() - 1;
-        MessageActionsSheet.show(this, isAi, canRegen,
+        MessageActionsSheet.dismissNow(messageActionsDialog);
+        messageActionsDialog = MessageActionsSheet.show(this, isAi, canRegen,
                 () -> { Utils.copy(this, m[1]); Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show(); },
                 () -> speakText(m[1]), this::regenerate);
     }

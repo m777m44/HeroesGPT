@@ -12,6 +12,49 @@ final class RelayPolicy {
     static boolean canTry(int index, int limit, long elapsed, boolean cancelled) {
         return !cancelled && index < limit && (index == 0 || elapsed < BUDGET_MS);
     }
+    interface Attempt<T> { String call(T candidate) throws Exception; }
+    interface Hooks<T> {
+        void switching(T from, T to, String previousError);
+        void failed(T candidate, String error);
+    }
+    static final class Result<T> {
+        T candidate;
+        String text;
+        String lastError = "";
+        int switches;
+    }
+    static <T> Result<T> run(java.util.List<T> candidates, int requested,
+                             java.util.function.LongSupplier elapsed,
+                             java.util.function.BooleanSupplier cancelled,
+                             Attempt<T> attempt, Hooks<T> hooks) {
+        Result<T> result = new Result<>();
+        T previous = null;
+        int limit = attempts(requested, candidates.size());
+        for (int i = 0; canTry(i, limit, elapsed.getAsLong(), cancelled.getAsBoolean()); i++) {
+            T candidate = candidates.get(i);
+            if (previous != null) {
+                result.switches++;
+                hooks.switching(previous, candidate, result.lastError);
+            }
+            try {
+                String out = attempt.call(candidate);
+                if (out != null && out.trim().length() >= 2) {
+                    result.text = out.trim(); result.candidate = candidate; return result;
+                }
+                result.lastError = "Empty response";
+            } catch (Exception e) {
+                result.lastError = e.getMessage() == null ? "Network error" : e.getMessage();
+                if (result.lastError.contains("GENERATION_STOPPED") || cancelled.getAsBoolean()
+                        || Thread.currentThread().isInterrupted()) {
+                    result.lastError = "GENERATION_STOPPED"; return result;
+                }
+            }
+            hooks.failed(candidate, result.lastError);
+            previous = candidate;
+        }
+        if (cancelled.getAsBoolean()) result.lastError = "GENERATION_STOPPED";
+        return result;
+    }
     static boolean transientError(String error) {
         if (error == null) return true;
         String s = error.toLowerCase(Locale.ROOT);

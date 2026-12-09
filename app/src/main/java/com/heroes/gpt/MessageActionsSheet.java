@@ -21,10 +21,10 @@ import android.widget.TextView;
 /** Lightweight translucent sheet; background blur is available on supported Android 12+ devices. */
 final class MessageActionsSheet {
     private MessageActionsSheet() {}
-    static void show(Activity activity, boolean assistant, boolean canRegenerate,
+    static Dialog show(Activity activity, boolean assistant, boolean canRegenerate,
                      Runnable copy, Runnable speak, Runnable regenerate) {
-        if (activity.isFinishing() || activity.isDestroyed()) return;
-        Dialog dialog = new Dialog(activity);
+        if (activity.isFinishing() || activity.isDestroyed()) return null;
+        AnimatedDialog dialog = new AnimatedDialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -53,6 +53,7 @@ final class MessageActionsSheet {
         if (canRegenerate) addAction(activity, root, "↻", AppLocale.t(activity, "Regenerate", "إعادة التوليد"), dialog, regenerate);
         addAction(activity, root, "×", AppLocale.t(activity, "Close", "إغلاق"), dialog, null);
         dialog.setContentView(root);
+        dialog.root = root;
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -80,6 +81,25 @@ final class MessageActionsSheet {
         root.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
                 .setInterpolator(new DecelerateInterpolator()).setDuration(220).start();
         colors.start();
+        return dialog;
+    }
+    static void dismissNow(Dialog dialog) {
+        if (dialog instanceof AnimatedDialog) ((AnimatedDialog) dialog).dismissNow();
+        else if (dialog != null) dialog.dismiss();
+    }
+    private static final class AnimatedDialog extends Dialog {
+        View root;
+        boolean closing;
+        AnimatedDialog(Activity activity) { super(activity); }
+        @Override public void dismiss() {
+            if (closing) return;
+            if (root == null || !isShowing()) { super.dismiss(); return; }
+            closing = true;
+            root.animate().cancel();
+            root.animate().alpha(0f).scaleX(.97f).scaleY(.97f).setDuration(140)
+                    .withEndAction(this::dismissNow).start();
+        }
+        void dismissNow() { if (root != null) root.animate().cancel(); super.dismiss(); }
     }
     private static void addAction(Activity a, LinearLayout root, String icon, String label, Dialog dialog, Runnable action) {
         TextView button = new TextView(a);
@@ -96,10 +116,9 @@ final class MessageActionsSheet {
         lp.bottomMargin = dp(a, 8);
         root.addView(button, lp);
         button.setOnClickListener(v -> {
-            root.animate().alpha(0f).scaleX(.97f).scaleY(.97f).setDuration(140).withEndAction(() -> {
-                if (dialog.isShowing()) dialog.dismiss();
-                if (action != null && !a.isFinishing() && !a.isDestroyed()) action.run();
-            }).start();
+            if (dialog instanceof AnimatedDialog && ((AnimatedDialog) dialog).closing) return;
+            dialog.dismiss();
+            if (action != null && !a.isFinishing() && !a.isDestroyed()) action.run();
         });
     }
     private static int dp(Activity a, float v) { return BuddyTheme.dp(a, v); }
