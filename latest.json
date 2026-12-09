@@ -1,10 +1,10 @@
 {
-  "versionCode": 23,
-  "versionName": "23.0.0",
-  "tag": "v23.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v23.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v23.0.0/HeroesGPT-v23.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v23.0.0.apk",
-  "sha256": "05832b79b6e110163e8760db60c03ef28f8fd41e52013931159e2eeb65065283",
-  "notes": "HEROESGPT v23.0.0: تحسين الانتقال بين خدمات النماذج ومهلات الاتصال، وإصلاح بث النصوص متعددة اللغات، وتوضيح أسباب فشل المحاولة دون كشف بيانات حساسة. يعتمد التوفر على الخدمات والشبكة."
+  "versionCode": 24,
+  "versionName": "24.0.0",
+  "tag": "v24.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v24.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v24.0.0/HeroesGPT-v24.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v24.0.0.apk",
+  "sha256": "fb67f5040625a1e75793f9d1c0f38f0552bc1d78518497c8248bc37f61180df1",
+  "notes": "HEROESGPT v24.0.0: إصلاح خطأ جلسة Puter الاختيارية، وتحسين تبديل المزوّدات في البناء وعرض تشخيص آمن عند تعذّر الاتصال. يعتمد التوفر على خدمات النماذج والشبكة."
 }
