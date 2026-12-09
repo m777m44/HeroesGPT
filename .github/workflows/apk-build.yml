@@ -124,11 +124,11 @@ jobs:
           - **SHA-256:** \`${APK_SHA256}\`
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
-          ### What's New in HEROESGPT v19.0.0
-          - Added an on-device, non-executing syntax check for classic inline JavaScript and standalone JavaScript in the artifact editor. It reports unsupported module and external-script checks separately.
-          - Improved preview asset resolution, edit preservation, syntax highlighting and error reporting.
-          - Fixed GitHub tree uploads and improved binary/folder uploads, safe non-force commits, and build tracking.
-          - Updated the OTA updater for this release. Native multi-language APK toolchains and GitHub OAuth remain future work.
+          ### What's New in HEROESGPT v20.0.0
+          - Improved offline vault matching and added bounded background retrieval of a relevant reference, treated as untrusted input.
+          - Report the actual indexed project count and clarify that the quality score is heuristic, not proof of defect-free software.
+          - Do not automatically execute generated CLI code with app permissions; manual runner remains available.
+          - On-device multilingual APK builds, full automatic orchestration and GitHub OAuth are not yet complete.
 
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
@@ -173,9 +173,8 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: فحص صياغة JavaScript دون تشغيل الكود، تحسين المعاينة وحفظ التعديلات، "
-              "وإصلاح رفع ملفات ومجلدات GitHub ومتابعة البناء. فحص الوحدات والملفات الخارجية غير مشمول، "
-              "وأدوات بناء APK محليًا متعددة اللغات وOAuth غير مكتملة بعد."
+              f"HEROESGPT v{ver}: تحسين البحث في خزنة المشاريع وجلب مرجع محدود في الخلفية، وعرض حالة الفحص بوضوح. "
+              "لا يضمن التقييم خلو المشاريع من الأخطاء، وتكامل أدوات البناء متعددة اللغات وGitHub OAuth لم يكتمل بعد."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
