@@ -5,6 +5,6 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v20.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v20.0.0/HeroesGPT-v20.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v20.0.0.apk",
-  "sha256": "",
+  "sha256": "f33b46ee28849804a177a79367662f0959671f8412447781b2cd2f4000452539",
   "notes": "HEROESGPT v20.0.0: تحسين البحث في خزنة المشاريع وجلب مرجع محدود في الخلفية، وعرض حالة الفحص بوضوح. لا يضمن التقييم خلو المشاريع من الأخطاء، وتكامل أدوات البناء متعددة اللغات وGitHub OAuth لم يكتمل بعد."
 }
