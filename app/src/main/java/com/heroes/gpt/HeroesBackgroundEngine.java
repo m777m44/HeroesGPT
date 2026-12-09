@@ -86,7 +86,7 @@ public final class HeroesBackgroundEngine {
     /** Compact status text shown inside the Settings sheet's read-only system footer. */
     public static String statusSummary() {
         return "Studio Core (Time Machine · Sweep · X-ray · Vault) · Agent Heroes (10) · Puter AI ("
-                + (SilentPuterBridge.hasSession() ? "Ready" : "Auto")
+                + "Auto"
                 + ") · Keyless Search (" + SearchEngines.keylessCount() + ")"
                 + " · Hub (" + (hubReady ? indexedRepos + " projects" : (warmupFinished ? "Unavailable" : "Warming")) + ")";
     }
