@@ -46,6 +46,9 @@ android {
 }
 
 dependencies {
+    androidTestImplementation 'androidx.test:core:1.5.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test:runner:1.5.2'
     implementation 'org.tukaani:xz:1.9'
     implementation 'org.apache.commons:commons-compress:1.26.2'
 }

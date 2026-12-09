@@ -83,6 +83,15 @@ public class Api {
     }
 
     public static String chat(Provider p, String system, String userContent) throws Exception {
+        return chatRequest(p, system, userContent);
+    }
+
+    /** OpenAI-compatible multimodal request (text + image_url content parts). */
+    public static String chatParts(Provider p, String system, JSONArray content) throws Exception {
+        return chatRequest(p, system, content);
+    }
+
+    private static String chatRequest(Provider p, String system, Object userContent) throws Exception {
         Exception last = null;
         for (int attempt = 0; attempt < 3; attempt++) {
             long started = System.currentTimeMillis();
@@ -94,7 +103,11 @@ public class Api {
             } catch (Exception e) {
                 NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
                         len(system) + len(userContent), 0);
-                if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
+                if (cancelRequested() || String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                    if (!String.valueOf(e.getMessage()).contains("GENERATION_STOPPED"))
+                        throw new java.io.IOException("GENERATION_STOPPED");
+                    throw e;
+                }
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = NetworkFailure.noRetry(e);
                 boolean retryable = !httpNoRetry;
@@ -123,7 +136,11 @@ public class Api {
             } catch (Exception e) {
                 NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
                         len(system) + len(userContent), 0);
-                if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
+                if (cancelRequested() || String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                    if (!String.valueOf(e.getMessage()).contains("GENERATION_STOPPED"))
+                        throw new java.io.IOException("GENERATION_STOPPED");
+                    throw e;
+                }
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = NetworkFailure.noRetry(e);
                 if (!httpNoRetry) {
@@ -162,7 +179,10 @@ public class Api {
         }
     }
 
-    private static int len(String s) { return s == null ? 0 : s.length(); }
+    private static int len(Object s) {
+        if (s == null) return 0;
+        return s instanceof String ? ((String) s).length() : s.toString().length();
+    }
 
     private static Exception friendlyNetwork(Exception e) {
         // Preserve the original cause without nesting Exception.toString() in the UI.
@@ -242,6 +262,9 @@ public class Api {
                     : CloudflareChat.chat(p.model, system, userContent, connectMs, readMs);
         }
         if ("qwen_guest".equalsIgnoreCase(kind)) {
+            if (!(userContent instanceof String)) {
+                throw new Exception("Qwen Guest does not accept multimodal content");
+            }
             android.content.Context c = App.context();
             String res = QwenGuest.chat(c, p, system, userContent, live, connectMs, readMs);
             if (deltas != null && res != null && !res.isEmpty()) deltas.onTextDelta(res);
@@ -329,7 +352,9 @@ public class Api {
         if (freePoll) markFreeCall();
         int code = conn.getResponseCode();
         InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        attachInput(is);
         String serverType = conn.getHeaderField("Content-Type");
+        throwIfCancelled();
 
         if (stream && code < 400 && serverType != null && serverType.contains("text/event-stream")) {
             String text = readStreaming(is, live, deltas);
@@ -630,7 +655,9 @@ public class Api {
         conn.setReadTimeout(readMs);
         conn.setRequestProperty("User-Agent", "HeroesGPT/11.0 (Android)");
         int code = conn.getResponseCode();
-        String response = read(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
+        InputStream replyStream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        attachInput(replyStream);
+        String response = read(replyStream);
         conn.disconnect();
         if (code >= 400) throw new Exception(friendly(code, response, false));
 

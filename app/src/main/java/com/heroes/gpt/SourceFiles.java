@@ -128,6 +128,38 @@ public class SourceFiles {
         return "library-bundle.tar.xz";
     }
 
+    /** Read a bounded set of UTF-8 text entries from one bundled tar.xz archive. */
+    public static java.util.Map<String, String> readTextEntries(Context c, String archivePath,
+                                                                 String prefix, int maxEntries,
+                                                                 long maxTotalBytes) throws Exception {
+        java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+        TarArchiveInputStream tar = null;
+        long total = 0;
+        try {
+            tar = new TarArchiveInputStream(new XZCompressorInputStream(c.getAssets().open(archivePath)));
+            TarArchiveEntry entry;
+            while ((entry = tar.getNextTarEntry()) != null && out.size() < maxEntries) {
+                String name = entry.getName();
+                if (!entry.isFile() || name == null || !name.startsWith(prefix)) continue;
+                if (entry.getSize() > 2L * 1024 * 1024 || total + entry.getSize() > maxTotalBytes) continue;
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = tar.read(buf)) > 0) {
+                    bos.write(buf, 0, n);
+                    total += n;
+                    if (total > maxTotalBytes) break;
+                }
+                if (total <= maxTotalBytes) {
+                    out.put(name, new String(bos.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+                }
+            }
+        } finally {
+            if (tar != null) try { tar.close(); } catch (Exception ignored) { }
+        }
+        return out;
+    }
+
     public static String readAsset(Context c, String path) throws Exception {
         InputStream in = null;
         Exception directFailure = null;

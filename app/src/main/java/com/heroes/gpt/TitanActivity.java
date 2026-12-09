@@ -441,6 +441,47 @@ public class TitanActivity extends Activity {
         super.onBackPressed();
     }
 
+    private void grantMediaRequest(PermissionRequest request) {
+        if (request == null) return;
+        try {
+            java.util.List<String> grant = new java.util.ArrayList<>();
+            for (String resource : request.getResources()) {
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)
+                        && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    grant.add(resource);
+                }
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)
+                        && checkSelfPermission(android.Manifest.permission.CAMERA)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    grant.add(resource);
+                }
+            }
+            if (grant.isEmpty()) request.deny();
+            else request.grant(grant.toArray(new String[0]));
+        } catch (Exception e) {
+            request.deny();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != MEDIA_PERMISSION) return;
+        PermissionRequest request = pendingMediaRequest;
+        pendingMediaRequest = null;
+        if (request == null) return;
+        grantMediaRequest(request);
+        for (int result : grantResults) {
+            if (result != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Microphone or camera permission was not granted",
+                        Toast.LENGTH_SHORT).show());
+                break;
+            }
+        }
+    }
+
     @Override
     protected void onDestroy() {
         if (pendingAudioPermission != null) {

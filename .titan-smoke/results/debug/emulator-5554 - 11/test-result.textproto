@@ -1,0 +1,68 @@
+# 2026-12-06T21:16:40.209774758Z:
+test_suite_meta_data {
+  scheduled_test_case_count: 1
+}
+test_status: PASSED
+test_result {
+  test_case {
+    test_class: "TitanIntegrationTest"
+    test_package: "com.heroes.gpt"
+    test_method: "testTitanAdapterAgainstAndroidRuntime"
+    start_time {
+      seconds: 1796591798
+      nanos: 24000000
+    }
+    end_time {
+      seconds: 1796591799
+      nanos: 455000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/logcat-com.heroes.gpt.TitanIntegrationTest-testTitanAdapterAgainstAndroidRuntime.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+output_artifact {
+  label {
+    label: "test-results.log"
+    namespace: "com.google.testing.platform.runtime.android.driver.AndroidInstrumentationDriver"
+  }
+  source_path {
+    path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/testlog/test-results.log"
+  }
+  type: TEST_DATA
+  mime_type: "text/plain"
+}

@@ -1,0 +1,4 @@
+instrumentation_rc=0
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32402
+titan_ui_boot=0

@@ -1,0 +1,417 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:javaPreCompileDebug
+> Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugManifest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:processDebugManifestForPackage
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:processDebugResources
+> Task :app:mergeDebugAssets
+
+> Task :app:compileDebugJavaWithJavac
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:573: error: constructor ApiError in class ApiError cannot be applied to given types;
+                throw new ApiError("Enter a valid email and a password of 8+ characters");
+                      ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:621: error: constructor ApiError in class ApiError cannot be applied to given types;
+                        throw new ApiError("Bad image");
+                              ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:628: error: constructor ApiError in class ApiError cannot be applied to given types;
+                            admin.optString("salt"))) throw new ApiError("Current password is wrong");
+                                                            ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:629: error: constructor ApiError in class ApiError cannot be applied to given types;
+                    if (next.length() < 8) throw new ApiError("Password needs 8+ characters");
+                                                 ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:630: error: constructor ApiError in class ApiError cannot be applied to given types;
+                    if (next.length() > 256) throw new ApiError("Password too long");
+                                                   ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:741: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (!name.matches("^[A-Za-z_][A-Za-z0-9_]{0,40}$")) throw new ApiError("Invalid provider name");
+                                                                  ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:743: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (!kind.equals("openai") && !kind.equals("anthropic")) throw new ApiError("Unsupported type");
+                                                                       ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:745: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (!base.isEmpty() && !base.matches("^https?://.*")) throw new ApiError("URL must start with http:// or https://");
+                                                                    ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:863: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (name == null || name.trim().isEmpty() || name.length() > 120) throw new ApiError("Bad model name");
+                                                                                ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:864: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (providerConfig(provider) == null) throw new ApiError("No such provider. Add it first.");
+                                                    ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:867: error: constructor ApiError in class ApiError cannot be applied to given types;
+            if (name.equals(m.optString("name")) && provider.equals(m.optString("provider"))) throw new ApiError("Model already added");
+                                                                                                    ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1112: error: constructor ApiError in class ApiError cannot be applied to given types;
+            catch (Exception e) { throw new ApiError(e.getMessage()); }
+                                        ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1123: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (desc.isEmpty()) throw new ApiError("Add a description");
+                                  ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1130: error: constructor ApiError in class ApiError cannot be applied to given types;
+            catch (Exception e) { throw new ApiError(e.getMessage()); }
+                                        ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1139: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (content.isEmpty()) throw new ApiError("Add the skill content");
+                                     ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1144: error: constructor ApiError in class ApiError cannot be applied to given types;
+            catch (Exception e) { throw new ApiError(e.getMessage()); }
+                                        ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1252: error: constructor ApiError in class ApiError cannot be applied to given types;
+            if (lastUser < 0) throw new ApiError("Nothing to regenerate");
+                                    ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1354: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (from.isEmpty() || to.isEmpty()) throw new ApiError("Project name required");
+                                                  ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1358: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (!src.renameTo(dst)) throw new ApiError("Couldn't rename the folder");
+                                      ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1446: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (raw.length == 0) throw new ApiError("Empty file");
+                                   ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1573: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (!name.matches("^[a-z0-9][a-z0-9_-]{0,60}$")) throw new ApiError("Bad skill name");
+                                                               ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1640: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (!name.matches("^[A-Za-z0-9][A-Za-z0-9_-]{0,50}$")) throw new ApiError("Bad tool name");
+                                                                     ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1688: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (!name.matches("^[A-Za-z0-9_-]+\\.py$")) throw new ApiError("Python filename required");
+                                                          ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1847: error: constructor ApiError in class ApiError cannot be applied to given types;
+            throw new ApiError("Model name: letters, digits, - _ .");
+                  ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1850: error: constructor ApiError in class ApiError cannot be applied to given types;
+            throw new ApiError("Repo must be owner/repo on HuggingFace");
+                  ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1853: error: constructor ApiError in class ApiError cannot be applied to given types;
+            throw new ApiError("A local model with this name exists");
+                  ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1857: error: constructor ApiError in class ApiError cannot be applied to given types;
+            throw new ApiError("A local model with this name exists");
+                  ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1885: error: constructor ApiError in class ApiError cannot be applied to given types;
+        if (repo == null || !repo.matches("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")) throw new ApiError("Bad repo");
+                                                                                      ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1933: error: constructor ApiError in class ApiError cannot be applied to given types;
+            throw new ApiError("Bad GGUF filename");
+                  ^
+  required: String,int
+  found:    String
+  reason: actual and formal argument lists differ in length
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:2222: error: cannot find symbol
+        JSONObject row = langs.optJSONObject(ext);
+                              ^
+  symbol:   method optJSONObject(String)
+  location: variable langs of type Map<String,JSONObject>
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+30 errors
+
+> Task :app:compileDebugJavaWithJavac FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796587130224.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/HeroesGPT/HeroesGPT/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugJavaWithJavac' (registered by plugin 'com.android.internal.application').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:573: error: constructor ApiError in class ApiError cannot be applied to given types;
+                  throw new ApiError("Enter a valid email and a password of 8+ characters");
+                        ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:621: error: constructor ApiError in class ApiError cannot be applied to given types;
+                          throw new ApiError("Bad image");
+                                ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:628: error: constructor ApiError in class ApiError cannot be applied to given types;
+                              admin.optString("salt"))) throw new ApiError("Current password is wrong");
+                                                              ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:629: error: constructor ApiError in class ApiError cannot be applied to given types;
+                      if (next.length() < 8) throw new ApiError("Password needs 8+ characters");
+                                                   ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:630: error: constructor ApiError in class ApiError cannot be applied to given types;
+                      if (next.length() > 256) throw new ApiError("Password too long");
+                                                     ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:741: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (!name.matches("^[A-Za-z_][A-Za-z0-9_]{0,40}$")) throw new ApiError("Invalid provider name");
+                                                                    ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:743: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (!kind.equals("openai") && !kind.equals("anthropic")) throw new ApiError("Unsupported type");
+                                                                         ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:745: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (!base.isEmpty() && !base.matches("^https?://.*")) throw new ApiError("URL must start with http:// or https://");
+                                                                      ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:863: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (name == null || name.trim().isEmpty() || name.length() > 120) throw new ApiError("Bad model name");
+                                                                                  ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:864: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (providerConfig(provider) == null) throw new ApiError("No such provider. Add it first.");
+                                                      ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:867: error: constructor ApiError in class ApiError cannot be applied to given types;
+              if (name.equals(m.optString("name")) && provider.equals(m.optString("provider"))) throw new ApiError("Model already added");
+                                                                                                      ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1112: error: constructor ApiError in class ApiError cannot be applied to given types;
+              catch (Exception e) { throw new ApiError(e.getMessage()); }
+                                          ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1123: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (desc.isEmpty()) throw new ApiError("Add a description");
+                                    ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1130: error: constructor ApiError in class ApiError cannot be applied to given types;
+              catch (Exception e) { throw new ApiError(e.getMessage()); }
+                                          ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1139: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (content.isEmpty()) throw new ApiError("Add the skill content");
+                                       ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1144: error: constructor ApiError in class ApiError cannot be applied to given types;
+              catch (Exception e) { throw new ApiError(e.getMessage()); }
+                                          ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1252: error: constructor ApiError in class ApiError cannot be applied to given types;
+              if (lastUser < 0) throw new ApiError("Nothing to regenerate");
+                                      ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1354: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (from.isEmpty() || to.isEmpty()) throw new ApiError("Project name required");
+                                                    ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1358: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (!src.renameTo(dst)) throw new ApiError("Couldn't rename the folder");
+                                        ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1446: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (raw.length == 0) throw new ApiError("Empty file");
+                                     ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1573: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (!name.matches("^[a-z0-9][a-z0-9_-]{0,60}$")) throw new ApiError("Bad skill name");
+                                                                 ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1640: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (!name.matches("^[A-Za-z0-9][A-Za-z0-9_-]{0,50}$")) throw new ApiError("Bad tool name");
+                                                                       ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1688: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (!name.matches("^[A-Za-z0-9_-]+\\.py$")) throw new ApiError("Python filename required");
+                                                            ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1847: error: constructor ApiError in class ApiError cannot be applied to given types;
+              throw new ApiError("Model name: letters, digits, - _ .");
+                    ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1850: error: constructor ApiError in class ApiError cannot be applied to given types;
+              throw new ApiError("Repo must be owner/repo on HuggingFace");
+                    ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1853: error: constructor ApiError in class ApiError cannot be applied to given types;
+              throw new ApiError("A local model with this name exists");
+                    ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1857: error: constructor ApiError in class ApiError cannot be applied to given types;
+              throw new ApiError("A local model with this name exists");
+                    ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1885: error: constructor ApiError in class ApiError cannot be applied to given types;
+          if (repo == null || !repo.matches("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")) throw new ApiError("Bad repo");
+                                                                                        ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1933: error: constructor ApiError in class ApiError cannot be applied to given types;
+              throw new ApiError("Bad GGUF filename");
+                    ^
+    required: String,int
+    found:    String
+    reason: actual and formal argument lists differ in length
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:2222: error: cannot find symbol
+          JSONObject row = langs.optJSONObject(ext);
+                                ^
+    symbol:   method optJSONObject(String)
+    location: variable langs of type Map<String,JSONObject>
+  Note: Some input files use or override a deprecated API.
+  Note: Recompile with -Xlint:deprecation for details.
+  Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
+  Note: Recompile with -Xlint:unchecked for details.
+  30 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 22s
+17 actionable tasks: 17 executed

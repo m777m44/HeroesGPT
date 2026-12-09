@@ -205,6 +205,7 @@ public class QwenGuest {
         }
 
         InputStream is = conn.getInputStream();
+        Api.attachInput(is);
         StringBuilder answer = new StringBuilder();
         StringBuilder raw = new StringBuilder();
         StringBuilder lastThink = new StringBuilder();

@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.heroes.gpt/.ConsoleActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.heroes.gpt/.ConsoleActivity
+TotalTime: 935
+WaitTime: 938
+Complete
