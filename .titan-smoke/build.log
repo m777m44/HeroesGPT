@@ -19,71 +19,336 @@ Daemon will be stopped at the end of the build
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
-> Task :app:processDebugManifestForPackage
-> Task :app:processDebugResources
 > Task :app:desugarDebugFileDependencies
-> Task :app:compressDebugAssets
-
-> Task :app:compileDebugJavaWithJavac
-Note: Some input files use or override a deprecated API.
-Note: Recompile with -Xlint:deprecation for details.
-Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
-Note: Recompile with -Xlint:unchecked for details.
-
-> Task :app:dexBuilderDebug
 > Task :app:processDebugJavaRes NO-SOURCE
-> Task :app:mergeDebugStartupProfile
-> Task :app:mergeDebugGlobalSynthetics
+> Task :app:processDebugManifestForPackage
 > Task :app:checkDebugDuplicateClasses
-> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugStartupProfile
+> Task :app:mergeDebugJavaResource
 > Task :app:mergeLibDexDebug
+> Task :app:mergeDebugJniLibFolders
 > Task :app:mergeDebugNativeLibs NO-SOURCE
 > Task :app:stripDebugDebugSymbols NO-SOURCE
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
-> Task :app:bundleDebugClassesToCompileJar
 > Task :app:preDebugAndroidTestBuild SKIPPED
 > Task :app:javaPreCompileDebugAndroidTest
-> Task :app:mergeDebugJavaResource
-> Task :app:mergeProjectDexDebug
+> Task :app:processDebugResources
+> Task :app:compressDebugAssets
 > Task :app:mergeExtDexDebug
 > Task :app:checkDebugAndroidTestAarMetadata
-> Task :app:generateDebugAndroidTestResValues
-> Task :app:mapDebugAndroidTestSourceSetPaths
-> Task :app:generateDebugAndroidTestResources
-> Task :app:mergeDebugAndroidTestResources
-> Task :app:processDebugAndroidTestManifest
-> Task :app:mergeDebugAndroidTestShaders
-> Task :app:compileDebugAndroidTestShaders NO-SOURCE
-> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
-> Task :app:mergeDebugAndroidTestAssets
-> Task :app:compressDebugAndroidTestAssets
-> Task :app:desugarDebugAndroidTestFileDependencies
-> Task :app:processDebugAndroidTestJavaRes NO-SOURCE
-> Task :app:processDebugAndroidTestResources
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
-> Task :app:mergeDebugAndroidTestJavaResource
-> Task :app:compileDebugAndroidTestJavaWithJavac
-> Task :app:dexBuilderDebugAndroidTest
-> Task :app:mergeDebugAndroidTestGlobalSynthetics
-> Task :app:mergeDebugAndroidTestJniLibFolders
-> Task :app:checkDebugAndroidTestDuplicateClasses
-> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
-> Task :app:mergeLibDexDebugAndroidTest
-> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
-> Task :app:validateSigningDebugAndroidTest
-> Task :app:writeDebugAndroidTestSigningConfigVersions
-> Task :app:mergeProjectDexDebugAndroidTest
-> Task :app:mergeExtDexDebugAndroidTest
-> Task :app:packageDebugAndroidTest
-> Task :app:createDebugAndroidTestApkListingFileRedirect
-> Task :app:assembleDebugAndroidTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796593074095.json
+
+> Task :app:compileDebugJavaWithJavac
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:2615: error: cannot find symbol
+        volatile Api.CancelScope cancelScope;
+                    ^
+  symbol:   class CancelScope
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanActivity.java:468: error: method onRequestPermissionsResult(int,String[],int[]) is already defined in class TitanActivity
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+                ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:954: error: cannot find symbol
+        if (preservedNative) kind = oldKind;
+            ^
+  symbol:   variable preservedNative
+  location: class TitanServer
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:954: error: cannot find symbol
+        if (preservedNative) kind = oldKind;
+                                    ^
+  symbol:   variable oldKind
+  location: class TitanServer
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1220: error: cannot find symbol
+        Api.attachInput(responseStream);
+           ^
+  symbol:   method attachInput(InputStream)
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1259: error: cannot find symbol
+            Api.throwIfCancelled();
+               ^
+  symbol:   method throwIfCancelled()
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1685: error: cannot find symbol
+        while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+                     ^
+  symbol:   variable data
+  location: class TitanServer
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1685: error: cannot find symbol
+        while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+                                                 ^
+  symbol:   variable data
+  location: class TitanServer
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1685: error: cannot find symbol
+        while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+                                                            ^
+  symbol:   variable data
+  location: class TitanServer
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1687: error: cannot find symbol
+        if (off < data.length) data = java.util.Arrays.copyOf(data, off);
+                  ^
+  symbol:   variable data
+  location: class TitanServer
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1687: error: cannot find symbol
+        if (off < data.length) data = java.util.Arrays.copyOf(data, off);
+                               ^
+  symbol:   variable data
+  location: class TitanServer
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1687: error: cannot find symbol
+        if (off < data.length) data = java.util.Arrays.copyOf(data, off);
+                                                              ^
+  symbol:   variable data
+  location: class TitanServer
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1693: error: cannot find symbol
+        sendBytes(out, 200, data, type, extra);
+                            ^
+  symbol:   variable data
+  location: class TitanServer
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:2704: error: cannot find symbol
+            Api.CancelScope scope = cancelScope;
+               ^
+  symbol:   class CancelScope
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:2711: error: cannot find symbol
+            Api.CancelScope scope = Api.openCancelScope();
+               ^
+  symbol:   class CancelScope
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:2711: error: cannot find symbol
+            Api.CancelScope scope = Api.openCancelScope();
+                                       ^
+  symbol:   method openCancelScope()
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:3074: error: cannot find symbol
+                    appendAttachments(message, chat, atts, attachmentBudget);
+                    ^
+  symbol:   method appendAttachments(StringBuilder,JSONObject,JSONArray,int[])
+  location: class TitanServer.TitanRun
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:99: error: incompatible types: Object cannot be converted to String
+                String result = chatOnce(p, system, userContent, false, null, null);
+                                                    ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:106: error: cannot find symbol
+                if (cancelRequested() || String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                    ^
+  symbol:   method cancelRequested()
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:139: error: cannot find symbol
+                if (cancelRequested() || String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                    ^
+  symbol:   method cancelRequested()
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:355: error: cannot find symbol
+        attachInput(is);
+        ^
+  symbol:   method attachInput(InputStream)
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:357: error: cannot find symbol
+        throwIfCancelled();
+        ^
+  symbol:   method throwIfCancelled()
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:659: error: cannot find symbol
+        attachInput(replyStream);
+        ^
+  symbol:   method attachInput(InputStream)
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanStore.java:284: error: cannot find symbol
+            storageHealthy = false;
+            ^
+  symbol:   variable storageHealthy
+  location: class TitanStore
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanStore.java:342: error: cannot find symbol
+            if (!storageHealthy) return;
+                 ^
+  symbol:   variable storageHealthy
+  location: class TitanStore
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/QwenGuest.java:208: error: cannot find symbol
+        Api.attachInput(is);
+           ^
+  symbol:   method attachInput(InputStream)
+  location: class Api
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanActivity.java:470: error: cannot find symbol
+        if (requestCode != MEDIA_PERMISSION) return;
+                           ^
+  symbol:   variable MEDIA_PERMISSION
+  location: class TitanActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanActivity.java:471: error: cannot find symbol
+        PermissionRequest request = pendingMediaRequest;
+                                    ^
+  symbol:   variable pendingMediaRequest
+  location: class TitanActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanActivity.java:472: error: cannot find symbol
+        pendingMediaRequest = null;
+        ^
+  symbol:   variable pendingMediaRequest
+  location: class TitanActivity
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+29 errors
+
+> Task :app:compileDebugJavaWithJavac FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796850869086.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/HeroesGPT/HeroesGPT/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugJavaWithJavac' (registered by plugin 'com.android.internal.application').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:2615: error: cannot find symbol
+          volatile Api.CancelScope cancelScope;
+                      ^
+    symbol:   class CancelScope
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanActivity.java:468: error: method onRequestPermissionsResult(int,String[],int[]) is already defined in class TitanActivity
+      public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+                  ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:954: error: cannot find symbol
+          if (preservedNative) kind = oldKind;
+              ^
+    symbol:   variable preservedNative
+    location: class TitanServer
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:954: error: cannot find symbol
+          if (preservedNative) kind = oldKind;
+                                      ^
+    symbol:   variable oldKind
+    location: class TitanServer
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1220: error: cannot find symbol
+          Api.attachInput(responseStream);
+             ^
+    symbol:   method attachInput(InputStream)
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1259: error: cannot find symbol
+              Api.throwIfCancelled();
+                 ^
+    symbol:   method throwIfCancelled()
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1685: error: cannot find symbol
+          while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+                       ^
+    symbol:   variable data
+    location: class TitanServer
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1685: error: cannot find symbol
+          while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+                                                   ^
+    symbol:   variable data
+    location: class TitanServer
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1685: error: cannot find symbol
+          while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+                                                              ^
+    symbol:   variable data
+    location: class TitanServer
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1687: error: cannot find symbol
+          if (off < data.length) data = java.util.Arrays.copyOf(data, off);
+                    ^
+    symbol:   variable data
+    location: class TitanServer
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1687: error: cannot find symbol
+          if (off < data.length) data = java.util.Arrays.copyOf(data, off);
+                                 ^
+    symbol:   variable data
+    location: class TitanServer
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1687: error: cannot find symbol
+          if (off < data.length) data = java.util.Arrays.copyOf(data, off);
+                                                                ^
+    symbol:   variable data
+    location: class TitanServer
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:1693: error: cannot find symbol
+          sendBytes(out, 200, data, type, extra);
+                              ^
+    symbol:   variable data
+    location: class TitanServer
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:2704: error: cannot find symbol
+              Api.CancelScope scope = cancelScope;
+                 ^
+    symbol:   class CancelScope
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:2711: error: cannot find symbol
+              Api.CancelScope scope = Api.openCancelScope();
+                 ^
+    symbol:   class CancelScope
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:2711: error: cannot find symbol
+              Api.CancelScope scope = Api.openCancelScope();
+                                         ^
+    symbol:   method openCancelScope()
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanServer.java:3074: error: cannot find symbol
+                      appendAttachments(message, chat, atts, attachmentBudget);
+                      ^
+    symbol:   method appendAttachments(StringBuilder,JSONObject,JSONArray,int[])
+    location: class TitanServer.TitanRun
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:99: error: incompatible types: Object cannot be converted to String
+                  String result = chatOnce(p, system, userContent, false, null, null);
+                                                      ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:106: error: cannot find symbol
+                  if (cancelRequested() || String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                      ^
+    symbol:   method cancelRequested()
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:139: error: cannot find symbol
+                  if (cancelRequested() || String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                      ^
+    symbol:   method cancelRequested()
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:355: error: cannot find symbol
+          attachInput(is);
+          ^
+    symbol:   method attachInput(InputStream)
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:357: error: cannot find symbol
+          throwIfCancelled();
+          ^
+    symbol:   method throwIfCancelled()
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/Api.java:659: error: cannot find symbol
+          attachInput(replyStream);
+          ^
+    symbol:   method attachInput(InputStream)
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanStore.java:284: error: cannot find symbol
+              storageHealthy = false;
+              ^
+    symbol:   variable storageHealthy
+    location: class TitanStore
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanStore.java:342: error: cannot find symbol
+              if (!storageHealthy) return;
+                   ^
+    symbol:   variable storageHealthy
+    location: class TitanStore
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/QwenGuest.java:208: error: cannot find symbol
+          Api.attachInput(is);
+             ^
+    symbol:   method attachInput(InputStream)
+    location: class Api
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanActivity.java:470: error: cannot find symbol
+          if (requestCode != MEDIA_PERMISSION) return;
+                             ^
+    symbol:   variable MEDIA_PERMISSION
+    location: class TitanActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanActivity.java:471: error: cannot find symbol
+          PermissionRequest request = pendingMediaRequest;
+                                      ^
+    symbol:   variable pendingMediaRequest
+    location: class TitanActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TitanActivity.java:472: error: cannot find symbol
+          pendingMediaRequest = null;
+          ^
+    symbol:   variable pendingMediaRequest
+    location: class TitanActivity
+  Note: Some input files use or override a deprecated API.
+  Note: Recompile with -Xlint:deprecation for details.
+  Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
+  Note: Recompile with -Xlint:unchecked for details.
+  Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+  29 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
 
@@ -91,6 +356,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 44s
-59 actionable tasks: 59 executed
-Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+BUILD FAILED in 36s
+30 actionable tasks: 30 executed
