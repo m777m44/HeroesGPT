@@ -143,7 +143,7 @@ public final class OmegaInternalTools {
             for (int i = 0; i < idx.length() && hits.size() < 4; i++) {
                 JSONObject o = idx.optJSONObject(i);
                 if (o == null) continue;
-                String name = o.optString("name", o.optString("id", ""));
+                String name = o.optString("name", o.optString("repo", o.optString("id", "")));
                 String desc = o.optString("description", o.optString("summary", ""));
                 String hay = (name + " " + desc).toLowerCase(Locale.ROOT);
                 for (String w : words) {
@@ -177,8 +177,8 @@ public final class OmegaInternalTools {
                 cachedVaultIndex = new JSONArray(raw);
             } else {
                 JSONObject o = new JSONObject(raw);
-                JSONArray a = o.optJSONArray("repos");
-                if (a == null) a = o.optJSONArray("projects");
+                JSONArray a = o.optJSONArray("projects");
+                if (a == null) a = o.optJSONArray("repos");
                 cachedVaultIndex = a != null ? a : new JSONArray();
             }
         } catch (Throwable t) {

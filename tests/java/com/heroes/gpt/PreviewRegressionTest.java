@@ -38,6 +38,12 @@ public final class PreviewRegressionTest {
         check(scripts.scripts.get(0).source.contains("let x = ;"), "source preserved for syntax check");
         check(scripts.skipped == 2, "module/external scripts excluded");
         check(WebScriptDiagnostics.extract("const x = 1;", "js").scripts.size() == 1, "standalone script");
-        System.out.println("Preview regression tests passed");
+        java.util.Set<String> keywords = VaultQuery.keywords("ابني تطبيق حاسبة علمية");
+        check(keywords.contains("calculator"), "Arabic task maps to calculator");
+        check(VaultQuery.score("project/templates/calculator/app.js", keywords) > 0, "relevant vault reference");
+        check(VaultQuery.score("project/test/calculator.js", keywords) == 0, "test source skipped");
+        check(VaultQuery.score("project/templates/notes/app.js", keywords) == 0, "irrelevant source skipped");
+        check(VaultQuery.keywords("build an android application").isEmpty(), "generic terms do not select arbitrary files");
+        System.out.println("Preview and vault query regression tests passed");
     }
 }
