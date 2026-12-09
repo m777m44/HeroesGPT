@@ -43,41 +43,16 @@ jobs:
           echo "Signed APK size: $APK_SIZE bytes (v${VERSION} code ${VCODE})"
           test "$APK_SIZE" -le 104857600
 
-      - name: Capture release failure
+      - name: Upload release build log on failure
         if: failure()
-        run: |
-          mkdir -p .ci-logs
-          cp /tmp/release-build.log .ci-logs/release-${GITHUB_SHA}.log || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .ci-logs
-          git commit -m "ci: capture release failure [skip ci]" || true
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push origin HEAD:"${GITHUB_REF_NAME}" || true
-      - name: Store signed APK & sha256 on branch
-        run: |
-          APK="app/build/outputs/apk/release/app-release.apk"
-          VERSION=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle)
-          SHORT_VERSION=$(printf '%s' "$VERSION" | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')
-          SHA=$(sha256sum "$APK" | awk '{print $1}')
-          echo "APK SHA-256: $SHA"
-          mkdir -p apk
-          cp "$APK" apk/HeroesGPT.apk
-          cp "$APK" "apk/HeroesGPT-v${VERSION}.apk"
-          cp "$APK" "apk/HeroesGPT-v${SHORT_VERSION}.apk"
-          python3 - "$SHA" "$VERSION" <<'PY'
-          import json, sys, pathlib
-          sha, ver = sys.argv[1], sys.argv[2]
-          p = pathlib.Path("latest.json")
-          if p.exists():
-              data = json.loads(p.read_text(encoding="utf-8"))
-              if data.get("versionName") == ver:
-                  data["sha256"] = sha
-                  p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apk latest.json
-          git commit -m "release: signed v${VERSION} APK (sha256 ${SHA:0:12}) [skip ci]" || true
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push origin HEAD:"${GITHUB_REF_NAME}"
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-build-log
+          path: /tmp/release-build.log
+          if-no-files-found: ignore
+      - name: Upload verified branch APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HeroesGPT-signed-branch-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
