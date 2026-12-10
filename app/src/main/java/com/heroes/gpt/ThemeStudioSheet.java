@@ -67,12 +67,14 @@ public final class ThemeStudioSheet {
             LinearLayout titleCol = new LinearLayout(activity);
             titleCol.setOrientation(LinearLayout.VERTICAL);
             TextView title = new TextView(activity);
-            title.setText("🎨 HEROESGPT Theme Studio");
+            title.setText(AppLocale.t(activity, "🎨 Themes & backgrounds", "🎨 المظاهر والخلفيات"));
             title.setTextColor(text);
             title.setTextSize(17f);
             title.setTypeface(BuddyTheme.sans(activity), Typeface.BOLD);
             TextView sub = new TextView(activity);
-            sub.setText(BuddyTheme.PRESETS.length + " ثيم من كل المصادر · ألوان متحركة · أشكال وخلفيات حية");
+            sub.setText(AppLocale.isArabic(activity)
+                    ? (BuddyTheme.PRESETS.length + " مظهرًا · خلفيات وصور · فقاعات ثلاثية الأبعاد")
+                    : (BuddyTheme.PRESETS.length + " themes · wallpapers and your own picture · 3D bubbles"));
             sub.setTextColor(dim);
             sub.setTextSize(11.5f);
             titleCol.addView(title);
@@ -80,7 +82,7 @@ public final class ThemeStudioSheet {
             head.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView close = new TextView(activity);
-            close.setText("✓ تم");
+            close.setText(AppLocale.t(activity, "✓ Done", "✓ تم"));
             close.setTextColor(Color.WHITE);
             close.setTextSize(12f);
             close.setTypeface(null, Typeface.BOLD);
@@ -107,57 +109,80 @@ public final class ThemeStudioSheet {
                 rebuildRef[0].run();
             }));
 
-            // Animated background row
-            body.addView(sectionLabel(activity, "الخلفية المتحركة · ANIMATED BACKDROP"));
-            body.addView(segmentRow(activity, BuddyTheme.BG_ANIMS,
-                    new String[]{"✨ شفق", "🫧 فقاعات", "🌐 شبكة", "⬛ ثابت"},
-                    BuddyTheme.getBgAnim(activity), val -> {
-                        BuddyTheme.setBgAnim(activity, val);
-                        if (onChanged != null) onChanged.run();
-                        rebuildRef[0].run();
-                    }));
+            // v28: chat wallpaper (bundled pictures, gradients, or a picture from the gallery)
+            body.addView(sectionLabel(activity, AppLocale.t(activity,
+                    "CHAT BACKGROUND · 3D BUBBLES OVER IT", "خلفية المحادثة · فوقها فقاعات ثلاثية الأبعاد")));
+            body.addView(buildWallpaperStrip(activity, () -> {
+                if (onChanged != null) onChanged.run();
+                rebuildRef[0].run();
+            }));
 
-            // Card shape row
-            body.addView(sectionLabel(activity, "شكل البطاقات · CARD STYLE"));
-            body.addView(segmentRow(activity, BuddyTheme.SHAPES,
-                    new String[]{"ناعم", "كبسولة", "حاد تقني", "زجاجي"},
-                    BuddyTheme.getShape(activity), val -> {
-                        BuddyTheme.setShape(activity, val);
-                        if (onChanged != null) onChanged.run();
-                        rebuildRef[0].run();
-                    }));
-
-            // Surface row
-            body.addView(sectionLabel(activity, "السطح الداكن · SURFACE"));
-            body.addView(segmentRow(activity, BuddyTheme.SURFACES, BuddyTheme.SURFACE_NAMES,
-                    BuddyTheme.getSurface(activity), val -> {
-                        BuddyTheme.setSurface(activity, val);
-                        BuddyTheme.applyWindowBars(activity);
-                        if (onChanged != null) onChanged.run();
-                        rebuildRef[0].run();
-                    }));
-
-            // Motion speed row
-            body.addView(sectionLabel(activity, "سرعة الأنيميشن · MOTION"));
-            body.addView(segmentRow(activity, BuddyTheme.MOTIONS,
-                    new String[]{"سلس 60fps", "سريع", "مخفف"},
-                    BuddyTheme.getMotion(activity), val -> {
-                        BuddyTheme.setMotion(activity, val);
-                        if (onChanged != null) onChanged.run();
-                        rebuildRef[0].run();
-                    }));
-
-            // All 16 Multi-Source Theme Cards (2 columns)
-            body.addView(sectionLabel(activity, "معرض الثيمات · ALL SOURCE THEMES (" + BuddyTheme.PRESETS.length + ")"));
+            // v28: All Source Themes, one family at a time
             String activeId = BuddyTheme.getPreset(activity).id;
-            for (int i = 0; i < BuddyTheme.PRESETS.length; i += 2) {
+            final java.util.List<String> families = new java.util.ArrayList<>();
+            final java.util.Map<String, java.util.List<BuddyTheme.Preset>> byFamily = new java.util.LinkedHashMap<>();
+            java.util.Set<String> generated = new java.util.HashSet<>(ThemeCatalog.families());
+            for (BuddyTheme.Preset pr : BuddyTheme.PRESETS) {
+                String fam = generated.contains(pr.sourceTag) ? pr.sourceTag : FAMILY_CLASSIC;
+                java.util.List<BuddyTheme.Preset> list = byFamily.get(fam);
+                if (list == null) {
+                    list = new java.util.ArrayList<>();
+                    byFamily.put(fam, list);
+                    families.add(fam);
+                }
+                list.add(pr);
+                if (pr.id.equals(activeId) && selectedFamily == null) selectedFamily = fam;
+            }
+            if (selectedFamily == null || !byFamily.containsKey(selectedFamily)) selectedFamily = families.get(0);
+
+            body.addView(sectionLabel(activity, AppLocale.t(activity,
+                    "ALL SOURCE THEMES (" + BuddyTheme.PRESETS.length + ")",
+                    "معرض كل الثيمات · ALL SOURCE THEMES (" + BuddyTheme.PRESETS.length + ")")));
+
+            android.widget.HorizontalScrollView famScroll = new android.widget.HorizontalScrollView(activity);
+            famScroll.setHorizontalScrollBarEnabled(false);
+            LinearLayout famRow = new LinearLayout(activity);
+            famRow.setOrientation(LinearLayout.HORIZONTAL);
+            boolean arabic = AppLocale.isArabic(activity);
+            for (final String fam : families) {
+                boolean sel = fam.equals(selectedFamily);
+                TextView chip = new TextView(activity);
+                String label = FAMILY_CLASSIC.equals(fam)
+                        ? (arabic ? "الأساسية" : "Classic") : ThemeCatalog.familyTitle(fam, arabic);
+                chip.setText(label + " " + byFamily.get(fam).size());
+                chip.setTextSize(11.5f);
+                chip.setSingleLine(true);
+                chip.setTypeface(null, sel ? Typeface.BOLD : Typeface.NORMAL);
+                chip.setTextColor(sel ? Color.WHITE : dim);
+                chip.setPadding(dp(activity, 12), dp(activity, 7), dp(activity, 12), dp(activity, 7));
+                chip.setBackground(sel
+                        ? BuddyTheme.gradientRound(acc, BuddyTheme.accent2(activity), 0, dp(activity, 99), 0)
+                        : BuddyTheme.round(BuddyTheme.surface2(activity), BuddyTheme.border(activity),
+                        dp(activity, 99), dp(activity, 1)));
+                chip.setOnClickListener(v -> {
+                    selectedFamily = fam;
+                    rebuildRef[0].run();
+                });
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                clp.rightMargin = dp(activity, 6);
+                famRow.addView(chip, clp);
+            }
+            famScroll.addView(famRow);
+            LinearLayout.LayoutParams fslp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            fslp.bottomMargin = dp(activity, 10);
+            body.addView(famScroll, fslp);
+
+            java.util.List<BuddyTheme.Preset> shown = byFamily.get(selectedFamily);
+            for (int i = 0; i < shown.size(); i += 2) {
                 LinearLayout row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 rlp.bottomMargin = dp(activity, 10);
 
-                final BuddyTheme.Preset leftP = BuddyTheme.PRESETS[i];
+                final BuddyTheme.Preset leftP = shown.get(i);
                 View left = buildPresetCard(activity, leftP,
                         leftP.id.equals(activeId), () -> {
                             BuddyTheme.setPreset(activity, leftP.id);
@@ -169,8 +194,8 @@ public final class ThemeStudioSheet {
                 llp.rightMargin = dp(activity, 5);
                 row.addView(left, llp);
 
-                if (i + 1 < BuddyTheme.PRESETS.length) {
-                    final BuddyTheme.Preset rightP = BuddyTheme.PRESETS[i + 1];
+                if (i + 1 < shown.size()) {
+                    final BuddyTheme.Preset rightP = shown.get(i + 1);
                     View right = buildPresetCard(activity, rightP, rightP.id.equals(activeId), () -> {
                         BuddyTheme.setPreset(activity, rightP.id);
                         BuddyTheme.applyWindowBars(activity);
@@ -186,12 +211,19 @@ public final class ThemeStudioSheet {
                 body.addView(row, rlp);
             }
 
+            // Keep the scroll position across a rebuild (picking a theme rebuilds the sheet).
+            final int keepY = lastScrollY;
+            scroll.post(() -> scroll.scrollTo(0, keepY));
+            scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> lastScrollY = y);
             scroll.addView(body);
             int maxH = (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.72f);
             container.addView(scroll, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, maxH));
         };
 
+        openRebuild = new java.lang.ref.WeakReference<>(rebuildRef[0]);
+        lastScrollY = 0;
+        selectedFamily = null;
         rebuildRef[0].run();
         dialog.setContentView(container);
         Window w = dialog.getWindow();
@@ -202,6 +234,148 @@ public final class ThemeStudioSheet {
             w.getAttributes().windowAnimations = android.R.style.Animation_InputMethod;
         }
         dialog.show();
+    }
+
+    /** Request code of the gallery picker for a custom chat background. */
+    public static final int REQ_WALLPAPER = 7428;
+    private static final String FAMILY_CLASSIC = "Classic";
+    private static String selectedFamily;
+    private static int lastScrollY;
+    private static java.lang.ref.WeakReference<Runnable> openRebuild;
+
+    /**
+     * Call from the host activity's {@code onActivityResult}.
+     *
+     * @return true when the result belonged to the wallpaper picker
+     */
+    public static boolean handleActivityResult(final Activity act, int requestCode, int resultCode,
+                                               android.content.Intent data, final Runnable onChanged) {
+        if (requestCode != REQ_WALLPAPER) return false;
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return true;
+        final android.net.Uri uri = data.getData();
+        final android.content.Context app = act.getApplicationContext();
+        new Thread(() -> {
+            final boolean ok = ChatWallpaper.importCustom(app, uri);
+            act.runOnUiThread(() -> {
+                if (act.isFinishing()) return;
+                android.widget.Toast.makeText(act, ok
+                        ? AppLocale.t(act, "Background set from your gallery.", "تم ضبط الخلفية من معرضك.")
+                        : AppLocale.t(act, "Could not read that picture.", "تعذّرت قراءة هذه الصورة."),
+                        android.widget.Toast.LENGTH_SHORT).show();
+                if (!ok) return;
+                if (onChanged != null) onChanged.run();
+                Runnable r = openRebuild == null ? null : openRebuild.get();
+                if (r != null) r.run();
+            });
+        }, "wallpaper-import").start();
+        return true;
+    }
+
+    private static View buildWallpaperStrip(final Activity act, final Runnable onPicked) {
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(act);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(act);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        final String current = ChatWallpaper.current(act);
+        boolean arabic = AppLocale.isArabic(act);
+        final int tw = dp(act, 74), th = dp(act, 118);
+
+        row.addView(wallTile(act, AppLocale.t(act, "Bubbles only", "فقاعات فقط"), "◎",
+                new int[]{BuddyTheme.surface2(act), BuddyTheme.surface(act), BuddyTheme.surface2(act)},
+                ThemeCatalog.WALL_NONE.equals(current), null, false, () -> {
+                    ChatWallpaper.set(act, ThemeCatalog.WALL_NONE);
+                    onPicked.run();
+                }));
+        row.addView(wallTile(act, AppLocale.t(act, "From gallery", "من المعرض"), "＋",
+                new int[]{BuddyTheme.accent(act), BuddyTheme.accent2(act), BuddyTheme.accent(act)},
+                false, null, false, () -> {
+                    try {
+                        android.content.Intent pick = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+                        pick.setType("image/*");
+                        pick.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                        act.startActivityForResult(pick, REQ_WALLPAPER);
+                    } catch (Throwable t) {
+                        android.widget.Toast.makeText(act, AppLocale.t(act, "No gallery app found.",
+                                "لا يوجد تطبيق معرض."), android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }));
+        if (ThemeCatalog.WALL_CUSTOM.equals(current)
+                || new java.io.File(act.getFilesDir(), "wallpaper_custom.jpg").exists()) {
+            row.addView(wallTile(act, AppLocale.t(act, "My picture", "صورتي"), "",
+                    new int[]{0xFF333340, 0xFF55556A, 0xFF333340},
+                    ThemeCatalog.WALL_CUSTOM.equals(current), null, true, () -> {
+                        ChatWallpaper.set(act, ThemeCatalog.WALL_CUSTOM);
+                        onPicked.run();
+                    }));
+        }
+        for (final ThemeCatalog.Wallpaper w : ThemeCatalog.wallpapers()) {
+            String cat = ThemeCatalog.wallpaperCategoryTitle(w.category, arabic);
+            row.addView(wallTile(act, (arabic ? w.nameAr : w.name) + "\n" + cat, "",
+                    new int[]{w.c1, w.c2, w.c3}, w.id.equals(current), w, false, () -> {
+                        ChatWallpaper.set(act, w.id);
+                        onPicked.run();
+                    }));
+        }
+        hs.addView(row);
+        return hs;
+    }
+
+    private static View wallTile(final Activity act, String label, String glyph, int[] colors, boolean selected,
+                                 final ThemeCatalog.Wallpaper picture, final boolean custom, final Runnable onClick) {
+        LinearLayout col = new LinearLayout(act);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        final int tw = dp(act, 74), th = dp(act, 112);
+
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(act);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
+        bg.setCornerRadius(dp(act, 14));
+        final android.widget.ImageView img = new android.widget.ImageView(act);
+        img.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        img.setBackground(bg);
+        img.setClipToOutline(true);
+        frame.addView(img, new android.widget.FrameLayout.LayoutParams(tw, th));
+        if (glyph != null && !glyph.isEmpty()) {
+            TextView g = new TextView(act);
+            g.setText(glyph);
+            g.setTextSize(22f);
+            g.setTextColor(Color.WHITE);
+            g.setGravity(Gravity.CENTER);
+            frame.addView(g, new android.widget.FrameLayout.LayoutParams(tw, th));
+        }
+        View ring = new View(act);
+        ring.setBackground(BuddyTheme.round(Color.TRANSPARENT,
+                selected ? BuddyTheme.accent(act) : BuddyTheme.withAlpha(BuddyTheme.border(act), 200),
+                dp(act, 14), dp(act, selected ? 3 : 1)));
+        frame.addView(ring, new android.widget.FrameLayout.LayoutParams(tw, th));
+        col.addView(frame, new LinearLayout.LayoutParams(tw, th));
+
+        TextView name = new TextView(act);
+        name.setText((selected ? "✓ " : "") + label);
+        name.setTextSize(10f);
+        name.setGravity(Gravity.CENTER);
+        name.setMaxLines(2);
+        name.setTextColor(selected ? BuddyTheme.accent(act) : BuddyTheme.textDim(act));
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(tw + dp(act, 6), ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.topMargin = dp(act, 4);
+        col.addView(name, nlp);
+
+        if (picture != null && !picture.asset.isEmpty() || custom) {
+            final android.content.Context app = act.getApplicationContext();
+            new Thread(() -> {
+                final android.graphics.Bitmap bmp = custom
+                        ? ChatWallpaper.customThumb(app, tw, th)
+                        : ChatWallpaper.thumb(app, picture, tw, th);
+                if (bmp != null) img.post(() -> img.setImageBitmap(bmp));
+            }, "wallpaper-thumb").start();
+        }
+        col.setContentDescription(label.replace('\n', ' '));
+        col.setOnClickListener(v -> onClick.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = dp(act, 8);
+        col.setLayoutParams(lp);
+        return col;
     }
 
     private static View buildPresetCard(Activity act, BuddyTheme.Preset p, boolean selected, Runnable onClick) {

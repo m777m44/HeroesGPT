@@ -75,62 +75,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private static final Pattern FILE_PATTERN = Pattern.compile(
             "(?i)\\b([A-Za-z0-9_\\- ]{1,48}\\.(?:txt|md|java|kt|py|js|ts|html|css|xml|json|cpp|c|sh|gradle))\\b");
 
-    private static final String[] SKILL_NAMES = {
-            "accessibility", "agent-architecture", "agent-benchmarks",
-            "agent-capability-discovery", "agent-context", "agent-evals",
-            "agent-events", "agent-execution", "agent-fallback",
-            "agent-human-loop", "agent-loop", "agent-memory",
-            "agent-multimodal", "agent-observability", "agent-planning",
-            "agent-resume", "agent-routing", "agent-safety",
-            "agent-skills", "agent-streaming", "agent-task-write",
-            "browser-auth", "browser-automation", "browser-debug",
-            "browser-dom", "browser-downloads", "browser-forms",
-            "browser-js", "browser-network", "browser-research",
-            "browser-screenshots", "software-development", "web-development"
-    };
-
-    private static final String[] SKILL_DESCS = {
-            "Apply WCAG-oriented semantics and keyboard accessibility.",
-            "AI agent architecture. Use when the task involves agents.",
-            "Agent benchmarking. Use when measuring agent quality.",
-            "Discover tools and capabilities available to an agent.",
-            "Context engineering. Use when the task needs context design.",
-            "Agent evaluation. Use when the task involves evals.",
-            "Agent event protocol. Use for structured agent events.",
-            "Agent execution patterns and safe task completion.",
-            "Fallback strategies for resilient agent workflows.",
-            "Human-in-the-loop approval and collaboration patterns.",
-            "Agent loop design and iterative execution.",
-            "Memory architecture for short and long-term agent state.",
-            "Multimodal prompts, images and cross-modal reasoning.",
-            "Observability, traces and debugging for agent runs.",
-            "Planning and decomposing complex tasks.",
-            "Resume long-running agent work safely.",
-            "Route work between models and specialized agents.",
-            "Safety controls, guardrails and policy checks.",
-            "Build and use reusable agent skills.",
-            "Stream responses and tool events to the interface.",
-            "Task writing and clear agent instructions.",
-            "Browser authentication workflows.",
-            "Operate a real browser when available.",
-            "Diagnose browser automation failures.",
-            "DOM inspection and element reasoning.",
-            "Browser downloads and file handling.",
-            "Browser form automation.",
-            "Browser JavaScript execution.",
-            "Browser network debugging.",
-            "Browser research workflows.",
-            "Browser screenshot inspection.",
-            "Software development and complete code delivery.",
-            "Web development, UI implementation and testing."
-    };
-
     private final List<String[]> messages = new ArrayList<>(); // {role: user|ai, text, meta}
     private final Set<Integer> expandedThoughts = new HashSet<>();
     private final Map<Integer, String> reasoningByPos = new HashMap<>();
     private final Set<String> expandedArtifacts = new HashSet<>();
     /** Long messages the user expanded ("u:<pos>" / "a:<pos>"); survives row recycling. */
     private final Set<String> expandedFolds = new HashSet<>();
+    /** v28: plans built from the build pipeline's stages, by message position. */
+    private final Map<Integer, PlanParser.Plan> planByPos = new HashMap<>();
+    /** v28: plan cards the user folded ("p:<pos>"). */
+    private final Set<String> collapsedPlans = new HashSet<>();
+    /** v28: true while the chat list rests on its last row, so new text keeps it there. */
+    private boolean chatPinnedToEnd = true;
     /** Per-message collapsed folders of the project file tree. */
     private final Map<String, Set<String>> treeCollapsedDirs = new HashMap<>();
     /** Messages whose whole project card is folded to its header. */
@@ -156,7 +112,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private final Map<Integer, CodeArtifacts.ParsedMessage> parsedCache = new HashMap<>();
     private final Map<Integer, Integer> parsedHashCache = new HashMap<>();
     private boolean projectBarDismissed = false;
-    private final Set<String> selectedSkills = new LinkedHashSet<>();
     private final List<String> workspaceFiles = new ArrayList<>();
     private final Map<String, String> workspaceContents = new HashMap<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -266,18 +221,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         "Updated to HEROESGPT v" + current + " · Unified Heroes All",
                         "تم التحديث إلى HEROESGPT v" + current + " · Heroes All الموحّد"))
                 .setMessage(AppLocale.t(this,
-                        "• Deep System Merge: HEROESGPT Studio (Time Machine, Secret Sweep, Project X-ray, AES-256 Encrypted Backup), Programming & 10-specialist Agent Heroes merged directly into HEROES AGENTS.\n"
-                                + "• Ultra-Clean Sidebar: Removed Projects and hid Agent Heroes, Programming & Puter Keyless AI — all active silently in the background.\n"
-                                + "• Dynamic Glassmorphic Chat Background: Unique 60fps frosted aurora palette automatically derived per chat session ID.\n"
-                                + "• Full Bilingual Localization: Instant Arabic (RTL) ⇄ English (LTR) switch right inside Settings.\n"
-                                + "• 12 Keyless Parallel Search Engines: DuckDuckGo, SearXNG, Wikipedia, GitHub, StackOverflow, arXiv, Hacker News, Reddit, Wikidata, Crossref, Open Library & npm with animated multi-colored results UI.\n"
-                                + "• Smart Context Memory + enhanced syntax-aware animated code highlighting inside Parchment Scrolls.",
-                        "• دمج شامل للنظام: HEROESGPT Studio (آلة الزمن، فحص الأسرار، أشعة المشروع X-ray، النسخ المشفّر AES-256) وأدوات البرمجة و10 وكلاء Agent Heroes تعمل تلقائيًا داخل HEROES AGENTS.\n"
-                                + "• قائمة جانبية أنيقة وخالية من الازدحام: إزالة زر المشاريع وإخفاء Puter وProgramming وAgent Heroes مع استمرار عملها بصمت في الخلفية.\n"
-                                + "• خلفية زجاجية متحركة ديناميكية (60fps): ألوان فريدة تتغيّر تلقائيًا لكل محادثة حسب معرّفها.\n"
-                                + "• تعريب كامل فوري: زر تبديل سريع داخل الإعدادات بين العربية (RTL) والإنجليزية (LTR).\n"
-                                + "• 12 محرك بحث مجاني بدون مفتاح (متوازٍ وسريع) مع نصوص نتائج متحركة متعددة الألوان.\n"
-                                + "• ذاكرة سياق ذكية + تلوين برمجي متحرك محسّن داخل لفائف الكود."))
+                        "• Plan card: a build request shows its steps and ticks them off as they finish.\n"
+                                + "• 304 skills with an on/off switch each; the matching ones are picked per request.\n"
+                                + "• Plugins: sign in to GitHub, Google and more from the chat screen.\n"
+                                + "• 144 new themes (168 in total), picture wallpapers, your own picture, and 3D bubbles.\n"
+                                + "• The whole conversation is sent as memory, not just the last message.\n"
+                                + "• Arrows to jump to the first or latest message; tap the chat name to rename it.",
+                        "• بطاقة الخطة: طلب البناء يعرض خطواته ويؤشّر كل خطوة عند اكتمالها.\n"
+                                + "• 304 مهارة لكل منها مفتاح تشغيل/إيقاف، وتُختار المناسبة لكل طلب.\n"
+                                + "• الإضافات: تسجيل الدخول إلى GitHub و Google وغيرها من شاشة المحادثة.\n"
+                                + "• 144 ثيماً جديداً (168 بالمجموع) وخلفيات مصوّرة وصورتك الخاصة وفقاعات ثلاثية الأبعاد.\n"
+                                + "• تُرسل المحادثة كاملة كذاكرة، لا الرسالة الأخيرة فقط.\n"
+                                + "• أسهم للانتقال إلى أول رسالة أو آخرها؛ اضغط اسم المحادثة لتعديله."))
                 .setPositiveButton(AppLocale.t(this, "Let's go ✦", "انطلق ✦"), null)
                 .show();
     }
@@ -381,6 +336,38 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             Toast.makeText(this, "Harness workflow loaded — review and send",
                     Toast.LENGTH_SHORT).show();
         }
+        boolean debuggable = (getApplicationInfo().flags
+                & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        if (debuggable && intent.hasExtra("v28_demo")) {
+            intent.removeExtra("v28_demo");
+            loadV28Demo();
+        }
+    }
+
+    /** Debug builds only: sample replies that exercise the plan card, folding and scroll arrows. */
+    private void loadV28Demo() {
+        messages.clear();
+        resetMessageViewState();
+        currentChatId = null;
+        showChat();
+        messages.add(new String[]{"user", "Build a notes app with search and dark mode", ""});
+        messages.add(new String[]{"ai", "[PLAN]\n1. Choose the stack and file layout\n2. Write the data layer\n"
+                + "3. Build the screens\n4. Add search and dark mode\n5. Test and fix\n[/PLAN]\n"
+                + "[STEP 1]\nPlain Java with one activity and a small SQLite helper.\n"
+                + "[STEP 2]\nNotes are stored in one table with title, body and time.\n"
+                + "[STEP 3]\nThe list screen and the editor screen are written.\n"
+                + "[STEP 4]\nSearch filters while typing; dark mode follows the system.\n"
+                + "[STEP 5]\nEvery screen was opened and the empty state was checked.\n[DONE]\n"
+                + "The app is ready.", "demo · complete"});
+        messages.add(new String[]{"user", "Now add export to PDF", ""});
+        StringBuilder longText = new StringBuilder("[PLAN]\n1. Add the export button\n2. Render the note to a PDF page\n"
+                + "3. Share the file\n4. Test on a long note\n[/PLAN]\n[STEP 1]\nThe button sits in the editor toolbar.\n"
+                + "[STEP 2]\nWorking on the page layout.\n");
+        for (int i = 1; i <= 26; i++) longText.append("Line ").append(i).append(" of the working notes.\n");
+        messages.add(new String[]{"ai", longText.toString(), "demo · stopped at step 2"});
+        if (adapter != null) adapter.notifyDataSetChanged();
+        chatPinnedToEnd = true;
+        ui.post(this::scrollChat);
     }
 
     private void setup() {
@@ -388,13 +375,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         agent.id = "heroesgpt";
         String savedProvider = Stores.setting(this, "selected_provider");
         agent.providerId = savedProvider.isEmpty() ? "auto" : savedProvider;
-
-        String savedSkills = Stores.setting(this, "selected_skills");
-        if (!savedSkills.isEmpty()) {
-            for (String s : savedSkills.split(",")) {
-                if (!s.trim().isEmpty()) selectedSkills.add(s.trim());
-            }
-        }
 
         adapter = new ConsoleAdapter();
         ListView lv = findViewById(R.id.con_list);
@@ -437,6 +417,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         ((TextView) findViewById(R.id.con_greeting)).setText(greeting);
 
         findViewById(R.id.con_menu).setOnClickListener(v -> openDrawer());
+        setupPluginsBar();
+        setupScrollArrows();
+        setupTitleEditing();
         View settingsBtn = findViewById(R.id.con_btn_settings);
         if (settingsBtn != null) {
             settingsBtn.setOnClickListener(v -> openUnifiedSettings());
@@ -1153,6 +1136,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         BuddyTheme.applyWindowBars(this);
         if (auroraView != null) auroraView.refreshTheme();
         applyLiveBuddyTheme();
+        refreshPluginsPill();
         buildModeStrip();
         if (quickTrayOpen) buildQuickTray();
         if (studioWeb != null) {
@@ -1163,6 +1147,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     @Override
     public void onBackPressed() {
+        if (commitTitleEdit(false)) return;
         if (drawerOpen || (drawerLayout != null && drawerLayout.isDrawerOpen())) {
             closeDrawer();
             return;
@@ -1592,6 +1577,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (ThemeStudioSheet.handleActivityResult(this, requestCode, resultCode, data, this::onThemeChanged)) return;
         if (requestCode == REQ_STUDIO_FILE && studioFileCallback != null) {
             studioFileCallback.onReceiveValue(
                     android.webkit.WebChromeClient.FileChooserParams.parseResult(resultCode, data));
@@ -1973,24 +1959,23 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             row3.addView(btnCtrl);
             grid.addView(row3);
 
-            LinearLayout row4 = new LinearLayout(this);
-            row4.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams r4lp = new LinearLayout.LayoutParams(
+            // v28: the editor, the emulator and the cloud CLI agents have no button any more.
+            // The assistant opens them by itself when a request needs one (see AutoTools).
+            LinearLayout rowV28 = new LinearLayout(this);
+            rowV28.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rvlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            r4lp.topMargin = dp(6);
-            row4.setLayoutParams(r4lp);
-            TextView btnEditor = makeToolTile("✏ محرر Mahdi", s2, BuddyTheme.withAlpha(acc, 100), acc, r, st);
-            btnEditor.setOnClickListener(v -> { dialog.dismiss(); openMahdiEditor(null); });
-            TextView btnEmu = makeToolTile("📱 المحاكي", s2, br, txt, r, st);
-            btnEmu.setOnClickListener(v -> { dialog.dismiss(); openHeroesEmulator(null); });
-            TextView btnCli = makeToolTile("🤖 14 CLI", s2, br, txt, r, st);
-            btnCli.setOnClickListener(v -> { dialog.dismiss(); NadirCloudBridge.showCloudAgentsSheet(this, "", "kilo"); });
-            row4.addView(btnEditor);
-            row4.addView(makeHSpacer(dp(5)));
-            row4.addView(btnEmu);
-            row4.addView(makeHSpacer(dp(5)));
-            row4.addView(btnCli);
-            grid.addView(row4);
+            rvlp.topMargin = dp(6);
+            rowV28.setLayoutParams(rvlp);
+            TextView btnSkills = makeToolTile("🧠 " + AppLocale.t(this, "Skills", "المهارات") + " ("
+                    + SkillCatalog.enabledCount(SkillsSheet.disabled(this)) + ")", s2, BuddyTheme.withAlpha(acc, 100), acc, r, st);
+            btnSkills.setOnClickListener(v -> { dialog.dismiss(); SkillsSheet.show(this, this::refreshPluginsPill); });
+            TextView btnPlugins = makeToolTile("🧩 " + AppLocale.t(this, "Plugins", "الإضافات"), s2, br, txt, r, st);
+            btnPlugins.setOnClickListener(v -> { dialog.dismiss(); openPluginsSheet(); });
+            rowV28.addView(btnSkills);
+            rowV28.addView(makeHSpacer(dp(6)));
+            rowV28.addView(btnPlugins);
+            grid.addView(rowV28);
 
             LinearLayout row5 = new LinearLayout(this);
             row5.setOrientation(LinearLayout.HORIZONTAL);
@@ -2014,73 +1999,22 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             root.addView(grid, Math.min(1, root.getChildCount()));
         }
 
-        Switch auto = view.findViewById(R.id.tools_auto);
+        GlowSwitch auto = view.findViewById(R.id.tools_auto);
         auto.setChecked("1".equals(Stores.setting(this, "auto_approve")));
-        auto.setOnCheckedChangeListener((button, checked) ->
+        auto.setOnChangeListener((button, checked) ->
                 Stores.setSetting(this, "auto_approve", checked ? "1" : "0"));
 
+        // v28: the skills list lives in its own sheet with an on/off switch per skill.
         TextView count = view.findViewById(R.id.tools_count);
-        List<Integer> filtered = new ArrayList<>();
-        for (int i = 0; i < SKILL_NAMES.length; i++) filtered.add(i);
-
-        Runnable updateCount = () -> count.setText(selectedSkills.isEmpty()
-                ? "Skills for this chat" : "Skills for this chat (" + selectedSkills.size() + ")");
-        updateCount.run();
-
-        ListView list = view.findViewById(R.id.tools_list);
-        BaseAdapter skillAdapter = new BaseAdapter() {
-            @Override public int getCount() { return filtered.size(); }
-            @Override public Object getItem(int position) { return filtered.get(position); }
-            @Override public long getItemId(int position) { return position; }
-
-            @Override
-            public View getView(int position, View convertView, ViewGroup parent) {
-                View row = convertView;
-                if (row == null) row = LayoutInflater.from(ConsoleActivity.this)
-                        .inflate(R.layout.item_skill, parent, false);
-                int index = filtered.get(position);
-                String name = SKILL_NAMES[index];
-                ((TextView) row.findViewById(R.id.skill_name)).setText(name);
-                ((TextView) row.findViewById(R.id.skill_desc)).setText(SKILL_DESCS[index]);
-                row.findViewById(R.id.skill_check).setVisibility(
-                        selectedSkills.contains(name) ? View.VISIBLE : View.INVISIBLE);
-                return row;
-            }
-        };
-        list.setAdapter(skillAdapter);
-        list.setOnItemClickListener((parent, view1, position, id) -> {
-            String name = SKILL_NAMES[filtered.get(position)];
-            if (selectedSkills.contains(name)) selectedSkills.remove(name);
-            else selectedSkills.add(name);
-            Stores.setSetting(this, "selected_skills", joinSkills());
-            updateCount.run();
-            skillAdapter.notifyDataSetChanged();
-        });
-
-        EditText search = view.findViewById(R.id.tools_search);
-        search.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
-            @Override public void afterTextChanged(Editable s) {
-                String q = s.toString().trim().toLowerCase(Locale.US);
-                filtered.clear();
-                for (int i = 0; i < SKILL_NAMES.length; i++) {
-                    if (q.isEmpty() || SKILL_NAMES[i].toLowerCase(Locale.US).contains(q)
-                            || SKILL_DESCS[i].toLowerCase(Locale.US).contains(q)) filtered.add(i);
-                }
-                skillAdapter.notifyDataSetChanged();
-            }
-        });
+        boolean arSkills = AppLocale.isArabic(this);
+        int onSkills = SkillCatalog.enabledCount(SkillsSheet.disabled(this));
+        count.setText(arSkills
+                ? ("المهارات · " + onSkills + " من " + SkillCatalog.size() + " مفعّلة · تُختار تلقائيًا  ›")
+                : ("Skills · " + onSkills + " of " + SkillCatalog.size() + " on · picked automatically  ›"));
+        count.setMinHeight(dp(44));
+        count.setGravity(Gravity.CENTER_VERTICAL);
+        count.setOnClickListener(v -> { dialog.dismiss(); SkillsSheet.show(this, this::refreshPluginsPill); });
         dialog.show();
-    }
-
-    private String joinSkills() {
-        StringBuilder sb = new StringBuilder();
-        for (String skill : selectedSkills) {
-            if (sb.length() > 0) sb.append(',');
-            sb.append(skill);
-        }
-        return sb.toString();
     }
 
     private void showWorkspaceSheet() {
@@ -2271,6 +2205,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         updateAttachmentPreview();
 
         showChat();
+        commitTitleEdit(true);
+        chatPinnedToEnd = true;
         lastUserText = text;
         messages.add(new String[]{"user", text, ""});
         if (messages.size() == 1) {
@@ -2281,6 +2217,15 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         scrollChat();
         // Persist the first user turn before waiting for any network response.
         persistConversation();
+
+        // v28: "open the editor", "شغّل المحاكي"… opens the hidden tool directly, with no model call.
+        final String askedTool = sentAttachments.isEmpty() ? AutoTools.fromUserPrompt(text) : null;
+        if (askedTool != null) {
+            boolean ar = AppLocale.isArabic(this);
+            appendLocalAi((ar ? "⚙️ تم فتح: " : "⚙️ Opened: ") + AutoTools.label(askedTool, ar), "HEROESGPT · tools");
+            launchAutoTool(askedTool, "");
+            return;
+        }
 
         if (!HeroesAllAgent.TEAM_SOLO.equals(teamMode) || HeroesAllAgent.looksLikeAgentTask(text)) {
             lastWasTeam = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
@@ -2650,6 +2595,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             @Override public void onOpenThemes() {
                 ThemeStudioSheet.show(ConsoleActivity.this, ConsoleActivity.this::onThemeChanged);
             }
+            @Override public void onOpenPlugins() { openPluginsSheet(); }
+            @Override public void onOpenSkills() {
+                SkillsSheet.show(ConsoleActivity.this, ConsoleActivity.this::refreshPluginsPill);
+            }
             @Override public void onToggleBubble() {
                 toggleFloatingBubble();
             }
@@ -3009,6 +2958,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         new HeroesAgentsEngine.Callbacks() {
                             @Override public void onStage(String stageTitle, String detail, String glyph) {
                                 ui.post(() -> {
+                                    int stage = PlanParser.buildStageIndex(stageTitle);
+                                    if (stage >= 0 && ph >= 0 && ph < messages.size()) {
+                                        planByPos.put(ph, PlanParser.fromStages(
+                                                PlanParser.buildStages(AppLocale.isArabic(ConsoleActivity.this)),
+                                                stage, false));
+                                        if (adapter != null) adapter.notifyDataSetChanged();
+                                    }
                                     ThinkingView th = findViewById(R.id.con_thinking);
                                     if (th != null) th.start(stageTitle, glyph);
                                     if (stepsTv != null) {
@@ -3055,7 +3011,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                     cancelPendingLive();
                                     if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                                     if (ph >= 0 && ph < messages.size()) {
-                                        messages.get(ph)[1] = finalMarkdown;
+                                        // v28: every stage is done; the plan is stored with the reply
+                                        // so the card is still there when the chat is reopened.
+                                        PlanParser.Plan donePlan = PlanParser.fromStages(
+                                                PlanParser.buildStages(AppLocale.isArabic(ConsoleActivity.this)),
+                                                0, true);
+                                        planByPos.remove(ph);
+                                        messages.get(ph)[1] = donePlan.toBlock() + "\n"
+                                                + (finalMarkdown == null ? "" : finalMarkdown);
                                         if (messages.get(ph).length > 2) messages.get(ph)[2] = metaLine;
                                         String combinedReason = (trace.length() > 0 ? trace.toString().trim() + "\n" : "")
                                                 + (fullTrace == null ? "" : fullTrace);
@@ -3145,6 +3108,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             }
 
             String sys = systemFor(doDeep);
+            String pickedSkills = SkillsSheet.pickedNames(this, text);
+            if (!pickedSkills.isEmpty()) trace.append("🧠 Skills: ").append(pickedSkills).append('\n');
             String bgHint = HeroesBackgroundEngine.silentSystemHint(this, text);
             if (!bgHint.isEmpty()) {
                 sys = sys + "\n\n" + bgHint;
@@ -3178,6 +3143,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             for (String h : relayRes.handoffLog) trace.append(h).append('\n');
             String out = relayRes.text;
             String lastErr = relayRes.lastError;
+            final List<String> askedTools = new ArrayList<>();
             String activeBadge = (relayRes.slot != null && relayRes.switches > 0)
                     ? ("HEROES AGENTS → " + relayRes.slot.badge)
                     : currentModelLabel();
@@ -3189,6 +3155,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             } else if (out != null) {
                 String[] split = extractThinking(out);
                 finalText = split[0];
+                askedTools.addAll(AutoTools.directives(split[0]));
                 String combined = (trace.length() > 0 ? trace.toString().trim() + "\n" : "")
                         + (split[1].isEmpty() ? "" : split[1]);
                 finalReason = combined.trim();
@@ -3213,8 +3180,267 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 refreshProjectBar();
                 scrollChat();
                 persistConversation();
+                // v28: the assistant asked for a hidden tool with a [[tool:...]] line.
+                if (!askedTools.isEmpty()) launchAutoTool(askedTools.get(0), text);
             });
         }).start();
+    }
+
+    // ===== v28: hidden tools, plugins, scroll arrows, chat name =====
+
+    /** Opens a tool that no longer has a button (see {@link AutoTools}). */
+    private void launchAutoTool(String tool, String task) {
+        if (tool == null || isFinishing()) return;
+        try {
+            if (tool.startsWith(AutoTools.CLI_PREFIX)) {
+                NadirCloudBridge.showCloudAgentsSheet(this, task == null ? "" : task,
+                        tool.substring(AutoTools.CLI_PREFIX.length()));
+                return;
+            }
+            switch (tool) {
+                case AutoTools.EDITOR: openMahdiEditor(null); break;
+                case AutoTools.EMULATOR: openHeroesEmulator(null); break;
+                case AutoTools.LINUX:
+                case AutoTools.CONTROL: startActivity(new Intent(this, BuddyControlActivity.class)); break;
+                case AutoTools.FILES: openFileExplorer(null); break;
+                case AutoTools.APK: openProjectBuildSheet(); break;
+                case AutoTools.GITHUB: openPluginsSheet(); break;
+                default: break;
+            }
+        } catch (Throwable t) {
+            Toast.makeText(this, AppLocale.t(this, "Could not open: ", "تعذّر الفتح: ")
+                    + AutoTools.label(tool, AppLocale.isArabic(this)), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openPluginsSheet() {
+        PluginsSheet.show(this, new PluginsSheet.Host() {
+            @Override public void onRepoLinked(String repo, String mode, String summary) {
+                boolean ar = AppLocale.isArabic(ConsoleActivity.this);
+                String body;
+                if ("new".equals(mode)) {
+                    body = ar
+                            ? "🚀 المستودع **" + repo + "** هو الآن وجهة المشروع الجديد. صف ما تريد بناءه وسأكتب ملفاته لهذا المستودع."
+                            : "🚀 **" + repo + "** is now the target of the new project. Describe what to build and I will write its files for this repository.";
+                } else {
+                    body = ar
+                            ? "⬆️ تم ربط **" + repo + "** للتطوير. قرأت بنيته العليا؛ قل لي ما الذي تريد تحسينه أو إضافته."
+                            : "⬆️ **" + repo + "** is linked for upgrading. I read its top-level structure; tell me what to improve or add.";
+                    if (summary != null && !summary.isEmpty()) {
+                        body += "\n\n" + summary.replace("```", "` ` `");
+                    }
+                }
+                appendLocalAi(body, "GitHub · " + repo);
+                refreshPluginsPill();
+            }
+
+            @Override public void onRepoFileOpened(String repo, String path, String content) {
+                openTextAsArtifact(path, content);
+            }
+        }, this::refreshPluginsPill);
+    }
+
+    /** Adds a local (no model call) assistant message and saves the chat. */
+    private void appendLocalAi(String text, String meta) {
+        showChat();
+        messages.add(new String[]{"ai", text, meta == null ? "" : meta});
+        if (adapter != null) adapter.notifyDataSetChanged();
+        chatPinnedToEnd = true;
+        scrollChat();
+        persistConversation();
+    }
+
+    /** Opens file content in the code editor as a project file. */
+    private void openTextAsArtifact(String path, String content) {
+        String name = path == null || path.isEmpty() ? "file.txt" : path;
+        String ext = UniversalRunner.normalizeExt(name, "");
+        CodeArtifacts.Artifact art = new CodeArtifacts.Artifact();
+        art.id = "gh_" + System.nanoTime();
+        art.fileName = name;
+        art.ext = ext;
+        art.langKey = ext;
+        art.language = UniversalRunner.languageLabel(ext);
+        art.icon = "📄";
+        art.badgeColor = BuddyTheme.accent(this);
+        art.content = content == null ? "" : content;
+        art.lines = CodeArtifacts.countLines(art.content);
+        art.sizeBytes = art.content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+        art.previewable = CodeArtifacts.isPreviewableExt(ext);
+        art.runnable = true;
+        importedArtifacts.add(art);
+        refreshProjectBar();
+        openMahdiEditor(art);
+    }
+
+    private void refreshPluginsPill() {
+        TextView plugins = findViewById(R.id.con_plugins_pill);
+        TextView skills = findViewById(R.id.con_skills_pill);
+        int surf = BuddyTheme.surface(this);
+        int border = BuddyTheme.border(this);
+        int acc = BuddyTheme.accent(this);
+        for (int id : new int[]{R.id.con_scroll_top, R.id.con_scroll_bottom}) {
+            ImageView arrow = findViewById(id);
+            if (arrow == null) continue;
+            arrow.setBackground(BuddyTheme.round(surf, BuddyTheme.withAlpha(acc, 120), dp(99), dp(1)));
+            arrow.setColorFilter(BuddyTheme.text(this));
+            arrow.setElevation(dp(3));
+        }
+        if (plugins != null) {
+            int n = PluginsSheet.connectedCount(this);
+            plugins.setText("🧩 " + AppLocale.t(this, "Plugins", "الإضافات") + (n > 0 ? "  " + n : ""));
+            plugins.setTextColor(BuddyTheme.text(this));
+            plugins.setBackground(BuddyTheme.round(surf, n > 0 ? BuddyTheme.withAlpha(acc, 150) : border, dp(99), dp(1)));
+        }
+        if (skills != null) {
+            boolean on = SkillsSheet.autoMode(this);
+            skills.setText("🧠 " + AppLocale.t(this, "Skills", "المهارات") + "  "
+                    + (on ? String.valueOf(SkillCatalog.enabledCount(SkillsSheet.disabled(this)))
+                    : AppLocale.t(this, "off", "متوقفة")));
+            skills.setTextColor(on ? BuddyTheme.text(this) : BuddyTheme.textDim(this));
+            skills.setBackground(BuddyTheme.round(surf, border, dp(99), dp(1)));
+        }
+    }
+
+    private void setupPluginsBar() {
+        View plugins = findViewById(R.id.con_plugins_pill);
+        if (plugins != null) plugins.setOnClickListener(v -> openPluginsSheet());
+        View skills = findViewById(R.id.con_skills_pill);
+        if (skills != null) skills.setOnClickListener(v -> SkillsSheet.show(this, this::refreshPluginsPill));
+        refreshPluginsPill();
+    }
+
+    /** Arrows that jump to the first / latest message; each fades in only when it is useful. */
+    private void setupScrollArrows() {
+        final ListView list = findViewById(R.id.con_list);
+        final View nav = findViewById(R.id.con_scroll_nav);
+        final View up = findViewById(R.id.con_scroll_top);
+        final View down = findViewById(R.id.con_scroll_bottom);
+        if (list == null || nav == null || up == null || down == null) return;
+        up.setOnClickListener(v -> {
+            chatPinnedToEnd = false;
+            if (adapter != null && adapter.getCount() > 0) {
+                if (adapter.getCount() > 40) {
+                    list.setSelection(0);
+                } else {
+                    list.smoothScrollToPositionFromTop(0, 0, 220);
+                    // The smooth scroll stops early on rows taller than the screen: finish the jump.
+                    ui.postDelayed(() -> {
+                        if (chatPinnedToEnd || !list.canScrollVertically(-1)) return;
+                        list.smoothScrollBy(0, 0);
+                        list.setSelection(0);
+                        list.post(this::updateScrollArrows);
+                    }, 320L);
+                }
+            }
+        });
+        down.setOnClickListener(v -> {
+            chatPinnedToEnd = true;
+            scrollChat();
+        });
+        list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(android.widget.AbsListView view, int state) {
+                if (state == SCROLL_STATE_TOUCH_SCROLL) {
+                    // The user took over: stop following the stream until they return to the end.
+                    chatPinnedToEnd = false;
+                } else if (state == SCROLL_STATE_IDLE) {
+                    chatPinnedToEnd = !view.canScrollVertically(1);
+                }
+                updateScrollArrows();
+            }
+
+            @Override public void onScroll(android.widget.AbsListView view, int first, int visible, int total) {
+                updateScrollArrows();
+            }
+        });
+    }
+
+    private void updateScrollArrows() {
+        ListView list = findViewById(R.id.con_list);
+        View nav = findViewById(R.id.con_scroll_nav);
+        View up = findViewById(R.id.con_scroll_top);
+        View down = findViewById(R.id.con_scroll_bottom);
+        if (list == null || nav == null || up == null || down == null) return;
+        boolean chat = chatStarted && list.getVisibility() == View.VISIBLE && list.getCount() > 0;
+        // Never GONE: this is called from inside the list's layout pass, and a view that turns
+        // from GONE to VISIBLE there keeps a zero size until some later layout.
+        nav.setVisibility(chat ? View.VISIBLE : View.INVISIBLE);
+        if (!chat) return;
+        fadeArrow(up, list.canScrollVertically(-1));
+        fadeArrow(down, list.canScrollVertically(1));
+    }
+
+    private void fadeArrow(final View arrow, boolean show) {
+        Object tag = arrow.getTag();
+        if (tag != null && Boolean.TRUE.equals(tag) == show) return;
+        arrow.setTag(show ? Boolean.TRUE : Boolean.FALSE);
+        arrow.animate().cancel();
+        if (show) {
+            if (arrow.getVisibility() != View.VISIBLE) {
+                arrow.setAlpha(0f);
+                arrow.setScaleX(0.8f);
+                arrow.setScaleY(0.8f);
+                arrow.setVisibility(View.VISIBLE);
+            }
+            arrow.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180L).withEndAction(null).start();
+        } else {
+            arrow.animate().alpha(0f).scaleX(0.8f).scaleY(0.8f).setDuration(160L)
+                    .withEndAction(() -> arrow.setVisibility(View.INVISIBLE)).start();
+        }
+    }
+
+    /** Tap the chat name to edit it in place; Done or leaving the field saves it. */
+    private void setupTitleEditing() {
+        final TextView title = findViewById(R.id.con_title);
+        final EditText edit = findViewById(R.id.con_title_edit);
+        final View chevron = findViewById(R.id.con_title_chevron);
+        if (title == null || edit == null) return;
+        title.setOnClickListener(v -> {
+            if (!chatStarted || studioVisible) return;
+            edit.setText(title.getText());
+            edit.setSelection(edit.getText().length());
+            edit.setTextColor(BuddyTheme.text(this));
+            title.setVisibility(View.GONE);
+            if (chevron != null) chevron.setVisibility(View.GONE);
+            edit.setVisibility(View.VISIBLE);
+            edit.requestFocus();
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showSoftInput(edit, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        });
+        if (chevron != null) chevron.setOnClickListener(v -> title.performClick());
+        edit.setOnEditorActionListener((v, actionId, event) -> {
+            commitTitleEdit(true);
+            return true;
+        });
+        edit.setOnFocusChangeListener((v, hasFocus) -> {
+            if (!hasFocus) commitTitleEdit(true);
+        });
+    }
+
+    /** Leaves the in-place name editor. Returns true when the editor was open. */
+    private boolean commitTitleEdit(boolean save) {
+        final TextView title = findViewById(R.id.con_title);
+        final EditText edit = findViewById(R.id.con_title_edit);
+        if (title == null || edit == null || edit.getVisibility() != View.VISIBLE) return false;
+        String name = edit.getText().toString().trim();
+        edit.setVisibility(View.GONE);
+        title.setVisibility(View.VISIBLE);
+        View chevron = findViewById(R.id.con_title_chevron);
+        if (chevron != null) chevron.setVisibility(View.VISIBLE);
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(edit.getWindowToken(), 0);
+        edit.clearFocus();
+        if (save && !name.isEmpty() && !name.contentEquals(title.getText())) {
+            title.setText(name);
+            if (currentChatId == null && !messages.isEmpty()) persistConversation();
+            if (currentChatId != null) {
+                Stores.renameChat(this, currentChatId, name);
+                BuddyDb.get(this).renameSession(currentChatId, name);
+                refreshRecents();
+            }
+        }
+        return true;
     }
 
     private static String[] extractThinking(String raw) {
@@ -3269,9 +3495,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (section.equals("code")) {
             sb.append(" الأولوية الآن لبناء مشروع برمجي متكامل متعدد الملفات جاهز للمعاينة الحية أو التحويل إلى APK.");
         }
-        if (!selectedSkills.isEmpty()) {
-            sb.append("\n\nEnabled skills for this chat: ").append(joinSkills()).append(".");
-        }
+        // v28: skills are picked per request; plans and hidden tools have a small text protocol.
+        String skillBlock = SkillsSheet.promptFor(this, lastUserText);
+        if (!skillBlock.isEmpty()) sb.append("\n\n").append(skillBlock);
+        sb.append("\n\n").append(PlanParser.protocolPrompt());
+        sb.append("\n\n").append(AutoTools.protocolPrompt());
+        String pluginHint = PluginsSheet.contextHint(this);
+        if (!pluginHint.isEmpty()) sb.append("\n\n").append(pluginHint);
         String mode = forceDeep ? Orchestrator.MODE_DEEP : Orchestrator.currentMode(this);
         sb.append(styleFor(mode));
         return sb.toString();
@@ -3287,22 +3517,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         return "\n\n⚖️ أسلوب الرد: متوازن — فكرة قصيرة قبل الإجابة ثم إنجاز بإيجاز محترف.";
     }
 
+    /**
+     * v28: the whole conversation is carried. Recent turns go word for word, older turns as a
+     * digest with the project's file list, so a long chat does not lose its beginning.
+     */
     private String buildChatContext(String latest) {
-        StringBuilder sb = new StringBuilder("المحادثة حتى الآن:\n\n");
-        int end = messages.size();
-        if (end > 0 && messages.get(end - 1)[0].equals("user")
-                && messages.get(end - 1)[1].equals(latest)) end--;
-        for (int i = 0; i < end; i++) {
-            String[] m = messages.get(i);
-            if (m[0].equals("ai") && m[1].startsWith("⚡ HEROESGPT • ")) continue;
-            sb.append(m[0].equals("user") ? "المستخدم: " : "HEROESGPT: ")
-              .append(m[1].length() > 2000 ? m[1].substring(0, 2000) + "…" : m[1])
-              .append("\n\n");
-            if (sb.length() > 12000) break;
+        List<String[]> snapshot;
+        try {
+            snapshot = new ArrayList<>(messages);
+        } catch (RuntimeException e) {
+            snapshot = new ArrayList<>();
         }
-        sb.append("المستخدم: ").append(latest)
-          .append("\n\nردّ على آخر رسالة للمستخدم ردًّا مباشرًا كـ HEROESGPT.");
-        return sb.toString();
+        return ChatMemory.build(snapshot, latest, ChatMemory.DEFAULT_BUDGET);
     }
 
     // ===== Internal team =====
@@ -3467,6 +3693,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void resetMessageViewState() {
         cancelPendingLive();
         expandedFolds.clear();
+        collapsedPlans.clear();
+        planByPos.clear();
+        chatPinnedToEnd = true;
         treeCollapsedDirs.clear();
         treePanelsCollapsed.clear();
         liveDoneFences = -1;
@@ -3662,7 +3891,21 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (!chatStarted) return;
         ListView list = findViewById(R.id.con_list);
         if (list != null && adapter != null && adapter.getCount() > 0) {
-            list.setSelection(adapter.getCount() - 1);
+            // v28: while a reply streams, do not pull the user back down after they scrolled up.
+            if (busy && !chatPinnedToEnd) {
+                updateScrollArrows();
+                return;
+            }
+            // A row taller than the screen must show its end, not its start.
+            list.setSelectionFromTop(adapter.getCount() - 1, -1_000_000);
+            list.post(() -> {
+                // A row can grow after its first layout (plan card, folded text): land on the real end.
+                if (chatStarted && adapter != null && adapter.getCount() > 0
+                        && !(busy && !chatPinnedToEnd) && list.canScrollVertically(1)) {
+                    list.setSelectionFromTop(adapter.getCount() - 1, -1_000_000);
+                }
+                updateScrollArrows();
+            });
         }
     }
 
@@ -3681,8 +3924,15 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private static String displayAiText(String text) {
         if (text == null) return "";
-        return text.replace("⚡ HEROESGPT • يفكّر…", "Thinking…")
+        String out = text.replace("⚡ HEROESGPT • يفكّر…", "Thinking…")
                 .replace("⚡ HEROESGPT • ⏳ يكتب الآن…\n\n", "");
+        // v28: the plan protocol and tool directives are shown as a card / acted on, never as text.
+        if (out.indexOf('[') >= 0) {
+            try {
+                out = AutoTools.strip(PlanParser.strip(out, true));
+            } catch (Throwable ignored) { }
+        }
+        return out;
     }
 
     private class ConsoleAdapter extends BaseAdapter {
@@ -3756,6 +4006,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             TextView reasoning = row.findViewById(R.id.msg_reasoning);
             final String display = displayAiText(m[1]);
             boolean isPlaceholder = "Thinking…".equals(display) || display.isEmpty();
+
+            // v28: interactive Plan card. Steps are checked off while the reply streams.
+            LinearLayout planHost = row.findViewById(R.id.msg_plan_host);
+            if (planHost != null) {
+                PlanParser.Plan plan = planByPos.get(position);
+                if (plan == null && PlanParser.hasPlan(m[1])) {
+                    try {
+                        plan = PlanParser.parse(m[1], !(busy && position == messages.size() - 1));
+                    } catch (Throwable ignored) { }
+                }
+                PlanCardView.bind(planHost, plan, "p:" + position, collapsedPlans, this::notifyDataSetChanged);
+            }
 
             // Parse fenced code blocks / structured scripts into tidy collapsible File Box Cards
             CodeArtifacts.ParsedMessage parsed = isPlaceholder ? null : getParsedForMessage(position, display);

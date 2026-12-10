@@ -173,6 +173,42 @@ jobs:
           grep -q "12 free" .ci-screens/09-keyless-search.xml && grep -q "DuckDuckGo" .ci-screens/09-keyless-search.xml
           echo "keyless_search_ui=$?" >> .ci-screens/checks.txt
 
+          # v28: Plugins menu, Skills sheet, themes and wallpapers, plan card and scroll arrows.
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+          tap_text "Plugins"; sleep 3
+          shot 10-plugins
+          grep -q "GitHub" .ci-screens/10-plugins.xml && grep -q "Google Drive" .ci-screens/10-plugins.xml; echo "v28_plugins=$?" >> .ci-screens/checks.txt
+          tap_text "GitHub"; sleep 2
+          shot 10b-plugin-github
+          grep -q "Client ID" .ci-screens/10b-plugin-github.xml; echo "v28_plugin_signin=$?" >> .ci-screens/checks.txt
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          tap_text "Skills"; sleep 3
+          shot 11-skills
+          grep -q "agent-planning" .ci-screens/11-skills.xml; echo "v28_skills=$?" >> .ci-screens/checks.txt
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          tap_text "Settings"; sleep 2
+          tap_text "Themes"; sleep 3
+          shot 12-themes
+          grep -q "Bubbles only" .ci-screens/12-themes.xml; echo "v28_wallpapers=$?" >> .ci-screens/checks.txt
+          tap_text "Misty Forest"; sleep 3
+          shot 12b-wallpaper-applied
+          adb shell input swipe 160 520 160 180 400; sleep 2
+          shot 12c-theme-gallery
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+          shot 12d-home-wallpaper
+          # A running activity would only be brought to the front, without the new extra.
+          adb shell am force-stop com.heroes.gpt; sleep 1
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v28_demo plan > .ci-screens/start-demo.txt 2>&1
+          sleep 6
+          shot 13-plan-card
+          grep -q "Latest message\|First message" .ci-screens/13-plan-card.xml; echo "v28_scroll_arrows=$?" >> .ci-screens/checks.txt
+          tap_text "First message"; sleep 2
+          shot 13b-plan-top
+          grep -q "5 of 5" .ci-screens/13b-plan-top.xml; echo "v28_plan_card=$?" >> .ci-screens/checks.txt
+          tap_text "Latest message"; sleep 2
+          shot 13c-plan-bottom
+
           adb logcat -d > .ci-screens/logcat.txt 2>&1
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .ci-screens/logcat.txt)" >> .ci-screens/checks.txt
           cat .ci-screens/checks.txt

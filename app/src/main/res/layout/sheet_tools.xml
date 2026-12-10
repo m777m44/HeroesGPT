@@ -44,12 +44,11 @@
             android:textColor="@color/text"
             android:textSize="14sp" />
 
-        <Switch
+        <com.heroes.gpt.GlowSwitch
             android:id="@+id/tools_auto"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:thumbTint="@color/accent2"
-            android:trackTint="@color/surface3" />
+            android:contentDescription="Auto-approve commands" />
     </LinearLayout>
 
     <TextView
@@ -57,36 +56,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="Skills for this chat"
+        android:text="Skills"
         android:textColor="@color/text"
         android:textSize="14sp"
         android:textStyle="bold" />
-
-    <EditText
-        android:id="@+id/tools_search"
-        android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_search_field"
-        android:drawableStart="@drawable/ic_search"
-        android:drawablePadding="9dp"
-        android:drawableTint="@color/text_faint"
-        android:hint="Search skills"
-        android:inputType="text"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:textColor="@color/text"
-        android:textColorHint="@color/text_faint"
-        android:textSize="13sp" />
-
-    <ListView
-        android:id="@+id/tools_list"
-        android:layout_width="match_parent"
-        android:layout_height="330dp"
-        android:layout_marginTop="8dp"
-        android:clipToPadding="false"
-        android:divider="@android:color/transparent"
-        android:dividerHeight="3dp"
-        android:paddingBottom="8dp"
-        android:scrollbars="none" />
 </LinearLayout>

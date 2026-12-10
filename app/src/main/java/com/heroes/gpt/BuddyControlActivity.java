@@ -254,26 +254,8 @@ public class BuddyControlActivity extends Activity {
         }
         card.addView(accRow);
 
-        // Dark Surface selector
-        card.addView(smallLabel("Surface"));
-        LinearLayout surfRow = new LinearLayout(this);
-        String curSurf = BuddyTheme.getSurface(this);
-        for (int i = 0; i < BuddyTheme.SURFACES.length; i++) {
-            final String s = BuddyTheme.SURFACES[i];
-            TextView b = pillBtn(BuddyTheme.SURFACE_NAMES[i], s.equals(curSurf));
-            b.setOnClickListener(v -> {
-                BuddyTheme.setSurface(this, s);
-                BuddyTheme.applyWindowBars(this);
-                buildUi();
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(34), 1f);
-            if (i > 0) lp.leftMargin = dp(6);
-            surfRow.addView(b, lp);
-        }
-        card.addView(surfRow);
-
-        // Launch full 16-theme multi-source Theme Studio
-        TextView openStudio = pillBtn("🎨 Open Theme Studio (" + BuddyTheme.PRESETS.length + " themes · Live Aurora)", true);
+        // v28: the Surface option was removed; surfaces come from the chosen theme.
+        TextView openStudio = pillBtn("🎨 Open Theme Studio (" + BuddyTheme.PRESETS.length + " themes · wallpapers · 3D bubbles)", true);
         openStudio.setOnClickListener(v -> ThemeStudioSheet.show(this, () -> {
             BuddyTheme.applyWindowBars(this);
             buildUi();
@@ -926,5 +908,15 @@ public class BuddyControlActivity extends Activity {
 
     private void toast(String msg) {
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        // v28: the wallpaper picker of the theme sheet reports back here.
+        ThemeStudioSheet.handleActivityResult(this, requestCode, resultCode, data, () -> {
+            BuddyTheme.applyWindowBars(this);
+            buildUi();
+        });
     }
 }

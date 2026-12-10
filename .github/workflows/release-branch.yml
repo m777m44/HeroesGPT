@@ -1,4 +1,5 @@
 name: Signed Branch Release
+# Builds and verifies the signed release APK of a working branch before it is merged.
 
 on:
   push:
