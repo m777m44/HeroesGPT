@@ -64,7 +64,11 @@ jobs:
           CFG="$ANDROID_AVD_HOME/heroes.avd/config.ini"
           sed -i '/^disk.dataPartition.size/d;/^hw.ramSize/d' "$CFG"
           printf 'disk.dataPartition.size=6G\nhw.ramSize=3072\n' >> "$CFG"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd heroes -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > sandbox-smoke/emulator.log 2>&1 &
+          # On the API 34 image the headless emulator process exits a few seconds after an
+          # app starts drawing when the guest uses Vulkan; turn that feature off there.
+          EMU_EXTRA=""
+          if [ "${{ matrix.api }}" = "34" ]; then EMU_EXTRA="-feature -Vulkan"; fi
+          nohup "$ANDROID_HOME/emulator/emulator" -avd heroes -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data $EMU_EXTRA > sandbox-smoke/emulator.log 2>&1 &
           adb wait-for-device
           timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
           adb shell getprop ro.build.version.sdk | tr -d '\r' > sandbox-smoke/sdk.txt
