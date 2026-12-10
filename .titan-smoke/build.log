@@ -3,8 +3,8 @@ Daemon will be stopped at the end of the build
 > Task :app:preBuild UP-TO-DATE
 > Task :app:preDebugBuild UP-TO-DATE
 > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :app:javaPreCompileDebug
 > Task :app:checkDebugAarMetadata
+> Task :app:javaPreCompileDebug
 > Task :app:generateDebugResValues
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
@@ -21,72 +21,62 @@ The AGP Upgrade Assistant can remove the attribute from the AndroidManifest.xml 
 > Task :app:parseDebugLocalResources
 > Task :app:processDebugManifest
 > Task :app:mergeDebugShaders
-> Task :app:processDebugManifestForPackage
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
-> Task :app:processDebugResources
 > Task :app:mergeDebugAssets
-
-> Task :app:compileDebugJavaWithJavac
-Note: Some input files use or override a deprecated API.
-Note: Recompile with -Xlint:deprecation for details.
-Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
-Note: Recompile with -Xlint:unchecked for details.
-
 > Task :app:desugarDebugFileDependencies
-> Task :app:compressDebugAssets
-> Task :app:dexBuilderDebug
 > Task :app:processDebugJavaRes NO-SOURCE
-> Task :app:mergeDebugGlobalSynthetics
-> Task :app:mergeDebugStartupProfile
+> Task :app:processDebugManifestForPackage
 > Task :app:checkDebugDuplicateClasses
-> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugStartupProfile
+> Task :app:mergeDebugJavaResource
 > Task :app:mergeLibDexDebug
+> Task :app:mergeDebugJniLibFolders
 > Task :app:mergeDebugNativeLibs
 > Task :app:stripDebugDebugSymbols
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
+> Task :app:processDebugResources
 > Task :app:writeDebugSigningConfigVersions
-> Task :app:mergeDebugJavaResource
-> Task :app:preDebugAndroidTestBuild SKIPPED
-> Task :app:javaPreCompileDebugAndroidTest
-> Task :app:bundleDebugClassesToCompileJar
-> Task :app:mergeProjectDexDebug
+> Task :app:compressDebugAssets
 > Task :app:mergeExtDexDebug
-> Task :app:checkDebugAndroidTestAarMetadata FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796906593675.json
+
+> Task :app:compileDebugJavaWithJavac
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:339: error: cannot find symbol
+        if (BuildConfig.DEBUG && intent.hasExtra("v28_demo")) {
+            ^
+  symbol:   variable BuildConfig
+  location: class ConsoleActivity
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+1 error
+
+> Task :app:compileDebugJavaWithJavac FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796930042708.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/HeroesGPT/HeroesGPT/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':app:checkDebugAndroidTestAarMetadata' (registered by plugin 'com.android.internal.application').
-> Could not resolve all files for configuration ':app:debugAndroidTestRuntimeClasspath'.
-   > Could not resolve junit:junit:4.13.2.
-     Required by:
-         project ':app' > androidx.test.ext:junit:1.1.5
-         project ':app' > androidx.test:runner:1.5.2
-      > Repository MavenRepo is disabled due to earlier error below:
-         > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:1.7.10.
-            > Could not get resource 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.7.10/kotlin-stdlib-1.7.10.pom'.
-               > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.7.10/kotlin-stdlib-1.7.10.pom'.
-                  > Received status code 429 from server: Too Many Requests
-   > Could not resolve com.google.guava:listenablefuture:1.0.
-     Required by:
-         project ':app' > androidx.test:core:1.5.0
-         project ':app' > androidx.test:core:1.5.0 > androidx.concurrent:concurrent-futures:1.1.0
-      > Could not resolve com.google.guava:listenablefuture:1.0.
-         > Could not get resource 'https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/1.0/listenablefuture-1.0.pom'.
-            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/1.0/listenablefuture-1.0.pom'.
-               > Received status code 429 from server: Too Many Requests
-> There are 2 more failures with identical causes.
+Execution failed for task ':app:compileDebugJavaWithJavac' (registered by plugin 'com.android.internal.application').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:339: error: cannot find symbol
+          if (BuildConfig.DEBUG && intent.hasExtra("v28_demo")) {
+              ^
+    symbol:   variable BuildConfig
+    location: class ConsoleActivity
+  Note: Some input files use or override a deprecated API.
+  Note: Recompile with -Xlint:deprecation for details.
+  Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
+  Note: Recompile with -Xlint:unchecked for details.
+  1 error
 
 * Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
+> Check your code and dependencies to fix the compilation error(s)
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
-> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
 
@@ -94,5 +84,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 36s
-36 actionable tasks: 36 executed
+BUILD FAILED in 38s
+30 actionable tasks: 30 executed
