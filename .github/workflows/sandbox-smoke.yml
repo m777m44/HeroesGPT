@@ -76,15 +76,19 @@ jobs:
           cat sandbox-smoke/install.txt
 
           # Native library directory must contain the extracted PRoot executables.
-          adb shell run-as com.heroes.gpt sh -c 'ls -l "$(dirname "$(pm path com.heroes.gpt 2>/dev/null | head -n1 | cut -d: -f2)")"/lib/*/ 2>&1' > sandbox-smoke/nativelibs.txt 2>&1
-          adb shell "dumpsys package com.heroes.gpt | grep -E 'nativeLibraryDir|legacyNativeLibraryDir|primaryCpuAbi|extractNativeLibs'" >> sandbox-smoke/nativelibs.txt 2>&1
+          # (adb joins its arguments and re-parses them on the device, so every device-side
+          # command line is passed as ONE quoted string.)
+          adb shell "dumpsys package com.heroes.gpt | grep -E 'nativeLibraryDir|legacyNativeLibraryDir|primaryCpuAbi|extractNativeLibs'" > sandbox-smoke/nativelibs.txt 2>&1
+          LIBDIR=$(adb shell "dumpsys package com.heroes.gpt | grep -m1 legacyNativeLibraryDir | cut -d= -f2" | tr -d '\r')
+          adb shell "run-as com.heroes.gpt ls -l $LIBDIR/x86_64" >> sandbox-smoke/nativelibs.txt 2>&1
           cat sandbox-smoke/nativelibs.txt
 
           # First launch creates the files dir, then the request file arms the debug-only hook.
           adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > sandbox-smoke/start1.txt 2>&1
           sleep 6
           adb shell am force-stop com.heroes.gpt
-          adb shell run-as com.heroes.gpt sh -c 'mkdir -p files && : > files/sandbox-selftest.request && rm -f files/sandbox-selftest.txt'
+          adb shell "run-as com.heroes.gpt sh -c 'mkdir -p files && : > files/sandbox-selftest.request && rm -f files/sandbox-selftest.txt; ls -l files/sandbox-selftest.request'" > sandbox-smoke/request.txt 2>&1
+          cat sandbox-smoke/request.txt
           adb logcat -c
           adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > sandbox-smoke/start2.txt 2>&1
 
@@ -93,6 +97,8 @@ jobs:
             adb shell run-as com.heroes.gpt cat files/sandbox-selftest.txt > sandbox-smoke/report.txt 2>/dev/null
             STATE=$(head -n1 sandbox-smoke/report.txt | tr -d '\r')
             if [ "$STATE" = "STATE=DONE" ]; then break; fi
+            # No report at all after two minutes means the hook never started: stop early.
+            if [ "$i" -ge 12 ] && [ ! -s sandbox-smoke/report.txt ]; then echo "self-test never started"; break; fi
             if [ $((i % 6)) -eq 0 ]; then echo "[$i] $STATE · $(tail -n1 sandbox-smoke/report.txt | tr -d '\r')"; fi
             # Keep the app in the foreground so the worker thread is not frozen.
             if [ $((i % 12)) -eq 0 ]; then adb shell am start -n com.heroes.gpt/.ConsoleActivity > /dev/null 2>&1; fi
@@ -130,6 +136,7 @@ jobs:
           }
           annotate "sandbox report" sandbox-smoke/report.txt
           annotate "native libs" sandbox-smoke/nativelibs.txt
+          annotate "request file" sandbox-smoke/request.txt
           annotate "logcat notable" sandbox-smoke/logcat-notable.txt
           [ -f sandbox-smoke/ps.txt ] && annotate "processes" sandbox-smoke/ps.txt
           exit 0
