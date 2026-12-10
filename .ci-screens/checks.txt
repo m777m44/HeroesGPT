@@ -1,7 +1,7 @@
 home_minimal=0
 sidebar_clean_v18=0
 immediate_recents=0
-message_actions=0
+message_actions=1
 chat_response=0
 sidebar_archive=0
 sidebar_rename=0
