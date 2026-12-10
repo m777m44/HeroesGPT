@@ -1,0 +1,119 @@
+name: Linux Sandbox Smoke
+
+# Proves on a real Android emulator that a shell script which needs bash, git, node and npm
+# runs inside the bundled PRoot + Alpine environment (the exit=127 regression).
+
+on:
+  push:
+    branches: [ 'arena/**' ]
+    paths:
+      - 'app/**'
+      - '.github/workflows/sandbox-smoke.yml'
+  workflow_dispatch:
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [ 30, 34 ]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle assembleDebug --no-daemon
+      - name: PRoot is packaged for every ABI
+        run: |
+          set -e
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E 'lib/.*/libproot' | tee /tmp/proot-libs.txt
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            grep -q "lib/$abi/libproot.so" /tmp/proot-libs.txt
+            grep -q "lib/$abi/libproot-loader.so" /tmp/proot-libs.txt
+          done
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules || true
+          sudo udevadm trigger --name-match=kvm || true
+      - name: Run the sandbox self-test on the emulator
+        timeout-minutes: 45
+        run: |
+          set +e
+          mkdir -p sandbox-smoke
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          IMG="system-images;android-${{ matrix.api }};default;x86_64"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "$IMG" > sandbox-smoke/sdkmanager.log 2>&1
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n heroes --package "$IMG" > sandbox-smoke/avd.log 2>&1
+          CFG="$ANDROID_AVD_HOME/heroes.avd/config.ini"
+          sed -i '/^disk.dataPartition.size/d;/^hw.ramSize/d' "$CFG"
+          printf 'disk.dataPartition.size=6G\nhw.ramSize=3072\n' >> "$CFG"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd heroes -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > sandbox-smoke/emulator.log 2>&1 &
+          adb wait-for-device
+          timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+          adb shell getprop ro.build.version.sdk | tr -d '\r' > sandbox-smoke/sdk.txt
+          adb shell svc power stayon true
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb install -r app/build/outputs/apk/debug/app-debug.apk > sandbox-smoke/install.txt 2>&1
+          cat sandbox-smoke/install.txt
+
+          # Native library directory must contain the extracted PRoot executables.
+          adb shell run-as com.heroes.gpt sh -c 'ls -l "$(dirname "$(pm path com.heroes.gpt 2>/dev/null | head -n1 | cut -d: -f2)")"/lib/*/ 2>&1' > sandbox-smoke/nativelibs.txt 2>&1
+          adb shell "dumpsys package com.heroes.gpt | grep -E 'nativeLibraryDir|legacyNativeLibraryDir|primaryCpuAbi|extractNativeLibs'" >> sandbox-smoke/nativelibs.txt 2>&1
+          cat sandbox-smoke/nativelibs.txt
+
+          # First launch creates the files dir, then the request file arms the debug-only hook.
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > sandbox-smoke/start1.txt 2>&1
+          sleep 6
+          adb shell am force-stop com.heroes.gpt
+          adb shell run-as com.heroes.gpt sh -c 'mkdir -p files && : > files/sandbox-selftest.request && rm -f files/sandbox-selftest.txt'
+          adb logcat -c
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > sandbox-smoke/start2.txt 2>&1
+
+          STATE=""
+          for i in $(seq 1 240); do
+            adb shell run-as com.heroes.gpt cat files/sandbox-selftest.txt > sandbox-smoke/report.txt 2>/dev/null
+            STATE=$(head -n1 sandbox-smoke/report.txt | tr -d '\r')
+            if [ "$STATE" = "STATE=DONE" ]; then break; fi
+            if [ $((i % 6)) -eq 0 ]; then echo "[$i] $STATE · $(tail -n1 sandbox-smoke/report.txt | tr -d '\r')"; fi
+            # Keep the app in the foreground so the worker thread is not frozen.
+            if [ $((i % 12)) -eq 0 ]; then adb shell am start -n com.heroes.gpt/.ConsoleActivity > /dev/null 2>&1; fi
+            sleep 10
+          done
+          adb logcat -d > sandbox-smoke/logcat.txt 2>&1
+          echo "================ SANDBOX REPORT (API ${{ matrix.api }}) ================"
+          cat sandbox-smoke/report.txt
+          echo "======================================================================="
+          grep -E 'FATAL EXCEPTION|avc: +denied.*com.heroes.gpt|SIGSYS|seccomp' sandbox-smoke/logcat.txt | head -n 40 > sandbox-smoke/logcat-notable.txt
+          cat sandbox-smoke/logcat-notable.txt
+          if grep -q '^SANDBOX_OK' sandbox-smoke/report.txt; then
+            echo "sandbox_ok=0" | tee sandbox-smoke/checks.txt
+            exit 0
+          fi
+          echo "sandbox_ok=1" | tee sandbox-smoke/checks.txt
+          exit 1
+      - name: Upload sandbox report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandbox-smoke-api${{ matrix.api }}
+          path: sandbox-smoke
+          if-no-files-found: ignore

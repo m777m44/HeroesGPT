@@ -39,6 +39,16 @@ android {
         }
     }
 
+    // HEROES Linux sandbox: PRoot ships as lib*.so executables. They must be extracted to the
+    // native library directory (the only place an app targeting API 29+ may exec from) and
+    // must not be touched by the strip step.
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging true
+            keepDebugSymbols += ['**/libproot.so', '**/libproot-loader.so', '**/libproot-loader32.so']
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
