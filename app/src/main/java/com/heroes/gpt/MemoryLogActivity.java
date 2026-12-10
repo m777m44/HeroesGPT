@@ -129,7 +129,7 @@ public class MemoryLogActivity extends Activity {
     }
 
     private void confirmClear() {
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.mem_clear_title)
                 .setMessage(R.string.mem_clear_msg)
                 .setPositiveButton(R.string.mem_clear_ok, (d, w) -> {

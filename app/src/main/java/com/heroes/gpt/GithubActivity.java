@@ -415,7 +415,7 @@ public class GithubActivity extends Activity {
                         getString(R.string.gh_upload_here),
                         getString(R.string.gh_open_web)
                 };
-                new AlertDialog.Builder(this)
+                ThemeWrapper.dialog(this)
                         .setTitle(r.fullName)
                         .setItems(items, (d2, which) -> {
                             if (which == 0) {
@@ -487,7 +487,7 @@ public class GithubActivity extends Activity {
         final EditText nameIn = box.findViewById(R.id.br_name);
         final EditText fromIn = box.findViewById(R.id.br_from);
         fromIn.setText(Github.defaultBranch(token, repo));
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(getString(R.string.gh_new_branch_title, repo))
                 .setView(box)
                 .setPositiveButton(R.string.gh_create, (d, w) -> {
@@ -530,7 +530,7 @@ public class GithubActivity extends Activity {
         final EditText nameIn = box.findViewById(R.id.nr_name);
         final EditText descIn = box.findViewById(R.id.nr_desc);
         final CheckBox privIn = box.findViewById(R.id.nr_private);
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.gh_new_repo)
                 .setView(box)
                 .setPositiveButton(R.string.gh_create, (d, w) -> {
@@ -753,7 +753,7 @@ public class GithubActivity extends Activity {
         }
         box.addView(chips);
 
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(getString(R.string.gh_commit_title, pendingEntries.size()))
                 .setView(box)
                 .setPositiveButton(R.string.gh_continue, (d, w) -> {
@@ -783,7 +783,7 @@ public class GithubActivity extends Activity {
                     if (++n > 12) { sb.append("…"); break; }
                     sb.append("⚠ ").append(e.getKey()).append("\n   ").append(e.getValue()).append("\n");
                 }
-                new AlertDialog.Builder(this)
+                ThemeWrapper.dialog(this)
                         .setTitle(R.string.gh_scan_title)
                         .setMessage(sb.toString())
                         .setPositiveButton(R.string.gh_upload_anyway, (d2, w2) -> startUpload(message))
@@ -931,7 +931,7 @@ public class GithubActivity extends Activity {
 
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.addView(root);
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.gh_ach_title)
                 .setView(sv)
                 .setPositiveButton(R.string.close, null)
@@ -941,7 +941,7 @@ public class GithubActivity extends Activity {
     // ================= أدوات سابقة محفوظة =================
 
     private void showPushResult(final String result) {
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.push_done_title)
                 .setMessage(result)
                 .setPositiveButton(R.string.open_repo, (d2, w2) ->
@@ -992,7 +992,7 @@ public class GithubActivity extends Activity {
                     Github.GFile f = files.get(i);
                     names[i] = (f.type.equals("dir") ? "📁 " : "📄 ") + f.name;
                 }
-                new AlertDialog.Builder(this)
+                ThemeWrapper.dialog(this)
                         .setTitle(dir.isEmpty() ? repo : dir)
                         .setItems(names, (d, w) -> {
                             Github.GFile f = files.get(w);
@@ -1021,7 +1021,7 @@ public class GithubActivity extends Activity {
                 View box = getLayoutInflater().inflate(R.layout.dialog_file_view, null);
                 ((TextView) box.findViewById(R.id.file_path)).setText(path);
                 ((TextView) box.findViewById(R.id.file_body)).setText(content[0]);
-                new AlertDialog.Builder(this)
+                ThemeWrapper.dialog(this)
                         .setView(box)
                         .setPositiveButton(R.string.copy, (d, w) -> {
                             Utils.copy(this, content[0]);
@@ -1085,7 +1085,7 @@ public class GithubActivity extends Activity {
                     ConfettiView.celebrate(this, levels > 0 ? 160 : 80);
                 }
                 refresh();
-                new AlertDialog.Builder(this)
+                ThemeWrapper.dialog(this)
                         .setTitle(R.string.push_done_title)
                         .setMessage(shown)
                         .setPositiveButton(R.string.open_repo, (d2, w2) ->
@@ -1103,7 +1103,7 @@ public class GithubActivity extends Activity {
             Toast.makeText(this, R.string.gh_pick_repo_first, Toast.LENGTH_LONG).show();
             return;
         }
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.gh_build_title)
                 .setMessage(getString(R.string.gh_build_msg, repo))
                 .setPositiveButton(R.string.build, (d, w) -> {
@@ -1122,7 +1122,7 @@ public class GithubActivity extends Activity {
     }
 
     private void ghError(Exception e) {
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.gh_error_title)
                 .setMessage(e.getMessage() == null ? "خطأ" : e.getMessage())
                 .setPositiveButton(R.string.close, null)
@@ -1154,7 +1154,7 @@ public class GithubActivity extends Activity {
             dlg.dismiss();
             runOnUiThread(() -> {
                 if (e0 != null) {
-                    new AlertDialog.Builder(this)
+                    ThemeWrapper.dialog(this)
                             .setTitle(R.string.gh_login_failed)
                             .setMessage(e0.getMessage() == null ? "خطأ" : e0.getMessage())
                             .setPositiveButton(R.string.close, null)
@@ -1181,7 +1181,7 @@ public class GithubActivity extends Activity {
     private void busy(int msgRes, Busy body) {
         View box = getLayoutInflater().inflate(R.layout.dialog_wait, null);
         ((TextView) box.findViewById(R.id.wait_msg)).setText(msgRes);
-        AlertDialog dlg = new AlertDialog.Builder(this)
+        AlertDialog dlg = ThemeWrapper.dialog(this)
                 .setView(box)
                 .setCancelable(true)
                 .show();

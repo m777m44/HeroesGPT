@@ -10,6 +10,8 @@ import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -83,6 +85,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private final Set<String> expandedFolds = new HashSet<>();
     /** v28: plans built from the build pipeline's stages, by message position. */
     private final Map<Integer, PlanParser.Plan> planByPos = new HashMap<>();
+    /** v29: true while this screen is in front of the user. */
+    private boolean resumed;
+    /** v29: the screen instance the user is looking at (a background task may outlive its own). */
+    private static java.lang.ref.WeakReference<ConsoleActivity> liveInstance = new java.lang.ref.WeakReference<>(null);
+    private static final int REQ_NOTIFICATIONS = 7429;
     /** v28: plan cards the user folded ("p:<pos>"). */
     private final Set<String> collapsedPlans = new HashSet<>();
     /** v28: true while the chat list rests on its last row, so new text keeps it there. */
@@ -216,7 +223,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         String seen = Stores.setting(this, "last_version_seen");
         Stores.setSetting(this, "last_version_seen", current);
         if (seen.isEmpty() || seen.equals(current)) return;
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(AppLocale.t(this,
                         "Updated to HEROESGPT v" + current + " · Unified Heroes All",
                         "تم التحديث إلى HEROESGPT v" + current + " · Heroes All الموحّد"))
@@ -240,6 +247,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
+        liveInstance = new java.lang.ref.WeakReference<>(this);
         BuddyTheme.applyWindowBars(this);
         BuddyGuard.attachActivityUi(this);
         if (auroraView != null) auroraView.setPaused(studioVisible);
@@ -258,6 +267,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     @Override
     protected void onPause() {
+        resumed = false;
         if (auroraView != null) auroraView.setPaused(true);
         super.onPause();
     }
@@ -322,7 +332,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             clearChat();
             updateSectionUi();
         }
-        if (chatId != null && !chatId.isEmpty()) openSavedChat(chatId);
+        boolean fromTask = intent.getBooleanExtra("from_task_notification", false);
+        intent.removeExtra("from_task_notification");
+        // A running task writes into the open chat: do not reload it under the task.
+        boolean keepOpenChat = fromTask && (busy || (chatId != null && chatId.equals(currentChatId)));
+        if (chatId != null && !chatId.isEmpty() && !keepOpenChat) openSavedChat(chatId);
+        if (fromTask && keepOpenChat) showChat();
         String selectedProvider = Stores.setting(this, "selected_provider");
         if (!selectedProvider.isEmpty()) agent.providerId = selectedProvider;
         updateModelLabel();
@@ -873,7 +888,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 "🤖 مشروع Android APK مستقل (build-apk.sh)",
                 "🎮 لعبة HTML5 قابلة للتشغيل فورًا"
         };
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle("بناء التطبيقات والألعاب · HEROESGPT")
                 .setItems(opts, (d, w) -> {
                     if (w == 0) useSuggestion("/swb ");
@@ -1343,7 +1358,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private void showHistoryMenu(Stores.SavedChat chat) {
         String[] actions = {"Archive", "Rename", "Delete"};
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(chat.title == null || chat.title.trim().isEmpty() ? "Untitled chat" : chat.title)
                 .setItems(actions, (d, which) -> {
                     if (which == 0) {
@@ -1372,7 +1387,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         wrap.setPadding(pad, dp(8), pad, 0);
         wrap.addView(input, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle("Rename")
                 .setView(wrap)
                 .setPositiveButton("Save", (d, w) -> {
@@ -1386,7 +1401,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void confirmDelete(Stores.SavedChat chat) {
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle("Delete permanently?")
                 .setMessage("This removes the conversation only because you explicitly chose Delete.")
                 .setPositiveButton("Delete", (d, w) -> {
@@ -1493,9 +1508,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(content);
+        ThemeWrapper.sheet(dialog, content, 26, true);
         Window w = dialog.getWindow();
         if (w != null) {
-            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             WindowManager.LayoutParams lp = w.getAttributes();
             lp.width = WindowManager.LayoutParams.MATCH_PARENT;
             lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
@@ -1515,9 +1530,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(content);
+        ThemeWrapper.sheet(dialog, content, 24, false);
         Window w = dialog.getWindow();
         if (w != null) {
-            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             WindowManager.LayoutParams lp = w.getAttributes();
             lp.width = WindowManager.LayoutParams.MATCH_PARENT;
             lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
@@ -1777,7 +1792,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(
                 this, android.R.layout.simple_list_item_1, labels);
         list.setAdapter(adapter);
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = ThemeWrapper.dialog(this)
                 .setTitle("Attachments · " + pendingAttachments.size() + "/" + AppLimits.MAX_RECEIVED_FILES)
                 .setView(list)
                 .setPositiveButton(R.string.close, null)
@@ -1794,7 +1809,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void inspectAttachment(Attachment attachment) {
-        AlertDialog progress = new AlertDialog.Builder(this)
+        AlertDialog progress = ThemeWrapper.dialog(this)
                 .setTitle(attachment.name)
                 .setMessage("Scanning locally (up to 1 GB)…")
                 .setPositiveButton(R.string.close, null)
@@ -2061,9 +2076,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_generated_file, null);
         dialog.setContentView(view);
+        ThemeWrapper.sheet(dialog, view, 22, false);
         Window w = dialog.getWindow();
         if (w != null) {
-            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.94f),
                     WindowManager.LayoutParams.WRAP_CONTENT);
         }
@@ -2095,7 +2110,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 getString(R.string.con_save_session),
                 getString(R.string.con_clear)
         };
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.settings_title)
                 .setItems(items, (d, w) -> {
                     if (w <= 2) {
@@ -2224,6 +2239,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             boolean ar = AppLocale.isArabic(this);
             appendLocalAi((ar ? "⚙️ تم فتح: " : "⚙️ Opened: ") + AutoTools.label(askedTool, ar), "HEROESGPT · tools");
             launchAutoTool(askedTool, "");
+            return;
+        }
+
+        // v29: a repository linked for upgrading turns the chat into its editor: every request is
+        // read against the real files, applied and committed.
+        if (RepoEdits.isUnlinkCommand(text)) {
+            unlinkRepo();
+            return;
+        }
+        if (sentAttachments.isEmpty() && RepoAgent.isLinked(this)) {
+            lastWasTeam = false;
+            runRepoAgent(text);
             return;
         }
 
@@ -2817,11 +2844,93 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void setBusy(boolean b) {
+        boolean was = busy;
         busy = b;
         findViewById(R.id.con_stop).setVisibility(b ? View.VISIBLE : View.GONE);
         View send = findViewById(R.id.con_send);
         send.setEnabled(!b);
         send.setAlpha(b ? 0.45f : 1f);
+        if (b && !was) startBackgroundTask();
+        else if (!b && was) finishBackgroundTask();
+    }
+
+    /**
+     * v29: a running task keeps going when the app is left or the screen is locked. The service
+     * shows the ongoing notification with the stop button; see {@link TaskService}.
+     */
+    private void startBackgroundTask() {
+        try {
+            TaskService.begin(this, currentChatId == null ? "" : currentChatId, "");
+            askBackgroundPermissionsOnce();
+        } catch (Throwable ignored) { }
+    }
+
+    private void finishBackgroundTask() {
+        try {
+            String last = "";
+            if (!messages.isEmpty() && "ai".equals(messages.get(messages.size() - 1)[0])) {
+                last = PlanParser.strip(String.valueOf(messages.get(messages.size() - 1)[1]), true).trim();
+            }
+            boolean stopped = Api.CANCEL.get() || TaskService.stoppedByUser();
+            boolean ok = !stopped && !last.isEmpty() && !last.startsWith("⚠️") && !"Thinking…".equals(last);
+            String summary = last;
+            int nl = summary.indexOf('\n');
+            if (nl > 0) summary = summary.substring(0, nl);
+            summary = summary.replace("**", "").replace("`", "").replaceAll("^#+\\s*", "").trim();
+            // The alert is for a user who is somewhere else; in the open chat the answer is the alert.
+            TaskService.end(this, ok, stopped, summary, !resumed);
+            // The task may have outlived this screen: show the result in the one the user sees.
+            final ConsoleActivity front = liveInstance.get();
+            final String chat = currentChatId;
+            if (front != null && front != this && chat != null && chat.equals(front.currentChatId) && !front.busy) {
+                ui.postDelayed(() -> {
+                    try {
+                        if (!front.isFinishing() && !front.isDestroyed() && !front.busy
+                                && chat.equals(front.currentChatId)) front.openSavedChat(chat);
+                    } catch (Throwable ignored) { }
+                }, 400);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /**
+     * Asks once for what background work needs: showing notifications (Android 13+) and running
+     * without battery restrictions. Both are optional; the task runs either way.
+     */
+    private void askBackgroundPermissionsOnce() {
+        if (!resumed || isFinishing()) return;
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                && !"1".equals(Stores.setting(this, "asked_notifications"))) {
+            Stores.setSetting(this, "asked_notifications", "1");
+            try {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
+            } catch (Throwable ignored) { }
+            return; // one question at a time
+        }
+        if ("1".equals(Stores.setting(this, "asked_battery"))) return;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+            Stores.setSetting(this, "asked_battery", "1");
+            ThemeWrapper.dialog(this)
+                    .setTitle(AppLocale.t(this, "Keep working in the background", "الاستمرار في الخلفية"))
+                    .setMessage(AppLocale.t(this,
+                            "To let long tasks finish while the screen is locked, allow HEROESGPT to run without battery restrictions. You can change this later in the system settings.",
+                            "حتى تكتمل المهام الطويلة والشاشة مقفلة، اسمح لـ HEROESGPT بالعمل دون قيود البطارية. يمكنك تغيير ذلك لاحقًا من إعدادات النظام."))
+                    .setPositiveButton(AppLocale.t(this, "Allow", "سماح"), (d, w) -> {
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                    android.net.Uri.parse("package:" + getPackageName())));
+                        } catch (Throwable t) {
+                            try {
+                                startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                            } catch (Throwable ignored) { }
+                        }
+                    })
+                    .setNegativeButton(AppLocale.t(this, "Not now", "ليس الآن"), null)
+                    .show();
+        } catch (Throwable ignored) { }
     }
 
     private void onStopClicked() {
@@ -2847,7 +2956,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             messages.remove(messages.size() - 1);
             adapter.notifyDataSetChanged();
         }
-        if (lastWasTeam) runInternalTeam(lastUserText);
+        if (RepoAgent.isLinked(this)) runRepoAgent(lastUserText);
+        else if (lastWasTeam) runInternalTeam(lastUserText);
         else runDirect(lastUserText);
     }
 
@@ -2879,6 +2989,92 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private static boolean isStopped(Exception e) {
         return String.valueOf(e.getMessage()).contains("GENERATION_STOPPED");
+    }
+
+    // ===== v29: repository editing =====
+
+    private void unlinkRepo() {
+        boolean ar = AppLocale.isArabic(this);
+        String repo = Stores.setting(this, "gh_repo");
+        Stores.setSetting(this, "plg_repo_mode", "");
+        Stores.setSetting(this, "plg_repo_ctx", "");
+        appendLocalAi(repo.isEmpty()
+                ? (ar ? "لا يوجد مستودع مربوط." : "No repository is linked.")
+                : (ar ? "⏏️ أوقفتُ تعديل **" + repo + "**. رسائلك التالية محادثة عادية ولن تغيّر المستودع."
+                      : "⏏️ Editing of **" + repo + "** is off. Your next messages are a normal chat and will not change the repository."),
+                "GitHub");
+        refreshPluginsPill();
+    }
+
+    /**
+     * Applies a request to the linked repository: reads the real files, writes the changes,
+     * checks them, commits through the GitHub API and shows the link to the commit.
+     */
+    private void runRepoAgent(final String request) {
+        final boolean ar = AppLocale.isArabic(this);
+        final String repo = RepoAgent.linkedRepo(this);
+        beginThinking();
+        final long startedAt = System.currentTimeMillis();
+        final int ph = addAi("Thinking…");
+        final TextView stepsTv = findViewById(R.id.con_steps_strip);
+        final String provider = agent.providerId;
+        new Thread(() -> {
+            final String[][] titlesBox = {RepoAgent.stepTitles(ar, RepoAgent.ciWatch(this))};
+            RepoAgent.Result r;
+            try {
+                r = RepoAgent.run(this, repo, request, provider, new RepoAgent.Listener() {
+                    @Override public void onStep(String[] titles, int active) {
+                        titlesBox[0] = titles;
+                        ui.post(() -> {
+                            if (ph >= 0 && ph < messages.size()) {
+                                planByPos.put(ph, PlanParser.fromStages(titles, active, false));
+                                if (adapter != null) adapter.notifyDataSetChanged();
+                            }
+                        });
+                    }
+
+                    @Override public void onStatus(String text) {
+                        TaskService.update(text);
+                        ui.post(() -> {
+                            if (stepsTv != null && busy) {
+                                stepsTv.setText(text);
+                                stepsTv.setVisibility(View.VISIBLE);
+                            }
+                        });
+                    }
+                });
+            } catch (Throwable t) {
+                r = new RepoAgent.Result();
+                r.markdown = "⚠️ " + (ar ? "توقّف التعديل بسبب خطأ غير متوقع: " : "The edit stopped on an unexpected error: ")
+                        + RepoAgent.shortError(t);
+                r.meta = "GitHub · " + repo;
+            }
+            final RepoAgent.Result res = r;
+            ui.post(() -> {
+                cancelPendingLive();
+                if (stepsTv != null) stepsTv.setVisibility(View.GONE);
+                if (ph >= 0 && ph < messages.size()) {
+                    planByPos.remove(ph);
+                    String body = res.markdown == null ? "" : res.markdown;
+                    if (!res.answerOnly && res.stepsDone > 0) {
+                        // The plan is stored with the reply so the card survives reopening the chat.
+                        boolean all = res.ok && res.stepsDone >= titlesBox[0].length;
+                        PlanParser.Plan plan = PlanParser.fromStages(titlesBox[0],
+                                Math.min(res.stepsDone, titlesBox[0].length - 1), all);
+                        body = plan.toBlock() + "\n" + body;
+                    }
+                    messages.get(ph)[1] = body;
+                    if (messages.get(ph).length > 2) {
+                        messages.get(ph)[2] = (res.meta == null || res.meta.isEmpty() ? "GitHub · " + repo : res.meta)
+                                + " · " + elapsed(startedAt);
+                    }
+                }
+                endThinking();
+                if (adapter != null) adapter.notifyDataSetChanged();
+                scrollChat();
+                persistConversation();
+            });
+        }, "repo-agent").start();
     }
 
     // ===== Direct chat =====
@@ -2957,6 +3153,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         doWeb,
                         new HeroesAgentsEngine.Callbacks() {
                             @Override public void onStage(String stageTitle, String detail, String glyph) {
+                                TaskService.update(stageTitle + (detail == null || detail.isEmpty() ? "" : " — " + detail));
                                 ui.post(() -> {
                                     int stage = PlanParser.buildStageIndex(stageTitle);
                                     if (stage >= 0 && ph >= 0 && ph < messages.size()) {
@@ -3224,10 +3421,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             : "🚀 **" + repo + "** is now the target of the new project. Describe what to build and I will write its files for this repository.";
                 } else {
                     body = ar
-                            ? "⬆️ تم ربط **" + repo + "** للتطوير. قرأت بنيته العليا؛ قل لي ما الذي تريد تحسينه أو إضافته."
-                            : "⬆️ **" + repo + "** is linked for upgrading. I read its top-level structure; tell me what to improve or add.";
+                            ? "⬆️ تم ربط **" + repo + "** وقرأتُ شجرة ملفاته.\n\n"
+                              + "اكتب الآن ما تريد تغييره أو إضافته أو حذفه. سأقرأ الملفات المعنيّة، أكتب التعديل، أراجعه، "
+                              + "ثم أحفظه مباشرة في المستودع (commit) وأعطيك رابطه.\n\n"
+                              + "لإيقاف هذا الوضع اكتب `/unlink` أو اختر «أوقف تعديل هذا المستودع» من الإضافات."
+                            : "⬆️ **" + repo + "** is linked and I read its file tree.\n\n"
+                              + "Write what to change, add or remove. I will read the files involved, write the change, review it, "
+                              + "then commit it straight to the repository and give you the link.\n\n"
+                              + "To leave this mode write `/unlink` or pick \"Stop editing this repository\" in Plugins.";
                     if (summary != null && !summary.isEmpty()) {
-                        body += "\n\n" + summary.replace("```", "` ` `");
+                        body += "\n\n```text\n" + summary.replace("```", "` ` `") + "\n```";
                     }
                 }
                 appendLocalAi(body, "GitHub · " + repo);
@@ -3287,7 +3490,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
         if (plugins != null) {
             int n = PluginsSheet.connectedCount(this);
-            plugins.setText("🧩 " + AppLocale.t(this, "Plugins", "الإضافات") + (n > 0 ? "  " + n : ""));
+            String editing = "";
+            if (RepoAgent.isLinked(this)) {
+                String r = RepoAgent.linkedRepo(this);
+                r = r.substring(r.indexOf('/') + 1);
+                editing = "  ·  ⬆ " + (r.length() > 18 ? r.substring(0, 17) + "…" : r);
+            }
+            plugins.setText("🧩 " + AppLocale.t(this, "Plugins", "الإضافات") + (n > 0 ? "  " + n : "") + editing);
             plugins.setTextColor(BuddyTheme.text(this));
             plugins.setBackground(BuddyTheme.round(surf, n > 0 ? BuddyTheme.withAlpha(acc, 150) : border, dp(99), dp(1)));
         }
@@ -4001,7 +4210,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 }
             }
             TextView body = row.findViewById(R.id.msg_ai);
-            if (body != null) body.setOnLongClickListener(v -> { showMessageActions(position); return true; });
+            if (body != null) {
+                body.setOnLongClickListener(v -> { showMessageActions(position); return true; });
+                body.setOnTouchListener(LINK_TOUCH);
+            }
             TextView meta = row.findViewById(R.id.msg_meta);
             TextView reasoning = row.findViewById(R.id.msg_reasoning);
             final String display = displayAiText(m[1]);
@@ -4697,7 +4909,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
      */
     private CharSequence formatChatProse(String raw, int accentCol, boolean light) {
         if (raw == null || raw.isEmpty()) return "";
-        if (!raw.contains("**") && !raw.contains("`") && !raw.contains("###")) return raw;
+        if (!raw.contains("**") && !raw.contains("`") && !raw.contains("###")) return linkify(raw, accentCol);
 
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
         String[] lines = raw.split("\n", -1);
@@ -4754,8 +4966,65 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         lineStart, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
-        return sb;
+        return linkify(sb, accentCol);
     }
+
+    private static final java.util.regex.Pattern URL_RE =
+            java.util.regex.Pattern.compile("https?://[A-Za-z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]+");
+
+    /** v29: web addresses in a message (a commit link, a release) open in the browser when tapped. */
+    private CharSequence linkify(CharSequence text, final int accentCol) {
+        if (text == null || text.length() < 10 || text.toString().indexOf("http") < 0) return text;
+        java.util.regex.Matcher m = URL_RE.matcher(text);
+        android.text.SpannableStringBuilder sb = null;
+        while (m.find()) {
+            int end = m.end();
+            while (end > m.start() && ".,;:!?)'*".indexOf(text.charAt(end - 1)) >= 0) end--;
+            if (end - m.start() < 10) continue;
+            if (sb == null) {
+                sb = text instanceof android.text.SpannableStringBuilder
+                        ? (android.text.SpannableStringBuilder) text : new android.text.SpannableStringBuilder(text);
+            }
+            final String url = text.subSequence(m.start(), end).toString();
+            sb.setSpan(new android.text.style.ClickableSpan() {
+                @Override public void onClick(View widget) {
+                    try { Utils.openUrl(ConsoleActivity.this, url); } catch (Throwable ignored) { }
+                }
+
+                @Override public void updateDrawState(android.text.TextPaint ds) {
+                    ds.setColor(accentCol);
+                    ds.setUnderlineText(true);
+                }
+            }, m.start(), end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb == null ? text : sb;
+    }
+
+    /**
+     * Opens a tapped link without a movement method, so long-press (message menu), folding and
+     * list scrolling keep working exactly as before.
+     */
+    private static final View.OnTouchListener LINK_TOUCH = (v, ev) -> {
+        if (ev.getAction() != android.view.MotionEvent.ACTION_UP || !(v instanceof TextView)) return false;
+        if (ev.getEventTime() - ev.getDownTime() >= android.view.ViewConfiguration.getLongPressTimeout()) return false;
+        TextView tv = (TextView) v;
+        CharSequence text = tv.getText();
+        android.text.Layout layout = tv.getLayout();
+        if (!(text instanceof android.text.Spanned) || layout == null) return false;
+        int x = (int) ev.getX() - tv.getTotalPaddingLeft() + tv.getScrollX();
+        int y = (int) ev.getY() - tv.getTotalPaddingTop() + tv.getScrollY();
+        if (y < 0 || y > layout.getHeight()) return false;
+        int line = layout.getLineForVertical(y);
+        if (x < layout.getLineLeft(line) || x > layout.getLineRight(line)) return false;
+        int off = layout.getOffsetForHorizontal(line, x);
+        android.text.style.ClickableSpan[] spans =
+                ((android.text.Spanned) text).getSpans(off, off, android.text.style.ClickableSpan.class);
+        if (spans.length == 0) return false;
+        v.cancelLongPress();
+        v.setPressed(false);
+        spans[0].onClick(v);
+        return true;
+    };
 
     private void cancelActiveDeploys() {
         for (AutoDeployManager.DeployState ds : activeDeployHandles.values()) {
@@ -4813,9 +5082,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(18), dp(18), dp(16));
-        box.setBackground(BuddyTheme.cardGradient(
-                BuddyTheme.blend(surf, acc, 0.08f), surf,
-                BuddyTheme.withAlpha(acc, 145), dp(18), dp(1)));
+        box.setBackground(ThemeWrapper.panel(this, 22, false));
 
         TextView title = new TextView(this);
         title.setText("🔑 ربط GitHub للنشر التلقائي");

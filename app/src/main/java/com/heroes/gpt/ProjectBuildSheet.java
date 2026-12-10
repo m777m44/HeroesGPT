@@ -72,7 +72,7 @@ public final class ProjectBuildSheet {
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(BuddyTheme.round(bg, border, dp(activity, 20), st));
+        root.setBackground(ThemeWrapper.panelPx(activity, dp(activity, 20), false));
         root.setPadding(dp(activity, 13), dp(activity, 11), dp(activity, 13), dp(activity, 13));
 
         // Handle pill
@@ -514,7 +514,7 @@ public final class ProjectBuildSheet {
                     "https://vercel.com/new",
                     "https://median.co/app"
             };
-            new AlertDialog.Builder(activity)
+            ThemeWrapper.dialog(activity)
                     .setTitle("مواقع التحويل إلى APK والنشر · HEROESGPT")
                     .setItems(names, (d, which) -> openUrl(activity, urls[which]))
                     .setNegativeButton(R.string.close, null)
@@ -540,6 +540,7 @@ public final class ProjectBuildSheet {
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Glass.applyWindow(w, activity, 0.5f, 22);
             w.setGravity(Gravity.BOTTOM);
             WindowManager.LayoutParams lp = w.getAttributes();
             lp.width = WindowManager.LayoutParams.MATCH_PARENT;

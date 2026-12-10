@@ -189,7 +189,7 @@ public class OmegaAgentActivity extends Activity {
         List<OmegaTools.Tool> tools = OmegaTools.tools();
         String[] ids = new String[tools.size()];
         for (int i = 0; i < ids.length; i++) ids[i] = tools.get(i).id;
-        new AlertDialog.Builder(this).setTitle("Choose real ACT tool")
+        ThemeWrapper.dialog(this).setTitle("Choose real ACT tool")
                 .setItems(ids, (d, which) -> {
                     selectedTool = ids[which];
                     toolPicker.setText(selectedTool + "  ▾");

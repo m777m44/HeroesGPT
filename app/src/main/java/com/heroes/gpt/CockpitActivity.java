@@ -133,7 +133,7 @@ public class CockpitActivity extends Activity {
         final EditText input = new EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         input.setHint(R.string.lock_hint);
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.pin_manage)
                 .setMessage(R.string.pin_manage_msg)
                 .setView(input)
@@ -168,7 +168,7 @@ public class CockpitActivity extends Activity {
     public void onRestore(View v) {
         final EditText input = new EditText(this);
         input.setHint(R.string.restore_hint);
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.restore)
                 .setMessage(R.string.restore_hint)
                 .setView(input)

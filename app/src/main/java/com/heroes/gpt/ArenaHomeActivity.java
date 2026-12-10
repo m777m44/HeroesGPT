@@ -342,7 +342,7 @@ public class ArenaHomeActivity extends Activity {
         if (chatBusy || heroes.isEmpty()) return;
         List<String> names = new ArrayList<>();
         for (Hero h : heroes) names.add(h.emoji + " " + h.name);
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.chat_pick_hero)
                 .setItems(names.toArray(new String[0]), (d, w) -> {
                     chatHero = heroes.get(w);
@@ -472,7 +472,7 @@ public class ArenaHomeActivity extends Activity {
         if (enabled.isEmpty()) return;
         List<String> names = new ArrayList<>();
         for (Hero h : enabled) names.add(h.emoji + " " + h.name);
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(slotA ? R.string.pick_hero_a : R.string.pick_hero_b)
                 .setItems(names.toArray(new String[0]), (d, w) -> {
                     Hero picked = enabled.get(w);

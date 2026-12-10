@@ -179,7 +179,7 @@ public class SourcePanelActivity extends Activity {
         String ext = detectLangFromPath(entries.get(openIndex).path);
         if (ext.isEmpty()) ext = SourceFiles.langToExt("", entries.get(openIndex).content);
         hint.setText(getString(R.string.save_ext_hint, ext));
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.save_file_title)
                 .setView(box)
                 .setPositiveButton(R.string.save, (d, w) -> {

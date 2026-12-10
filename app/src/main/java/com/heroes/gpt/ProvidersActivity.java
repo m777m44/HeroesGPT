@@ -135,7 +135,7 @@ public class ProvidersActivity extends Activity {
         String msg = getString(R.string.vault_msg)
                 + (fp.isEmpty() ? "\n\n" + getString(R.string.vault_no_keys)
                                 : "\n\n" + getString(R.string.vault_fp, fp));
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.vault_title)
                 .setMessage(msg)
                 .setPositiveButton(R.string.vault_upload, (d, w) -> vaultRun(true))
@@ -165,7 +165,7 @@ public class ProvidersActivity extends Activity {
             final String shown = result;
             runOnUiThread(() -> {
                 try { pd.dismiss(); } catch (Exception ignored) { }
-                new AlertDialog.Builder(this)
+                ThemeWrapper.dialog(this)
                         .setTitle(upload ? R.string.vault_title : R.string.vault_restore)
                         .setMessage(shown)
                         .setPositiveButton(android.R.string.ok, null)
@@ -177,7 +177,7 @@ public class ProvidersActivity extends Activity {
     public void onQuickImport(View v) {
         View box = LayoutInflater.from(this).inflate(R.layout.dialog_quick_keys, null);
         final EditText input = box.findViewById(R.id.qk_input);
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.qk_title)
                 .setMessage(R.string.qk_msg)
                 .setView(box)
@@ -234,7 +234,7 @@ public class ProvidersActivity extends Activity {
     }
 
     public void onAddProvider(View v) {
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.choose_preset)
                 .setItems(PRESET_NAMES, new DialogInterface.OnClickListener() {
                     @Override
@@ -288,7 +288,7 @@ public class ProvidersActivity extends Activity {
         View keyBtn = dialogView.findViewById(R.id.get_key_btn);
         keyBtn.setVisibility(p.keyUrl == null || p.keyUrl.isEmpty() ? View.GONE : View.VISIBLE);
         keyBtn.setOnClickListener(v -> Utils.openUrl(this, p.keyUrl));
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.edit_provider)
                 .setView(dialogView)
                 .setPositiveButton(R.string.save, new DialogInterface.OnClickListener() {
@@ -399,7 +399,7 @@ public class ProvidersActivity extends Activity {
             row.setOnLongClickListener(new View.OnLongClickListener() {
                 @Override
                 public boolean onLongClick(View v) {
-                    new AlertDialog.Builder(ProvidersActivity.this)
+                    ThemeWrapper.dialog(ProvidersActivity.this)
                             .setTitle(p.name)
                             .setItems(new CharSequence[]{getString(R.string.delete),
                                             getString(R.string.copy_key), getString(R.string.get_free_key)},

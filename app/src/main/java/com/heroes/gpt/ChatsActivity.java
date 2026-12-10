@@ -61,7 +61,7 @@ public class ChatsActivity extends Activity {
     }
 
     private void showChat(Stores.SavedChat sc) {
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(sc.title)
                 .setMessage(sc.text)
                 .setPositiveButton(R.string.share, (d, w) ->

@@ -11,6 +11,28 @@
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_dim</item>
         <item name="android:fontFamily">sans-serif</item>
+        <!-- v29: no dialog falls back to the stock gray panel, also ones the app does not build itself. -->
+        <item name="android:alertDialogTheme">@style/GlassAlertDialog</item>
+    </style>
+
+    <!-- Base of ThemeWrapper dialogs; ThemeWrapper replaces the background with the live theme's panel. -->
+    <style name="GlassAlertDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_glass_dialog</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_dim</item>
+        <item name="android:windowAnimationStyle">@style/GlassDialogAnimation</item>
+    </style>
+
+    <style name="GlassAlertDialog.Light" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_glass_dialog_light</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowAnimationStyle">@style/GlassDialogAnimation</item>
+    </style>
+
+    <style name="GlassDialogAnimation">
+        <item name="android:windowEnterAnimation">@android:anim/fade_in</item>
+        <item name="android:windowExitAnimation">@android:anim/fade_out</item>
     </style>
 
     <style name="ChipStyle">

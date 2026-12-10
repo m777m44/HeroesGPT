@@ -200,7 +200,7 @@ public class UpdateActivity extends Activity {
                 + "• الجديد: v" + res.versionName + " (" + res.versionCode + ")\n"
                 + "• الحجم: " + Updater.formatMb(res.sizeBytes) + "\n\n"
                 + "اضغط «تثبيت» لتشغيل مثبّت أندرويد.";
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle("جاهز للتحديث إلى v" + res.versionName)
                 .setMessage(msg)
                 .setPositiveButton(R.string.install, (d, w) -> launchVerifiedInstall())
@@ -213,7 +213,7 @@ public class UpdateActivity extends Activity {
 
     private void launchVerifiedInstall() {
         if (!Updater.canInstallPackages(this)) {
-            new AlertDialog.Builder(this)
+            ThemeWrapper.dialog(this)
                     .setTitle("مطلوب إذن التثبيت")
                     .setMessage("لتثبيت التحديث الداخلي على هذا الهاتف (Android / MIUI / HyperOS)، "
                             + "فعّل خيار «السماح من هذا المصدر» لـ HEROESGPT ثم ارجع وسنكمل التثبيت تلقائيًا.")

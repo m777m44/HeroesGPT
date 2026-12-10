@@ -337,7 +337,7 @@ public final class NadirCloudBridge {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(activity, 14), dp(activity, 14), dp(activity, 14), dp(activity, 14));
-        root.setBackground(BuddyTheme.round(bg, border, dp(activity, 20), st));
+        root.setBackground(ThemeWrapper.panelPx(activity, dp(activity, 20), false));
 
         // Header
         LinearLayout hdr = new LinearLayout(activity);
@@ -586,6 +586,7 @@ public final class NadirCloudBridge {
         Window w = dlg.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Glass.applyWindow(w, activity, 0.5f, 22);
             int h = (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.86f);
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, h);
             w.setGravity(Gravity.BOTTOM);

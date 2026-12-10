@@ -37,6 +37,7 @@ public class Github {
         public String path;
         public String type;
         public long size;
+        public String sha = "";
     }
 
     public static class Entry {
@@ -48,6 +49,7 @@ public class Github {
 
     public static class CommitResult {
         public int uploaded;
+        public int deleted;
         public int failed;
         public final StringBuilder log = new StringBuilder();
         public String branch = "main";
@@ -61,7 +63,7 @@ public class Github {
 
     public static List<Repo> myRepos(String token) throws Exception {
         List<Repo> out = new ArrayList<>();
-        JSONArray a = new JSONArray(get("/user/repos?sort=updated&per_page=50", token, 200));
+        JSONArray a = getArray("/user/repos?sort=updated&per_page=50", token);
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.getJSONObject(i);
             Repo r = new Repo();
@@ -84,33 +86,224 @@ public class Github {
         return o.optString("full_name", "");
     }
 
+    /** GET that must answer with a JSON array (folder listings, repository lists, run lists). */
+    private static JSONArray getArray(String path, String token) throws Exception {
+        HttpEntity e = getRaw(path, token);
+        if (e.code >= 400) throw new HttpException(e.code, friendly(e.code, e.body));
+        String body = e.body == null ? "" : e.body.trim();
+        if (body.isEmpty()) return new JSONArray();
+        if (body.startsWith("[")) return new JSONArray(body);
+        // A single object where a list was expected (a file path instead of a folder).
+        JSONArray one = new JSONArray();
+        one.put(new JSONObject(body));
+        return one;
+    }
+
+    private static GFile toFile(JSONObject o) {
+        GFile f = new GFile();
+        f.name = o.optString("name", "");
+        f.path = o.optString("path", "");
+        f.type = o.optString("type", "file");
+        f.size = o.optLong("size", 0);
+        f.sha = o.optString("sha", "");
+        if (f.name.isEmpty() && !f.path.isEmpty()) f.name = f.path.substring(f.path.lastIndexOf('/') + 1);
+        return f;
+    }
+
+    /**
+     * Lists a path. GitHub answers with an array for a folder and with one object for a file;
+     * both are returned as a list (a file path gives a list with that one file).
+     */
     public static List<GFile> listPath(String token, String repo, String path) throws Exception {
         List<GFile> out = new ArrayList<>();
         String p = path == null || path.isEmpty() ? "" : "/" + encode(path);
         JSONArray a;
         try {
-            a = new JSONArray(get("/repos/" + repo + "/contents" + p, token, 200));
-        } catch (Exception e) {
-            if (String.valueOf(e.getMessage()).startsWith("HTTP 404")) return out;
+            a = getArray("/repos/" + repo + "/contents" + p, token);
+        } catch (HttpException e) {
+            if (e.code == 404) return out;
             throw e;
         }
         for (int i = 0; i < a.length(); i++) {
-            JSONObject o = a.getJSONObject(i);
-            GFile f = new GFile();
-            f.name = o.optString("name", "");
-            f.path = o.optString("path", "");
-            f.type = o.optString("type", "blob");
-            f.size = o.optLong("size", 0);
-            out.add(f);
+            JSONObject o = a.optJSONObject(i);
+            if (o != null) out.add(toFile(o));
         }
         return out;
     }
 
-    public static String fileContent(String token, String repo, String path) throws Exception {
-        JSONObject o = get("/repos/" + repo + "/contents/" + encode(path), token, 200);
+    /** The whole file tree of a branch in one request. */
+    public static class Tree {
+        public final List<GFile> files = new ArrayList<>();
+        public String branch = "main";
+        public String commitSha = "";
+        /** GitHub cut the listing (more than 100,000 entries or 7 MB). */
+        public boolean truncated;
+    }
+
+    public static Tree tree(String token, String repo, String branchHint) throws Exception {
+        Tree out = new Tree();
+        out.branch = branchHint == null || branchHint.isEmpty() ? defaultBranch(token, repo) : branchHint;
+        String[] ref;
+        try {
+            ref = getRef(token, repo, out.branch);
+        } catch (HttpException e) {
+            // 409 = the repository has no commits yet.
+            if (e.code == 409 || e.code == 404) return out;
+            throw e;
+        }
+        out.commitSha = ref[0];
+        JSONObject t = get("/repos/" + repo + "/git/trees/" + ref[1] + "?recursive=1", token, 200);
+        out.truncated = t.optBoolean("truncated", false);
+        JSONArray a = t.optJSONArray("tree");
+        if (a == null) return out;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            GFile f = new GFile();
+            f.path = o.optString("path", "");
+            f.name = f.path.substring(f.path.lastIndexOf('/') + 1);
+            f.type = "tree".equals(o.optString("type", "")) ? "dir" : "file";
+            f.size = o.optLong("size", 0);
+            f.sha = o.optString("sha", "");
+            if (!f.path.isEmpty()) out.files.add(f);
+        }
+        return out;
+    }
+
+    /** Text of a blob by its SHA; works for files of any size the API serves (up to 100 MB). */
+    public static String blobText(String token, String repo, String sha) throws Exception {
+        JSONObject o = get("/repos/" + repo + "/git/blobs/" + sha, token, 200);
         String b64 = o.optString("content", "");
         if (b64.isEmpty()) return "";
         return new String(Base64.getMimeDecoder().decode(b64), StandardCharsets.UTF_8);
+    }
+
+    public static String fileContent(String token, String repo, String path) throws Exception {
+        HttpEntity e = getRaw("/repos/" + repo + "/contents/" + encode(path), token);
+        if (e.code >= 400) throw new HttpException(e.code, friendly(e.code, e.body));
+        String body = e.body == null ? "" : e.body.trim();
+        if (body.startsWith("[")) throw new Exception(path + " is a folder, not a file");
+        if (body.isEmpty()) return "";
+        JSONObject o = new JSONObject(body);
+        String b64 = o.optString("content", "");
+        if (b64.isEmpty()) {
+            // Files over 1 MB come without content: read the blob instead.
+            String sha = o.optString("sha", "");
+            if (o.optLong("size", 0) > 0 && !sha.isEmpty()) return blobText(token, repo, sha);
+            return "";
+        }
+        return new String(Base64.getMimeDecoder().decode(b64), StandardCharsets.UTF_8);
+    }
+
+    public static String commitUrl(String repo, String sha) {
+        return "https://github.com/" + repo + "/commit/" + sha;
+    }
+
+    // ---- GitHub Actions: result of the workflows that ran for one commit ----
+
+    public static class RunInfo {
+        public long id;
+        public String name = "";
+        /** queued | in_progress | completed */
+        public String status = "";
+        /** success | failure | cancelled | skipped | … (empty until completed) */
+        public String conclusion = "";
+        public String url = "";
+    }
+
+    public static List<RunInfo> runsForCommit(String token, String repo, String sha) throws Exception {
+        List<RunInfo> out = new ArrayList<>();
+        JSONObject o = get("/repos/" + repo + "/actions/runs?head_sha=" + sha + "&per_page=20", token, 200);
+        JSONArray a = o.optJSONArray("workflow_runs");
+        if (a == null) return out;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject r = a.optJSONObject(i);
+            if (r == null) continue;
+            RunInfo info = new RunInfo();
+            info.id = r.optLong("id", 0);
+            info.name = r.optString("name", "");
+            info.status = r.optString("status", "");
+            info.conclusion = r.isNull("conclusion") ? "" : r.optString("conclusion", "");
+            info.url = r.optString("html_url", "");
+            out.add(info);
+        }
+        return out;
+    }
+
+    /**
+     * What failed in a workflow run: the failed jobs and steps, the error annotations and the
+     * end of each failed job's log. Never throws; returns what could be read.
+     */
+    public static String failureReport(String token, String repo, long runId, int maxChars) {
+        StringBuilder out = new StringBuilder();
+        try {
+            JSONObject o = get("/repos/" + repo + "/actions/runs/" + runId + "/jobs?filter=latest&per_page=30",
+                    token, 200);
+            JSONArray jobs = o.optJSONArray("jobs");
+            int failedJobs = 0;
+            for (int i = 0; jobs != null && i < jobs.length() && failedJobs < 3; i++) {
+                JSONObject j = jobs.optJSONObject(i);
+                if (j == null || !"failure".equals(j.optString("conclusion", ""))) continue;
+                failedJobs++;
+                long jobId = j.optLong("id", 0);
+                out.append("JOB ").append(j.optString("name", "")).append(" failed\n");
+                JSONArray steps = j.optJSONArray("steps");
+                for (int s = 0; steps != null && s < steps.length(); s++) {
+                    JSONObject st = steps.optJSONObject(s);
+                    if (st != null && "failure".equals(st.optString("conclusion", ""))) {
+                        out.append("  failed step: ").append(st.optString("name", "")).append('\n');
+                    }
+                }
+                try {
+                    JSONArray ann = getArray("/repos/" + repo + "/check-runs/" + jobId + "/annotations?per_page=30", token);
+                    for (int k = 0; k < ann.length(); k++) {
+                        JSONObject an = ann.optJSONObject(k);
+                        if (an == null) continue;
+                        String level = an.optString("annotation_level", "");
+                        if (!"failure".equals(level) && !"warning".equals(level)) continue;
+                        String file = an.optString("path", "");
+                        out.append("  ").append(level).append(": ");
+                        if (!file.isEmpty() && !file.startsWith(".github")) {
+                            out.append(file).append(':').append(an.optInt("start_line", 0)).append(' ');
+                        }
+                        out.append(an.optString("message", "").trim()).append('\n');
+                    }
+                } catch (Exception ignored) { }
+                String log = jobLogTail(token, repo, jobId, 6000);
+                if (!log.isEmpty()) out.append("  log (end):\n").append(log).append('\n');
+            }
+        } catch (Exception e) {
+            out.append("(could not read the run details: ").append(shortErr(e)).append(")\n");
+        }
+        String text = out.toString();
+        return text.length() > maxChars ? text.substring(text.length() - maxChars) : text;
+    }
+
+    /** End of a job log. The API redirects to a signed URL that must be read without the token. */
+    private static String jobLogTail(String token, String repo, long jobId, int maxChars) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(API + "/repos/" + repo
+                    + "/actions/jobs/" + jobId + "/logs").openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setInstanceFollowRedirects(false);
+            req(token, c);
+            int code = c.getResponseCode();
+            String location = c.getHeaderField("Location");
+            String body = code < 300 ? readStream(c.getInputStream()) : "";
+            c.disconnect();
+            if (code >= 300 && code < 400 && location != null && !location.isEmpty()) {
+                HttpURLConnection d = (HttpURLConnection) new URL(location).openConnection();
+                d.setConnectTimeout(15000);
+                d.setReadTimeout(45000);
+                d.setRequestProperty("User-Agent", "HeroesGPT (Android)");
+                if (d.getResponseCode() < 300) body = readStream(d.getInputStream());
+                d.disconnect();
+            }
+            return RepoEdits.logTail(body, maxChars);
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     public static String defaultBranch(String token, String repo) {
@@ -184,6 +377,23 @@ public class Github {
                                          String prefix, String message, String branchHint)
             throws Exception {
         if (files == null || files.isEmpty()) throw new Exception("لا توجد ملفات للرفع");
+        return commitChanges(token, repo, files, null, prefix, message, branchHint);
+    }
+
+    /** Marker message of the exception thrown when a commit would change nothing. */
+    public static final String NO_CHANGES = "NO_CHANGES";
+
+    /**
+     * One commit that adds or replaces {@code files} and removes {@code deletes}.
+     * Paths in {@code deletes} must exist on the branch.
+     */
+    public static CommitResult commitChanges(String token, String repo, List<Entry> files,
+                                             List<String> deletes, String prefix, String message,
+                                             String branchHint) throws Exception {
+        if (files == null) files = new ArrayList<>();
+        if (files.isEmpty() && (deletes == null || deletes.isEmpty())) {
+            throw new Exception("لا توجد ملفات للرفع");
+        }
         CommitResult out = new CommitResult();
         out.branch = branchHint == null || branchHint.isEmpty()
                 ? defaultBranch(token, repo) : branchHint;
@@ -205,7 +415,7 @@ public class Github {
         final AtomicInteger blobDone = new AtomicInteger();
         final Map<String, String> shas = new ConcurrentHashMap<>();
         final Map<String, Exception> blobFail = new ConcurrentHashMap<>();
-        ExecutorService pool = Executors.newFixedThreadPool(Math.min(4, total));
+        ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, Math.min(4, total)));
         try {
             List<Future<?>> futures = new ArrayList<>();
             for (final String path : order) {
@@ -254,12 +464,26 @@ public class Github {
                 t.put("sha", shas.get(path));
                 treeArr.put(t);
             }
+            out.deleted = 0;
+            if (deletes != null) {
+                for (String path : deletes) {
+                    if (path == null || path.isEmpty() || contents.containsKey(path)) continue;
+                    JSONObject t = new JSONObject();
+                    t.put("path", path);
+                    t.put("mode", "100644");
+                    t.put("type", "blob");
+                    t.put("sha", JSONObject.NULL);
+                    treeArr.put(t);
+                    out.deleted++;
+                }
+            }
             try {
                 JSONObject treeBody = new JSONObject();
                 if (!baseTree.isEmpty()) treeBody.put("base_tree", baseTree);
                 treeBody.put("tree", treeArr);
                 HttpEntity treeRes = postJson(token, repo, "/git/trees", treeBody);
                 String treeSha = new JSONObject(treeRes.body).optString("sha", "");
+                if (!treeSha.isEmpty() && treeSha.equals(baseTree)) throw new Exception(NO_CHANGES);
 
                 JSONObject cBody = new JSONObject();
                 cBody.put("message", commitMsg);
