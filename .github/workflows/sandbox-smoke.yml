@@ -74,8 +74,16 @@ jobs:
           adb shell settings put system screen_off_timeout 1800000
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
-          adb install -r app/build/outputs/apk/debug/app-debug.apk > sandbox-smoke/install.txt 2>&1
+          # Stage markers: show at which step an emulator that vanishes was last alive.
+          alive() { echo "$(date -u +%H:%M:%S) $1: adb=$(timeout 20 adb get-state 2>&1 | tr -d '\r') qemu=$(pgrep -f qemu-system | head -n1)" >> sandbox-smoke/stages.txt; }
+          alive "booted"
+          sleep 15
+          alive "idle 15s"
+          timeout 300 adb install -r app/build/outputs/apk/debug/app-debug.apk > sandbox-smoke/install.txt 2>&1
           cat sandbox-smoke/install.txt
+          alive "installed"
+          sleep 10
+          alive "installed +10s"
 
           # Native library directory must contain the extracted PRoot executables.
           # (adb joins its arguments and re-parses them on the device, so every device-side
@@ -87,7 +95,9 @@ jobs:
 
           # First launch creates the files dir, then the request file arms the debug-only hook.
           timeout 120 adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > sandbox-smoke/start1.txt 2>&1
+          alive "first start"
           sleep 6
+          alive "first start +6s"
           adb shell am force-stop com.heroes.gpt
           adb shell "run-as com.heroes.gpt sh -c 'mkdir -p files && : > files/sandbox-selftest.request && rm -f files/sandbox-selftest.txt; ls -l files/sandbox-selftest.request'" > sandbox-smoke/request.txt 2>&1
           cat sandbox-smoke/request.txt
@@ -149,7 +159,7 @@ jobs:
           [ -f sandbox-smoke/ps.txt ] && annotate "processes" sandbox-smoke/ps.txt
           # Host-side view: is the emulator process still there, and what did it and the
           # device log last (covers an emulator that vanished during the test).
-          { pgrep -fa 'qemu-system|emulator' | cut -c1-160 || echo "no emulator process"; echo "--- emulator.log"; tail -n 25 sandbox-smoke/emulator.log 2>/dev/null | cut -c1-220; } > sandbox-smoke/host.txt 2>&1 || true
+          { cat sandbox-smoke/stages.txt 2>/dev/null; echo "--- qemu now: $(pgrep -f qemu-system | head -n1)"; echo "--- dmesg"; sudo dmesg 2>/dev/null | grep -iE 'oom|killed process|segfault|qemu|traps:' | tail -n 8 | cut -c1-220; echo "--- emulator.log"; tail -n 12 sandbox-smoke/emulator.log 2>/dev/null | cut -c1-220; } > sandbox-smoke/host.txt 2>&1 || true
           annotate "emulator host" sandbox-smoke/host.txt
           grep -v 'avc: ' sandbox-smoke/logcat-live.txt 2>/dev/null | tail -n 30 | cut -c1-230 > sandbox-smoke/logcat-live-tail.txt || true
           annotate "logcat live tail" sandbox-smoke/logcat-live-tail.txt
