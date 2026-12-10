@@ -613,9 +613,10 @@ public class BuddyControlActivity extends Activity {
         vault.setOnClickListener(v -> startActivity(new Intent(this, RepoLibraryActivity.class)));
         TextView upd = pillBtn("Software Update", false);
         upd.setOnClickListener(v -> startActivity(new Intent(this, UpdateActivity.class)));
-        row2.addView(vault, new LinearLayout.LayoutParams(0, dp(36), 1f));
+        // The Source Vault browser is retired as a separate screen (merged into HEROES AGENTS).
+        vault.setVisibility(View.GONE);
+        row2.addView(vault, new LinearLayout.LayoutParams(0, dp(36), 0f));
         LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, dp(36), 1f);
-        lp2.leftMargin = dp(8);
         row2.addView(upd, lp2);
         card.addView(row2);
 

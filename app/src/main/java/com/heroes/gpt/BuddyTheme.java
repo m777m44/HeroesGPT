@@ -381,7 +381,9 @@ public final class BuddyTheme {
                 default: base = p.darkSurface; break;
             }
         }
-        return isGlass(c) ? withAlpha(base, isLight(c) ? 215 : 196) : base;
+        // Glass surfaces sit on top of scrolling text without a blur pass, so they must stay
+        // opaque enough that the content underneath never competes with what is on them.
+        return isGlass(c) ? withAlpha(base, isLight(c) ? 240 : 232) : base;
     }
 
     public static int surfaceSolid(Context c) {
@@ -408,7 +410,7 @@ public final class BuddyTheme {
                 default: base = p.darkSurface2; break;
             }
         }
-        return isGlass(c) ? withAlpha(base, isLight(c) ? 205 : 184) : base;
+        return isGlass(c) ? withAlpha(base, isLight(c) ? 234 : 224) : base;
     }
 
     public static int border(Context c) {

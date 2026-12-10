@@ -354,14 +354,8 @@ public final class SettingsSheet {
                     dialog.dismiss();
                     if (cb != null) cb.onOpenFile();
                 }));
-        secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "📦",
-                AppLocale.t(act, "Source Vault (130 Repos)", "خزنة الأكواد (130 مشروعًا)"),
-                AppLocale.t(act, "Offline bundled code library", "مكتبة أكواد مدمجة بدون إنترنت"),
-                "Source Vault", text, dim, dim, v -> {
-                    dialog.dismiss();
-                    act.startActivity(new Intent(act, RepoLibraryActivity.class));
-                }));
+        // The Source Vault library is no longer a separate screen here: it keeps working in
+        // the background for HEROES AGENTS (see HeroesBackgroundEngine).
         body.addView(secDev);
 
         // Section 3: Reasoning Mode & Safety Approvals

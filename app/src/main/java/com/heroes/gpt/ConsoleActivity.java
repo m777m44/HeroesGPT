@@ -70,7 +70,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private static final Pattern THINK_PATTERN = Pattern.compile(
             "(?is)<(?:think|reasoning|thought)>(.*?)</(?:think|reasoning|thought)>");
     private static final Pattern RUNNABLE_CODE_PATTERN = Pattern.compile(
-            "(?is)```(?:html|htm|svg|xml|javascript|js|sh|bash)\\s*\\n([\\s\\S]{20,}?)```");
+            "(?is)```(html|htm|svg|xml|javascript|js|sh|bash|shell|zsh)(?:[ \\t][^\\n]*)?\\s*\\n([\\s\\S]{20,}?)```");
 
     private static final Pattern FILE_PATTERN = Pattern.compile(
             "(?i)\\b([A-Za-z0-9_\\- ]{1,48}\\.(?:txt|md|java|kt|py|js|ts|html|css|xml|json|cpp|c|sh|gradle))\\b");
@@ -129,6 +129,28 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private final Set<Integer> expandedThoughts = new HashSet<>();
     private final Map<Integer, String> reasoningByPos = new HashMap<>();
     private final Set<String> expandedArtifacts = new HashSet<>();
+    /** Long messages the user expanded ("u:<pos>" / "a:<pos>"); survives row recycling. */
+    private final Set<String> expandedFolds = new HashSet<>();
+    /** Per-message collapsed folders of the project file tree. */
+    private final Map<String, Set<String>> treeCollapsedDirs = new HashMap<>();
+    /** Messages whose whole project card is folded to its header. */
+    private final Set<String> treePanelsCollapsed = new HashSet<>();
+    // ---- Live streaming state (UI thread only unless noted) ----
+    /** Un-compacted text of the answer being streamed; feeds the live "being written" view. */
+    private String liveRaw;
+    /** The compacted string written to the message for {@link #liveRaw} (identity check). */
+    private String liveCompact;
+    private int liveRawPos = -1;
+    /** Finished files of the streaming answer, re-parsed only when another fence closes. */
+    private int liveDoneFences = -1;
+    private final List<String> liveDonePaths = new ArrayList<>();
+    private final Map<String, String> liveDoneMeta = new HashMap<>();
+    /** Coalesces streaming chunks so the list is rebound at most once per ~70 ms. */
+    private final Object liveLock = new Object();
+    private String pendingLiveRaw;
+    private int pendingLiveIdx = -1;
+    private boolean liveQueued;
+    private long lastLiveApplyMs;
     private final Set<String> dismissedArtifacts = new HashSet<>();
     private final Map<String, String> editedArtifacts = new HashMap<>();
     private final Map<Integer, CodeArtifacts.ParsedMessage> parsedCache = new HashMap<>();
@@ -508,6 +530,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             projBuild.setOnClickListener(v -> openProjectBuildSheet());
             BuddyTheme.attachInteractive(projBuild, 0.94f);
         }
+        View projCount = findViewById(R.id.con_project_count);
+        if (projCount != null) {
+            projCount.setOnClickListener(v -> openFileExplorer(null));
+            projCount.setContentDescription("Project files");
+            BuddyTheme.attachInteractive(projCount, 0.96f);
+        }
         View projClear = findViewById(R.id.con_project_clear);
         if (projClear != null) {
             projClear.setOnClickListener(v -> {
@@ -653,7 +681,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 {"chat", "💬 دردشة"},
                 {"code", "⌨ برمجة"},
                 {"think", "✦ تفكير"},
-                {"studio", "⚡ ستوديو"},
+                // The separate Studio tab is retired: its tools now run inside HEROES AGENTS.
                 {"agent", "📱 الهاتف"},
                 {"team", "👥 فريق"},
                 {"apps", "📦 تطبيقات"},
@@ -787,7 +815,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 {"folder", "📁 مجلد مشروع"},
                 {"screen", "📲 قراءة الشاشة"},
                 {"bubble", "💬 الفقاعة العائمة"},
-                {"studio_full", "⛶ ستوديو كامل"},
+                {"project_files", "📁 ملفات المشروع"},
                 {"linux", "🐧 Linux / GGUF"},
                 {"export", "📤 تصدير المحادثة"},
                 {"swb", "📦 مشروع .swb"},
@@ -846,7 +874,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 break;
             case "screen": useSuggestion("Read my screen and summarize what is visible"); break;
             case "bubble": toggleFloatingBubble(); break;
-            case "studio_full": startActivity(new Intent(this, TitanActivity.class)); break;
+            case "project_files": openFileExplorer(null); break;
             case "omega": startActivity(new Intent(this, OmegaActivity.class)); break;
             case "linux": startActivity(new Intent(this, BuddyControlActivity.class)); break;
             case "vault": startActivity(new Intent(this, RepoLibraryActivity.class)); break;
@@ -860,8 +888,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         String[] opts = {
                 "📦 مشروع Sketchware Pro (.swb)",
                 "🤖 مشروع Android APK مستقل (build-apk.sh)",
-                "🎮 لعبة HTML5 قابلة للتشغيل فورًا",
-                "⚡ فتح HEROESGPT Studio (بيئة برمجة متكاملة)"
+                "🎮 لعبة HTML5 قابلة للتشغيل فورًا"
         };
         new AlertDialog.Builder(this)
                 .setTitle("بناء التطبيقات والألعاب · HEROESGPT")
@@ -869,7 +896,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     if (w == 0) useSuggestion("/swb ");
                     else if (w == 1) useSuggestion("/apk ");
                     else if (w == 2) useSuggestion("أنشئ لعبة HTML5 كاملة واحترافية داخل ملف ```html واحد مع أصوات وتأثيرات: ");
-                    else enterStudioMode();
                 })
                 .setNegativeButton(R.string.close, null)
                 .show();
@@ -1402,6 +1428,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         section = "chat";
         messages.clear();
         expandedThoughts.clear();
+        resetMessageViewState();
         parsedCache.clear();
         parsedHashCache.clear();
         evalByPos.clear();
@@ -1923,8 +1950,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         on ? BuddyTheme.withAlpha(acc, 45) : s2,
                         on ? acc : br, r, st));
             });
-            TextView btnStudio = makeToolTile("⚡ Studio المدمج", s2, BuddyTheme.withAlpha(acc, 110), acc, r, st);
-            btnStudio.setOnClickListener(v -> { dialog.dismiss(); enterStudioMode(); });
+            TextView btnStudio = makeToolTile("📁 ملفات المشروع", s2, BuddyTheme.withAlpha(acc, 110), acc, r, st);
+            btnStudio.setOnClickListener(v -> { dialog.dismiss(); openFileExplorer(null); });
             row2.addView(btnTeam);
             row2.addView(makeHSpacer(dp(6)));
             row2.addView(btnStudio);
@@ -2177,6 +2204,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
         messages.clear();
         expandedThoughts.clear();
+        resetMessageViewState();
         reasoningByPos.clear();
         lastAnimatedPos = -1;
         lastUserText = null;
@@ -2999,12 +3027,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             }
 
                             @Override public void onStreamPreview(String liveMarkdown) {
-                                updateAi(ph, compactStreamingMarkdown(liveMarkdown));
+                                updateAiLive(ph, liveMarkdown);
                             }
 
                             @Override public void onEvalProgress(HeroesAgentsEngine.EvaluationReport interimReport,
                                                                  int round, int maxRounds, String liveMarkdown) {
                                 ui.post(() -> {
+                                    cancelPendingLive();
                                     if (ph >= 0 && ph < messages.size()) {
                                         if (liveMarkdown != null && !liveMarkdown.isEmpty()) {
                                             messages.get(ph)[1] = liveMarkdown;
@@ -3022,6 +3051,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             @Override public void onComplete(String finalMarkdown, String fullTrace,
                                                              HeroesAgentsEngine.EvaluationReport report, String metaLine) {
                                 ui.post(() -> {
+                                    cancelPendingLive();
                                     if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                                     if (ph >= 0 && ph < messages.size()) {
                                         messages.get(ph)[1] = finalMarkdown;
@@ -3047,6 +3077,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
                             @Override public void onError(String message, String fullTrace) {
                                 ui.post(() -> {
+                                    cancelPendingLive();
                                     if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                                     if (ph >= 0 && ph < messages.size()) {
                                         messages.get(ph)[1] = "⚠️ " + message;
@@ -3134,7 +3165,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     ctx,
                     0,
                     (header, partial) -> {
-                        updateAi(ph, compactStreamingMarkdown(partial));
+                        updateAiLive(ph, partial);
                     },
                     new HeroesAgentsEngine.Callbacks() {
                         @Override public void onStage(String s, String d, String g) {}
@@ -3169,6 +3200,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     + (runWebNow ? " · 🌐 web" : "")
                     + (doDeep ? " · ✦ deep" : "");
             ui.post(() -> {
+                cancelPendingLive();
                 if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                 if (ph >= 0 && ph < messages.size()) {
                     messages.get(ph)[1] = finalText;
@@ -3206,8 +3238,22 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private static String extractRunnableCode(String text) {
         if (text == null) return null;
         Matcher m = RUNNABLE_CODE_PATTERN.matcher(text);
-        if (m.find()) return m.group(1);
+        if (m.find()) return m.group(2);
         return null;
+    }
+
+    /** Language of the block {@link #extractRunnableCode} returns, as a file extension. */
+    private static String extractRunnableExt(String text) {
+        if (text == null) return "";
+        Matcher m = RUNNABLE_CODE_PATTERN.matcher(text);
+        if (!m.find()) return "";
+        String lang = m.group(1).toLowerCase(Locale.US);
+        switch (lang) {
+            case "javascript": return "js";
+            case "htm": case "svg": return "html";
+            case "bash": case "shell": case "zsh": return "sh";
+            default: return lang;
+        }
     }
 
     private String systemFor() {
@@ -3354,6 +3400,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void updateAi(int idx, String text) {
+        // An explicit update always wins over a streaming chunk that is still queued.
+        synchronized (liveLock) { pendingLiveRaw = null; }
         ui.post(() -> {
             if (idx >= 0 && idx < messages.size()) {
                 messages.get(idx)[1] = text;
@@ -3361,6 +3409,218 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 scrollChat();
             }
         });
+    }
+
+    /**
+     * Streaming update. Chunks can arrive many times per frame, so they are coalesced:
+     * only the newest one is applied, at most once every ~70 ms. The live file view
+     * animates the characters in between, so typing still looks continuous.
+     * Safe to call from any thread.
+     */
+    private void updateAiLive(int idx, String raw) {
+        if (raw == null) return;
+        long wait;
+        synchronized (liveLock) {
+            pendingLiveRaw = raw;
+            pendingLiveIdx = idx;
+            if (liveQueued) return;
+            liveQueued = true;
+            wait = Math.max(0L, 70L - (android.os.SystemClock.uptimeMillis() - lastLiveApplyMs));
+        }
+        ui.postDelayed(this::applyLiveUpdate, wait);
+    }
+
+    private void applyLiveUpdate() {
+        String raw;
+        int idx;
+        synchronized (liveLock) {
+            raw = pendingLiveRaw;
+            idx = pendingLiveIdx;
+            pendingLiveRaw = null;
+            liveQueued = false;
+            lastLiveApplyMs = android.os.SystemClock.uptimeMillis();
+        }
+        if (raw == null || idx < 0 || idx >= messages.size() || adapter == null) return;
+        String compact = compactStreamingMarkdown(raw);
+        if (liveRawPos != idx) {
+            liveDoneFences = -1;
+            liveDonePaths.clear();
+            liveDoneMeta.clear();
+        }
+        liveRaw = raw;
+        liveCompact = compact;
+        liveRawPos = idx;
+        messages.get(idx)[1] = compact;
+        adapter.notifyDataSetChanged();
+        scrollChat();
+    }
+
+    /** Drops a queued streaming chunk (call on the UI thread before writing a final text). */
+    private void cancelPendingLive() {
+        synchronized (liveLock) { pendingLiveRaw = null; }
+        liveRaw = null;
+        liveCompact = null;
+        liveRawPos = -1;
+    }
+
+    private void resetMessageViewState() {
+        cancelPendingLive();
+        expandedFolds.clear();
+        treeCollapsedDirs.clear();
+        treePanelsCollapsed.clear();
+        liveDoneFences = -1;
+        liveDonePaths.clear();
+        liveDoneMeta.clear();
+    }
+
+    /** True while {@code position} shows the text the live stream last wrote. */
+    private boolean isLivePosition(int position, String currentText) {
+        return liveRaw != null && position == liveRawPos && currentText == liveCompact;
+    }
+
+    /** Opens the glass project explorer over every generated file of this conversation. */
+    private void openFileExplorer(String focusPath) {
+        List<CodeArtifacts.Artifact> all = collectAllArtifacts();
+        if (all.isEmpty()) {
+            Toast.makeText(this, AppLocale.t(this, "No project files yet", "لا توجد ملفات مشروع بعد"),
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        FileTreeSheet.show(this, all, focusPath, new FileTreeSheet.Callbacks() {
+            @Override public void onOpen(CodeArtifacts.Artifact a) { openArtifactSheet(a, false); }
+            @Override public void onEdit(CodeArtifacts.Artifact a) { openMahdiEditor(a); }
+            @Override public void onRun(CodeArtifacts.Artifact a) { openHeroesEmulator(a); }
+        });
+    }
+
+    /**
+     * Binds the HEROES AGENTS project card (file tree + live writing view) of one message.
+     *
+     * @return true when the card shows the file being written, so the older one-line
+     *         "streaming" indicator can stay hidden
+     */
+    private boolean bindProjectTree(LinearLayout host, final int position, String rawText,
+                                    CodeArtifacts.ParsedMessage parsed,
+                                    final List<CodeArtifacts.Artifact> visibleArts) {
+        if (host == null) return false;
+        final String key = "m" + position;
+        List<String> paths = new ArrayList<>();
+        Map<String, String> meta = new HashMap<>();
+        String activePath = null;
+        String activeContent = "";
+        int activeLines = 0;
+
+        boolean live = isLivePosition(position, rawText);
+        if (live) {
+            CodeArtifacts.LiveFile lf = CodeArtifacts.liveFile(liveRaw);
+            if (lf.closedFences != liveDoneFences) {
+                // Another file was finished: refresh the list of completed files once.
+                liveDoneFences = lf.closedFences;
+                liveDonePaths.clear();
+                liveDoneMeta.clear();
+                if (lf.closedFences > 0) {
+                    for (CodeArtifacts.Artifact a : CodeArtifacts.parse(liveRaw, "live").artifacts) {
+                        if (a.isDocument) continue;
+                        liveDonePaths.add(a.fileName);
+                        liveDoneMeta.put(a.fileName, a.lines + " L");
+                    }
+                }
+            }
+            paths.addAll(liveDonePaths);
+            meta.putAll(liveDoneMeta);
+            if (lf.fileName != null) {
+                activePath = lf.fileName;
+                // Two files may share a default name while streaming; keep the row unique.
+                int n = 2;
+                while (paths.contains(activePath)) {
+                    int dot = lf.fileName.lastIndexOf('.');
+                    activePath = dot > 0
+                            ? lf.fileName.substring(0, dot) + "_" + n + lf.fileName.substring(dot)
+                            : lf.fileName + "_" + n;
+                    n++;
+                }
+                activeContent = lf.content;
+                activeLines = lf.lines;
+                paths.add(activePath);
+                meta.put(activePath, activeLines + " L");
+            }
+        } else {
+            for (CodeArtifacts.Artifact a : visibleArts) {
+                if (a.isDocument) continue;
+                paths.add(a.fileName);
+                meta.put(a.fileName, a.lines + " L");
+            }
+            if (parsed != null && parsed.streamingFileName != null) {
+                activePath = parsed.streamingFileName;
+                activeContent = parsed.streamingContent;
+                activeLines = parsed.streamingLines;
+                if (!paths.contains(activePath)) paths.add(activePath);
+                meta.put(activePath, activeLines + " L");
+            }
+        }
+
+        // A single finished file already has its own card; the tree earns its space for
+        // real projects (2+ files) and whenever a file is being written right now.
+        boolean show = activePath != null || paths.size() >= 2;
+        if (!show) {
+            if (host.getVisibility() != View.GONE) host.setVisibility(View.GONE);
+            return false;
+        }
+
+        ProjectTreePanel panel = host.getChildCount() > 0 && host.getChildAt(0) instanceof ProjectTreePanel
+                ? (ProjectTreePanel) host.getChildAt(0) : null;
+        if (panel == null) {
+            host.removeAllViews();
+            panel = new ProjectTreePanel(this);
+            host.addView(panel, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        Set<String> dirs = treeCollapsedDirs.get(key);
+        if (dirs == null) {
+            dirs = new HashSet<>();
+            treeCollapsedDirs.put(key, dirs);
+        }
+        final String writing = activePath;
+        panel.bind(key, paths, meta, activePath, activeContent, activeLines, dirs,
+                treePanelsCollapsed.contains(key), new ProjectTreePanel.Callbacks() {
+                    @Override public void onFileClick(String path) {
+                        if (path.equals(writing)) {
+                            Toast.makeText(ConsoleActivity.this, AppLocale.t(ConsoleActivity.this,
+                                    "This file is still being written…", "هذا الملف قيد الكتابة الآن…"),
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        for (CodeArtifacts.Artifact a : visibleArts) {
+                            if (path.equals(FileTreeModel.normalize(a.fileName))) {
+                                openArtifactSheet(a, false);
+                                return;
+                            }
+                        }
+                        openFileExplorer(path);
+                    }
+
+                    @Override public void onOpenExplorer() {
+                        openFileExplorer(null);
+                    }
+
+                    @Override public void onPanelCollapsed(boolean collapsed) {
+                        if (collapsed) treePanelsCollapsed.add(key);
+                        else treePanelsCollapsed.remove(key);
+                    }
+                });
+        if (host.getVisibility() != View.VISIBLE) host.setVisibility(View.VISIBLE);
+        return activePath != null;
+    }
+
+    /** Styles the "show more / show less" pill under a folded message. */
+    private void styleFoldToggle(TextView toggle) {
+        if (toggle == null) return;
+        toggle.setTextColor(BuddyTheme.accent(this));
+        toggle.setBackground(Glass.chip(this, dp(99), false));
+        if (toggle.getTag() == null) {
+            toggle.setTag(Boolean.TRUE);
+            BuddyTheme.attachInteractive(toggle, 0.94f);
+        }
     }
 
     private void setAiMeta(int idx, String meta) {
@@ -3451,6 +3711,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 tv.setBackground(BuddyTheme.round(glassBubbleBg,
                         BuddyTheme.withAlpha(chatAccent, 118),
                         cardR, stroke));
+                TextView userFold = row.findViewById(R.id.msg_user_fold);
+                styleFoldToggle(userFold);
+                if (tv instanceof FoldTextView) {
+                    ((FoldTextView) tv).bindFold(userFold, "u:" + position, expandedFolds, true);
+                }
                 animateRowOnce(row, position);
                 return row;
             }
@@ -3520,6 +3785,21 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             boolean isLightTheme = BuddyTheme.isLight(ConsoleActivity.this);
             body.setText(showInlineM ? "" : formatChatProse(bodyText, BuddyTheme.accent(ConsoleActivity.this), isLightTheme));
             body.setTextColor(textCol);
+            // Long answers fold to a few lines; never while this answer is still streaming.
+            TextView aiFold = row.findViewById(R.id.msg_ai_fold);
+            styleFoldToggle(aiFold);
+            boolean streamingRow = busy && position == messages.size() - 1;
+            boolean bodyHidden = showInlineM || bodyText == null || bodyText.trim().isEmpty();
+            if (body instanceof FoldTextView) {
+                ((FoldTextView) body).bindFold(aiFold, "a:" + position, expandedFolds,
+                        !streamingRow && !bodyHidden);
+            }
+            if (bodyHidden && aiFold != null) aiFold.setVisibility(View.GONE);
+
+            // HEROES AGENTS project card: file tree + live view of the file being written
+            boolean liveCardShown = bindProjectTree(
+                    (LinearLayout) row.findViewById(R.id.msg_file_tree_host),
+                    position, m[1], parsed, visibleArts);
 
             String reasonText = reasoningByPos.get(position);
             boolean hasReason = reasonText != null && !reasonText.isEmpty();
@@ -3541,7 +3821,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             View streamCard = row.findViewById(R.id.msg_streaming_card);
             TextView streamTv = row.findViewById(R.id.msg_streaming_text);
             if (streamCard != null && streamTv != null) {
-                if (parsed != null && parsed.streamingFileName != null) {
+                if (parsed != null && parsed.streamingFileName != null && !liveCardShown) {
                     int accS = BuddyTheme.accent(ConsoleActivity.this);
                     int goldS = isLightTheme ? 0xFFB87B3E : 0xFFF2B880;
                     streamCard.setVisibility(View.VISIBLE);
@@ -3741,7 +4021,22 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     BuddyTheme.attachInteractive(actRun, 0.92f);
                     actRun.setOnClickListener(v -> {
                         Intent ri = new Intent(ConsoleActivity.this, ScriptRunnerActivity.class);
-                        ri.putExtra("code", runnable);
+                        String runExt = extractRunnableExt(display);
+                        ri.putExtra("ext", runExt);
+                        ri.putExtra("title", "script" + (runExt.isEmpty() ? "" : "." + runExt));
+                        if (runnable.length() > 120_000) {
+                            // Large scripts would overflow the Binder transaction limit.
+                            try {
+                                java.io.File tmp = new java.io.File(getCacheDir(), "heroes_run_intent.txt");
+                                java.nio.file.Files.write(tmp.toPath(),
+                                        runnable.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                                ri.putExtra("code_file", tmp.getAbsolutePath());
+                            } catch (Exception e) {
+                                ri.putExtra("code", runnable.substring(0, 120_000));
+                            }
+                        } else {
+                            ri.putExtra("code", runnable);
+                        }
                         startActivity(ri);
                     });
                 }

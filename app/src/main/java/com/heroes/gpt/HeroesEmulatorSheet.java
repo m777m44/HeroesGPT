@@ -338,7 +338,7 @@ public final class HeroesEmulatorSheet {
         runnerPane.addView(stdinEd);
 
         TextView runNowBtn = new TextView(activity);
-        runNowBtn.setText("▶ تشغيل الآن (محلي + Wandbox مجاني)");
+        runNowBtn.setText("▶ تشغيل الآن (Linux محلي + سحابة مجانية)");
         runNowBtn.setTextColor(Color.WHITE);
         runNowBtn.setTextSize(12f);
         runNowBtn.setTypeface(BuddyTheme.sans(activity), Typeface.BOLD);
@@ -539,32 +539,43 @@ public final class HeroesEmulatorSheet {
         nReload.setOnClickListener(v -> loadLiveScreen.run());
         nHome.setOnClickListener(v -> loadLiveScreen.run());
 
+        final String runLabel = "▶ تشغيل الآن (Linux محلي + سحابة مجانية)";
+        runNowBtn.setText(runLabel);
+        final SandboxRunUi.Session[] runSession = {null};
         runNowBtn.setOnClickListener(v -> {
+            if (runSession[0] != null && runSession[0].isRunning()) {
+                runSession[0].cancel();
+                runNowBtn.setText("⏳ جارٍ الإيقاف…");
+                return;
+            }
             CodeArtifacts.Artifact f = activeFile[0];
             if (f == null) { Toast.makeText(activity, "لا يوجد ملف محدد", Toast.LENGTH_SHORT).show(); return; }
-            runNowBtn.setEnabled(false);
-            termOut.setTextColor(acc);
-            termOut.setText("⏳ جارٍ التنفيذ: " + f.fileName + " (" + UniversalRunner.languageLabel(f.ext) + ")…");
+            final boolean shell = UniversalRunner.isShellExt(UniversalRunner.normalizeExt(f.fileName, f.ext));
+            termOut.setTextColor(shell ? 0xFFE2E8F0 : acc);
+            termOut.setText("⏳ جارٍ التنفيذ: " + f.fileName + " (" + UniversalRunner.languageLabel(f.ext) + ")…"
+                    + (shell ? "\n🐧 " + LinuxSandbox.statusLine(activity) : ""));
+            if (shell) runNowBtn.setText("⏹ إيقاف التشغيل");
+            else runNowBtn.setEnabled(false);
             String sin = stdinEd.getText().toString();
-            new Thread(() -> {
-                UniversalRunner.Result r = UniversalRunner.run(activity, f.fileName, f.ext, f.content, sin);
-                ui.post(() -> {
-                    runNowBtn.setEnabled(true);
-                    termOut.setTextColor(r.ok ? 0xFF6EE7B7 : 0xFFFCA5A5);
-                    termOut.setText((r.ok ? "✅ SUCCESS" : "❌ ERROR") + " · " + r.engine
-                            + (r.compiler.isEmpty() ? "" : " [" + r.compiler + "]")
-                            + " · " + r.elapsedMs + "ms · exit=" + r.exitCode
-                            + "\n────────────────────────\n" + r.combinedOutput()
-                            + (r.installHint.isEmpty() ? "" : "\n\n🐧 PRoot/Ubuntu:\n" + r.installHint));
-                    if (!r.ok && r.stderr != null && !r.stderr.isEmpty()) {
+            runSession[0] = SandboxRunUi.run(activity, termOut, f.fileName, f.ext, f.content, sin, files, r -> {
+                runNowBtn.setEnabled(true);
+                runNowBtn.setText(runLabel);
+                termOut.setTextColor(r.ok ? 0xFF6EE7B7 : 0xFFFCA5A5);
+                termOut.setText((r.ok ? "✅ SUCCESS" : "❌ ERROR") + " · " + r.engine
+                        + (r.compiler.isEmpty() ? "" : " [" + r.compiler + "]")
+                        + " · " + r.elapsedMs + "ms · exit=" + r.exitCode
+                        + "\n────────────────────────\n" + r.combinedOutput()
+                        + (r.installHint.isEmpty() ? "" : "\n\n🐧 Linux:\n" + r.installHint));
+                if (!r.ok) {
+                    String why = r.stderr != null && !r.stderr.isEmpty() ? r.stderr : tailOf(r.stdout, 1200);
+                    if (!why.isEmpty()) {
                         runtimeErrors.clear();
-                        runtimeErrors.add(f.fileName + ": " + r.stderr);
+                        runtimeErrors.add(f.fileName + ": " + why);
                         refreshErrUi.run();
                     }
-                });
-            }).start();
+                }
+            });
         });
-
         // Bottom dock
         LinearLayout dock = new LinearLayout(activity);
         dock.setOrientation(LinearLayout.HORIZONTAL);
@@ -599,6 +610,7 @@ public final class HeroesEmulatorSheet {
         switchTabs.run();
 
         dlg.setOnDismissListener(d -> {
+            if (runSession[0] != null) runSession[0].cancel();
             if (webRef[0] != null) {
                 try { webRef[0].stopLoading(); webRef[0].destroy(); } catch (Throwable ignored) {}
                 webRef[0] = null;
@@ -614,6 +626,12 @@ public final class HeroesEmulatorSheet {
             w.setGravity(Gravity.CENTER);
         }
         dlg.show();
+    }
+
+    private static String tailOf(String s, int max) {
+        if (s == null) return "";
+        String t = s.trim();
+        return t.length() <= max ? t : "…" + t.substring(t.length() - max);
     }
 
     private static void sendKeyToWebView(WebView wv, String key) {

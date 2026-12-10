@@ -8,12 +8,10 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -57,9 +55,8 @@ final class MessageActionsSheet {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            window.setDimAmount(0.55f);
-            if (Build.VERSION.SDK_INT >= 31) window.setBackgroundBlurRadius(dp(activity, 24));
+            // Dim + real backdrop blur where the device supports it (no see-through clutter).
+            Glass.applyWindow(window, activity, 0.55f, 24);
         }
         ValueAnimator colors = ValueAnimator.ofFloat(0f, 1f);
         colors.setDuration(7000);
