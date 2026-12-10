@@ -2943,6 +2943,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             int nl = summary.indexOf('\n');
             if (nl > 0) summary = summary.substring(0, nl);
             summary = summary.replace("**", "").replace("`", "").replaceAll("^#+\\s*", "").trim();
+            // The notification title already carries the mark.
+            summary = summary.replaceFirst("^(✅|⏹|⚠️)\\s*", "");
             // The alert is for a user who is somewhere else; in the open chat the answer is the alert.
             TaskService.end(this, ok, stopped, summary, !resumed);
             // The task may have outlived this screen: show the result in the one the user sees.

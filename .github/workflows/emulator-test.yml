@@ -265,7 +265,8 @@ jobs:
           adb shell dumpsys activity services com.heroes.gpt > .ci-screens/19-services-after-stop.txt 2>&1
           if grep -q "isForeground=true" .ci-screens/19-services-after-stop.txt; then echo "v29_task_stopped_service=1"; else echo "v29_task_stopped_service=0"; fi >> .ci-screens/checks.txt
           notif > .ci-screens/19-notification-after-stop.txt
-          grep -q "Task stopped" .ci-screens/19-notification-after-stop.txt; echo "v29_task_stop_alert=$?" >> .ci-screens/checks.txt
+          # The user pressed stop: the ongoing notification goes away and no second alert is posted.
+          if grep -q "HEROES AGENTS is working on your request" .ci-screens/19-notification-after-stop.txt; then echo "v29_task_notification_cleared=1"; else echo "v29_task_notification_cleared=0"; fi >> .ci-screens/checks.txt
           adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > /dev/null 2>&1; sleep 4
           shot 19b-chat-after-stop
           grep -q "Demo task stopped by the user" .ci-screens/19b-chat-after-stop.xml; echo "v29_task_stop_in_chat=$?" >> .ci-screens/checks.txt
