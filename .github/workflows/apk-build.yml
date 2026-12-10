@@ -125,13 +125,14 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Shell scripts no longer stop with \`exit=127\`: \`.sh\`/bash scripts now run inside a real Linux userland (Alpine Linux 3.21 through PRoot, no root needed) instead of the bare Android shell. On first use the app downloads the Alpine base (about 3.5 MB, SHA-256 verified) and installs \`bash\`, \`git\`, \`nodejs\` and \`npm\`; \`apt-get\`/\`apt\`/\`sudo\` are provided as wrappers around Alpine's \`apk\`, so \`sudo apt-get install -y <package>\` works for packages that exist in Alpine. This is Alpine, not Ubuntu: Debian-only package names may differ.
-          - Output is streamed live and a run can be cancelled; if the Linux environment cannot start on a device, the app falls back to the online runner and then to the Android shell, and says which one was used.
-          - Project file tree (VS Code style) for generated files, with a live view of the file being written while the model streams it.
-          - Long messages are folded with a "Show more / Show less" control.
-          - Glass style for sheets and panels (real blur on Android 12+ when the device allows it; solid translucent panels elsewhere).
-          - "Dark PS Studio" and the library vault no longer appear as separate entries; their tools are reached from the main HEROES chat.
-          - PRoot is built from source in CI (Termux fork, GPL-2.0; see \`third_party/proot/NOTICE.md\`). The sandbox self-test passes on an Android 11 x86_64 emulator; other devices are not individually tested.
+          - **Plan card:** multi-step replies show a "Plan" card with "N of M complete"; steps are checked off while the reply is written. App builds show their six build stages the same way.
+          - **Skills:** 304 built-in skills in 10 groups (the 33 earlier ones are kept). Each has an on/off switch (turquoise = on, red = off). The assistant picks the matching ones for each request; nothing has to be selected by hand.
+          - **Chat memory:** the whole conversation is sent as context (recent turns word for word, older turns as a digest with the project's file list) instead of only its first 12,000 characters.
+          - **Plugins** (pill above the message box): GitHub, Google Drive, Gmail, Google Calendar, Discord, GitLab, Dropbox, Figma, Notion, Slack, Linear, Vercel, Canva, LinkedIn. GitHub signs in with the OAuth device flow; Google, Discord, GitLab and Dropbox with OAuth 2.0 + PKCE; the others with an access token. The app ships no OAuth client IDs: you enter your own client ID once, or paste a token. After GitHub is connected you can pick a repository to start a new project in, open and edit its files, or upgrade the project it holds. For the other services only the connection is built so far; the assistant is told the account is connected but cannot read or change its data yet.
+          - **Themes and wallpapers:** 144 new themes in 13 families (plus the 24 earlier ones), 8 picture wallpapers (nature, anime, pets, majestic), 10 gradient wallpapers, or your own picture from the gallery. The chat backdrop is redrawn as soft 3D glass bubbles that appear, fade and reappear elsewhere.
+          - **Navigation:** arrows to jump to the first or the latest message; the chat stops pulling you down while you read earlier text during a reply. Tap the chat name at the top to rename it in place.
+          - **Menus:** the Linux/MCP/Sketchware centre, the cloud CLI agents, the Mahdi editor and the app emulator no longer have rows in Settings or the tools sheet. Ask in the chat ("open the editor") or the assistant opens them when a task needs one. The Surface, Card style, Backdrop and Motion theme options were removed.
+          - Not tested on a physical phone by the build pipeline: the checks run on an Android 11 x86_64 emulator.
 
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
@@ -176,9 +177,10 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: تشغيل سكربتات الشل داخل بيئة لينكس حقيقية (Alpine عبر PRoot) مع bash وgit وnode وnpm وأغلفة apt-get/sudo بدل خطأ exit=127، "
-              "شجرة ملفات المشروع مع عرض مباشر للملف أثناء كتابته، طيّ الرسائل الطويلة، مظهر زجاجي للألواح، "
-              "وإخفاء Dark PS Studio والمكتبات كشاشات مستقلة. البيئة Alpine وليست Ubuntu، والتنزيل الأول يحتاج إنترنت."
+              f"HEROESGPT v{ver}: بطاقة خطة تفاعلية تُعلَّم خطواتها أثناء الرد، 304 مهارة بمفتاح تشغيل/إيقاف لكل واحدة يختار منها الذكاء تلقائيًا، "
+              "ذاكرة تحمل المحادثة كاملة، قائمة إضافات (GitHub بتسجيل OAuth واختيار المستودع، وGoogle Drive وFigma وNotion وغيرها)، "
+              "144 مظهرًا جديدًا وخلفيات صور وفقاعات ثلاثية الأبعاد، أسهم للانتقال لأول وآخر رسالة، وتعديل اسم المحادثة من الأعلى. "
+              "الإضافات تحتاج Client ID خاصًّا بك أو رمز وصول؛ التطبيق لا يحتوي على معرّفات OAuth جاهزة."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

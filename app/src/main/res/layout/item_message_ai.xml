@@ -63,6 +63,17 @@
         android:orientation="vertical"
         android:visibility="gone" />
 
+    <!-- v28: interactive Plan card (steps are checked off as the reply progresses) -->
+    <LinearLayout
+        android:id="@+id/msg_plan_host"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="2dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="2dp"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
     <!-- Clean prose summary (code blocks are moved into tidy collapsible file cards below!) -->
     <com.heroes.gpt.FoldTextView
         android:id="@+id/msg_ai"
