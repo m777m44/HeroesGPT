@@ -104,6 +104,15 @@ jobs:
           echo "======================================================================="
           grep -E 'FATAL EXCEPTION|avc: +denied.*com.heroes.gpt|SIGSYS|seccomp' sandbox-smoke/logcat.txt | head -n 40 > sandbox-smoke/logcat-notable.txt
           cat sandbox-smoke/logcat-notable.txt
+          # Publish the evidence as check annotations too, so it can be read through the
+          # GitHub API without downloading the artifact.
+          annotate() {
+            body=$(tail -c 3500 "$2" 2>/dev/null | tr -d '\r' | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::notice title=$1 (API ${{ matrix.api }})::${body:-<empty>}"
+          }
+          annotate "sandbox report" sandbox-smoke/report.txt
+          annotate "native libs" sandbox-smoke/nativelibs.txt
+          annotate "logcat notable" sandbox-smoke/logcat-notable.txt
           if grep -q '^SANDBOX_OK' sandbox-smoke/report.txt; then
             echo "sandbox_ok=0" | tee sandbox-smoke/checks.txt
             exit 0

@@ -12,7 +12,9 @@ package installer extracts them next to the app's native libraries:
 | `root/libexec/proot/loader`    | `libproot-loader.so`      |
 | `root/libexec/proot/loader32`  | `libproot-loader32.so`    |
 
-PRoot is free software licensed under the **GNU General Public License, version 2 or later**.
+PRoot is free software, copyright STMicroelectronics and contributors, distributed under the
+**GNU General Public License, version 2** (the full text is the `COPYING` file of the source
+repository below).
 Complete corresponding source code: <https://github.com/green-green-avk/proot> (a fork of
 <https://github.com/termux/proot> / <https://github.com/proot-me/proot>). It is statically
 linked with talloc (LGPL-3.0-or-later, <https://talloc.samba.org/>). The build scripts are
