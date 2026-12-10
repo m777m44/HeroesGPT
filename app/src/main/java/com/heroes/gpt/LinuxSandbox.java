@@ -89,6 +89,8 @@ public final class LinuxSandbox {
     private static final String ROOTFS_STAMP = "alpine-" + ALPINE_VERSION + "-r1";
     private static final String PREFS = "heroes_linux_sandbox";
     private static final int OUTPUT_CAP = 256 * 1024;
+    /** Output volume after which a script is treated as a runaway loop and stopped. */
+    private static final long RUNAWAY_OUTPUT_BYTES = 48L * 1024 * 1024;
 
     private static final String[] MIRRORS = {
             "https://dl-cdn.alpinelinux.org/alpine",
@@ -325,7 +327,9 @@ public final class LinuxSandbox {
         boolean[] order = preferNoSeccomp ? new boolean[]{true, false} : new boolean[]{false, true};
         String last = "";
         for (boolean noSeccomp : order) {
-            Exec e = rawExec(c, new String[]{"/bin/sh", "-c", "echo heroes-proot-ok"},
+            // The probe must use redirections, a pipe and a child process: on some kernels
+            // a plain echo works while dup2/pipe fail under the app seccomp filter.
+            Exec e = rawExec(c, new String[]{"/bin/sh", "-c", SandboxScript.VERIFY_COMMAND},
                     null, 60_000L, null, null, noSeccomp);
             if (e.exitCode == 0 && e.output.contains("heroes-proot-ok")) {
                 if (noSeccomp != preferNoSeccomp) {
@@ -483,15 +487,35 @@ public final class LinuxSandbox {
             reader.setDaemon(true);
             reader.start();
 
-            boolean finished = proc.waitFor(Math.max(1_000L, timeoutMs), TimeUnit.MILLISECONDS);
+            // Wait in short slices so a runaway script (endless error loop printing millions
+            // of lines) is stopped long before the wall-clock limit.
+            long deadline = System.currentTimeMillis() + Math.max(1_000L, timeoutMs);
+            boolean finished = false;
+            boolean runaway = false;
+            while (true) {
+                long left = deadline - System.currentTimeMillis();
+                if (left <= 0) break;
+                if (proc.waitFor(Math.min(400L, left), TimeUnit.MILLISECONDS)) {
+                    finished = true;
+                    break;
+                }
+                if (buf.totalBytes() > RUNAWAY_OUTPUT_BYTES) {
+                    runaway = true;
+                    break;
+                }
+            }
             if (!finished) {
-                res.timedOut = true;
+                res.timedOut = !runaway;
                 proc.destroyForcibly();
                 proc.waitFor(3, TimeUnit.SECONDS);
             }
             reader.join(finished ? 4_000L : 1_500L);
             res.output = buf.toString();
-            if (cancel != null && cancel.isCancelled()) {
+            if (runaway) {
+                res.exitCode = 125;
+                res.output = res.output + "\n[heroes] stopped: the script printed more than "
+                        + (RUNAWAY_OUTPUT_BYTES / (1024 * 1024)) + " MB of output (endless loop?).\n";
+            } else if (cancel != null && cancel.isCancelled()) {
                 res.cancelled = true;
                 res.exitCode = 130;
             } else if (res.timedOut) {
@@ -567,12 +591,18 @@ public final class LinuxSandbox {
         private final StringBuilder head = new StringBuilder();
         private final StringBuilder tail = new StringBuilder();
         private long dropped;
+        private long total;
+
+        synchronized long totalBytes() {
+            return total;
+        }
 
         TailBuffer(int cap) {
             this.cap = Math.max(1024, cap);
         }
 
         synchronized void append(String line) {
+            total += line.length() + 1;
             int headCap = cap / 4;
             if (dropped == 0 && tail.length() == 0 && head.length() + line.length() + 1 <= headCap) {
                 head.append(line).append('\n');

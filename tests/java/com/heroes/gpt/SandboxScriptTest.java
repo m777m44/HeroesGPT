@@ -72,6 +72,12 @@ public final class SandboxScriptTest {
                 "requested install command is run when tools are missing");
         yes(boot.contains("for heroes_t in bash git node npm; do"), "all four tools are checked");
         yes(boot.contains("export PATH=" + SandboxScript.GUEST_PATH), "PATH maps /usr/local/bin and /usr/bin");
+        yes(!SandboxScript.VERIFY_COMMAND.contains(SandboxScript.VERIFY_MARKER),
+                "verify command never contains the marker literally");
+        yes(SandboxScript.VERIFY_COMMAND.contains("2>/dev/null")
+                && SandboxScript.VERIFY_COMMAND.contains(" | ")
+                && SandboxScript.VERIFY_COMMAND.contains(" > /tmp/"),
+                "verify command exercises redirection and a pipe");
         yes(boot.contains("cd /workspace || exit 97"), "runs inside the workspace");
         yes(boot.indexOf("apt-get install") < boot.indexOf("exec bash"), "install happens before the user script");
         String quick = SandboxScript.bootScript("/workspace/a b.sh", false);

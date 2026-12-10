@@ -27,6 +27,21 @@ public final class SandboxScript {
     public static final String INSTALL_COMMAND =
             "export DEBIAN_FRONTEND=noninteractive; apt-get update -qq && apt-get install -y bash git nodejs npm";
 
+    /** Marker printed by {@link #VERIFY_COMMAND} when the guest shell really works. */
+    public static final String VERIFY_MARKER = "heroes-proot-ok";
+
+    /**
+     * Self-check run inside the guest before any user script. It exercises file and
+     * stderr redirection, a pipe and a forked child, and prints the marker only when all
+     * of them work (the marker is assembled so that an error message cannot contain it).
+     */
+    public static final String VERIFY_COMMAND =
+            "mkdir -p /tmp 2>/dev/null; "
+            + "echo probe > /tmp/.heroes-probe && "
+            + "cat /tmp/.heroes-probe 2>/dev/null | grep -q probe && "
+            + "rm -f /tmp/.heroes-probe && "
+            + "echo heroes-proot-\"\"ok";
+
     public static final String GUEST_PATH =
             "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 

@@ -79,7 +79,7 @@ jobs:
           # (adb joins its arguments and re-parses them on the device, so every device-side
           # command line is passed as ONE quoted string.)
           adb shell "dumpsys package com.heroes.gpt | grep -E 'nativeLibraryDir|legacyNativeLibraryDir|primaryCpuAbi|extractNativeLibs'" > sandbox-smoke/nativelibs.txt 2>&1
-          LIBDIR=$(adb shell "dumpsys package com.heroes.gpt | grep -m1 legacyNativeLibraryDir | cut -d= -f2" | tr -d '\r')
+          LIBDIR=$(adb shell "dumpsys package com.heroes.gpt | grep -m1 legacyNativeLibraryDir | cut -d= -f2-" | tr -d '\r')
           adb shell "run-as com.heroes.gpt ls -l $LIBDIR/x86_64" >> sandbox-smoke/nativelibs.txt 2>&1
           cat sandbox-smoke/nativelibs.txt
 
