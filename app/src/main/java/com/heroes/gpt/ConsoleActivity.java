@@ -336,7 +336,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             Toast.makeText(this, "Harness workflow loaded — review and send",
                     Toast.LENGTH_SHORT).show();
         }
-        if (BuildConfig.DEBUG && intent.hasExtra("v28_demo")) {
+        boolean debuggable = (getApplicationInfo().flags
+                & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        if (debuggable && intent.hasExtra("v28_demo")) {
             intent.removeExtra("v28_demo");
             loadV28Demo();
         }
