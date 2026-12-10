@@ -136,7 +136,9 @@ jobs:
             body=$(tail -c 3500 "$2" 2>/dev/null | tr -d '\r' | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::notice title=$1 (API ${{ matrix.api }})::${body:-<empty>}"
           }
-          annotate "sandbox report" sandbox-smoke/report.txt
+          head -c 3000 sandbox-smoke/report.txt > sandbox-smoke/report-head.txt 2>/dev/null || true
+          annotate "sandbox report head" sandbox-smoke/report-head.txt
+          annotate "sandbox report tail" sandbox-smoke/report.txt
           annotate "native libs" sandbox-smoke/nativelibs.txt
           annotate "request file" sandbox-smoke/request.txt
           annotate "app files" sandbox-smoke/files.txt

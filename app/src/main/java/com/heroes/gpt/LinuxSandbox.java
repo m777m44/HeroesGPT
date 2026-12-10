@@ -604,18 +604,28 @@ public final class LinuxSandbox {
      */
     public static String selfTest(Context ctx) {
         final Context c = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
-        final StringBuilder log = new StringBuilder();
+        // Bounded log (head + tail) and a throttled, atomic report file: a noisy script must
+        // not turn the progress report into megabytes rewritten on every line.
+        final TailBuffer log = new TailBuffer(24 * 1024);
         final File report = new File(c.getFilesDir(), "sandbox-selftest.txt");
+        final long[] lastWrite = {0L};
+        final long[] lines = {0L};
         Output out = line -> {
-            synchronized (log) {
-                log.append(line).append('\n');
+            log.append(line);
+            long now = System.currentTimeMillis();
+            boolean due;
+            synchronized (lastWrite) {
+                lines[0]++;
+                due = now - lastWrite[0] >= 800L;
+                if (due) lastWrite[0] = now;
             }
-            try {
-                String snapshot;
-                synchronized (log) { snapshot = log.toString(); }
-                writeText(report, "STATE=RUNNING\n" + snapshot);
-            } catch (Throwable ignored) { }
+            if (due) {
+                try {
+                    writeAtomic(report, "STATE=RUNNING\nlines=" + lines[0] + "\n" + log);
+                } catch (Throwable ignored) { }
+            }
         };
+        try { writeAtomic(report, "STATE=RUNNING\nlines=0\n"); } catch (Throwable ignored) { }
         String script = "set -e\n"
                 + "echo \"shell=$BASH_VERSION\"\n"
                 + "git --version\n"
@@ -641,9 +651,10 @@ public final class LinuxSandbox {
                 .append(" noSeccomp=").append(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                         .getBoolean("no_seccomp", false)).append('\n');
         if (e.setupError != null) sb.append("setupError=").append(e.setupError).append('\n');
+        sb.append("lines=").append(lines[0]).append('\n');
         sb.append("---- log ----\n");
-        synchronized (log) { sb.append(log); }
-        try { writeText(report, sb.toString()); } catch (Throwable ignored) { }
+        sb.append(log);
+        try { writeAtomic(report, sb.toString()); } catch (Throwable ignored) { }
         return sb.toString();
     }
 
@@ -797,6 +808,16 @@ public final class LinuxSandbox {
         if (parent != null && !parent.exists()) parent.mkdirs();
         try (FileOutputStream fos = new FileOutputStream(f)) {
             fos.write(text.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    /** Writes through a temporary file so a concurrent reader never sees a half-written file. */
+    private static void writeAtomic(File f, String text) throws Exception {
+        File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
+        writeText(tmp, text);
+        if (!tmp.renameTo(f)) {
+            writeText(f, text);
+            tmp.delete();
         }
     }
 
