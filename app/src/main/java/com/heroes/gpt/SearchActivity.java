@@ -282,7 +282,7 @@ public class SearchActivity extends Activity {
     }
 
     private void showResultDialog(final SearchEngines.Result r) {
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(r.title)
                 .setMessage("[" + r.engine + "]\n\n" + (r.snippet == null ? "" : r.snippet) + "\n\n" + r.url)
                 .setPositiveButton(AppLocale.t(this, "Open ↗", "فتح ↗"), (d, w) -> openUrl(r.url))

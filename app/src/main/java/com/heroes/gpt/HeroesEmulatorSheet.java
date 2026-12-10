@@ -109,7 +109,7 @@ public final class HeroesEmulatorSheet {
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(BuddyTheme.round(bg, border, dp(activity, 20), st));
+        root.setBackground(ThemeWrapper.panelPx(activity, dp(activity, 20), false));
         root.setPadding(dp(activity, 8), dp(activity, 8), dp(activity, 8), dp(activity, 8));
 
         // Header
@@ -621,6 +621,7 @@ public final class HeroesEmulatorSheet {
         Window w = dlg.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Glass.applyWindow(w, activity, 0.5f, 22);
             int h = (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.95f);
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, h);
             w.setGravity(Gravity.CENTER);

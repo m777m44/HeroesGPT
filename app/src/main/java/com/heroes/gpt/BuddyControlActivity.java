@@ -653,7 +653,7 @@ public class BuddyControlActivity extends Activity {
         for (int i = 0; i < pkgs.length; i++) {
             labels[i] = pkgs[i] + "  [" + BuddyGuard.getAppMode(this, pkgs[i]) + "]";
         }
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle("Per-app Hard Limits (tap to cycle)")
                 .setItems(labels, (d, which) -> {
                     String cur = BuddyGuard.getAppMode(this, pkgs[which]);
@@ -680,7 +680,7 @@ public class BuddyControlActivity extends Activity {
 
         String title = "sketchware".equals(kind) ? "New Sketchware Pro (.swb)"
                 : "android".equals(kind) ? "New Android APK Project" : "New HTML5 Game";
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(title)
                 .setView(box)
                 .setPositiveButton("Generate", (d, w) -> {
@@ -697,7 +697,7 @@ public class BuddyControlActivity extends Activity {
                         } else {
                             r = SketchwareBuilder.createHtml5App(this, fn, null);
                         }
-                        main.post(() -> new AlertDialog.Builder(this)
+                        main.post(() -> ThemeWrapper.dialog(this)
                                 .setTitle(r.ok ? "Generated ✓" : "Error")
                                 .setMessage(r.summary)
                                 .setPositiveButton("OK", null)
@@ -711,7 +711,7 @@ public class BuddyControlActivity extends Activity {
     private void showShellTestDialog() {
         EditText et = new EditText(this);
         et.setText("uname -a && ls -la");
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle("Run Sandbox Shell (Approve required)")
                 .setMessage("This command runs in app sandbox (/system/bin/sh) after your approval.")
                 .setView(et)
@@ -733,7 +733,7 @@ public class BuddyControlActivity extends Activity {
                             int ec = p.waitFor();
                             String out = new String(baos.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
                             BuddyDb.get(this).logAction("phone_shell", "exit=" + ec + " · " + cmd, ec == 0);
-                            main.post(() -> new AlertDialog.Builder(this)
+                            main.post(() -> ThemeWrapper.dialog(this)
                                     .setTitle("Exit " + ec)
                                     .setMessage(out.length() > 3000 ? out.substring(0, 3000) + "\n…" : out)
                                     .setPositiveButton("OK", null)
@@ -757,7 +757,7 @@ public class BuddyControlActivity extends Activity {
         pr.setHint("Prompt (e.g. Check notifications, battery, and summarize today's news)");
         box.addView(nm);
         box.addView(pr);
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle("New Saved Routine")
                 .setView(box)
                 .setPositiveButton("Save", (d, w) -> {
@@ -783,7 +783,7 @@ public class BuddyControlActivity extends Activity {
         box.addView(app);
         box.addView(kw);
         box.addView(ins);
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle("New Notification Rule")
                 .setView(box)
                 .setPositiveButton("Save", (d, w) -> {

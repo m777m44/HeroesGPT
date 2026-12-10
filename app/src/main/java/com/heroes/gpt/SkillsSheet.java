@@ -88,7 +88,7 @@ public final class SkillsSheet {
 
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(Glass.panel(act, dp(act, 26), true));
+        root.setBackground(ThemeWrapper.panelPx(act, dp(act, 26), true));
         root.setPadding(dp(act, 16), dp(act, 10), dp(act, 16), dp(act, 8));
 
         View handle = new View(act);

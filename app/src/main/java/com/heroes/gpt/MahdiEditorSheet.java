@@ -163,7 +163,7 @@ public final class MahdiEditorSheet {
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(BuddyTheme.round(bg, border, dp(activity, 18), st));
+        root.setBackground(ThemeWrapper.panelPx(activity, dp(activity, 18), false));
         root.setPadding(dp(activity, 8), dp(activity, 8), dp(activity, 8), dp(activity, 8));
 
         // 1) Top header bar (LTR)
@@ -599,6 +599,7 @@ public final class MahdiEditorSheet {
         Window w = dlg.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Glass.applyWindow(w, activity, 0.5f, 22);
             int h = (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.94f);
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, h);
             w.setGravity(Gravity.CENTER);
@@ -629,7 +630,7 @@ public final class MahdiEditorSheet {
                 "🔀 فروقات (Diff) مقارنةً بالأصل",
                 "🐧 دليل تثبيت المفسّرات (42 لغة · Ubuntu/PRoot)"
         };
-        new AlertDialog.Builder(a)
+        ThemeWrapper.dialog(a)
                 .setTitle("🧰 أدوات Mahdi-Editor المدمجة (20 أداة)")
                 .setItems(items, (d, which) -> {
                     String src = ed.getText().toString();
@@ -745,7 +746,7 @@ public final class MahdiEditorSheet {
                                         tc.append("• ").append(e.getKey()).append(" → apt install -y ").append(e.getValue()).append('\n');
                                     }
                                 }
-                                new AlertDialog.Builder(a)
+                                ThemeWrapper.dialog(a)
                                         .setTitle("دليل المفسّرات (PRoot / Ubuntu)")
                                         .setMessage(tc.toString())
                                         .setPositiveButton("نسخ الكل", (dd, ww) -> Utils.copy(a, tc.toString()))
@@ -798,7 +799,7 @@ public final class MahdiEditorSheet {
         EditText ed = new EditText(a);
         ed.setHint("مثال: game.html أو main.py أو Main.java أو app.cpp");
         ed.setPadding(dp(a, 14), dp(a, 10), dp(a, 14), dp(a, 10));
-        new AlertDialog.Builder(a)
+        ThemeWrapper.dialog(a)
                 .setTitle("إنشاء ملف جديد بأي لغة")
                 .setView(ed)
                 .setPositiveButton("إنشاء", (d, w) -> {

@@ -96,7 +96,7 @@ public final class ArtifactPreviewSheet {
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(BuddyTheme.round(bg, border, dp(activity, 20), stroke));
+        root.setBackground(ThemeWrapper.panelPx(activity, dp(activity, 20), false));
         root.setPadding(dp(activity, 10), dp(activity, 10), dp(activity, 10), dp(activity, 10));
 
         // === Header Row (Icon + File Name + Meta + X Close) ===
@@ -430,6 +430,7 @@ public final class ArtifactPreviewSheet {
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Glass.applyWindow(w, activity, 0.5f, 22);
             w.setGravity(Gravity.CENTER);
             WindowManager.LayoutParams lp = w.getAttributes();
             int sw = activity.getResources().getDisplayMetrics().widthPixels;

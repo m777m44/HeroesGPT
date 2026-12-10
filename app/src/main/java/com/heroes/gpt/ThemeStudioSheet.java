@@ -46,7 +46,7 @@ public final class ThemeStudioSheet {
             float topR = BuddyTheme.dp(activity, 26);
             sheetBg.setCornerRadii(new float[]{topR, topR, topR, topR, 0, 0, 0, 0});
             sheetBg.setStroke(BuddyTheme.dp(activity, 1), border);
-            container.setBackground(sheetBg);
+            container.setBackground(ThemeWrapper.panelPx(activity, (int) topR, true));
 
             // Handle pill
             View handle = new View(activity);
@@ -229,6 +229,7 @@ public final class ThemeStudioSheet {
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Glass.applyWindow(w, activity, 0.5f, 22);
             w.setGravity(Gravity.BOTTOM);
             w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
             w.getAttributes().windowAnimations = android.R.style.Animation_InputMethod;

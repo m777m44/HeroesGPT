@@ -113,7 +113,7 @@ public class LibraryActivity extends Activity {
     }
 
     private void showAddDialog(HeroPresets.Preset p) {
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(getString(R.string.add_preset_title, p.name))
                 .setMessage(p.system)
                 .setPositiveButton(R.string.add_to_team, (d, w) -> {

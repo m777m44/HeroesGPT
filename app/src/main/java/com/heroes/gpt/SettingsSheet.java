@@ -77,7 +77,7 @@ public final class SettingsSheet {
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(AppLocale.isArabic(act) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        root.setBackground(BuddyTheme.round(bg, border, dp(act, 22), st));
+        root.setBackground(ThemeWrapper.panelPx(act, dp(act, 22), false));
         root.setPadding(dp(act, 14), dp(act, 10), dp(act, 14), dp(act, 12));
 
         // Top drag handle pill
@@ -473,6 +473,7 @@ public final class SettingsSheet {
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Glass.applyWindow(w, act, 0.5f, 22);
             w.setGravity(Gravity.BOTTOM);
             int width = Math.min(act.getResources().getDisplayMetrics().widthPixels - dp(act, 12),
                     dp(act, 460));

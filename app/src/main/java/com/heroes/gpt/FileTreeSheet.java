@@ -73,7 +73,7 @@ final class FileTreeSheet {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         root.setPadding(dp(act, 14), dp(act, 10), dp(act, 14), dp(act, 14));
-        root.setBackground(Glass.panel(act, dp(act, 26), true));
+        root.setBackground(ThemeWrapper.panelPx(act, dp(act, 26), true));
 
         View handle = new View(act);
         handle.setBackground(BuddyTheme.round(light ? 0x33000000 : 0x55FFFFFF, 0, dp(act, 8), 0));

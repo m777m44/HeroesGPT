@@ -276,7 +276,7 @@ public class RunActivity extends Activity implements Orchestrator.Callback {
             startActivity(new Intent(this, GithubActivity.class));
             return;
         }
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.push_confirm_title)
                 .setMessage(getString(R.string.push_confirm_msg, chosen))
                 .setPositiveButton(R.string.push_now, (d, w) -> pushToGithub(token, chosen))
@@ -288,7 +288,7 @@ public class RunActivity extends Activity implements Orchestrator.Callback {
         View progress = getLayoutInflater().inflate(R.layout.dialog_wait, null);
         TextView msg = progress.findViewById(R.id.wait_msg);
         msg.setText(R.string.pushing);
-        final AlertDialog dlg = new AlertDialog.Builder(this)
+        final AlertDialog dlg = ThemeWrapper.dialog(this)
                 .setView(progress)
                 .setCancelable(false)
                 .show();
@@ -313,7 +313,7 @@ public class RunActivity extends Activity implements Orchestrator.Callback {
             final String shown = result;
             runOnUiThread(() -> {
                 dlg.dismiss();
-                new AlertDialog.Builder(this)
+                ThemeWrapper.dialog(this)
                         .setTitle(R.string.push_done_title)
                         .setMessage(shown)
                         .setPositiveButton(R.string.open_repo, (d2, w2) ->

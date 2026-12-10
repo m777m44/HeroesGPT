@@ -100,7 +100,7 @@ public final class PluginsSheet {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         final LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(Glass.panel(act, dp(act, 26), true));
+        root.setBackground(ThemeWrapper.panelPx(act, dp(act, 26), true));
         root.setPadding(dp(act, 16), dp(act, 10), dp(act, 16), dp(act, 14));
 
         final Runnable[] rebuild = new Runnable[1];
@@ -350,7 +350,7 @@ public final class PluginsSheet {
                 try {
                     user = OAuthClient.verify(p, t);
                 } catch (Exception e) {
-                    error = e.getMessage() == null ? e.toString() : e.getMessage();
+                    error = errorText(act, e);
                 }
                 final String fUser = user;
                 final String fError = error;
@@ -458,7 +458,7 @@ public final class PluginsSheet {
                 if (cancelled.get()) return;
                 act.runOnUiThread(() -> {
                     if (act.isFinishing()) return;
-                    info.setText(e.getMessage() == null ? e.toString() : e.getMessage());
+                    info.setText(errorText(act, e));
                     info.setTextColor(GlowSwitch.OFF_COLOR);
                     open.setVisibility(View.GONE);
                 });
@@ -479,7 +479,7 @@ public final class PluginsSheet {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(Glass.panel(act, dp(act, 26), true));
+        root.setBackground(ThemeWrapper.panelPx(act, dp(act, 26), true));
         root.setPadding(dp(act, 16), dp(act, 14), dp(act, 16), dp(act, 12));
 
         TextView title = new TextView(act);
@@ -579,7 +579,7 @@ public final class PluginsSheet {
                 act.runOnUiThread(() -> {
                     if (act.isFinishing() || !dialog.isShowing()) return;
                     status.setText(AppLocale.t(act, "Could not load repositories: ", "تعذّر تحميل المستودعات: ")
-                            + (e.getMessage() == null ? e.toString() : e.getMessage()));
+                            + errorText(act, e));
                     status.setTextColor(GlowSwitch.OFF_COLOR);
                 });
             }
@@ -587,33 +587,143 @@ public final class PluginsSheet {
     }
 
     private static void showRepoActions(final Activity act, final String repo, final Host host, final Runnable done) {
-        String[] items = {
-                AppLocale.t(act, "🚀 Start a new project in it", "🚀 ابدأ مشروعًا جديدًا فيه"),
-                AppLocale.t(act, "📂 Open and edit its files", "📂 افتح ملفاته وعدّلها"),
-                AppLocale.t(act, "⬆️ Upgrade the project it holds", "⬆️ طوّر المشروع الموجود فيه"),
-        };
-        new AlertDialog.Builder(act)
-                .setTitle(repo)
-                .setItems(items, (d, which) -> {
-                    if (which == 0) {
-                        Stores.setSetting(act, "gh_repo", repo);
-                        Stores.setSetting(act, "plg_repo_mode", "new");
+        final LinearLayout box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(act, 6), 0, 0);
+        final Dialog[] holder = new Dialog[1];
+        final boolean editing = repo.equals(Stores.setting(act, "gh_repo"))
+                && "upgrade".equals(Stores.setting(act, "plg_repo_mode"));
+
+        box.addView(optionCard(act, "⬆️",
+                AppLocale.t(act, "Upgrade the project it holds", "طوّر المشروع الموجود فيه"),
+                AppLocale.t(act, "Write what you want in the chat: the agent reads the files, edits them and commits.",
+                        "اكتب طلبك في المحادثة: يقرأ الوكيل الملفات ويعدّلها ويحفظها (commit) مباشرة."),
+                v -> {
+                    dismiss(holder[0]);
+                    linkForUpgrade(act, repo, host, done);
+                }));
+        box.addView(optionCard(act, "📂",
+                AppLocale.t(act, "Open and edit its files", "افتح ملفاته وعدّلها"),
+                AppLocale.t(act, "Browse the folders and open a file in the editor.",
+                        "تصفّح المجلدات وافتح أي ملف في المحرّر."),
+                v -> {
+                    dismiss(holder[0]);
+                    Stores.setSetting(act, "gh_repo", repo);
+                    if (Stores.setting(act, "plg_repo_mode").isEmpty()) {
+                        Stores.setSetting(act, "plg_repo_mode", "upgrade");
+                    }
+                    done.run();
+                    showFileBrowser(act, repo, "", host);
+                }));
+        box.addView(optionCard(act, "🚀",
+                AppLocale.t(act, "Start a new project in it", "ابدأ مشروعًا جديدًا فيه"),
+                AppLocale.t(act, "Use this repository as the home of a project built from scratch.",
+                        "اجعل هذا المستودع وجهة مشروع يُبنى من الصفر."),
+                v -> {
+                    dismiss(holder[0]);
+                    Stores.setSetting(act, "gh_repo", repo);
+                    Stores.setSetting(act, "plg_repo_mode", "new");
+                    Stores.setSetting(act, "plg_repo_ctx", "");
+                    done.run();
+                    if (host != null) host.onRepoLinked(repo, "new", "");
+                }));
+        if (editing) {
+            box.addView(optionCard(act, "⏏️",
+                    AppLocale.t(act, "Stop editing this repository", "أوقف تعديل هذا المستودع"),
+                    AppLocale.t(act, "Chat messages will no longer change it.", "لن تغيّر رسائل المحادثة المستودع بعد الآن."),
+                    v -> {
+                        dismiss(holder[0]);
+                        Stores.setSetting(act, "plg_repo_mode", "");
                         Stores.setSetting(act, "plg_repo_ctx", "");
                         done.run();
-                        if (host != null) host.onRepoLinked(repo, "new", "");
-                    } else if (which == 1) {
-                        Stores.setSetting(act, "gh_repo", repo);
-                        if (Stores.setting(act, "plg_repo_mode").isEmpty()) {
-                            Stores.setSetting(act, "plg_repo_mode", "upgrade");
-                        }
-                        done.run();
-                        showFileBrowser(act, repo, "", host);
-                    } else {
-                        linkForUpgrade(act, repo, host, done);
-                    }
-                })
-                .setNegativeButton(AppLocale.t(act, "Cancel", "إلغاء"), null)
-                .show();
+                        toast(act, AppLocale.t(act, "Repository editing is off.", "تم إيقاف تعديل المستودع."));
+                    }));
+        }
+        holder[0] = panelDialog(act, repo, box, null, null, null);
+        // The cards arrive one after another.
+        for (int i = 0; i < box.getChildCount(); i++) {
+            View card = box.getChildAt(i);
+            card.setAlpha(0f);
+            card.setTranslationY(dp(act, 14));
+            card.animate().alpha(1f).translationY(0f).setStartDelay(60 + i * 45L)
+                    .setDuration(BuddyTheme.animMs(act, 220))
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+        }
+    }
+
+    /** Debug builds (emulator smoke): the repository sheet without a GitHub account. */
+    static void demoRepoActions(Activity act) {
+        showRepoActions(act, "demo/heroes-smart-calculator", null, () -> { });
+    }
+
+    private static void dismiss(Dialog d) {
+        try { if (d != null && d.isShowing()) d.dismiss(); } catch (Throwable ignored) { }
+    }
+
+    /** A large tappable card: emoji, title and one line of explanation. */
+    private static View optionCard(Activity act, String emoji, String title, String subtitle, View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(act);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(act, 14), dp(act, 13), dp(act, 14), dp(act, 13));
+        row.setMinimumHeight(dp(act, 64));
+        row.setBackground(Glass.chip(act, dp(act, 18), false));
+
+        TextView icon = new TextView(act);
+        icon.setText(emoji);
+        icon.setTextSize(22f);
+        icon.setGravity(Gravity.CENTER);
+        int accent = BuddyTheme.accent(act);
+        icon.setBackground(BuddyTheme.round(BuddyTheme.withAlpha(accent, 0x26), BuddyTheme.withAlpha(accent, 0x66),
+                dp(act, 14), dp(act, 1)));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(act, 44), dp(act, 44));
+        ilp.setMarginEnd(dp(act, 12));
+        row.addView(icon, ilp);
+
+        LinearLayout col = new LinearLayout(act);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(act);
+        t.setText(title);
+        t.setTextColor(BuddyTheme.text(act));
+        t.setTextSize(15f);
+        t.setTypeface(BuddyTheme.sans(act), Typeface.BOLD);
+        col.addView(t);
+        TextView sub = new TextView(act);
+        sub.setText(subtitle);
+        sub.setTextColor(BuddyTheme.textDim(act));
+        sub.setTextSize(12.5f);
+        sub.setPadding(0, dp(act, 2), 0, 0);
+        col.addView(sub);
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        row.setOnClickListener(click);
+        BuddyTheme.attachInteractive(row, 0.97f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(act, 10);
+        row.setLayoutParams(lp);
+        return row;
+    }
+
+    /** A short reason a GitHub call failed, never the raw response. */
+    static String errorText(Context c, Throwable e) {
+        boolean ar = AppLocale.isArabic(c);
+        if (e instanceof org.json.JSONException) {
+            return ar ? "ردّ غير متوقع من GitHub. حاول مجددًا." : "Unexpected response from GitHub. Try again.";
+        }
+        if (e instanceof java.io.IOException && !(e instanceof java.io.FileNotFoundException)) {
+            return ar ? "تعذّر الاتصال بـ GitHub. تحقّق من الإنترنت ثم حاول مجددًا."
+                    : "Could not reach GitHub. Check the connection and try again.";
+        }
+        String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        m = m.replace('\n', ' ').trim();
+        // A message that carries a response body is cut at the body.
+        int brace = Math.min(m.indexOf('{') < 0 ? m.length() : m.indexOf('{'), m.indexOf('[') < 0 ? m.length() : m.indexOf('['));
+        if (brace > 12) m = m.substring(0, brace).trim();
+        else if (brace <= 12 && brace < m.length()) {
+            m = ar ? "ردّ غير متوقع من GitHub. حاول مجددًا." : "Unexpected response from GitHub. Try again.";
+        }
+        return m.length() > 160 ? m.substring(0, 160) + "…" : m;
     }
 
     /** Reads the top of the repository so the assistant knows what it is upgrading. */
@@ -624,49 +734,30 @@ public final class PluginsSheet {
             final StringBuilder overview = new StringBuilder();
             String error = null;
             try {
-                List<Github.GFile> top = Github.listPath(token, repo, "");
-                sortFiles(top);
-                overview.append("Top level: ");
+                // One call for the whole tree, however many files the project has.
+                Github.Tree tree = Github.tree(token, repo, null);
+                java.util.Map<String, Long> sizes = new java.util.LinkedHashMap<>();
                 String readme = null;
-                int n = 0;
-                for (Github.GFile f : top) {
-                    if (n > 0) overview.append(", ");
-                    if (n >= 60) { overview.append("+").append(top.size() - n); break; }
-                    overview.append("dir".equals(f.type) ? f.name + "/" : f.name);
-                    if (readme == null && f.name != null && f.name.toLowerCase(Locale.ROOT).startsWith("readme")) {
-                        readme = f.path;
-                    }
-                    n++;
+                for (Github.GFile f : tree.files) {
+                    if ("dir".equals(f.type) || f.path == null) continue;
+                    sizes.put(f.path, f.size);
+                    if (readme == null && !f.path.contains("/")
+                            && f.path.toLowerCase(Locale.ROOT).startsWith("readme")) readme = f.path;
                 }
-                for (String dir : new String[]{"app/src/main", "src", "lib"}) {
-                    for (Github.GFile f : top) {
-                        if (!"dir".equals(f.type) || !dir.startsWith(f.name)) continue;
-                        try {
-                            List<Github.GFile> inner = Github.listPath(token, repo, dir);
-                            sortFiles(inner);
-                            overview.append("\n").append(dir).append("/: ");
-                            int k = 0;
-                            for (Github.GFile g : inner) {
-                                if (k > 0) overview.append(", ");
-                                if (k >= 40) { overview.append("+").append(inner.size() - k); break; }
-                                overview.append("dir".equals(g.type) ? g.name + "/" : g.name);
-                                k++;
-                            }
-                        } catch (Exception ignored) { }
-                        break;
-                    }
-                }
+                overview.append("Branch ").append(tree.branch).append(" · ").append(sizes.size()).append(" files")
+                        .append(tree.truncated ? " (listing cut by GitHub)" : "").append('\n')
+                        .append(RepoEdits.compactTree(sizes, "", 2000));
                 if (readme != null) {
                     try {
                         String text = Github.fileContent(token, repo, readme);
                         if (text != null && !text.trim().isEmpty()) {
                             overview.append("\nREADME (start):\n")
-                                    .append(text.length() > 1400 ? text.substring(0, 1400) + "…" : text);
+                                    .append(text.length() > 1200 ? text.substring(0, 1200) + "…" : text);
                         }
                     } catch (Exception ignored) { }
                 }
             } catch (Exception e) {
-                error = e.getMessage() == null ? e.toString() : e.getMessage();
+                error = errorText(act, e);
             }
             final String fError = error;
             act.runOnUiThread(() -> {
@@ -703,7 +794,7 @@ public final class PluginsSheet {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(Glass.panel(act, dp(act, 26), true));
+        root.setBackground(ThemeWrapper.panelPx(act, dp(act, 26), true));
         root.setPadding(dp(act, 16), dp(act, 14), dp(act, 16), dp(act, 12));
 
         TextView title = new TextView(act);
@@ -741,7 +832,7 @@ public final class PluginsSheet {
                     files = Github.listPath(token, repo, path);
                     sortFiles(files);
                 } catch (Exception e) {
-                    error = e.getMessage() == null ? e.toString() : e.getMessage();
+                    error = errorText(act, e);
                 }
                 final List<Github.GFile> fFiles = files;
                 final String fError = error;
@@ -807,7 +898,7 @@ public final class PluginsSheet {
             try {
                 content = Github.fileContent(token, repo, path);
             } catch (Exception e) {
-                error = e.getMessage() == null ? e.toString() : e.getMessage();
+                error = errorText(act, e);
             }
             final String fContent = content;
             final String fError = error;
@@ -838,7 +929,7 @@ public final class PluginsSheet {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(Glass.panel(act, dp(act, 24), false));
+        root.setBackground(ThemeWrapper.panelPx(act, dp(act, 24), false));
         root.setPadding(dp(act, 20), dp(act, 18), dp(act, 20), dp(act, 14));
 
         TextView t = new TextView(act);

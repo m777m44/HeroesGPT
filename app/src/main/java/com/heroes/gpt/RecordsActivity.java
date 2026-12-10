@@ -139,7 +139,7 @@ public class RecordsActivity extends Activity {
         opts.add("Rename");
         opts.add(sc.archived ? "Unarchive" : "Archive");
         opts.add(getString(R.string.records_delete));
-        new android.app.AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(sc.title)
                 .setItems(opts.toArray(new String[0]), (d, w) -> {
                     String c = opts.get(w);
@@ -169,7 +169,7 @@ public class RecordsActivity extends Activity {
                         android.widget.LinearLayout wrap = new android.widget.LinearLayout(this);
                         wrap.setPadding(pad, pad / 2, pad, 0);
                         wrap.addView(input);
-                        new android.app.AlertDialog.Builder(this)
+                        ThemeWrapper.dialog(this)
                                 .setTitle("Rename")
                                 .setView(wrap)
                                 .setPositiveButton("Save", (d2, w2) -> {

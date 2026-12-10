@@ -61,7 +61,7 @@ public class CrashCatcher {
             ScrollView sv = new ScrollView(a);
             sv.addView(tv);
 
-            new AlertDialog.Builder(a)
+            ThemeWrapper.dialog(a)
                     .setTitle(R.string.crash_title)
                     .setMessage(R.string.crash_msg)
                     .setView(sv)
