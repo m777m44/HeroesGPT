@@ -16,5 +16,5 @@ v28_plugin_signin=0
 v28_skills=0
 v28_wallpapers=0
 v28_scroll_arrows=0
-v28_plan_card=1
+v28_plan_card=0
 crash_lines=0
