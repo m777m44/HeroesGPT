@@ -1,10 +1,10 @@
 {
-  "versionCode": 27,
-  "versionName": "27.0.0",
-  "tag": "v27.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v27.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v27.0.0/HeroesGPT-v27.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v27.0.0.apk",
-  "sha256": "3810d9d10122c6f09afabbe12ac72d39a66c8db089b0e7faa9aa536ffa829983",
-  "notes": "HEROESGPT v27.0.0: تشغيل سكربتات الشل داخل بيئة لينكس حقيقية (Alpine عبر PRoot) مع bash وgit وnode وnpm وأغلفة apt-get/sudo بدل خطأ exit=127، شجرة ملفات المشروع مع عرض مباشر للملف أثناء كتابته، طيّ الرسائل الطويلة، مظهر زجاجي للألواح، وإخفاء Dark PS Studio والمكتبات كشاشات مستقلة. البيئة Alpine وليست Ubuntu، والتنزيل الأول يحتاج إنترنت."
+  "versionCode": 28,
+  "versionName": "28.0.0",
+  "tag": "v28.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v28.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v28.0.0/HeroesGPT-v28.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v28.0.0.apk",
+  "sha256": "546b37a438dbe248f3fbf060f19e1b54dd5633e2daff269aca50fdb62f92491a",
+  "notes": "HEROESGPT v28.0.0: بطاقة خطة تفاعلية تُعلَّم خطواتها أثناء الرد، 304 مهارة بمفتاح تشغيل/إيقاف لكل واحدة يختار منها الذكاء تلقائيًا، ذاكرة تحمل المحادثة كاملة، قائمة إضافات (GitHub بتسجيل OAuth واختيار المستودع، وGoogle Drive وFigma وNotion وغيرها)، 144 مظهرًا جديدًا وخلفيات صور وفقاعات ثلاثية الأبعاد، أسهم للانتقال لأول وآخر رسالة، وتعديل اسم المحادثة من الأعلى. الإضافات تحتاج Client ID خاصًّا بك أو رمز وصول؛ التطبيق لا يحتوي على معرّفات OAuth جاهزة."
 }
