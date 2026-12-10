@@ -2718,6 +2718,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
 
         // Sidebar labels
+        setTextIfPresent(R.id.side_copyright, "\u2066© 2026 HEROESGPT · v" + Updater.currentVersionName(this) + "\u2069");
         setTextIfPresent(R.id.side_brand_sub, "v" + Updater.currentVersionName(this) + AppLocale.t(this, " · Unified Heroes All", " · نظام Heroes All الموحّد"));
         setTextIfPresent(R.id.side_new_chat, AppLocale.t(this, "New chat", "محادثة جديدة"));
         setTextIfPresent(R.id.side_workspace_label, AppLocale.t(this, "WORKSPACE", "مساحة العمل"));
