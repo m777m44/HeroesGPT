@@ -2393,6 +2393,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         buddyPool.execute(() -> HeroesAllAgent.run(this, prefProvider, prompt, ctxStr, mode, true,
                 new HeroesAllAgent.Callbacks() {
                     @Override public void onStep(String stepLine) {
+                        TaskService.update(stepLine);
                         ui.post(() -> {
                             if (activeStepsLog.length() > 0) activeStepsLog.append("\n");
                             activeStepsLog.append(stepLine);
@@ -2403,6 +2404,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         });
                     }
                     @Override public void onThinking(String statusLabel, String glyph) {
+                        TaskService.update(statusLabel);
                         ui.post(() -> {
                             ThinkingView th = findViewById(R.id.con_thinking);
                             if (th != null) th.start(statusLabel, glyph);
@@ -3843,6 +3845,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private String stepAgent(int ph, Hero h, String rolePrompt,
                              String goal, StringBuilder ctx, String modeStyle, String stageLabel) {
+        TaskService.update(stageLabel + (h.name == null || h.name.isEmpty() ? "" : " · " + h.name));
         ui.post(() -> updateAi(ph, "Thinking…"));
         StringBuilder prompt = new StringBuilder();
         prompt.append("مهمة المستخدم:\n").append(goal).append("\n\n");

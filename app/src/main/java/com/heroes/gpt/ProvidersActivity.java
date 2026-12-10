@@ -148,6 +148,7 @@ public class ProvidersActivity extends Activity {
         final android.app.ProgressDialog pd = new android.app.ProgressDialog(this);
         pd.setMessage(getString(upload ? R.string.vault_uploading : R.string.vault_restoring));
         pd.setCancelable(false);
+        ThemeWrapper.style(pd, this);
         pd.show();
         new Thread(() -> {
             String result;

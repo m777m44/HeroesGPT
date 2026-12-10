@@ -281,10 +281,12 @@ final class RepoAgent {
                     if (ci.state != CiOutcome.FAILED) {
                         ciLine = ci.line(ar, heals);
                         if (ci.state == CiOutcome.PASSED && heals > 0) {
-                            Lessons.add(ctx, LessonBook.FIX, extensions(pathsOf(changes)) + " ci",
-                                    "A build failed after an edit with: "
-                                            + (healedError.isEmpty() ? "an error in the changed files" : healedError)
-                                            + " — check for this before committing.");
+                            // A lesson needs a cause; "exit code 1" teaches nothing.
+                            if (!RepoEdits.isGenericFailure(healedError)) {
+                                Lessons.add(ctx, LessonBook.FIX, extensions(pathsOf(changes)) + " ci",
+                                        "A build failed after an edit with: " + healedError
+                                                + " — check for this before committing.");
+                            }
                         }
                         if (ci.state == CiOutcome.PASSED || ci.state == CiOutcome.NONE
                                 || ci.state == CiOutcome.PREEXISTING) res.stepsDone = step + 1;

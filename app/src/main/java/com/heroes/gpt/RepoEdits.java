@@ -959,21 +959,35 @@ final class RepoEdits {
     static String firstErrorLine(String report) {
         if (report == null) return "";
         String fallback = "";
+        String generic = "";
         for (String raw : report.split("\n")) {
             String l = raw.trim();
             if (l.isEmpty() || l.equals("…") || l.startsWith("JOB ") || l.startsWith("log (end)")) continue;
             String lower = l.toLowerCase(Locale.ROOT);
             if (lower.startsWith("##[error]")) l = l.substring(9).trim();
+            if (lower.startsWith("warning:") || lower.startsWith("(the job log")) continue;
+            // "Process completed with exit code 1" says that something failed, not what.
+            if (isGenericFailure(l)) {
+                if (generic.isEmpty()) generic = l;
+                continue;
+            }
             if (lower.contains("error") || lower.contains("exception") || lower.contains("what went wrong")
                     || lower.startsWith("failure:")) {
                 return l.length() > 220 ? l.substring(0, 220) : l;
             }
             if (fallback.isEmpty() && lower.startsWith("failed step")) fallback = l;
         }
-        return fallback;
+        return fallback.isEmpty() ? generic : fallback;
     }
 
-    /** "/unlink" (or "/فصل"): stop applying chat messages to the linked repository. */
+    /** True for a line that only says a step failed, without the cause. */
+    static boolean isGenericFailure(String line) {
+        if (line == null) return true;
+        String l = line.toLowerCase(Locale.ROOT);
+        return l.trim().isEmpty() || l.contains("process completed with exit code") || l.startsWith("failed step")
+                || l.contains("the operation was canceled") || l.contains("the job running on runner");
+    }
+
     /**
      * The Git mode a written file gets. A file that exists keeps its mode, so an executable script
      * stays executable; a new file that starts with a shebang line is created executable.
@@ -990,6 +1004,7 @@ final class RepoEdits {
         return "repo_" + repo.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
     }
 
+    /** "/unlink" (or "/فصل"): stop applying chat messages to the linked repository. */
     static boolean isUnlinkCommand(String text) {
         if (text == null) return false;
         String t = text.trim().toLowerCase(Locale.ROOT);

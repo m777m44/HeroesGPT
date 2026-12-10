@@ -270,6 +270,8 @@ public class Github {
                         String level = an.optString("annotation_level", "");
                         if (!"failure".equals(level) && !"warning".equals(level)) continue;
                         String file = an.optString("path", "");
+                        // Runner notices (deprecated actions and the like) are not about the change.
+                        if ("warning".equals(level) && (file.isEmpty() || file.startsWith(".github"))) continue;
                         out.append("  ").append(level).append(": ");
                         if (!file.isEmpty() && !file.startsWith(".github")) {
                             out.append(file).append(':').append(an.optInt("start_line", 0)).append(' ');

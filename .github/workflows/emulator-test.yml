@@ -248,8 +248,19 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP; sleep 1
           adb shell wm dismiss-keyguard; sleep 2
           adb shell cmd statusbar expand-notifications; sleep 3
-          shot 19-shade-running
-          tap_text "Stop"; sleep 4
+          # The shade never goes idle while the notification counts, so uiautomator cannot dump it:
+          # the expand arrow and the action label are located in the screenshot instead.
+          adb exec-out screencap -p > .ci-screens/19-shade-running.png
+          CHEVRON=$(python3 .github/scripts/shade_action.py .ci-screens/19-shade-running.png chevron)
+          echo "chevron=$CHEVRON" > .ci-screens/19-stop-tap.txt
+          if [ -n "$CHEVRON" ]; then adb shell input tap $CHEVRON; sleep 3; fi
+          adb exec-out screencap -p > .ci-screens/19a-shade-expanded.png
+          STOP_XY=$(python3 .github/scripts/shade_action.py .ci-screens/19a-shade-expanded.png action "${CHEVRON##* }")
+          echo "stop=$STOP_XY" >> .ci-screens/19-stop-tap.txt
+          cat .ci-screens/19-stop-tap.txt
+          if [ -n "$STOP_XY" ]; then adb shell input tap $STOP_XY; fi
+          sleep 4
+          adb exec-out screencap -p > .ci-screens/19c-after-stop-tap.png
           adb shell cmd statusbar collapse; sleep 1
           adb shell dumpsys activity services com.heroes.gpt > .ci-screens/19-services-after-stop.txt 2>&1
           if grep -q "isForeground=true" .ci-screens/19-services-after-stop.txt; then echo "v29_task_stopped_service=1"; else echo "v29_task_stopped_service=0"; fi >> .ci-screens/checks.txt

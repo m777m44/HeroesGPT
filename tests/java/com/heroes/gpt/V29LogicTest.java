@@ -382,6 +382,14 @@ public class V29LogicTest {
         String first = RepoEdits.firstErrorLine(report);
         check(first.contains("cannot find symbol"), "first error line: " + first);
         check(RepoEdits.firstErrorLine("JOB build failed\n  failed step: Lint\n").contains("failed step: Lint"), "falls back to the failed step");
+        String bare = "JOB build failed\n  failed step: Preview regression tests\n  failed step: Report build failure\n"
+                + "  failure: Process completed with exit code 1.\n  (the job log could not be downloaded; only the lines above are known)\n";
+        check(RepoEdits.firstErrorLine(bare).equals("failed step: Preview regression tests"), "an exit code alone names the failed step: " + RepoEdits.firstErrorLine(bare));
+        check(RepoEdits.firstErrorLine("JOB b failed\n  failure: Process completed with exit code 2.\n").contains("exit code 2"), "the exit code is the last resort");
+        check(RepoEdits.firstErrorLine(bare + "  log (end):\nMain.java:12: error: cannot find symbol\n").contains("cannot find symbol"), "a real cause wins over the exit code");
+        check(RepoEdits.isGenericFailure("failure: Process completed with exit code 1.") && RepoEdits.isGenericFailure("failed step: Lint")
+                && RepoEdits.isGenericFailure("") && RepoEdits.isGenericFailure(null), "lines without a cause");
+        check(!RepoEdits.isGenericFailure("Main.java:12: error: cannot find symbol"), "a compiler error is a cause");
     }
 
     /** The self-review loop as the agent runs it, with scripted model replies. */
