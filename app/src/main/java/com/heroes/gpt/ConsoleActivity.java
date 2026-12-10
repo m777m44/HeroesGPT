@@ -221,18 +221,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         "Updated to HEROESGPT v" + current + " · Unified Heroes All",
                         "تم التحديث إلى HEROESGPT v" + current + " · Heroes All الموحّد"))
                 .setMessage(AppLocale.t(this,
-                        "• Deep System Merge: HEROESGPT Studio (Time Machine, Secret Sweep, Project X-ray, AES-256 Encrypted Backup), Programming & 10-specialist Agent Heroes merged directly into HEROES AGENTS.\n"
-                                + "• Ultra-Clean Sidebar: Removed Projects and hid Agent Heroes, Programming & Puter Keyless AI — all active silently in the background.\n"
-                                + "• Dynamic Glassmorphic Chat Background: Unique 60fps frosted aurora palette automatically derived per chat session ID.\n"
-                                + "• Full Bilingual Localization: Instant Arabic (RTL) ⇄ English (LTR) switch right inside Settings.\n"
-                                + "• 12 Keyless Parallel Search Engines: DuckDuckGo, SearXNG, Wikipedia, GitHub, StackOverflow, arXiv, Hacker News, Reddit, Wikidata, Crossref, Open Library & npm with animated multi-colored results UI.\n"
-                                + "• Smart Context Memory + enhanced syntax-aware animated code highlighting inside Parchment Scrolls.",
-                        "• دمج شامل للنظام: HEROESGPT Studio (آلة الزمن، فحص الأسرار، أشعة المشروع X-ray، النسخ المشفّر AES-256) وأدوات البرمجة و10 وكلاء Agent Heroes تعمل تلقائيًا داخل HEROES AGENTS.\n"
-                                + "• قائمة جانبية أنيقة وخالية من الازدحام: إزالة زر المشاريع وإخفاء Puter وProgramming وAgent Heroes مع استمرار عملها بصمت في الخلفية.\n"
-                                + "• خلفية زجاجية متحركة ديناميكية (60fps): ألوان فريدة تتغيّر تلقائيًا لكل محادثة حسب معرّفها.\n"
-                                + "• تعريب كامل فوري: زر تبديل سريع داخل الإعدادات بين العربية (RTL) والإنجليزية (LTR).\n"
-                                + "• 12 محرك بحث مجاني بدون مفتاح (متوازٍ وسريع) مع نصوص نتائج متحركة متعددة الألوان.\n"
-                                + "• ذاكرة سياق ذكية + تلوين برمجي متحرك محسّن داخل لفائف الكود."))
+                        "• Plan card: a build request shows its steps and ticks them off as they finish.\n"
+                                + "• 304 skills with an on/off switch each; the matching ones are picked per request.\n"
+                                + "• Plugins: sign in to GitHub, Google and more from the chat screen.\n"
+                                + "• 144 new themes (168 in total), picture wallpapers, your own picture, and 3D bubbles.\n"
+                                + "• The whole conversation is sent as memory, not just the last message.\n"
+                                + "• Arrows to jump to the first or latest message; tap the chat name to rename it.",
+                        "• بطاقة الخطة: طلب البناء يعرض خطواته ويؤشّر كل خطوة عند اكتمالها.\n"
+                                + "• 304 مهارة لكل منها مفتاح تشغيل/إيقاف، وتُختار المناسبة لكل طلب.\n"
+                                + "• الإضافات: تسجيل الدخول إلى GitHub و Google وغيرها من شاشة المحادثة.\n"
+                                + "• 144 ثيماً جديداً (168 بالمجموع) وخلفيات مصوّرة وصورتك الخاصة وفقاعات ثلاثية الأبعاد.\n"
+                                + "• تُرسل المحادثة كاملة كذاكرة، لا الرسالة الأخيرة فقط.\n"
+                                + "• أسهم للانتقال إلى أول رسالة أو آخرها؛ اضغط اسم المحادثة لتعديله."))
                 .setPositiveButton(AppLocale.t(this, "Let's go ✦", "انطلق ✦"), null)
                 .show();
     }
@@ -367,7 +367,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         messages.add(new String[]{"ai", longText.toString(), "demo · stopped at step 2"});
         if (adapter != null) adapter.notifyDataSetChanged();
         chatPinnedToEnd = true;
-        scrollChat();
+        ui.post(this::scrollChat);
     }
 
     private void setup() {
@@ -3351,7 +3351,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         View down = findViewById(R.id.con_scroll_bottom);
         if (list == null || nav == null || up == null || down == null) return;
         boolean chat = chatStarted && list.getVisibility() == View.VISIBLE && list.getCount() > 0;
-        nav.setVisibility(chat ? View.VISIBLE : View.GONE);
+        // Never GONE: this is called from inside the list's layout pass, and a view that turns
+        // from GONE to VISIBLE there keeps a zero size until some later layout.
+        nav.setVisibility(chat ? View.VISIBLE : View.INVISIBLE);
         if (!chat) return;
         fadeArrow(up, list.canScrollVertically(-1));
         fadeArrow(down, list.canScrollVertically(1));
