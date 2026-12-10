@@ -3319,8 +3319,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         up.setOnClickListener(v -> {
             chatPinnedToEnd = false;
             if (adapter != null && adapter.getCount() > 0) {
-                if (adapter.getCount() > 40) list.setSelection(0);
-                else list.smoothScrollToPositionFromTop(0, 0, 260);
+                if (adapter.getCount() > 40) {
+                    list.setSelection(0);
+                } else {
+                    list.smoothScrollToPositionFromTop(0, 0, 220);
+                    // The smooth scroll stops early on rows taller than the screen: finish the jump.
+                    ui.postDelayed(() -> {
+                        if (chatPinnedToEnd || !list.canScrollVertically(-1)) return;
+                        list.smoothScrollBy(0, 0);
+                        list.setSelection(0);
+                        list.post(this::updateScrollArrows);
+                    }, 320L);
+                }
             }
         });
         down.setOnClickListener(v -> {
@@ -3888,7 +3898,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             }
             // A row taller than the screen must show its end, not its start.
             list.setSelectionFromTop(adapter.getCount() - 1, -1_000_000);
-            list.post(this::updateScrollArrows);
+            list.post(() -> {
+                // A row can grow after its first layout (plan card, folded text): land on the real end.
+                if (chatStarted && adapter != null && adapter.getCount() > 0
+                        && !(busy && !chatPinnedToEnd) && list.canScrollVertically(1)) {
+                    list.setSelectionFromTop(adapter.getCount() - 1, -1_000_000);
+                }
+                updateScrollArrows();
+            });
         }
     }
 
