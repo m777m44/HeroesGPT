@@ -125,10 +125,11 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Repair the studio adapter after the v24 merge so the app builds and the studio runs again.
-          - Send image attachments (up to 2, 3 MB each) to vision-capable OpenAI-compatible and Anthropic models; inline text attachments within a context budget.
-          - Stream large workspace files completely instead of truncating them; open studio databases up to 64 MB without data loss.
-          - Stop one studio run without interrupting other chats; request microphone permission only when the studio asks for it.
+          - Fix builds that stopped with "no response after trying 1 provider": the global 120 s limit is gone, every provider attempt now has its own deadline (60 s to start answering, 90 s between chunks), and a failure is only reported after every reachable provider was tried.
+          - Network resilience: internet/DNS check before each request, a provider whose host does not resolve is skipped for 5 minutes, quick network failures are retried with exponential backoff (1.5 s, 3 s).
+          - v10 engine restored as the last resort of the build stage: rotation through all enabled providers (including keyed ones) with the v10 limits (30 s connect, 240 s read).
+          - A build answer cut off by the network is continued by the repair stages instead of being discarded; the result is marked as possibly incomplete.
+          - Studio commands and offline libraries can no longer replace or delay a build request; GitHub uploads retry safe requests after a dropped connection.
           - Model availability depends on network and provider services; this release cannot guarantee every request succeeds.
 
           ### Direct APK Downloads
@@ -174,8 +175,9 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: إصلاح محوّل الاستوديو بعد دمج v24، وإرسال الصور المرفقة إلى النماذج الداعمة للرؤية، "
-              "وبث الملفات الكبيرة كاملة، وإيقاف تشغيل واحد دون قطع بقية المحادثات. يعتمد التوفر على خدمات النماذج والشبكة."
+              f"HEROESGPT v{ver}: إصلاح توقف البناء بعد مزوّد واحد — مهلة مستقلة لكل مزوّد وتجربة كل المزوّدات قبل إعلان الفشل، "
+              "فحص الإنترنت وDNS قبل الطلب، تخطّي مؤقت للخوادم المتعطلة، إعادة محاولة متدرجة، واستعادة تدوير مزوّدات v10 كملاذ أخير للبناء. "
+              "يعتمد التوفر على خدمات النماذج والشبكة."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

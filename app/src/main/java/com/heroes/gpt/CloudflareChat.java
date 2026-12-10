@@ -96,6 +96,7 @@ final class CloudflareChat {
                 + "&model=" + URLEncoder.encode(queryModel, "UTF-8");
         SSLSocket socket = (SSLSocket) SSLSocketFactory.getDefault().createSocket();
         ACTIVE.add(socket);
+        Api.attachSocket(socket);
         try {
         if (Api.CANCEL.get()) throw new java.io.IOException("GENERATION_STOPPED");
         socket.connect(new InetSocketAddress(HOST, 443), connectMs);
@@ -172,7 +173,7 @@ final class CloudflareChat {
             send(out, payload);
 
             StringBuilder answer = new StringBuilder();
-            long deadline = System.currentTimeMillis() + 180000;
+            long deadline = System.currentTimeMillis() + 600000;
             while (System.currentTimeMillis() < deadline) {
                 if (Api.CANCEL.get()) throw new java.io.IOException("GENERATION_STOPPED");
                 String raw = readText(in, out);
@@ -181,6 +182,7 @@ final class CloudflareChat {
                 try { event = new JSONObject(raw); } catch (Exception ignored) { continue; }
                 String type = event.optString("type");
                 if ("cf_agent_use_chat_response".equals(type)) {
+                    Api.markProgress();
                     String body = event.optString("body", "");
                     if ("[DONE]".equals(body.trim())) break;
                     JSONObject part;

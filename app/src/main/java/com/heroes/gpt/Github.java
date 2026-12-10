@@ -377,7 +377,22 @@ public class Github {
                                int expected) throws Exception {
         Exception last = null;
         for (int attempt = 0; attempt < 3; attempt++) {
-            HttpEntity e = httpEntity(method, path, token, body);
+            HttpEntity e;
+            try {
+                e = httpEntity(method, path, token, body);
+            } catch (java.io.IOException network) {
+                // A dropped connection must not fail a whole upload: retry with
+                // exponential backoff when repeating the request is safe.
+                if (attempt == 2 || !NetworkFailure.safeToRepeat(method, network)) throw network;
+                last = network;
+                try {
+                    Thread.sleep(1000L << attempt);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw network;
+                }
+                continue;
+            }
             if (e.code < 400) return e.body == null || e.body.isEmpty() ? "{}" : e.body;
             Exception ex = new HttpException(e.code, friendly(e.code, e.body));
             if (e.code == 401 || e.code == 403 || e.code == 404 || e.code == 422) throw ex;

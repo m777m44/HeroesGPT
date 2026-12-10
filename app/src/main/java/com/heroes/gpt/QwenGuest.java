@@ -85,6 +85,7 @@ public class QwenGuest {
 
         HttpURLConnection conn = (HttpURLConnection) new URL(BASE + "/chats/new").openConnection();
         ACTIVE.set(conn);
+        Api.attachConnection(conn);
         if (Api.CANCEL.get()) { conn.disconnect(); throw new java.io.IOException("GENERATION_STOPPED"); }
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(connectMs);
@@ -175,6 +176,7 @@ public class QwenGuest {
         HttpURLConnection conn = (HttpURLConnection) new URL(
                 BASE + "/chat/completions?chat_id=" + chatId).openConnection();
         ACTIVE.set(conn);
+        Api.attachConnection(conn);
         if (Api.CANCEL.get()) { conn.disconnect(); throw new java.io.IOException("GENERATION_STOPPED"); }
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(connectMs);
@@ -215,6 +217,7 @@ public class QwenGuest {
         int n;
         try {
             while ((n = reader.read(buf)) > 0) {
+                Api.markAlive();
                 if (Api.CANCEL.get()) throw new java.io.IOException("GENERATION_STOPPED");
                 raw.append(buf, 0, n);
                 int sep;
@@ -222,6 +225,7 @@ public class QwenGuest {
                     String line = raw.substring(0, sep).trim();
                     raw.delete(0, sep + 1);
                     if (line.isEmpty() || !line.startsWith("data:")) continue;
+                    Api.markProgress();
                     String data = line.substring(5).trim();
                     JSONObject o;
                     try { o = new JSONObject(data); } catch (Exception ignored) { continue; }
