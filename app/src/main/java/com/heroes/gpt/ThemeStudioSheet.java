@@ -280,7 +280,7 @@ public final class ThemeStudioSheet {
         boolean arabic = AppLocale.isArabic(act);
         final int tw = dp(act, 74), th = dp(act, 118);
 
-        row.addView(wallTile(act, AppLocale.t(act, "Bubbles only", "فقاعات فقط"), "🫧",
+        row.addView(wallTile(act, AppLocale.t(act, "Bubbles only", "فقاعات فقط"), "◎",
                 new int[]{BuddyTheme.surface2(act), BuddyTheme.surface(act), BuddyTheme.surface2(act)},
                 ThemeCatalog.WALL_NONE.equals(current), null, false, () -> {
                     ChatWallpaper.set(act, ThemeCatalog.WALL_NONE);

@@ -177,7 +177,7 @@ jobs:
           adb shell input keyevent KEYCODE_BACK; sleep 2
           tap_text "Plugins"; sleep 3
           shot 10-plugins
-          grep -q "GitHub" .ci-screens/10-plugins.xml && grep -q "Figma" .ci-screens/10-plugins.xml; echo "v28_plugins=$?" >> .ci-screens/checks.txt
+          grep -q "GitHub" .ci-screens/10-plugins.xml && grep -q "Google Drive" .ci-screens/10-plugins.xml; echo "v28_plugins=$?" >> .ci-screens/checks.txt
           tap_text "GitHub"; sleep 2
           shot 10b-plugin-github
           grep -q "Client ID" .ci-screens/10b-plugin-github.xml; echo "v28_plugin_signin=$?" >> .ci-screens/checks.txt
@@ -197,8 +197,10 @@ jobs:
           shot 12c-theme-gallery
           adb shell input keyevent KEYCODE_BACK; sleep 2
           shot 12d-home-wallpaper
-          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v28_demo plan > /dev/null 2>&1
-          sleep 4
+          # A running activity would only be brought to the front, without the new extra.
+          adb shell am force-stop com.heroes.gpt; sleep 1
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v28_demo plan > .ci-screens/start-demo.txt 2>&1
+          sleep 6
           shot 13-plan-card
           grep -q "Latest message\|First message" .ci-screens/13-plan-card.xml; echo "v28_scroll_arrows=$?" >> .ci-screens/checks.txt
           tap_text "First message"; sleep 2
