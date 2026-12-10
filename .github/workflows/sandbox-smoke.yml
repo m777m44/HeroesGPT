@@ -18,7 +18,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [ 30, 34 ]
+        # API 30 only, like the other emulator workflows of this repository. On the API 34
+        # image the headless emulator process on the runner exits a few seconds after this
+        # app starts; that was reproduced with the already released v26.0.0 APK (run
+        # 3ee77cc, "emulator host" annotation), so it is not specific to the sandbox and
+        # no sandbox result can be obtained there.
+        api: [ 30 ]
     permissions:
       contents: read
     steps:
@@ -64,11 +69,7 @@ jobs:
           CFG="$ANDROID_AVD_HOME/heroes.avd/config.ini"
           sed -i '/^disk.dataPartition.size/d;/^hw.ramSize/d' "$CFG"
           printf 'disk.dataPartition.size=6G\nhw.ramSize=3072\n' >> "$CFG"
-          # On the API 34 image the headless emulator process exits a few seconds after an
-          # app starts drawing when the guest uses Vulkan; turn that feature off there.
-          EMU_EXTRA=""
-          if [ "${{ matrix.api }}" = "34" ]; then EMU_EXTRA="-feature -Vulkan"; fi
-          nohup "$ANDROID_HOME/emulator/emulator" -avd heroes -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data $EMU_EXTRA > sandbox-smoke/emulator.log 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd heroes -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > sandbox-smoke/emulator.log 2>&1 &
           adb wait-for-device
           timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
           adb shell getprop ro.build.version.sdk | tr -d '\r' > sandbox-smoke/sdk.txt
@@ -83,19 +84,6 @@ jobs:
           alive "booted"
           sleep 15
           alive "idle 15s"
-          # Attribution check: does the previously released APK also bring this emulator down?
-          if [ "${{ matrix.api }}" = "34" ]; then
-            if curl -fsSL -o /tmp/prev.apk "https://github.com/${{ github.repository }}/releases/download/v26.0.0/app-release.apk"; then
-              timeout 300 adb install -r /tmp/prev.apk > sandbox-smoke/install-prev.txt 2>&1
-              alive "v26.0.0 installed ($(tail -n1 sandbox-smoke/install-prev.txt | tr -d '\r'))"
-              timeout 120 adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > sandbox-smoke/start-prev.txt 2>&1
-              sleep 20
-              alive "v26.0.0 started +20s"
-              timeout 60 adb uninstall com.heroes.gpt > /dev/null 2>&1
-            else
-              alive "v26.0.0 download failed"
-            fi
-          fi
           timeout 300 adb install -r app/build/outputs/apk/debug/app-debug.apk > sandbox-smoke/install.txt 2>&1
           cat sandbox-smoke/install.txt
           alive "installed"
