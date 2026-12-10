@@ -45,7 +45,7 @@ android {
     packagingOptions {
         jniLibs {
             useLegacyPackaging true
-            keepDebugSymbols += ['**/libproot.so', '**/libproot-loader.so', '**/libproot-loader32.so']
+            keepDebugSymbols += ['**/libproot.so', '**/libproot-loader.so']
         }
     }
 

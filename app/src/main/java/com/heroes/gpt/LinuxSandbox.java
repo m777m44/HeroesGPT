@@ -459,8 +459,6 @@ public final class LinuxSandbox {
             env.clear();
             env.put("PROOT_TMP_DIR", tmpDir(c).getAbsolutePath());
             env.put("PROOT_LOADER", prootLoader(c).getAbsolutePath());
-            File loader32 = new File(c.getApplicationInfo().nativeLibraryDir, "libproot-loader32.so");
-            if (loader32.isFile()) env.put("PROOT_LOADER_32", loader32.getAbsolutePath());
             env.put("PROOT_IGNORE_MISSING_BINDINGS", "1");
             if (noSeccomp) env.put("PROOT_NO_SECCOMP", "1");
             env.put("HOME", "/root");
