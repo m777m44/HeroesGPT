@@ -330,7 +330,7 @@ public final class LinuxSandbox {
             // The probe must use redirections, a pipe and a child process: on some kernels
             // a plain echo works while dup2/pipe fail under the app seccomp filter.
             Exec e = rawExec(c, new String[]{"/bin/sh", "-c", SandboxScript.VERIFY_COMMAND},
-                    null, 60_000L, null, null, noSeccomp);
+                    null, 25_000L, null, null, noSeccomp);
             if (e.exitCode == 0 && e.output.contains("heroes-proot-ok")) {
                 if (noSeccomp != preferNoSeccomp) {
                     sp.edit().putBoolean("no_seccomp", noSeccomp).apply();
