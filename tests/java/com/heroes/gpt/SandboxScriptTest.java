@@ -1,0 +1,199 @@
+package com.heroes.gpt;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Map;
+
+/** Checks the generated Linux-sandbox shell (syntax and behaviour) on a real POSIX sh. */
+public final class SandboxScriptTest {
+    private static int checks;
+
+    public static void main(String[] args) throws Exception {
+        packageMapping();
+        safePaths();
+        resolvConf();
+        fakeProc();
+        bootScriptShape();
+        shellSyntax();
+        aptShimBehaviour();
+        sudoShimBehaviour();
+        System.out.println("Sandbox script tests passed (" + checks + " checks)");
+    }
+
+    private static void packageMapping() {
+        eq("build-base", SandboxScript.mapPackage("build-essential"));
+        eq("py3-pip", SandboxScript.mapPackage("python3-pip"));
+        eq("py3-pip", SandboxScript.mapPackage("python3-pip:arm64"));
+        eq("git", SandboxScript.mapPackage("git=1:2.43.0-1"));
+        eq("nodejs", SandboxScript.mapPackage("nodejs"));
+        eq("openjdk17", SandboxScript.mapPackage("default-jdk"));
+        eq("", SandboxScript.mapPackage("software-properties-common"));
+        eq("", SandboxScript.mapPackage(null));
+        eq("'it'\\''s'", SandboxScript.shQuote("it's"));
+    }
+
+    private static void safePaths() {
+        eq("src/app.js", SandboxScript.safeRelativePath("src/app.js"));
+        eq("src/app.js", SandboxScript.safeRelativePath("/src//./app.js"));
+        eq("src/app.js", SandboxScript.safeRelativePath("src\\app.js"));
+        eq(null, SandboxScript.safeRelativePath("../etc/passwd"));
+        eq(null, SandboxScript.safeRelativePath("a/../../b"));
+        eq(null, SandboxScript.safeRelativePath("   "));
+        eq(null, SandboxScript.safeRelativePath(null));
+    }
+
+    private static void resolvConf() {
+        String r = SandboxScript.resolvConf(Arrays.asList("/192.168.1.1", "fe80::1%wlan0", "192.168.1.1"));
+        yes(r.startsWith("nameserver 192.168.1.1\n"), "device DNS first");
+        yes(!r.contains("fe80"), "link-local resolver dropped");
+        yes(r.contains("nameserver 8.8.8.8\n"), "public fallback present");
+        yes(count(r, "nameserver ") <= 3, "musl supports three nameservers");
+        String none = SandboxScript.resolvConf(Collections.<String>emptyList());
+        yes(none.startsWith("nameserver 8.8.8.8\nnameserver 1.1.1.1\n"), "fallback-only resolv.conf");
+    }
+
+    private static void fakeProc() {
+        String st = SandboxScript.fakeProcStat(4);
+        yes(st.startsWith("cpu  "), "aggregate cpu line");
+        yes(st.contains("\ncpu3 ") && !st.contains("\ncpu4 "), "one line per core");
+        yes(SandboxScript.fakeProcStat(0).contains("\ncpu0 "), "at least one core");
+    }
+
+    private static void bootScriptShape() {
+        String boot = SandboxScript.bootScript("/workspace/.heroes/run_1.sh", true);
+        yes(boot.startsWith("#!/bin/sh\n"), "shebang");
+        yes(boot.contains("export DEBIAN_FRONTEND=noninteractive"), "noninteractive frontend exported");
+        yes(boot.contains("apt-get update -qq && apt-get install -y bash git nodejs npm"),
+                "requested install command is run when tools are missing");
+        yes(boot.contains("for heroes_t in bash git node npm; do"), "all four tools are checked");
+        yes(boot.contains("export PATH=" + SandboxScript.GUEST_PATH), "PATH maps /usr/local/bin and /usr/bin");
+        yes(!SandboxScript.VERIFY_COMMAND.contains(SandboxScript.VERIFY_MARKER),
+                "verify command never contains the marker literally");
+        yes(SandboxScript.VERIFY_COMMAND.contains("2>/dev/null")
+                && SandboxScript.VERIFY_COMMAND.contains(" | ")
+                && SandboxScript.VERIFY_COMMAND.contains(" > /tmp/"),
+                "verify command exercises redirection and a pipe");
+        yes(boot.contains("cd /workspace || exit 97"), "runs inside the workspace");
+        yes(boot.indexOf("apt-get install") < boot.indexOf("exec bash"), "install happens before the user script");
+        String quick = SandboxScript.bootScript("/workspace/a b.sh", false);
+        yes(!quick.contains("apt-get"), "tool check can be skipped");
+        yes(quick.contains("exec bash '/workspace/a b.sh'"), "script path is quoted");
+    }
+
+    private static void shellSyntax() throws Exception {
+        File dir = Files.createTempDirectory("heroes-sbx").toFile();
+        String[][] scripts = {
+                {"boot.sh", SandboxScript.bootScript("/workspace/.heroes/run.sh", true)},
+                {"boot-quick.sh", SandboxScript.bootScript("/workspace/it's.sh", false)},
+                {"apt-get", SandboxScript.aptShim()},
+                {"sudo", SandboxScript.sudoShim()}
+        };
+        for (String[] sc : scripts) {
+            File f = new File(dir, sc[0]);
+            Files.write(f.toPath(), sc[1].getBytes(StandardCharsets.UTF_8));
+            String[] r = sh(null, "sh", "-n", f.getAbsolutePath());
+            yes("0".equals(r[0]), "sh -n " + sc[0] + " -> " + r[1]);
+        }
+    }
+
+    private static void aptShimBehaviour() throws Exception {
+        File dir = Files.createTempDirectory("heroes-apt").toFile();
+        File shim = new File(dir, "apt-get");
+        Files.write(shim.toPath(), SandboxScript.aptShim().getBytes(StandardCharsets.UTF_8));
+        File apk = new File(dir, "apk");
+        Files.write(apk.toPath(), ("#!/bin/sh\n"
+                + "echo \"APK:$*\"\n"
+                + "case \" $* \" in *\" nosuchpkg \"*) exit 1 ;; esac\n"
+                + "exit 0\n").getBytes(StandardCharsets.UTF_8));
+        apk.setExecutable(true);
+        String path = dir.getAbsolutePath() + ":" + System.getenv("PATH");
+
+        String[] r = sh(path, "sh", shim.getAbsolutePath(), "update", "-qq");
+        eq("0", r[0]);
+        eq("APK:update --no-progress -q", r[1].trim());
+
+        r = sh(path, "sh", shim.getAbsolutePath(), "install", "-y", "bash", "git", "nodejs", "npm");
+        eq("0", r[0]);
+        eq("APK:add --no-progress bash git nodejs npm", r[1].trim());
+
+        r = sh(path, "sh", shim.getAbsolutePath(), "-o", "Dpkg::Options::=--force-confold", "install", "-y",
+                "--no-install-recommends", "build-essential", "python3-pip:arm64", "git=1:2.43",
+                "software-properties-common", "g++");
+        eq("0", r[0]);
+        eq("APK:add --no-progress build-base py3-pip git g++", r[1].trim());
+
+        r = sh(path, "sh", shim.getAbsolutePath(), "install", "-y", "apt-utils");
+        eq("0", r[0]);
+        eq("", r[1].trim());
+
+        r = sh(path, "sh", shim.getAbsolutePath(), "install", "-y", "git", "nosuchpkg");
+        eq("100", r[0]);
+        yes(r[1].contains("not available in Alpine repositories: nosuchpkg"), "missing package is reported: " + r[1]);
+
+        r = sh(path, "sh", shim.getAbsolutePath(), "autoremove", "-y");
+        eq("0", r[0]);
+        r = sh(path, "sh", shim.getAbsolutePath(), "remove", "-y", "vim");
+        eq("APK:del --no-progress vim", r[1].trim());
+    }
+
+    private static void sudoShimBehaviour() throws Exception {
+        File dir = Files.createTempDirectory("heroes-sudo").toFile();
+        File shim = new File(dir, "sudo");
+        Files.write(shim.toPath(), SandboxScript.sudoShim().getBytes(StandardCharsets.UTF_8));
+        String[] r = sh(null, "sh", shim.getAbsolutePath(), "-E", "-u", "root", "echo", "hi there");
+        eq("0", r[0]);
+        eq("hi there", r[1].trim());
+        r = sh(null, "sh", shim.getAbsolutePath(), "FOO=bar", "sh", "-c", "echo $FOO");
+        eq("bar", r[1].trim());
+        r = sh(null, "sh", shim.getAbsolutePath(), "-v");
+        eq("0", r[0]);
+        r = sh(null, "sh", shim.getAbsolutePath(), "sh", "-c", "exit 7");
+        eq("7", r[0]);
+    }
+
+    private static String[] sh(String path, String... cmd) throws Exception {
+        ProcessBuilder pb = new ProcessBuilder(cmd);
+        pb.redirectErrorStream(true);
+        if (path != null) {
+            Map<String, String> env = pb.environment();
+            env.put("PATH", path);
+        }
+        Process p = pb.start();
+        p.getOutputStream().close();
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        try (InputStream in = p.getInputStream()) {
+            byte[] b = new byte[4096];
+            int n;
+            while ((n = in.read(b)) > 0) bos.write(b, 0, n);
+        }
+        int code = p.waitFor();
+        return new String[]{String.valueOf(code), new String(bos.toByteArray(), StandardCharsets.UTF_8)};
+    }
+
+    private static int count(String s, String needle) {
+        int c = 0;
+        int i = 0;
+        while ((i = s.indexOf(needle, i)) >= 0) {
+            c++;
+            i += needle.length();
+        }
+        return c;
+    }
+
+    private static void eq(Object expected, Object actual) {
+        checks++;
+        if (expected == null ? actual != null : !expected.equals(actual)) {
+            throw new AssertionError("expected <" + expected + "> but was <" + actual + ">");
+        }
+    }
+
+    private static void yes(boolean cond, String what) {
+        checks++;
+        if (!cond) throw new AssertionError(what);
+    }
+}

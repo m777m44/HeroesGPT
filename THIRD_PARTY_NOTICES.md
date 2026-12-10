@@ -162,3 +162,13 @@ OMEGA tools. These modifications are identified here as required by the upstream
 licenses; no upstream file is relicensed by HEROESGPT. The Web UI remains subject
 to its noncommercial terms. No Titan Python runtime, desktop MCP process or
 native GGUF engine is claimed to run inside the Android app.
+
+## Linux sandbox (PRoot, talloc, Alpine Linux)
+
+The APK contains PRoot executables (`lib/<abi>/libproot.so`, `libproot-loader.so`) built
+from the Termux fork of PRoot (**GNU GPL version 2**, <https://github.com/termux/proot>)
+and statically linked with talloc 2.5.0 (**LGPL-3.0-or-later**). Sources, build script,
+exact versions and checksums are in [`third_party/proot/`](third_party/proot/NOTICE.md).
+PRoot runs as a separate process and is not linked into the app. Alpine Linux is not
+bundled; the app downloads the official minirootfs and packages from Alpine mirrors at
+run time, each package under its own license.

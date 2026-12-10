@@ -264,14 +264,13 @@ public final class ArtifactPreviewSheet {
                     consoleStrip.setTextColor(acc);
                     consoleStrip.setText("⏳ جارٍ تشغيل " + artifact.fileName + " عبر UniversalRunner…");
                     final String srcToRun = currentText[0];
-                    new Thread(() -> {
-                        UniversalRunner.Result rr = UniversalRunner.run(activity, artifact.fileName, artifact.ext, srcToRun, "");
-                        activity.runOnUiThread(() -> {
-                            consoleStrip.setMaxLines(8);
-                            consoleStrip.setTextColor(rr.ok ? ok : danger);
-                            consoleStrip.setText((rr.ok ? "✅ " : "❌ ") + rr.engine + " · " + rr.elapsedMs + "ms\n" + rr.combinedOutput());
-                        });
-                    }).start();
+                    consoleStrip.setMaxLines(8);
+                    SandboxRunUi.run(activity, consoleStrip, artifact.fileName, artifact.ext, srcToRun, "", null, rr -> {
+                        consoleStrip.setMaxLines(8);
+                        consoleStrip.setTextColor(rr.ok ? ok : danger);
+                        consoleStrip.setText((rr.ok ? "✅ " : "❌ ") + rr.engine + " · " + rr.elapsedMs + "ms · exit=" + rr.exitCode
+                                + "\n" + SandboxRunUi.lastLines(rr.combinedOutput(), 7));
+                    });
                 }));
             }
         };

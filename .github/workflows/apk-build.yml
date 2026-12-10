@@ -125,12 +125,13 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Fix builds that stopped with "no response after trying 1 provider": the global 120 s limit is gone, every provider attempt now has its own deadline (60 s to start answering, 90 s between chunks), and a failure is only reported after every reachable provider was tried.
-          - Network resilience: internet/DNS check before each request, a provider whose host does not resolve is skipped for 5 minutes, quick network failures are retried with exponential backoff (1.5 s, 3 s).
-          - v10 engine restored as the last resort of the build stage: rotation through all enabled providers (including keyed ones) with the v10 limits (30 s connect, 240 s read).
-          - A build answer cut off by the network is continued by the repair stages instead of being discarded; the result is marked as possibly incomplete.
-          - Studio commands and offline libraries can no longer replace or delay a build request; GitHub uploads retry safe requests after a dropped connection.
-          - Model availability depends on network and provider services; this release cannot guarantee every request succeeds.
+          - Shell scripts no longer stop with \`exit=127\`: \`.sh\`/bash scripts now run inside a real Linux userland (Alpine Linux 3.21 through PRoot, no root needed) instead of the bare Android shell. On first use the app downloads the Alpine base (about 3.5 MB, SHA-256 verified) and installs \`bash\`, \`git\`, \`nodejs\` and \`npm\`; \`apt-get\`/\`apt\`/\`sudo\` are provided as wrappers around Alpine's \`apk\`, so \`sudo apt-get install -y <package>\` works for packages that exist in Alpine. This is Alpine, not Ubuntu: Debian-only package names may differ.
+          - Output is streamed live and a run can be cancelled; if the Linux environment cannot start on a device, the app falls back to the online runner and then to the Android shell, and says which one was used.
+          - Project file tree (VS Code style) for generated files, with a live view of the file being written while the model streams it.
+          - Long messages are folded with a "Show more / Show less" control.
+          - Glass style for sheets and panels (real blur on Android 12+ when the device allows it; solid translucent panels elsewhere).
+          - "Dark PS Studio" and the library vault no longer appear as separate entries; their tools are reached from the main HEROES chat.
+          - PRoot is built from source in CI (Termux fork, GPL-2.0; see \`third_party/proot/NOTICE.md\`). The sandbox self-test passes on an Android 11 x86_64 emulator; other devices are not individually tested.
 
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
@@ -175,9 +176,9 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: إصلاح توقف البناء بعد مزوّد واحد — مهلة مستقلة لكل مزوّد وتجربة كل المزوّدات قبل إعلان الفشل، "
-              "فحص الإنترنت وDNS قبل الطلب، تخطّي مؤقت للخوادم المتعطلة، إعادة محاولة متدرجة، واستعادة تدوير مزوّدات v10 كملاذ أخير للبناء. "
-              "يعتمد التوفر على خدمات النماذج والشبكة."
+              f"HEROESGPT v{ver}: تشغيل سكربتات الشل داخل بيئة لينكس حقيقية (Alpine عبر PRoot) مع bash وgit وnode وnpm وأغلفة apt-get/sudo بدل خطأ exit=127، "
+              "شجرة ملفات المشروع مع عرض مباشر للملف أثناء كتابته، طيّ الرسائل الطويلة، مظهر زجاجي للألواح، "
+              "وإخفاء Dark PS Studio والمكتبات كشاشات مستقلة. البيئة Alpine وليست Ubuntu، والتنزيل الأول يحتاج إنترنت."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

@@ -13,24 +13,22 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
 /**
  * ▶ مشغّل السكربتات (v6.9)
  * يشغّل مخرجات فريق الأبطال بعد اكتمال برمجتها:
  *  - HTML/JS/CSS داخل WebView مع التقاط رسائل console
- *  - سكربتات Shell عبر مفسّر النظام sh مع مهلة أمان
- *  - بقية اللغات: معاينة ونسخ فقط (لا يوجد مفسّر مدمج لها)
+ *  - سكربتات Shell داخل بيئة Linux حقيقية (PRoot + Alpine: bash/git/node/npm)
+ *  - بقية اللغات عبر UniversalRunner (محلي ثم سحابي)
  */
 public class ScriptRunnerActivity extends Activity {
 
     private TextView console;
     private WebView web;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private volatile Process shellProc;
+    private SandboxRunUi.Session runSession;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,7 +48,9 @@ public class ScriptRunnerActivity extends Activity {
         if (code == null) code = "";
         if (title == null || title.isEmpty()) title = "script";
         if (ext == null) ext = "";
-        final String fExt = ext.toLowerCase();
+        if (ext.trim().isEmpty()) ext = guessExt(title, code);
+        final String fExt = normaliseExt(ext);
+        final String fTitle = title;
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -131,59 +131,75 @@ public class ScriptRunnerActivity extends Activity {
                 appendLine("▶ تم عرض الصفحة — رسائل console تظهر أسفل.");
                 web.loadDataWithBaseURL(null, code, "text/html", "utf-8", null);
             }
-        } else if (fExt.equals("sh") || fExt.equals("bash") || fExt.equals("shell") || fExt.equals("command")) {
-            runShell(code);
         } else {
-            appendLine("ℹ هذه اللغة (" + (fExt.isEmpty() ? "غير معروفة" : fExt)
-                    + ") لا يوجد لها مفسّر مدمج في النظام.");
-            appendLine("✅ المعاينة والنسخ متاحان — والتشغيل المباشر يعمل لسكربتات HTML / JS / Shell.");
+            runWithUniversalRunner(fTitle, fExt, code);
+        }
+    }
+
+    /** Works out the language when the caller did not pass one (e.g. the chat "Run" button). */
+    static String guessExt(String title, String code) {
+        if (title != null) {
+            int dot = title.lastIndexOf('.');
+            if (dot > 0 && dot < title.length() - 1) {
+                String e = title.substring(dot + 1).trim().toLowerCase(java.util.Locale.US);
+                if (e.matches("[a-z0-9+#]{1,10}")) return e;
+            }
+        }
+        String c = code == null ? "" : code.trim();
+        String low = (c.length() > 800 ? c.substring(0, 800) : c).toLowerCase(java.util.Locale.US);
+        if (low.startsWith("#!")) {
+            String first = low.split("\n", 2)[0];
+            if (first.contains("python")) return "py";
+            if (first.contains("node")) return "js";
+            return "sh";
+        }
+        if (low.contains("<!doctype html") || low.contains("<html") || low.contains("<body")) return "html";
+        if (low.startsWith("<svg")) return "html";
+        if (low.matches("(?s).*(^|\\n)\\s*(npm|npx|git|apt-get|apt|cd|mkdir|echo|export|curl|wget|chmod|sudo|yarn|pnpm)\\s.*")
+                && !low.contains("function ") && !low.contains("=>")) {
+            return "sh";
+        }
+        if (low.contains("def ") || (low.contains("import ") && low.contains("print("))) return "py";
+        if (low.contains("console.log") || low.contains("function ") || low.contains("=>")
+                || low.contains("document.")) return "js";
+        return "txt";
+    }
+
+    private static String normaliseExt(String ext) {
+        String e = ext == null ? "" : ext.trim().toLowerCase(java.util.Locale.US);
+        if (e.startsWith(".")) e = e.substring(1);
+        switch (e) {
+            case "javascript": return "js";
+            case "shell": case "command": case "zsh": return "sh";
+            case "python": case "python3": return "py";
+            default: return e;
         }
     }
 
     private String runnableLabel(String ext) {
         if (ext.equals("html") || ext.equals("htm")) return "🌐 صفحة ويب — تشغيل حي داخل التطبيق";
         if (ext.equals("js")) return "📜 جافاسكربت — تشغيل حي مع التقاط console";
-        if (ext.equals("sh") || ext.equals("bash")) return "🐚 سكربت Shell — تشغيل عبر مفسّر النظام";
-        return "📄 معاينة فقط — لا يوجد مفسّر مدمج لهذه اللغة على أندرويد";
+        if (UniversalRunner.isShellExt(ext)) {
+            return "🐧 سكربت Shell — يعمل داخل Linux حقيقي (bash · git · node · npm)";
+        }
+        if (ext.isEmpty() || ext.equals("txt")) return "📄 نص — فحص ومعاينة";
+        return "⚡ " + UniversalRunner.languageLabel(ext) + " — تشغيل عبر HEROES Universal Runner";
     }
 
-    private void runShell(final String code) {
-        appendLine("▶ تشغيل السكربت عبر sh…");
-        new Thread(() -> {
-            try {
-                File f = new File(getCacheDir(), "heroes_script.sh");
-                java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
-                fo.write(code.getBytes(StandardCharsets.UTF_8));
-                fo.close();
-
-                ProcessBuilder pb = new ProcessBuilder("sh", f.getAbsolutePath());
-                pb.redirectErrorStream(true);
-                Process pr = pb.start();
-                shellProc = pr;
-
-                BufferedReader r = new BufferedReader(
-                        new InputStreamReader(pr.getInputStream(), StandardCharsets.UTF_8));
-                final StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = r.readLine()) != null) {
-                    sb.append(line).append('\n');
-                    if (sb.length() > 100_000) { sb.append("… (تم اقتطاع المخرجات الطويلة)"); break; }
-                }
-                final boolean timedOut = !pr.waitFor(15, java.util.concurrent.TimeUnit.SECONDS);
-                if (timedOut) pr.destroyForcibly();
-                final int codeVal = timedOut ? -1 : pr.exitValue();
-                f.delete();
-
-                ui.post(() -> {
-                    if (sb.length() > 0) appendLine(sb.toString().trim());
-                    appendLine(timedOut ? "⏱ أُوقِف السكربت بعد مهلة 15 ثانية (حلقة لا نهائية؟)"
-                            : (codeVal == 0 ? "✅ اكتمل التنفيذ بنجاح" : "⚠ انتهى التنفيذ برمز " + codeVal));
-                });
-            } catch (Exception e) {
-                final String msg = e.getMessage();
-                ui.post(() -> appendLine("⚠ فشل التشغيل: " + msg));
-            }
-        }).start();
+    /** Every non-web language goes through the same engine as the emulator sheet. */
+    private void runWithUniversalRunner(String title, String ext, String code) {
+        final boolean shell = UniversalRunner.isShellExt(ext);
+        String name = title != null && title.contains(".") ? title : "script." + (ext.isEmpty() ? "txt" : ext);
+        console.setText("▶ جارٍ التشغيل: " + name + " (" + UniversalRunner.languageLabel(ext) + ")…"
+                + (shell ? "\n🐧 " + LinuxSandbox.statusLine(this) : ""));
+        runSession = SandboxRunUi.run(this, console, name, ext, code, "", null, r -> {
+            StringBuilder sb = new StringBuilder();
+            sb.append(r.ok ? "✅ اكتمل التنفيذ بنجاح" : "⚠ انتهى التنفيذ برمز " + r.exitCode);
+            sb.append(" · ").append(r.engine).append(" · ").append(r.elapsedMs).append("ms\n");
+            sb.append("────────────────────────\n");
+            sb.append(r.combinedOutput());
+            console.setText(sb.toString());
+        });
     }
 
     private void appendLine(final String s) {
@@ -199,7 +215,7 @@ public class ScriptRunnerActivity extends Activity {
             web.destroy();
             web = null;
         }
-        if (shellProc != null) shellProc.destroyForcibly();
+        if (runSession != null) runSession.cancel();
         super.onDestroy();
     }
 }

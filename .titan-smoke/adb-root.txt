@@ -1,1 +1,1 @@
-adb: unable to connect for root: closed
+restarting adbd as root

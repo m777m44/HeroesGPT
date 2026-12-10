@@ -54,6 +54,8 @@ public final class CodeArtifacts {
         public final List<Artifact> artifacts = new ArrayList<>();
         public String streamingFileName = null;
         public int streamingLines = 0;
+        /** Text written so far inside the still-open code fence (never null). */
+        public String streamingContent = "";
     }
 
     private static final Pattern FENCE = Pattern.compile(
@@ -198,12 +200,10 @@ public final class CodeArtifacts {
             int nl = openPart.indexOf('\n');
             String hdr = nl >= 0 ? openPart.substring(0, nl).trim() : openPart.trim();
             String streamingCode = nl >= 0 ? openPart.substring(nl + 1) : "";
-            String exp = findFileName(hdr);
-            String lk = normalizeLang(hdr.split("\\s+")[0], exp, streamingCode);
-            String[] mt = LANG_META.get(lk);
-            if (mt == null) mt = LANG_META.get("txt");
-            res.streamingFileName = exp != null ? cleanPath(exp) : (mt[2] + "." + mt[0]);
+            res.streamingFileName = streamingName(hdr,
+                    extractLastNonEmptyLine(tail.substring(0, openFence)), streamingCode);
             res.streamingLines = countLines(streamingCode);
+            res.streamingContent = streamingCode;
         } else {
             proseBuf.append(tail);
         }
@@ -230,6 +230,64 @@ public final class CodeArtifacts {
             res.prose = cleanedProse;
         }
         return res;
+    }
+
+    /** Name of a file whose code fence is still open, using the same clues as a finished block. */
+    private static String streamingName(String hdr, String precedingLine, String code) {
+        String exp = findFileName(hdr);
+        if (exp == null) exp = findFileName(precedingLine);
+        if (exp == null) exp = findFileNameFromCodeHeader(code);
+        String first = hdr == null || hdr.isEmpty() ? "" : hdr.split("\\s+")[0];
+        String lk = normalizeLang(first, exp, code);
+        String[] mt = LANG_META.get(lk);
+        if (mt == null) mt = LANG_META.get("txt");
+        return exp != null ? cleanPath(exp) : (mt[2] + "." + mt[0]);
+    }
+
+    /** The file being written at the end of a streamed answer. */
+    public static final class LiveFile {
+        /** Number of code fences that are already closed before the open one. */
+        public final int closedFences;
+        /** Null when no fence is open (nothing is being written right now). */
+        public final String fileName;
+        public final String content;
+        public final int lines;
+
+        LiveFile(int closedFences, String fileName, String content) {
+            this.closedFences = closedFences;
+            this.fileName = fileName;
+            this.content = content == null ? "" : content;
+            this.lines = countLines(this.content);
+        }
+    }
+
+    /**
+     * Cheap scan (no regex, no artifact building) for the still-open code fence of a
+     * streamed answer. Safe to call on every streaming tick.
+     */
+    public static LiveFile liveFile(String raw) {
+        if (raw == null || raw.isEmpty()) return new LiveFile(0, null, "");
+        int closed = 0;
+        int open = -1;
+        int pos = 0;
+        while (true) {
+            int f = raw.indexOf("```", pos);
+            if (f < 0) break;
+            if (open < 0) {
+                open = f;
+            } else {
+                open = -1;
+                closed++;
+            }
+            pos = f + 3;
+        }
+        if (open < 0) return new LiveFile(closed, null, "");
+        int nl = raw.indexOf('\n', open + 3);
+        String hdr = (nl >= 0 ? raw.substring(open + 3, nl) : raw.substring(open + 3)).trim();
+        String code = nl >= 0 ? raw.substring(nl + 1) : "";
+        int lineStart = Math.max(0, open - 240);
+        String name = streamingName(hdr, extractLastNonEmptyLine(raw.substring(lineStart, open)), code);
+        return new LiveFile(closed, name, code);
     }
 
     private static Artifact buildArtifact(String id, String fileName, String langKey,
