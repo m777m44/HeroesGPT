@@ -15799,3 +15799,332 @@ crash_lines=0
 smoke_failures=0
 + '[' 0 -ne 0 ']'
 + exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n nexus --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd nexus -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 8
++ shot 01-home
++ adb exec-out screencap -p
++ rm -f .nexus-smoke/01-home.xml
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/01-home.xml
++ grep -q 'content-desc="Settings"' .nexus-smoke/01-home.xml
++ echo home_settings_gear=0
++ grep -q 'Heroes All' .nexus-smoke/01-home.xml
++ echo home_heroes_all=0
++ grep -q 'NEXUS AUTO' .nexus-smoke/01-home.xml
++ echo home_nexus_auto=0
++ grep -qiE 'HEROES HUB|HEROES Core Tools|HARNESS HUB' .nexus-smoke/01-home.xml
++ echo home_hidden_hub=0
++ tap_text Menu
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml Menu
++ XY='29 51'
++ '[' -n '29 51' ']'
++ adb shell input tap 29 51
++ return 0
++ sleep 2
++ shot 01b-sidebar
++ adb exec-out screencap -p
++ rm -f .nexus-smoke/01b-sidebar.xml
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/01b-sidebar.xml
++ grep -qiE 'HEROES Hub|HEROES Core Tools|Agent Heroes|Programming|Projects|Puter Keyless' .nexus-smoke/01b-sidebar.xml
++ echo sidebar_hidden_hub=0
++ adb shell input keyevent KEYCODE_BACK
++ sleep 1
++ tap_text Settings
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml Settings
++ XY='291 51'
++ '[' -n '291 51' ']'
++ adb shell input tap 291 51
++ return 0
++ sleep 2
++ shot 02-settings
++ adb exec-out screencap -p
++ rm -f .nexus-smoke/02-settings.xml
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/02-settings.xml
++ grep -q 'Keys &amp; Providers' .nexus-smoke/02-settings.xml
++ echo settings_keys_row=0
++ grep -q 'Switch to Arabic' .nexus-smoke/02-settings.xml
++ echo settings_lang_toggle=0
++ grep -qiE 'HEROES HUB|HEROES Core Tools|Puter Keyless|Inline Studio' .nexus-smoke/02-settings.xml
++ echo settings_hidden_hub=0
++ tap_text Keys
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml Keys
++ XY='160 346'
++ '[' -n '160 346' ']'
++ adb shell input tap 160 346
++ return 0
++ sleep 3
++ shot 03-providers
++ adb exec-out screencap -p
++ rm -f .nexus-smoke/03-providers.xml
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/03-providers.xml
+++ grep -oi Pollinations .nexus-smoke/03-providers.xml
+++ wc -l
+++ tr -d ' '
++ POLL_COUNT=1
++ echo pollinations_occurrences=1
++ grep -q 'Pollinations (Auto-Routing)' .nexus-smoke/03-providers.xml
++ echo providers_pollinations_unified=0
+++ python3 -c 'import xml.etree.ElementTree as ET; t=ET.parse(".nexus-smoke/03-providers.xml"); print(sum(1 for n in t.iter("node") if n.attrib.get("resource-id")=="com.heroes.gpt:id/provider_name" and "pollinations" in n.attrib.get("text","").lower()))'
++ CARD_COUNT=1
++ echo pollinations_cards=1
++ '[' 1 = 1 ']'
++ echo providers_no_duplicate_pollinations=0
++ adb shell input keyevent KEYCODE_BACK
++ sleep 2
++ tap_text Settings
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml Settings
++ XY='291 51'
++ '[' -n '291 51' ']'
++ adb shell input tap 291 51
++ return 0
++ sleep 2
++ scroll_to_text 'Software Update'
+++ seq 1 30
++ for i in $(seq 1 30)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q 'Software Update' .nexus-smoke/target.xml
++ adb shell input swipe 160 560 160 420 500
++ sleep 1
++ for i in $(seq 1 30)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q 'Software Update' .nexus-smoke/target.xml
++ adb shell input swipe 160 560 160 420 500
++ sleep 1
++ for i in $(seq 1 30)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q 'Software Update' .nexus-smoke/target.xml
++ adb shell input swipe 160 560 160 420 500
++ sleep 1
++ for i in $(seq 1 30)
++ adb shell uiautomator dump /sdcard/target.xml
++ adb pull /sdcard/target.xml .nexus-smoke/target.xml
++ grep -q 'Software Update' .nexus-smoke/target.xml
++ return 0
++ tap_text Update
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml Update
++ XY='160 553'
++ '[' -n '160 553' ']'
++ adb shell input tap 160 553
++ return 0
++ sleep 5
++ shot 04-update
++ adb exec-out screencap -p
++ rm -f .nexus-smoke/04-update.xml
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/04-update.xml
+++ grep -oP 'versionName\s+"\K[^" ]+' app/build.gradle
++ VERSION=28.0.0
++ grep -q 28.0.0 .nexus-smoke/04-update.xml
++ echo ota_updater_screen=0
++ adb shell input keyevent KEYCODE_BACK
++ sleep 2
++ tap_text Settings
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml Settings
++ XY='291 51'
++ '[' -n '291 51' ']'
++ adb shell input tap 291 51
++ return 0
++ sleep 2
++ tap_text 'NEXUS MODELS'
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml 'NEXUS MODELS'
++ XY='160 402'
++ '[' -n '160 402' ']'
++ adb shell input tap 160 402
++ return 0
++ sleep 10
++ shot 05-models
++ adb exec-out screencap -p
++ rm -f .nexus-smoke/05-models.xml
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/05-models.xml
++ grep -q 'NEXUS // MODELS' .nexus-smoke/05-models.xml
++ echo models_screen=0
++ grep -q kilo-auto/free .nexus-smoke/05-models.xml
++ echo kilo_model=0
++ tap_text 'TEST CONNECTION'
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml 'TEST CONNECTION'
++ XY='86 500'
++ '[' -n '86 500' ']'
++ adb shell input tap 86 500
++ return 0
++ sleep 15
+++ seq 1 12
++ for i in $(seq 1 12)
++ shot 05b-model-test
++ adb exec-out screencap -p
++ rm -f .nexus-smoke/05b-model-test.xml
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/05b-model-test.xml
++ grep -q 'Sending a small keyless request' .nexus-smoke/05b-model-test.xml
++ break
++ grep -q NEXUS_OK .nexus-smoke/05b-model-test.xml
++ echo live_model_test=0
++ adb shell input keyevent KEYCODE_BACK
++ sleep 1
++ tap_text USE
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml USE
++ XY='266 402'
++ '[' -n '266 402' ']'
++ adb shell input tap 266 402
++ return 0
++ sleep 3
++ shot 05c-model-active
++ adb exec-out screencap -p
++ rm -f .nexus-smoke/05c-model-active.xml
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/05c-model-active.xml
++ grep -q kilo-auto/free .nexus-smoke/05c-model-active.xml
++ echo model_activation=0
++ tap_text 'How can I help you today?'
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml 'How can I help you today?'
++ XY='160 573'
++ '[' -n '160 573' ']'
++ adb shell input tap 160 573
++ return 0
++ adb shell input text Explain%squantum%sentanglement%sin%stwo%sshort%sparagraphs
++ tap_text Send
++ adb shell uiautomator dump /sdcard/tap.xml
++ adb pull /sdcard/tap.xml .nexus-smoke/tap.xml
+++ python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml Send
++ XY='286 363'
++ '[' -n '286 363' ']'
++ adb shell input tap 286 363
++ return 0
++ sleep 1
++ adb exec-out screencap -p
++ sleep 1
++ adb exec-out screencap -p
++ adb shell input keyevent KEYCODE_BACK
++ sleep 20
++ shot 07-chat-reply
++ adb exec-out screencap -p
++ rm -f .nexus-smoke/07-chat-reply.xml
++ adb shell uiautomator dump /sdcard/ui.xml
++ adb pull /sdcard/ui.xml .nexus-smoke/07-chat-reply.xml
++ unzip -l app/build/outputs/apk/debug/app-debug.apk
++ grep -q assets/repos/sanu7-bundle.tar.xz
++ echo background_vault_bundled=0
++ adb logcat -d
+++ grep -c 'FATAL EXCEPTION' .nexus-smoke/logcat.txt
++ echo crash_lines=0
++ cat .nexus-smoke/providers-audit.txt
+pollinations_occurrences=1
+pollinations_cards=1
++ cat .nexus-smoke/checks.txt
+home_settings_gear=0
+home_heroes_all=0
+home_nexus_auto=0
+home_hidden_hub=0
+sidebar_hidden_hub=0
+settings_keys_row=0
+settings_lang_toggle=0
+settings_hidden_hub=0
+providers_pollinations_unified=0
+providers_no_duplicate_pollinations=0
+ota_updater_screen=0
+models_screen=0
+kilo_model=0
+live_model_test=0
+model_activation=0
+background_vault_bundled=0
+crash_lines=0
++ failures=0
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ '[' 0 '!=' 0 ']'
++ IFS==
++ read -r name value
++ echo smoke_failures=0
+smoke_failures=0
++ '[' 0 -ne 0 ']'
++ exit 0
