@@ -16,6 +16,7 @@ import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -49,6 +50,15 @@ import java.util.concurrent.TimeUnit;
 public final class HeroesAgentsEngine {
 
     private static final long COOLDOWN_MS = 180_000L; // 3-min cooldown on rate-limited endpoints
+    /** Providers tried by each optional upgrade/repair/perfect stage before the stage is skipped. */
+    private static final int STAGE_ATTEMPTS = 6;
+    private static final long STAGE_BUDGET_MS = 150_000L;
+    /** Providers tried by the v10 rotation after the relay chain is exhausted. */
+    private static final int CLASSIC_MAX_PROVIDERS = 8;
+    /** Offline libraries and web research are optional context and may never hold up a build. */
+    private static final long VAULT_HINT_MAX_MS = 4_000L;
+    private static final long VAULT_REFERENCE_MAX_MS = 8_000L;
+    private static final long WEB_RESEARCH_MAX_MS = 20_000L;
     private static final ConcurrentHashMap<String, Long> COOLDOWNS = new ConcurrentHashMap<>();
 
     public static final class RelaySlot {
@@ -74,11 +84,22 @@ public final class HeroesAgentsEngine {
         public final List<String> handoffLog = new ArrayList<>();
         public int switches = 0;
         public String lastError = "";
+        /** Real network attempts that were made (including backoff retries). */
         public int attempted;
-        public boolean budgetExhausted;
+        /** Providers in the relay chain. */
+        public int total;
+        /** Providers not tried because their host was unreachable. */
+        public int skipped;
+        /** True when the caller capped the attempts before the chain ended. */
+        public boolean limited;
         public NetworkFailure.Kind lastFailure = NetworkFailure.Kind.UNKNOWN;
+        /** Longest answer that was cut off mid-stream when every provider failed. */
+        public String partialText = "";
+        public RelaySlot partialSlot;
+        /** Keys of the slots that were really called. */
+        public final Set<String> triedKeys = new LinkedHashSet<>();
         public String failureMessage(boolean arabic) {
-            return RelayFailureMessage.format(attempted, budgetExhausted, lastFailure, arabic);
+            return RelayFailureMessage.format(attempted, total, skipped, limited, lastFailure, arabic);
         }
     }
 
@@ -380,11 +401,52 @@ public final class HeroesAgentsEngine {
             chain = diff;
         }
 
-        long started = android.os.SystemClock.elapsedRealtime();
-        RelayPolicy.Result<RelaySlot> attempt = RelayPolicy.run(chain, maxAttempts,
-                () -> android.os.SystemClock.elapsedRealtime() - started,
-                () -> Api.CANCEL.get() || Thread.currentThread().isInterrupted(),
-                slot -> Api.chatFastRelay(slot.provider, system, userPrompt, liveListener, 14000, 46000),
+        // Pre-flight: is the device online, and which provider hosts resolve?
+        final RelayHealth health = RelayHealth.session();
+        Set<String> hosts = new LinkedHashSet<>();
+        for (RelaySlot s : chain) hosts.add(hostOf(s));
+        NetworkPreflight.Report preflight = NetworkPreflight.check(ctx, hosts, health);
+        res.total = chain.size();
+        if (Api.CANCEL.get() || Thread.currentThread().isInterrupted()) {
+            res.lastError = "GENERATION_STOPPED";
+            return res;
+        }
+        if (preflight.offline) {
+            res.lastFailure = NetworkFailure.Kind.OFFLINE;
+            res.lastError = "No internet connection";
+            res.handoffLog.add(AppLocale.t(ctx, "📡 No internet connection — nothing was sent",
+                    "📡 لا يوجد اتصال بالإنترنت — لم يُرسل أي طلب"));
+            return res;
+        }
+
+        RelayPolicy.Options<RelaySlot> options = new RelayPolicy.Options<>();
+        options.requested = maxAttempts;
+        // Capped calls are the optional polish/repair stages: they also get a time
+        // limit so a weak network skips the stage instead of stalling the build.
+        options.budgetMs = maxAttempts > 0 ? STAGE_BUDGET_MS : 0L;
+        options.host = HeroesAgentsEngine::hostOf;
+        options.health = health;
+        options.cancelled = () -> Api.CANCEL.get();
+        options.clock = android.os.SystemClock::elapsedRealtime;
+        final int[] skippedLogged = {0};
+        final RelaySlot[] current = {null};
+        // Remember the longest answer that was cut off mid-stream; the builder can
+        // continue from it if every provider fails.
+        final Api.Live tracking = (header, partial) -> {
+            if (partial != null && partial.length() > res.partialText.length()) {
+                res.partialText = partial;
+                res.partialSlot = current[0];
+            }
+            if (liveListener != null) liveListener.onPartial(header, partial);
+        };
+        RelayPolicy.Result<RelaySlot> attempt = RelayPolicy.run(chain, options,
+                // Every attempt has its own hard deadline; a slow provider can no longer
+                // use up the time of the providers that follow it.
+                (slot, firstByteMs) -> {
+                    current[0] = slot;
+                    res.triedKeys.add(slot.key());
+                    return Api.chatRelayAttempt(slot.provider, system, userPrompt, tracking, firstByteMs);
+                },
                 new RelayPolicy.Hooks<RelaySlot>() {
                     @Override public void switching(RelaySlot from, RelaySlot to, String error) {
                         res.handoffLog.add("⚡ تبديل تلقائي من " + from.badge + " إلى " + to.badge);
@@ -394,12 +456,28 @@ public final class HeroesAgentsEngine {
                     @Override public void failed(RelaySlot slot, String error) {
                         if (isLimitOrTransientError(error)) markCooldown(slot);
                     }
+                    @Override public void skipped(RelaySlot slot, String host) {
+                        if (skippedLogged[0]++ < 3) {
+                            res.handoffLog.add(AppLocale.t(ctx, "⏭ Skipped ", "⏭ تخطّي ") + slot.badge
+                                    + AppLocale.t(ctx, " (its server is unreachable right now)", " (خادمه غير متاح حاليًا)"));
+                        }
+                    }
+                    @Override public void backoff(int pass, long waitMs) {
+                        res.handoffLog.add(AppLocale.t(ctx, "⏳ Network retry #", "⏳ إعادة محاولة الشبكة #") + pass
+                                + AppLocale.t(ctx, " after ", " بعد ") + (waitMs / 100 / 10.0) + AppLocale.t(ctx, "s", "ث"));
+                        if (relayCb != null) relayCb.onStage(
+                                AppLocale.t(ctx, "⏳ Weak network · retrying…", "⏳ الشبكة ضعيفة · إعادة المحاولة…"),
+                                AppLocale.t(ctx, "Waiting briefly before trying the providers again", "انتظار قصير قبل تجربة المزوّدات مجددًا"), "⏳");
+                    }
                 });
         res.lastError = attempt.lastError;
         res.attempted = attempt.attempted;
-        res.budgetExhausted = attempt.budgetExhausted;
-        res.lastFailure = attempt.lastKind;
+        res.total = attempt.total;
+        res.skipped = attempt.skipped;
+        res.limited = attempt.limited;
+        res.lastFailure = attempt.text == null ? attempt.mainKind() : attempt.lastKind;
         res.switches = attempt.switches;
+        if (attempt.text == null) NetworkPreflight.invalidate();
         if (attempt.text != null) {
             COOLDOWNS.remove(attempt.candidate.key());
             res.text = attempt.text;
@@ -450,6 +528,9 @@ public final class HeroesAgentsEngine {
         final long startedAt = System.currentTimeMillis();
         final StringBuilder trace = new StringBuilder();
         final EvaluationReport report = new EvaluationReport();
+        // Set when the build answer was cut off by the network; scoring resets the
+        // report notes, so the warning is re-added once the final score is known.
+        final String[] cutOffNote = {null};
         final Set<String> usedBadges = new LinkedHashSet<>();
         final int[] totalSwitches = {0};
 
@@ -462,15 +543,15 @@ public final class HeroesAgentsEngine {
             trace.append("🧠 [1/6] التقنية المختارة: ").append(stack.labelAr)
                     .append(" (").append(stack.category).append(")\n");
 
-            String vaultHint = OmegaInternalTools.searchVaultHints(ctx, goal);
+            String vaultHint = bestEffort(() -> OmegaInternalTools.searchVaultHints(ctx, goal), VAULT_HINT_MAX_MS);
             if (!vaultHint.isEmpty()) {
                 trace.append("📦 ").append(vaultHint).append('\n');
             }
             if (Api.CANCEL.get()) { finishStopped(cb, trace); return; }
-            String vaultReference = VaultReference.find(ctx, goal);
+            String vaultReference = bestEffort(() -> VaultReference.find(ctx, goal), VAULT_REFERENCE_MAX_MS);
             if (Api.CANCEL.get()) { finishStopped(cb, trace); return; }
             if (!vaultReference.isEmpty()) trace.append("📦 Offline vault reference selected (untrusted data)\n");
-            String webCtx = OmegaInternalTools.autoWebResearch(ctx, goal, forceWebSearch);
+            String webCtx = bestEffort(() -> OmegaInternalTools.autoWebResearch(ctx, goal, forceWebSearch), WEB_RESEARCH_MAX_MS);
             if (!webCtx.isEmpty()) {
                 trace.append("🌐 تم جلب مراجع بحث حي (9 محركات)\n");
             }
@@ -525,10 +606,52 @@ public final class HeroesAgentsEngine {
             if (Api.CANCEL.get() || "GENERATION_STOPPED".equals(buildRes.lastError)) {
                 finishStopped(cb, trace); return;
             }
+            if ((buildRes.text == null || buildRes.text.isEmpty())
+                    && buildRes.lastFailure != NetworkFailure.Kind.OFFLINE && !Api.CANCEL.get()) {
+                // The keyless relay chain is exhausted: fall back to the v10 engine,
+                // which rotates through every provider the user enabled (including
+                // keyed ones) with the patient v10 time limits.
+                RelayCallResult classic = classicV10Pass(ctx, preferredProviderId, buildSystem,
+                        buildPrompt.toString(), buildRes, (hdr, partial) -> {
+                            if (cb != null && partial != null && partial.length() > 8) {
+                                cb.onStreamPreview(partial);
+                            }
+                        }, cb);
+                totalSwitches[0] += classic.switches;
+                for (String h : classic.handoffLog) trace.append(h).append('\n');
+                if (Api.CANCEL.get() || "GENERATION_STOPPED".equals(classic.lastError)) {
+                    finishStopped(cb, trace);
+                    return;
+                }
+                if (classic.text != null && !classic.text.isEmpty()) {
+                    buildRes.text = classic.text;
+                    buildRes.slot = classic.slot;
+                } else {
+                    buildRes.attempted += classic.attempted;
+                    buildRes.total += classic.total;
+                    if (classic.partialText.length() > buildRes.partialText.length()) {
+                        buildRes.partialText = classic.partialText;
+                        buildRes.partialSlot = classic.partialSlot;
+                    }
+                }
+            }
             if (buildRes.text == null || buildRes.text.isEmpty()) {
-                if (cb != null) cb.onError(AppLocale.t(ctx, "Could not complete the build. ", "تعذّر إكمال البناء. ")
-                        + buildRes.failureMessage(AppLocale.isArabic(ctx)), trace.toString());
-                return;
+                String salvaged = PartialAnswer.salvage(buildRes.partialText);
+                if (salvaged == null) {
+                    if (cb != null) cb.onError(AppLocale.t(ctx, "Could not complete the build. ", "تعذّر إكمال البناء. ")
+                            + buildRes.failureMessage(AppLocale.isArabic(ctx)), trace.toString());
+                    return;
+                }
+                // Every provider failed, but one was cut off mid-answer. Keep what it
+                // wrote and let the verify/repair stages complete it rather than
+                // throwing the work away.
+                buildRes.text = salvaged;
+                buildRes.slot = buildRes.partialSlot;
+                String cutNote = AppLocale.t(ctx,
+                        "⚠️ The connection dropped before the answer finished; continuing from the partial code — it may be incomplete.",
+                        "⚠️ انقطع الاتصال قبل اكتمال الرد؛ نكمل من الكود الجزئي وقد يكون ناقصًا.");
+                trace.append(cutNote).append('\n');
+                cutOffNote[0] = cutNote;
             }
             String builderFamily = buildRes.slot != null ? buildRes.slot.family : "CLOUD";
             String builderBadge = buildRes.slot != null ? buildRes.slot.badge : "HEROES Agent 1";
@@ -588,7 +711,7 @@ public final class HeroesAgentsEngine {
                         + "\n\nطوّر الأكواد وحدّثها وأصلح أي عيب وأعد إخراج الملفات الكاملة.";
 
                 RelayCallResult upRes = callWithAutoRelay(
-                        ctx, "auto", builderFamily, upgradeSys, upgradePrompt, 4, null, cb);
+                        ctx, "auto", builderFamily, upgradeSys, upgradePrompt, STAGE_ATTEMPTS, null, cb);
                 totalSwitches[0] += upRes.switches;
                 for (String h : upRes.handoffLog) trace.append(h).append('\n');
 
@@ -690,7 +813,7 @@ public final class HeroesAgentsEngine {
                         + "\n\nأصلح كل خطأ وأعد الملفات كاملة وجاهزة لإعادة التشغيل.";
 
                 RelayCallResult fixRes = callWithAutoRelay(
-                        ctx, "auto", lastRepairFamily, fixSys, fixPrompt, 4, null, cb);
+                        ctx, "auto", lastRepairFamily, fixSys, fixPrompt, STAGE_ATTEMPTS, null, cb);
                 totalSwitches[0] += fixRes.switches;
                 if (fixRes.text != null) {
                     String fixBadge = fixRes.slot != null ? fixRes.slot.badge : "Repair Agent";
@@ -787,7 +910,7 @@ public final class HeroesAgentsEngine {
                         + "6. Output EVERY complete file inside fenced ```lang filename blocks.";
 
                 RelayCallResult perfRes = callWithAutoRelay(
-                        ctx, "auto", lastPerfectFamily, perfSys, gapPrompt.toString(), 4, null, cb);
+                        ctx, "auto", lastPerfectFamily, perfSys, gapPrompt.toString(), STAGE_ATTEMPTS, null, cb);
                 totalSwitches[0] += perfRes.switches;
                 for (String h : perfRes.handoffLog) trace.append(h).append('\n');
 
@@ -891,6 +1014,8 @@ public final class HeroesAgentsEngine {
             report.reachedPerfect = (report.totalScore == 100);
             report.suggestedRepoSlug = ProjectPackager.englishRepoSlug(null, goal, workingFiles);
             report.elapsedMs = System.currentTimeMillis() - startedAt;
+
+            if (cutOffNote[0] != null) report.notes.add(0, cutOffNote[0]);
 
             // v18.0.0 Deeply Merged HEROESGPT Studio Core — auto-run inside HEROES AGENTS!
             try {
@@ -1445,6 +1570,145 @@ public final class HeroesAgentsEngine {
 
     // ===== Internal helpers =====
 
+    /** Runs an optional helper off-thread; a slow or failing helper yields an empty result. */
+    private static String bestEffort(java.util.concurrent.Callable<String> helper, long maxMs) {
+        final String[] out = {""};
+        final CountDownLatch done = new CountDownLatch(1);
+        Thread worker = new Thread(() -> {
+            try {
+                String value = helper.call();
+                if (value != null) out[0] = value;
+            } catch (Throwable ignored) {
+                // Optional context only.
+            } finally {
+                done.countDown();
+            }
+        }, "heroes-build-context");
+        worker.setDaemon(true);
+        worker.start();
+        try {
+            if (!done.await(maxMs, TimeUnit.MILLISECONDS)) {
+                worker.interrupt();
+                return "";
+            }
+        } catch (InterruptedException interrupted) {
+            worker.interrupt();
+            Thread.currentThread().interrupt();
+            return "";
+        }
+        return out[0];
+    }
+
+    /**
+     * The v10 build engine: rotate through the providers the user enabled, in the
+     * order of {@link Orchestrator#pickProvider}, giving each one patient attempt.
+     * It runs only after the relay chain failed, and skips providers the relay
+     * already called (except the one the user selected) and unreachable hosts.
+     */
+    private static RelayCallResult classicV10Pass(Context ctx, String preferredProviderId,
+                                                  String system, String prompt,
+                                                  RelayCallResult relay, Api.Live live, Callbacks cb) {
+        RelayCallResult res = new RelayCallResult();
+        final RelayHealth health = RelayHealth.session();
+
+        List<Provider> rotation = new ArrayList<>();
+        Set<String> seenIds = new HashSet<>();
+        boolean explicit = preferredProviderId != null && !preferredProviderId.isEmpty()
+                && !"auto".equals(preferredProviderId);
+        Hero hero = new Hero();
+        if (explicit) {
+            hero.providerId = preferredProviderId;
+            Provider selected = Orchestrator.pickProvider(ctx, hero, 0);
+            if (selected != null && hasUsableAuth(selected) && selected.base != null
+                    && !selected.base.trim().isEmpty() && seenIds.add(String.valueOf(selected.id))) {
+                rotation.add(selected);
+            }
+        }
+        hero.providerId = "auto";
+        int usable = 0;
+        for (Provider p : Stores.providers(ctx)) {
+            if (p != null && p.enabled && p.base != null && !p.base.trim().isEmpty() && hasUsableAuth(p)) usable++;
+        }
+        for (int step = 0; step < Math.max(1, usable); step++) {
+            Provider p = Orchestrator.pickProvider(ctx, hero, step);
+            if (p == null || p.base == null || p.base.trim().isEmpty()) continue;
+            if (!seenIds.add(String.valueOf(p.id))) continue;
+            // The relay already called this exact endpoint/model.
+            if (relay.triedKeys.contains(slotFor(p).key())) continue;
+            rotation.add(p);
+        }
+        res.total = rotation.size();
+        if (rotation.isEmpty()) return res;
+
+        if (cb != null) cb.onStage(
+                AppLocale.t(ctx, "🔁 v10 engine · rotating your providers…", "🔁 محرك v10 · تدوير مزوّداتك…"),
+                AppLocale.t(ctx, "Patient retry with the v10 time limits", "محاولة متأنّية بمهلات v10"), "🔁");
+        res.handoffLog.add(AppLocale.t(ctx, "🔁 Relay chain exhausted — switching to the v10 provider rotation",
+                "🔁 استُنفدت سلسلة التبديل — الانتقال إلى تدوير مزوّدات v10"));
+
+        final RelaySlot[] current = {null};
+        final Api.Live tracking = (header, partial) -> {
+            if (partial != null && partial.length() > res.partialText.length()) {
+                res.partialText = partial;
+                res.partialSlot = current[0];
+            }
+            if (live != null) live.onPartial(header, partial);
+        };
+        Set<String> failedHosts = new HashSet<>();
+        RelaySlot previous = null;
+        for (Provider p : rotation) {
+            if (Api.CANCEL.get() || Thread.currentThread().isInterrupted()) {
+                res.lastError = "GENERATION_STOPPED";
+                return res;
+            }
+            if (res.attempted >= CLASSIC_MAX_PROVIDERS) { res.limited = true; break; }
+            RelaySlot slot = slotFor(p);
+            String host = hostOf(slot);
+            if (!host.isEmpty() && (failedHosts.contains(host) || health.blocked(host))) {
+                res.skipped++;
+                continue;
+            }
+            if (previous != null) {
+                res.switches++;
+                if (live != null) live.onPartial("", "");
+                if (cb != null) cb.onAgentRelay(previous.badge, slot.badge,
+                        AppLocale.t(ctx, "Trying another provider", "جارٍ تجربة مزوّد آخر"));
+            }
+            res.attempted++;
+            current[0] = slot;
+            res.handoffLog.add("🔁 v10 → " + slot.badge);
+            try {
+                String out = Api.chatClassicAttempt(p, system, prompt, tracking);
+                if (out != null && !out.trim().isEmpty()) {
+                    res.text = out.trim();
+                    res.slot = slot;
+                    if (!host.isEmpty()) health.clear(host);
+                    return res;
+                }
+                res.lastError = "Empty response";
+                res.lastFailure = NetworkFailure.Kind.UNKNOWN;
+            } catch (Exception failure) {
+                NetworkFailure.Kind kind = NetworkFailure.classify(failure);
+                res.lastError = failure.getMessage() == null ? "Network error" : failure.getMessage();
+                if (kind == NetworkFailure.Kind.STOPPED || Api.CANCEL.get()) {
+                    res.lastError = "GENERATION_STOPPED";
+                    return res;
+                }
+                res.lastFailure = kind;
+                if (kind == NetworkFailure.Kind.DNS) {
+                    if (!host.isEmpty()) health.block(host, RelayHealth.DNS_BLOCK_MS);
+                    failedHosts.add(host);
+                } else if (kind == NetworkFailure.Kind.TIMEOUT || kind == NetworkFailure.Kind.CONNECTION
+                        || kind == NetworkFailure.Kind.TLS) {
+                    failedHosts.add(host);
+                }
+                if (isLimitOrTransientError(res.lastError)) markCooldown(slot);
+            }
+            previous = slot;
+        }
+        return res;
+    }
+
     private static void finishStopped(Callbacks cb, StringBuilder trace) {
         if (cb != null) cb.onError("تم إيقاف فريق HEROES AGENTS بناءً على طلبك.", trace.toString());
     }
@@ -1533,6 +1797,21 @@ public final class HeroesAgentsEngine {
             sb.append(block);
         }
         return sb.toString();
+    }
+
+    /** Host name a slot connects to; siblings on one unreachable host are skipped together. */
+    static String hostOf(RelaySlot slot) {
+        if (slot == null || slot.provider == null) return "";
+        Provider p = slot.provider;
+        String kind = p.kind == null ? "" : p.kind.trim().toLowerCase(Locale.US);
+        String base = p.base == null ? "" : p.base.trim();
+        if ("cloudflare".equals(kind) || base.contains("playground.ai.cloudflare.com")) {
+            return "playground.ai.cloudflare.com";
+        }
+        String host = RelayHealth.hostOf(base);
+        if (host.isEmpty() && "qwen_guest".equals(kind)) return "chat.qwen.ai";
+        if (host.isEmpty() && "anthropic".equals(kind)) return "api.anthropic.com";
+        return host;
     }
 
     private static void markCooldown(RelaySlot slot) {

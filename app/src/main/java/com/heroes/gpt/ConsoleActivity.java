@@ -2946,7 +2946,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             // v18.0.0: Smart Context Memory + Direct Native HEROESGPT Studio Core Commands
             try {
                 StudioCoreEngine.rememberFromPrompt(this, text);
-                String studioReply = StudioCoreEngine.tryHandleDirectStudioCommand(
+                // A build request always goes to the build pipeline: a Studio keyword
+                // inside it ("build an x-ray viewer app") must not replace the build.
+                String studioReply = HeroesAgentsEngine.isBuildOrAppPrompt(text) ? null
+                        : StudioCoreEngine.tryHandleDirectStudioCommand(
                         this,
                         currentChatId != null ? currentChatId : activeSessionSeed,
                         text,
