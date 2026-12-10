@@ -94,7 +94,7 @@ jobs:
 
           STATE=""
           for i in $(seq 1 170); do
-            adb shell run-as com.heroes.gpt cat files/sandbox-selftest.txt > sandbox-smoke/report.txt 2>/dev/null
+            adb shell "run-as com.heroes.gpt cat files/sandbox-selftest.txt" > sandbox-smoke/report.txt 2>/dev/null
             STATE=$(head -n1 sandbox-smoke/report.txt | tr -d '\r')
             if [ "$STATE" = "STATE=DONE" ]; then break; fi
             # No report at all after two minutes means the hook never started: stop early.
@@ -130,6 +130,8 @@ jobs:
             grep -E 'FATAL EXCEPTION|avc: +denied.*com.heroes.gpt|SIGSYS|seccomp' sandbox-smoke/logcat.txt | head -n 40 > sandbox-smoke/logcat-notable.txt || true
             timeout 30 adb shell "ps -A -o PID,PPID,NAME,ARGS | grep -E 'proot|heroes|apk|busybox'" > sandbox-smoke/ps.txt 2>&1 || true
           fi
+          timeout 30 adb shell "run-as com.heroes.gpt sh -c 'ls -la files files/linux/sandbox 2>&1; echo ---; cat files/sandbox-selftest.txt 2>&1 | tail -n 30'" > sandbox-smoke/files.txt 2>&1 || true
+          grep -E 'AndroidRuntime|DEBUG   |libc    |heroes|proot|Heroes|ActivityManager.*com.heroes.gpt|lowmemorykiller|Process .* has died' sandbox-smoke/logcat.txt | grep -v 'avc: ' | tail -n 45 > sandbox-smoke/logcat-app.txt 2>/dev/null || true
           annotate() {
             body=$(tail -c 3500 "$2" 2>/dev/null | tr -d '\r' | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::notice title=$1 (API ${{ matrix.api }})::${body:-<empty>}"
@@ -137,6 +139,8 @@ jobs:
           annotate "sandbox report" sandbox-smoke/report.txt
           annotate "native libs" sandbox-smoke/nativelibs.txt
           annotate "request file" sandbox-smoke/request.txt
+          annotate "app files" sandbox-smoke/files.txt
+          annotate "app logcat" sandbox-smoke/logcat-app.txt
           annotate "logcat notable" sandbox-smoke/logcat-notable.txt
           [ -f sandbox-smoke/ps.txt ] && annotate "processes" sandbox-smoke/ps.txt
           exit 0
