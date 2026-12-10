@@ -78,10 +78,6 @@ public class ProjectTreePanel extends LinearLayout {
         addView(head, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        tree = new FileTreeView(c);
-        addView(tree, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
         liveBox = new LinearLayout(c);
         liveBox.setOrientation(VERTICAL);
         liveLabel = new TextView(c);
@@ -97,8 +93,14 @@ public class ProjectTreePanel extends LinearLayout {
                 liveCode.heightForRows(9)));
         LayoutParams lblp = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        lblp.topMargin = dp(6);
+        lblp.topMargin = dp(4);
+        lblp.bottomMargin = dp(6);
+        // The live pane sits above the tree so it stays on screen however many files exist.
         addView(liveBox, lblp);
+
+        tree = new FileTreeView(c);
+        addView(tree, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         BuddyTheme.attachInteractive(explorerBtn, 0.9f);
         explorerBtn.setOnClickListener(v -> {

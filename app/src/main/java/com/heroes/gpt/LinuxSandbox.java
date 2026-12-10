@@ -628,7 +628,7 @@ public final class LinuxSandbox {
                 + "npm run -s hello\n"
                 + "sudo apt-get install -y curl >/dev/null && curl --version | head -n1\n"
                 + "echo SCRIPT_DONE\n";
-        Exec e = runScript(c, script, null, null, 25 * 60_000L, out, null);
+        Exec e = runScript(c, script, null, null, 14 * 60_000L, out, null);
         StringBuilder sb = new StringBuilder();
         boolean ok = e.setupError == null && e.exitCode == 0
                 && e.output.contains("SCRIPT_DONE") && e.output.contains("git-init=ok")

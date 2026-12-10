@@ -89,7 +89,7 @@ jobs:
           adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > sandbox-smoke/start2.txt 2>&1
 
           STATE=""
-          for i in $(seq 1 240); do
+          for i in $(seq 1 170); do
             adb shell run-as com.heroes.gpt cat files/sandbox-selftest.txt > sandbox-smoke/report.txt 2>/dev/null
             STATE=$(head -n1 sandbox-smoke/report.txt | tr -d '\r')
             if [ "$STATE" = "STATE=DONE" ]; then break; fi
@@ -104,8 +104,26 @@ jobs:
           echo "======================================================================="
           grep -E 'FATAL EXCEPTION|avc: +denied.*com.heroes.gpt|SIGSYS|seccomp' sandbox-smoke/logcat.txt | head -n 40 > sandbox-smoke/logcat-notable.txt
           cat sandbox-smoke/logcat-notable.txt
-          # Publish the evidence as check annotations too, so it can be read through the
-          # GitHub API without downloading the artifact.
+          if grep -q '^SANDBOX_OK' sandbox-smoke/report.txt; then
+            echo "sandbox_ok=0" | tee sandbox-smoke/checks.txt
+            exit 0
+          fi
+          echo "sandbox_ok=1" | tee sandbox-smoke/checks.txt
+          exit 1
+      - name: Publish the report as check annotations
+        if: always()
+        run: |
+          # Readable through the GitHub API without downloading the artifact; runs even
+          # when the self-test step was cut off, so a hang still leaves its progress log.
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p sandbox-smoke
+          if [ ! -s sandbox-smoke/logcat.txt ]; then
+            timeout 60 adb shell run-as com.heroes.gpt cat files/sandbox-selftest.txt > sandbox-smoke/report-late.txt 2>/dev/null || true
+            [ -s sandbox-smoke/report-late.txt ] && cp sandbox-smoke/report-late.txt sandbox-smoke/report.txt
+            timeout 60 adb logcat -d > sandbox-smoke/logcat.txt 2>&1 || true
+            grep -E 'FATAL EXCEPTION|avc: +denied.*com.heroes.gpt|SIGSYS|seccomp' sandbox-smoke/logcat.txt | head -n 40 > sandbox-smoke/logcat-notable.txt || true
+            timeout 30 adb shell "ps -A -o PID,PPID,NAME,ARGS | grep -E 'proot|heroes|apk|busybox'" > sandbox-smoke/ps.txt 2>&1 || true
+          fi
           annotate() {
             body=$(tail -c 3500 "$2" 2>/dev/null | tr -d '\r' | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::notice title=$1 (API ${{ matrix.api }})::${body:-<empty>}"
@@ -113,12 +131,8 @@ jobs:
           annotate "sandbox report" sandbox-smoke/report.txt
           annotate "native libs" sandbox-smoke/nativelibs.txt
           annotate "logcat notable" sandbox-smoke/logcat-notable.txt
-          if grep -q '^SANDBOX_OK' sandbox-smoke/report.txt; then
-            echo "sandbox_ok=0" | tee sandbox-smoke/checks.txt
-            exit 0
-          fi
-          echo "sandbox_ok=1" | tee sandbox-smoke/checks.txt
-          exit 1
+          [ -f sandbox-smoke/ps.txt ] && annotate "processes" sandbox-smoke/ps.txt
+          exit 0
       - name: Upload sandbox report
         if: always()
         uses: actions/upload-artifact@v4

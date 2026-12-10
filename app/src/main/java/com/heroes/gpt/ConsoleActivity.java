@@ -3596,6 +3596,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 return;
                             }
                         }
+                        // While streaming, finished files exist only in the raw live text.
+                        String rawNow = liveRaw;
+                        if (rawNow != null && position == liveRawPos) {
+                            for (CodeArtifacts.Artifact a : CodeArtifacts.parse(rawNow, key).artifacts) {
+                                if (path.equals(FileTreeModel.normalize(a.fileName))) {
+                                    openArtifactSheet(a, false);
+                                    return;
+                                }
+                            }
+                        }
                         openFileExplorer(path);
                     }
 
