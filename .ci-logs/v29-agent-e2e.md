@@ -1,5 +1,5 @@
 # v29 agent end-to-end check
 
 line one
-line two
+line two (changed by a patch)
 line three
