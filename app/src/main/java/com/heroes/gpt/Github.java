@@ -38,6 +38,8 @@ public class Github {
         public String type;
         public long size;
         public String sha = "";
+        /** Git file mode from the tree listing ("100644", "100755", "120000" …); empty when unknown. */
+        public String mode = "";
     }
 
     public static class Entry {
@@ -45,6 +47,8 @@ public class Github {
         public String content;
         // Optional raw bytes for SAF binary uploads; text entries continue using content.
         public byte[] bytes;
+        /** Git file mode to write; null or empty means an ordinary file (100644). */
+        public String mode;
     }
 
     public static class CommitResult {
@@ -162,7 +166,11 @@ public class Github {
             GFile f = new GFile();
             f.path = o.optString("path", "");
             f.name = f.path.substring(f.path.lastIndexOf('/') + 1);
-            f.type = "tree".equals(o.optString("type", "")) ? "dir" : "file";
+            f.mode = o.optString("mode", "");
+            String kind = o.optString("type", "");
+            // A symbolic link or a submodule is not a file whose text can be edited.
+            f.type = "tree".equals(kind) ? "dir"
+                    : "commit".equals(kind) || "120000".equals(f.mode) || "160000".equals(f.mode) ? "link" : "file";
             f.size = o.optLong("size", 0);
             f.sha = o.optString("sha", "");
             if (!f.path.isEmpty()) out.files.add(f);
@@ -271,6 +279,7 @@ public class Github {
                 } catch (Exception ignored) { }
                 String log = jobLogTail(token, repo, jobId, 6000);
                 if (!log.isEmpty()) out.append("  log (end):\n").append(log).append('\n');
+                else out.append("  (the job log could not be downloaded; only the lines above are known)\n");
             }
         } catch (Exception e) {
             out.append("(could not read the run details: ").append(shortErr(e)).append(")\n");
@@ -399,6 +408,7 @@ public class Github {
                 ? defaultBranch(token, repo) : branchHint;
 
         Map<String, byte[]> contents = new HashMap<>();
+        Map<String, String> modes = new HashMap<>();
         List<String> order = new ArrayList<>();
         for (Entry e : files) {
             if (e == null || e.path == null || (e.content == null && e.bytes == null)) throw new Exception("Invalid upload entry");
@@ -409,6 +419,7 @@ public class Github {
             if (contents.containsKey(path)) throw new Exception("Duplicate upload path: " + path);
             order.add(path);
             contents.put(path, e.bytes != null ? e.bytes : e.content.getBytes(StandardCharsets.UTF_8));
+            modes.put(path, "100755".equals(e.mode) ? "100755" : "100644");
         }
 
         final int total = order.size();
@@ -459,7 +470,7 @@ public class Github {
             for (String path : order) {
                 JSONObject t = new JSONObject();
                 t.put("path", path);
-                t.put("mode", "100644");
+                t.put("mode", modes.get(path));
                 t.put("type", "blob");
                 t.put("sha", shas.get(path));
                 treeArr.put(t);

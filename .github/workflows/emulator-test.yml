@@ -209,6 +209,70 @@ jobs:
           tap_text "Latest message"; sleep 2
           shot 13c-plan-bottom
 
+          # v29: glass dialogs, the repository sheet, and a task that keeps running in the background.
+          demo() {
+            adb shell am force-stop com.heroes.gpt; sleep 1
+            adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v29_demo "$1" > ".ci-screens/start-v29-$1.txt" 2>&1
+          }
+          notif() { adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r'; }
+          demo alert; sleep 5
+          shot 14-glass-dialog
+          grep -q "Glass dialog check" .ci-screens/14-glass-dialog.xml && grep -q "Understood" .ci-screens/14-glass-dialog.xml; echo "v29_glass_dialog=$?" >> .ci-screens/checks.txt
+          tap_text "Understood"; sleep 2
+          dump_to .ci-screens/14b-after-dialog.xml
+          if grep -q "Glass dialog check" .ci-screens/14b-after-dialog.xml; then echo "v29_dialog_button=1"; else echo "v29_dialog_button=0"; fi >> .ci-screens/checks.txt
+          demo list; sleep 5
+          shot 15-glass-list
+          grep -q "Second glass row" .ci-screens/15-glass-list.xml; echo "v29_glass_list=$?" >> .ci-screens/checks.txt
+          demo repo; sleep 5
+          shot 16-repo-sheet
+          grep -q "Upgrade the project it holds" .ci-screens/16-repo-sheet.xml && grep -q "Start a new project in it" .ci-screens/16-repo-sheet.xml; echo "v29_repo_sheet=$?" >> .ci-screens/checks.txt
+
+          # A 60-second stand-in task through the real service: notification, screen off, stop button.
+          demo task; sleep 6
+          shot 17-task-running
+          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/17-services.txt 2>&1
+          grep -q "TaskService" .ci-screens/17-services.txt && grep -q "isForeground=true" .ci-screens/17-services.txt; echo "v29_task_service_foreground=$?" >> .ci-screens/checks.txt
+          notif > .ci-screens/17-notification.txt
+          grep -q "HEROES AGENTS is working on your request" .ci-screens/17-notification.txt && grep -q "Demo step" .ci-screens/17-notification.txt; echo "v29_task_notification=$?" >> .ci-screens/checks.txt
+          grep -q "Stop" .ci-screens/17-notification.txt; echo "v29_task_stop_button=$?" >> .ci-screens/checks.txt
+          first=$(grep -o "Demo step [0-9]*" .ci-screens/17-notification.txt | head -1 | grep -o "[0-9]*$")
+          adb shell input keyevent KEYCODE_HOME; sleep 1
+          adb shell input keyevent KEYCODE_SLEEP; sleep 12
+          adb shell dumpsys power 2>/dev/null | grep -m1 "mWakefulness=" > .ci-screens/18-screen-state.txt
+          notif > .ci-screens/18-notification-locked.txt
+          later=$(grep -o "Demo step [0-9]*" .ci-screens/18-notification-locked.txt | head -1 | grep -o "[0-9]*$")
+          echo "demo step before=$first after-screen-off=$later" >> .ci-screens/18-screen-state.txt
+          cat .ci-screens/18-screen-state.txt
+          if grep -q "Asleep\|Dozing" .ci-screens/18-screen-state.txt && [ -n "$first" ] && [ -n "$later" ] && [ "$later" -ge $((first + 8)) ]; then echo "v29_task_runs_screen_off=0"; else echo "v29_task_runs_screen_off=1"; fi >> .ci-screens/checks.txt
+          adb shell input keyevent KEYCODE_WAKEUP; sleep 1
+          adb shell wm dismiss-keyguard; sleep 2
+          adb shell cmd statusbar expand-notifications; sleep 3
+          shot 19-shade-running
+          tap_text "Stop"; sleep 4
+          adb shell cmd statusbar collapse; sleep 1
+          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/19-services-after-stop.txt 2>&1
+          if grep -q "isForeground=true" .ci-screens/19-services-after-stop.txt; then echo "v29_task_stopped_service=1"; else echo "v29_task_stopped_service=0"; fi >> .ci-screens/checks.txt
+          notif > .ci-screens/19-notification-after-stop.txt
+          grep -q "Task stopped" .ci-screens/19-notification-after-stop.txt; echo "v29_task_stop_alert=$?" >> .ci-screens/checks.txt
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > /dev/null 2>&1; sleep 4
+          shot 19b-chat-after-stop
+          grep -q "Demo task stopped by the user" .ci-screens/19b-chat-after-stop.xml; echo "v29_task_stop_in_chat=$?" >> .ci-screens/checks.txt
+
+          # A 10-second task that finishes while the app is in the background: completion alert opens the chat.
+          demo task_short; sleep 3
+          adb shell input keyevent KEYCODE_HOME; sleep 14
+          notif > .ci-screens/20-notification-done.txt
+          grep -q "Task completed successfully" .ci-screens/20-notification-done.txt; echo "v29_task_done_alert=$?" >> .ci-screens/checks.txt
+          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/20-services-done.txt 2>&1
+          if grep -q "isForeground=true" .ci-screens/20-services-done.txt; then echo "v29_task_service_released=1"; else echo "v29_task_service_released=0"; fi >> .ci-screens/checks.txt
+          adb shell cmd statusbar expand-notifications; sleep 3
+          shot 20-shade-done
+          tap_text "Task completed successfully"; sleep 5
+          shot 21-opened-from-alert
+          grep -q "Demo task finished in the background" .ci-screens/21-opened-from-alert.xml; echo "v29_alert_opens_chat=$?" >> .ci-screens/checks.txt
+          adb shell cmd statusbar collapse; sleep 1
+
           adb logcat -d > .ci-screens/logcat.txt 2>&1
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .ci-screens/logcat.txt)" >> .ci-screens/checks.txt
           cat .ci-screens/checks.txt

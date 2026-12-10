@@ -651,6 +651,11 @@ public final class PluginsSheet {
         }
     }
 
+    /** Debug builds (emulator smoke): the repository sheet without a GitHub account. */
+    static void demoRepoActions(Activity act) {
+        showRepoActions(act, "demo/heroes-smart-calculator", null, () -> { });
+    }
+
     private static void dismiss(Dialog d) {
         try { if (d != null && d.isShowing()) d.dismiss(); } catch (Throwable ignored) { }
     }

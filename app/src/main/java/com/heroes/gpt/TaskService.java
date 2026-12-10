@@ -230,7 +230,8 @@ public class TaskService extends Service {
                 .setContentIntent(openChat(this, chatId, 2))
                 .addAction(new Notification.Action.Builder(null, TaskStatus.stopLabel(ar), stop).build());
         if (Build.VERSION.SDK_INT >= 21) b.setCategory(Notification.CATEGORY_PROGRESS);
-        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        // Android 12+ shows the notification of a foreground service after ten seconds: a quick
+        // answer comes and goes without one, a long task gets it.
         return b.build();
     }
 

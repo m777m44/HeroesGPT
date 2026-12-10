@@ -228,18 +228,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         "Updated to HEROESGPT v" + current + " · Unified Heroes All",
                         "تم التحديث إلى HEROESGPT v" + current + " · Heroes All الموحّد"))
                 .setMessage(AppLocale.t(this,
-                        "• Plan card: a build request shows its steps and ticks them off as they finish.\n"
-                                + "• 304 skills with an on/off switch each; the matching ones are picked per request.\n"
-                                + "• Plugins: sign in to GitHub, Google and more from the chat screen.\n"
-                                + "• 144 new themes (168 in total), picture wallpapers, your own picture, and 3D bubbles.\n"
-                                + "• The whole conversation is sent as memory, not just the last message.\n"
-                                + "• Arrows to jump to the first or latest message; tap the chat name to rename it.",
-                        "• بطاقة الخطة: طلب البناء يعرض خطواته ويؤشّر كل خطوة عند اكتمالها.\n"
-                                + "• 304 مهارة لكل منها مفتاح تشغيل/إيقاف، وتُختار المناسبة لكل طلب.\n"
-                                + "• الإضافات: تسجيل الدخول إلى GitHub و Google وغيرها من شاشة المحادثة.\n"
-                                + "• 144 ثيماً جديداً (168 بالمجموع) وخلفيات مصوّرة وصورتك الخاصة وفقاعات ثلاثية الأبعاد.\n"
-                                + "• تُرسل المحادثة كاملة كذاكرة، لا الرسالة الأخيرة فقط.\n"
-                                + "• أسهم للانتقال إلى أول رسالة أو آخرها؛ اضغط اسم المحادثة لتعديله."))
+                        "• Repository editing: link a GitHub repository in Plugins, then ask in the chat. The agent reads the files, edits them and commits; the reply links to the commit.\n"
+                                + "• It checks its own work before committing, watches the build on GitHub and repairs a failure.\n"
+                                + "• It keeps short lessons from the mistakes it corrected.\n"
+                                + "• Long tasks continue when you leave the app or lock the screen; a notification shows the step, with a stop button.\n"
+                                + "• Every dialog and sheet has the same glass look.\n"
+                                + "• Links in messages open in the browser.",
+                        "• تعديل المستودع: اربط مستودع GitHub من الإضافات ثم اكتب طلبك في المحادثة. يقرأ الوكيل الملفات ويعدّلها ويحفظها (commit)، ويضع رابط الحفظ في الرد.\n"
+                                + "• يراجع عمله قبل الحفظ، ويراقب البناء على GitHub ويصلحه إن فشل.\n"
+                                + "• يحتفظ بدروس قصيرة من الأخطاء التي صحّحها.\n"
+                                + "• المهام الطويلة تستمر عند الخروج من التطبيق أو قفل الشاشة، مع إشعار يعرض الخطوة وزر إغلاق.\n"
+                                + "• كل النوافذ والقوائم بمظهر زجاجي واحد.\n"
+                                + "• الروابط داخل الرسائل تُفتح في المتصفح."))
                 .setPositiveButton(AppLocale.t(this, "Let's go ✦", "انطلق ✦"), null)
                 .show();
     }
@@ -357,6 +357,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             intent.removeExtra("v28_demo");
             loadV28Demo();
         }
+        if (debuggable && intent.hasExtra("v29_demo")) {
+            String demo = intent.getStringExtra("v29_demo");
+            intent.removeExtra("v29_demo");
+            loadV29Demo(demo == null ? "" : demo);
+        }
     }
 
     /** Debug builds only: sample replies that exercise the plan card, folding and scroll arrows. */
@@ -383,6 +388,66 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (adapter != null) adapter.notifyDataSetChanged();
         chatPinnedToEnd = true;
         ui.post(this::scrollChat);
+    }
+
+    /**
+     * Debug builds only (emulator smoke): shows the glass dialogs, or runs a stand-in task through
+     * the real background path (service, notification, stop action, completion alert).
+     */
+    private void loadV29Demo(String what) {
+        if ("alert".equals(what)) {
+            ThemeWrapper.dialog(this)
+                    .setTitle("Glass dialog check")
+                    .setMessage("Every dialog of the app is drawn by ThemeWrapper.")
+                    .setPositiveButton("Understood", null)
+                    .setNegativeButton("Dismiss", null)
+                    .show();
+            return;
+        }
+        if ("list".equals(what)) {
+            ThemeWrapper.dialog(this)
+                    .setTitle("Glass list check")
+                    .setItems(new String[]{"First glass row", "Second glass row", "Third glass row"}, null)
+                    .setNegativeButton("Dismiss", null)
+                    .show();
+            return;
+        }
+        if ("repo".equals(what)) {
+            PluginsSheet.demoRepoActions(this);
+            return;
+        }
+        if (!what.startsWith("task")) return;
+        final int seconds = "task_short".equals(what) ? 10 : 60;
+        messages.clear();
+        resetMessageViewState();
+        currentChatId = null;
+        showChat();
+        messages.add(new String[]{"user", "Demo background task (" + seconds + " s)", ""});
+        if (adapter != null) adapter.notifyDataSetChanged();
+        persistConversation();
+        beginThinking();
+        final int ph = addAi("Thinking…");
+        final long startedAt = System.currentTimeMillis();
+        new Thread(() -> {
+            boolean stopped = false;
+            for (int i = 1; i <= seconds; i++) {
+                if (Api.CANCEL.get()) { stopped = true; break; }
+                TaskService.update("Demo step " + i + " of " + seconds);
+                try { Thread.sleep(1000); } catch (InterruptedException e) { stopped = true; break; }
+            }
+            final boolean wasStopped = stopped || Api.CANCEL.get();
+            ui.post(() -> {
+                cancelPendingLive();
+                if (ph >= 0 && ph < messages.size()) {
+                    messages.get(ph)[1] = wasStopped ? "⏹ Demo task stopped by the user."
+                            : "✅ Demo task finished in the background.";
+                    if (messages.get(ph).length > 2) messages.get(ph)[2] = "demo · " + elapsed(startedAt);
+                }
+                endThinking();
+                if (adapter != null) adapter.notifyDataSetChanged();
+                persistConversation();
+            });
+        }, "v29-demo-task").start();
     }
 
     private void setup() {
@@ -2861,7 +2926,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void startBackgroundTask() {
         try {
             TaskService.begin(this, currentChatId == null ? "" : currentChatId, "");
-            askBackgroundPermissionsOnce();
         } catch (Throwable ignored) { }
     }
 
@@ -2895,7 +2959,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     /**
      * Asks once for what background work needs: showing notifications (Android 13+) and running
-     * without battery restrictions. Both are optional; the task runs either way.
+     * without battery restrictions. Both are optional; the task runs either way. Asked when a long
+     * task starts (a build, a repository edit), not on an ordinary chat message.
      */
     private void askBackgroundPermissionsOnce() {
         if (!resumed || isFinishing()) return;
@@ -3014,6 +3079,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         final boolean ar = AppLocale.isArabic(this);
         final String repo = RepoAgent.linkedRepo(this);
         beginThinking();
+        askBackgroundPermissionsOnce();
         final long startedAt = System.currentTimeMillis();
         final int ph = addAi("Thinking…");
         final TextView stepsTv = findViewById(R.id.con_steps_strip);
@@ -3142,6 +3208,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
             // 1.5) Autonomous HEROES AGENTS Multi-Agent Build/Relay/Verify/Fix/Grade pipeline for App & Game requests!
             if (HeroesAgentsEngine.isBuildOrAppPrompt(text) && !Api.CANCEL.get()) {
+                ui.post(this::askBackgroundPermissionsOnce);
                 List<CodeArtifacts.Artifact> existing = collectAllArtifacts();
                 String priorCtx = buildChatContext(text + extraContext.toString());
                 HeroesAgentsEngine.runAutonomousBuild(

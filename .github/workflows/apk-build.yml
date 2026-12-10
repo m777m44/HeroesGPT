@@ -125,13 +125,13 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - **Plan card:** multi-step replies show a "Plan" card with "N of M complete"; steps are checked off while the reply is written. App builds show their six build stages the same way.
-          - **Skills:** 304 built-in skills in 10 groups (the 33 earlier ones are kept). Each has an on/off switch (turquoise = on, red = off). The assistant picks the matching ones for each request; nothing has to be selected by hand.
-          - **Chat memory:** the whole conversation is sent as context (recent turns word for word, older turns as a digest with the project's file list) instead of only its first 12,000 characters.
-          - **Plugins** (pill above the message box): GitHub, Google Drive, Gmail, Google Calendar, Discord, GitLab, Dropbox, Figma, Notion, Slack, Linear, Vercel, Canva, LinkedIn. GitHub signs in with the OAuth device flow; Google, Discord, GitLab and Dropbox with OAuth 2.0 + PKCE; the others with an access token. The app ships no OAuth client IDs: you enter your own client ID once, or paste a token. After GitHub is connected you can pick a repository to start a new project in, open and edit its files, or upgrade the project it holds. For the other services only the connection is built so far; the assistant is told the account is connected but cannot read or change its data yet.
-          - **Themes and wallpapers:** 144 new themes in 13 families (plus the 24 earlier ones), 8 picture wallpapers (nature, anime, pets, majestic), 10 gradient wallpapers, or your own picture from the gallery. The chat backdrop is redrawn as soft 3D glass bubbles that appear, fade and reappear elsewhere.
-          - **Navigation:** arrows to jump to the first or the latest message; the chat stops pulling you down while you read earlier text during a reply. Tap the chat name at the top to rename it in place.
-          - **Menus:** the Linux/MCP/Sketchware centre, the cloud CLI agents, the Mahdi editor and the app emulator no longer have rows in Settings or the tools sheet. Ask in the chat ("open the editor") or the assistant opens them when a task needs one. The Surface, Card style, Backdrop and Motion theme options were removed.
+          - **Repository editing that commits:** link a GitHub repository in Plugins ("Upgrade the project it holds"), then write the request in the chat. The agent lists the repository, picks and reads the files the change needs, writes the edits (whole files, search/replace patches, copies, deletions), checks them before saving (truncated or placeholder content, JSON / XML / YAML syntax, unbalanced brackets, a file changed without being read), corrects what it finds, and makes one real commit. The reply links to the commit. Send `/unlink` to stop editing the repository.
+          - **Build watch and self-repair:** after the commit the agent waits for the repository's own GitHub Actions run. If it fails, it reads the failing log, repairs the change and commits again (up to two rounds). A workflow that was already failing before the change is reported and left alone.
+          - **Lessons:** each mistake the agent corrects is stored on the device as a short rule and is given to the model again on later requests of the same kind.
+          - **Works in the background:** a running task keeps going when you leave the app or lock the screen. An ongoing notification shows the current step with a stop button, and a second notification tells you when the task finished and opens its chat.
+          - **Glass dialogs:** every dialog and sheet of the app is drawn by one helper (`ThemeWrapper`): translucent tinted panel, rounded corners, light rim, entrance animation, text recoloured to stay readable on the active theme.
+          - **Plugins:** the repository menu is a set of cards with a description each; GitHub errors show the server's sentence instead of the raw response. Links inside chat messages open in the browser.
+          - **How this was checked:** unit tests on a JVM; the repository agent was run against GitHub with scripted model replies (file creation, patching, deletion, a build broken on purpose and repaired); the dialogs and the background task were exercised on an Android 11 emulator. The agent's result with a real model depends on that model.
           - Not tested on a physical phone by the build pipeline: the checks run on an Android 11 x86_64 emulator.
 
           ### Direct APK Downloads
@@ -177,10 +177,10 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: بطاقة خطة تفاعلية تُعلَّم خطواتها أثناء الرد، 304 مهارة بمفتاح تشغيل/إيقاف لكل واحدة يختار منها الذكاء تلقائيًا، "
-              "ذاكرة تحمل المحادثة كاملة، قائمة إضافات (GitHub بتسجيل OAuth واختيار المستودع، وGoogle Drive وFigma وNotion وغيرها)، "
-              "144 مظهرًا جديدًا وخلفيات صور وفقاعات ثلاثية الأبعاد، أسهم للانتقال لأول وآخر رسالة، وتعديل اسم المحادثة من الأعلى. "
-              "الإضافات تحتاج Client ID خاصًّا بك أو رمز وصول؛ التطبيق لا يحتوي على معرّفات OAuth جاهزة."
+              f"HEROESGPT v{ver}: وكيل يعدّل مستودع GitHub المرتبط ويحفظ التعديل فعليًا (commit) مع رابط الحفظ، "
+              "يراجع ما كتبه قبل الحفظ ويصحّحه، ويراقب البناء على GitHub ويصلح الخطأ إن فشل، ويحتفظ بدروس من أخطائه. "
+              "المهام الطويلة تستمر في الخلفية مع إشعار فيه زر إغلاق وإشعار عند الانتهاء. "
+              "كل النوافذ والقوائم بمظهر زجاجي موحّد. جودة التعديل تعتمد على نموذج الذكاء المختار."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

@@ -974,6 +974,22 @@ final class RepoEdits {
     }
 
     /** "/unlink" (or "/فصل"): stop applying chat messages to the linked repository. */
+    /**
+     * The Git mode a written file gets. A file that exists keeps its mode, so an executable script
+     * stays executable; a new file that starts with a shebang line is created executable.
+     */
+    static String fileMode(String existingMode, String content) {
+        if ("100755".equals(existingMode)) return "100755";
+        if (existingMode != null && !existingMode.isEmpty()) return "100644";
+        return content != null && content.startsWith("#!") ? "100755" : "100644";
+    }
+
+    /** A single word that stands for one repository in the lesson book. */
+    static String repoTag(String repo) {
+        if (repo == null) return "repo_";
+        return "repo_" + repo.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+    }
+
     static boolean isUnlinkCommand(String text) {
         if (text == null) return false;
         String t = text.trim().toLowerCase(Locale.ROOT);

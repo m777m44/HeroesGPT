@@ -3,6 +3,7 @@ package com.heroes.gpt;
 import android.content.Context;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -123,7 +124,7 @@ final class RepoAgent {
 
     /** A word that stands for one repository in the lesson book. */
     static String repoTag(String repo) {
-        return "repo_" + repo.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+        return RepoEdits.repoTag(repo);
     }
 
     /** @param branch the branch to edit, or null for the repository's default branch */
@@ -145,10 +146,13 @@ final class RepoAgent {
             final Github.Tree tree = Github.tree(token, repo, branch);
             final Map<String, Long> sizes = new LinkedHashMap<>();
             final Map<String, String> shas = new LinkedHashMap<>();
+            final Map<String, String> modes = new HashMap<>();
             for (Github.GFile f : tree.files) {
-                if ("dir".equals(f.type)) continue;
+                // folders, symbolic links and submodules are not editable text
+                if (!"file".equals(f.type)) continue;
                 sizes.put(f.path, f.size);
                 shas.put(f.path, f.sha);
+                modes.put(f.path, f.mode);
             }
             final Set<String> treePaths = new HashSet<>(sizes.keySet());
             final String listing = RepoEdits.compactTree(sizes, request, 14_000);
@@ -255,7 +259,7 @@ final class RepoAgent {
             listener.onStatus(ar ? "أحفظ " + changes.size() + " ملف في GitHub…"
                     : "Committing " + changes.size() + " file(s) to GitHub…");
             checkStop();
-            Github.CommitResult commit = commit(token, repo, tree.branch, changes, treePaths,
+            Github.CommitResult commit = commit(token, repo, tree.branch, changes, treePaths, modes,
                     commitMessage, request);
             String firstSha = commit.commitSha;
             String lastSha = commit.commitSha;
@@ -328,7 +332,7 @@ final class RepoAgent {
                     fix = review(ctx, provider, system, request, fix, originals, treePaths, reader, listener, ar,
                             notes);
                     checkStop();
-                    Github.CommitResult again = commit(token, repo, tree.branch, fix, treePaths,
+                    Github.CommitResult again = commit(token, repo, tree.branch, fix, treePaths, modes,
                             fixParsed.commitMessage.isEmpty() ? "Fix the build after the previous change" : fixParsed.commitMessage,
                             request);
                     lastSha = again.commitSha;
@@ -644,6 +648,7 @@ final class RepoAgent {
 
     private static Github.CommitResult commit(String token, String repo, String branch,
                                               List<RepoEdits.Change> changes, Set<String> treePaths,
+                                              Map<String, String> modes,
                                               String message, String request) throws Exception {
         List<Github.Entry> files = new ArrayList<>();
         List<String> deletes = new ArrayList<>();
@@ -654,6 +659,11 @@ final class RepoAgent {
                 Github.Entry e = new Github.Entry();
                 e.path = c.path;
                 e.content = c.content;
+                // An executable script must stay executable: the Git API writes the mode it is given.
+                String before = modes.get(c.path);
+                if (before == null && c.copyFrom != null && !c.copyFrom.isEmpty()) before = modes.get(c.copyFrom);
+                e.mode = RepoEdits.fileMode(before, c.content);
+                modes.put(c.path, e.mode);
                 files.add(e);
             }
         }

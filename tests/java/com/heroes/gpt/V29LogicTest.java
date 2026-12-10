@@ -32,6 +32,7 @@ public class V29LogicTest {
         reviewLoop();
         lessons();
         taskStatus();
+        commands();
         if (!failures.isEmpty()) {
             for (String f : failures) System.err.println("FAILED: " + f);
             throw new AssertionError(failures.size() + " of " + checks + " checks failed");
@@ -461,6 +462,21 @@ public class V29LogicTest {
             check(LessonBook.ruleFor(code, "java").length() > 20, "rule text for " + code);
         }
         check(LessonBook.ruleFor("PATCH", "java").isEmpty(), "no generic rule for a failed patch");
+    }
+
+    private static void commands() {
+        check(RepoEdits.isUnlinkCommand("/unlink") && RepoEdits.isUnlinkCommand("  /UNLINK  ") && RepoEdits.isUnlinkCommand("/detach"), "unlink command");
+        check(RepoEdits.isUnlinkCommand("/فصل") && RepoEdits.isUnlinkCommand("/إلغاء الربط") && RepoEdits.isUnlinkCommand("/الغاء الربط"), "Arabic unlink command");
+        check(!RepoEdits.isUnlinkCommand(null) && !RepoEdits.isUnlinkCommand("") && !RepoEdits.isUnlinkCommand("unlink")
+                && !RepoEdits.isUnlinkCommand("/unlink the old import in Main.java"), "a request that mentions unlink is not the command");
+        check(RepoEdits.repoTag("m777m44/Heroes-GPT.app").equals("repo_m777m44_heroes_gpt_app"), "repository tag is one word");
+        check(RepoEdits.repoTag("a/b").equals(RepoEdits.repoTag("A/B")) && !RepoEdits.repoTag("a/b").equals(RepoEdits.repoTag("a/c")), "repository tag ignores case only");
+        check(RepoEdits.repoTag(null).equals("repo_"), "repository tag of nothing");
+        check(RepoEdits.fileMode("100755", "echo hi\n").equals("100755"), "an executable file stays executable");
+        check(RepoEdits.fileMode("100644", "#!/bin/sh\n").equals("100644"), "an ordinary file stays ordinary");
+        check(RepoEdits.fileMode(null, "#!/usr/bin/env bash\nset -e\n").equals("100755") && RepoEdits.fileMode("", "#!/bin/sh\n").equals("100755"),
+                "a new script is created executable");
+        check(RepoEdits.fileMode(null, "class A {}\n").equals("100644") && RepoEdits.fileMode(null, null).equals("100644"), "a new source file is ordinary");
     }
 
     private static void taskStatus() {
