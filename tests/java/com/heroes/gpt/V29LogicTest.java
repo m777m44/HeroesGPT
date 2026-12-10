@@ -189,6 +189,23 @@ public class V29LogicTest {
                 "=== PATCH: other.txt ===\n<<<<<<< SEARCH\na\n=======\nb\n>>>>>>> REPLACE\n=== END ===\n").changes, originals);
         check(unknown.get(0).error != null && unknown.get(0).error.contains("not read"), "patch of an unread file is refused");
 
+        // The file is read afterwards: the same patch is retried on the real content.
+        check(unknown.get(0).pending != null, "the patch of an unread file is kept for a retry");
+        Map<String, String> later = new HashMap<>(originals);
+        later.put("other.txt", "a\nz\n");
+        RepoEdits.Change retry = new RepoEdits.Change();
+        retry.path = "other.txt";
+        retry.patch = unknown.get(0).pending;
+        List<RepoEdits.Change> retried = RepoEdits.resolve(unknown, Arrays.asList(retry), later);
+        check(retried.size() == 1 && retried.get(0).error == null && retried.get(0).content.equals("b\nz\n"),
+                "retry after reading applies the patch");
+        Map<String, String> justRead = new LinkedHashMap<>();
+        justRead.put("src/B.java", "class B { int keep; }\n");
+        String unseenPrompt = RepoEdits.fixPrompt("req", new ArrayList<RepoEdits.Problem>(),
+                Arrays.asList(file("src/B.java", "class B { }\n")), later, null, justRead);
+        check(unseenPrompt.contains("CURRENT REPOSITORY CONTENT OF src/B.java") && unseenPrompt.contains("int keep"),
+                "a file changed without being read is shown in the correction prompt");
+
         List<RepoEdits.Change> noSource = RepoEdits.resolve(null, RepoEdits.parse("=== COPY: nothing.txt -> x.txt ===\n").changes, originals);
         check(noSource.get(0).error != null, "copy without a source is an error");
         check(has(RepoEdits.validate(noSource, originals, originals.keySet()), "COPY"), "copy error is a problem");
@@ -329,6 +346,15 @@ public class V29LogicTest {
         check(read.size() == 2 && read.get(0).endsWith("CalculatorEngine.java") && read.get(1).endsWith("themes.xml"),
                 "read list keeps only existing paths once: " + read);
         check(RepoEdits.parseReadList("READ: a\nREAD: b", new HashSet<>(Arrays.asList("a", "b")), 1).size() == 1, "read list limit");
+        Set<String> dotted = new HashSet<>(Arrays.asList(".github/workflows/build.yml", ".gitignore", "3d/model.js", "a.txt"));
+        List<String> dotRead = RepoEdits.parseReadList("READ: .github/workflows/build.yml\n- .gitignore\n1. 3d/model.js\n2) a.txt", dotted, 14);
+        check(dotRead.size() == 4 && dotRead.get(0).equals(".github/workflows/build.yml") && dotRead.get(2).equals("3d/model.js"),
+                "paths that start with a dot or a digit are kept: " + dotRead);
+        Set<String> rankKeys = RepoEdits.keywords("fix the JSON crash in the GitHub file browser");
+        check(RepoEdits.relevance("app/src/main/java/com/heroes/gpt/Github.java", rankKeys)
+                > RepoEdits.relevance("app/src/main/assets/keys.json", rankKeys), "a name match outranks a file-type match");
+        check(RepoEdits.relevance("app/src/Github.java", rankKeys) > RepoEdits.relevance(".ci-screens/10b-plugin-github.xml", rankKeys),
+                "source files outrank dumps in tool folders");
         List<String> picks = RepoEdits.fallbackPicks(large, "fix the calculator logic", 8);
         check(picks.size() == 8 && picks.get(0).contains("Calculator"), "fallback picks rank the relevant file first");
         check(RepoEdits.ext("a/b/C.Java").equals("java") && RepoEdits.ext("Makefile").isEmpty() && RepoEdits.ext(".gitignore").isEmpty(), "extensions");

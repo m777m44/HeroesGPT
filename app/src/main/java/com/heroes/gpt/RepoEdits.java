@@ -63,6 +63,8 @@ final class RepoEdits {
         String error;
         /** The PATCH follows a FILE block of the same path in the same reply. */
         boolean patchOnContent;
+        /** Hunks that could not be applied because the file had not been read; retried once it is. */
+        String pending;
     }
 
     static final class Parsed {
@@ -362,6 +364,7 @@ final class RepoEdits {
                 r.path = c.path;
                 if (start == null) {
                     r.error = "is patched but its current content was not read; read it first or send the whole file";
+                    r.pending = c.patch;
                 } else {
                     Patched p = applyPatch(start, c.patch);
                     if (p.error != null) {
@@ -457,19 +460,32 @@ final class RepoEdits {
             "go.mod", "index.html", "main.", "app.", "mainactivity", "strings.xml", "styles.xml", "themes.xml",
             "colors.xml", "activity_main.xml", "pom.xml", "makefile", "dockerfile"};
 
+    private static final Set<String> CODE_EXT = new HashSet<>(Arrays.asList(
+            "java", "kt", "kts", "js", "jsx", "ts", "tsx", "py", "dart", "swift", "go", "rs", "c", "h", "cpp", "cc",
+            "cs", "rb", "php", "html", "htm", "css", "scss", "vue", "svelte", "xml", "gradle", "sh", "sql"));
+
     /** Higher is more likely to matter for this request. */
     static int relevance(String path, Set<String> keys) {
         String lower = path.toLowerCase(Locale.ROOT);
         String name = lower.substring(lower.lastIndexOf('/') + 1);
+        int dot = name.lastIndexOf('.');
+        String stem = dot > 0 ? name.substring(0, dot) : name;
+        String ext = dot > 0 ? name.substring(dot + 1) : "";
+        String dir = lower.substring(0, lower.length() - name.length());
         int score = 0;
         for (String k : keys) {
-            if (name.contains(k)) score += 12;
-            else if (lower.contains(k)) score += 5;
+            if (stem.equals(k)) score += 20;
+            else if (stem.contains(k)) score += 12;
+            else if (dir.contains(k)) score += 4;
+            // A word that is only the file type ("json") says little about which file is meant.
+            else if (ext.equals(k)) score += 1;
         }
         for (String k : KEY_NAMES) if (name.startsWith(k) || name.equals(k)) { score += 6; break; }
+        if (CODE_EXT.contains(ext)) score += 2;
         if (lower.contains("/src/") || lower.startsWith("src/") || lower.startsWith("lib/")) score += 3;
         if (lower.contains("test")) score -= 2;
         if (lower.startsWith(".github/")) score -= 1;
+        else if (lower.startsWith(".") && lower.indexOf('/') > 0) score -= 6; // logs, dumps, tool folders
         int depth = 0;
         for (int i = 0; i < lower.length(); i++) if (lower.charAt(i) == '/') depth++;
         score -= Math.min(4, depth / 2);
@@ -545,7 +561,9 @@ final class RepoEdits {
         for (String raw : reply.replace("\r\n", "\n").split("\n")) {
             String t = raw.trim();
             if (t.isEmpty()) continue;
-            t = t.replaceFirst("^(?i)(read|file|path)\\s*[:：]\\s*", "").replaceFirst("^[-*•\\d.)\\s]+", "");
+            // Bullets and numbering go; a leading dot belongs to the path (".github/…").
+            t = t.replaceFirst("^(?:[-*•]\\s+|\\d+[.)]\\s+)", "")
+                    .replaceFirst("^(?i)(read|file|path)\\s*[:：]\\s*", "");
             for (String token : t.split("[\\s,;]+")) {
                 String p = cleanPath(token);
                 if (p.isEmpty()) continue;
@@ -1050,6 +1068,12 @@ final class RepoEdits {
      */
     static String fixPrompt(String request, List<Problem> problems, List<Change> current,
                             Map<String, String> originals, String ciReport) {
+        return fixPrompt(request, problems, current, originals, ciReport, null);
+    }
+
+    /** @param justRead repository content of files the model changed without having seen them */
+    static String fixPrompt(String request, List<Problem> problems, List<Change> current,
+                            Map<String, String> originals, String ciReport, Map<String, String> justRead) {
         StringBuilder sb = new StringBuilder();
         boolean ci = ciReport != null && !ciReport.isEmpty();
         if (ci) {
@@ -1084,6 +1108,20 @@ final class RepoEdits {
             sb.append("\n--- ").append(c.path).append(" ---\n").append(shown);
             if (!shown.endsWith("\n")) sb.append('\n');
             sb.append("--- END OF ").append(c.path).append(" ---\n");
+        }
+        if (justRead != null && !justRead.isEmpty()) {
+            sb.append("\nYou changed these files without having seen them. This is what the repository holds; "
+                    + "redo your change to each of them on top of this content so nothing that must stay is lost:\n");
+            for (Map.Entry<String, String> e : justRead.entrySet()) {
+                if (e.getValue().length() > budget) {
+                    sb.append("\n(").append(e.getKey()).append(" is too large to show; do not change it)\n");
+                    continue;
+                }
+                budget -= e.getValue().length();
+                sb.append("\n--- CURRENT REPOSITORY CONTENT OF ").append(e.getKey()).append(" ---\n").append(e.getValue());
+                if (!e.getValue().endsWith("\n")) sb.append('\n');
+                sb.append("--- END OF ").append(e.getKey()).append(" ---\n");
+            }
         }
         sb.append("\nSend the corrections in the same format (FILE, PATCH against the content shown above, DELETE, "
                 + "COPY, then the COMMIT line and === DONE ===). Send only what needs a correction.");

@@ -580,7 +580,13 @@ public class Github {
     private static HttpEntity httpEntity(String method, String path, String token, String body)
             throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(API + path).openConnection();
-        c.setRequestMethod(method);
+        try {
+            c.setRequestMethod(method);
+        } catch (java.net.ProtocolException unsupported) {
+            // An HTTP stack without PATCH: GitHub accepts the verb through this header on a POST.
+            c.setRequestMethod("POST");
+            c.setRequestProperty("X-HTTP-Method-Override", method);
+        }
         c.setConnectTimeout(15000);
         c.setReadTimeout(120000);
         c.setDoOutput(true);
@@ -748,7 +754,18 @@ public class Github {
         if (code == 422 && t.contains("fast")) {
             return "🔄 تعارض تحديث الفرع (fast-forward) — سيُعاد المحاولة تلقائيًا";
         }
-        if (code == 422) return "HTTP 422 — " + t.substring(0, Math.min(t.length(), 600));
+        // Only the server's own sentence is shown, never the raw response.
+        if (t.trim().startsWith("{")) {
+            try {
+                String m = new JSONObject(t).optString("message", "");
+                t = m;
+            } catch (Exception ignored) {
+                t = "";
+            }
+        } else if (t.trim().startsWith("<")) {
+            t = "";
+        }
+        if (code == 422) return "HTTP 422" + (t.isEmpty() ? "" : " — " + t.substring(0, Math.min(t.length(), 200)));
         if (code >= 500) return "🛠 خوادم GitHub مشغولة مؤقتًا (" + code + ") — سيُعاد المحاولة تلقائيًا";
         return "HTTP " + code + (t.isEmpty() ? "" : " — " + t.substring(0, Math.min(t.length(), 200)));
     }

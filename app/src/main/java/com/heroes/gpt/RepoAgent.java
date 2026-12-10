@@ -108,7 +108,8 @@ final class RepoAgent {
             return r.text;
         }
         checkStop();
-        if (r.partialText != null && r.partialText.contains(RepoEdits.FILE_OPEN)) {
+        if (r.partialText != null && (r.partialText.contains(RepoEdits.FILE_OPEN)
+                || r.partialText.contains(RepoEdits.PATCH_OPEN))) {
             if (badge != null && r.partialSlot != null) badge[0] = r.partialSlot.badge;
             return r.partialText;
         }
@@ -117,6 +118,17 @@ final class RepoAgent {
 
     static Result run(final Context ctx, final String repo, final String request, final String provider,
                       final Listener listener) {
+        return run(ctx, repo, null, request, provider, listener);
+    }
+
+    /** A word that stands for one repository in the lesson book. */
+    static String repoTag(String repo) {
+        return "repo_" + repo.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+    }
+
+    /** @param branch the branch to edit, or null for the repository's default branch */
+    static Result run(final Context ctx, final String repo, final String branch, final String request,
+                      final String provider, final Listener listener) {
         final boolean ar = AppLocale.isArabic(ctx);
         final boolean watch = ciWatch(ctx);
         final String[] titles = stepTitles(ar, watch);
@@ -130,7 +142,7 @@ final class RepoAgent {
             listener.onStep(titles, step);
             listener.onStatus(ar ? "أقرأ ملفات " + repo + "…" : "Reading the files of " + repo + "…");
             checkStop();
-            final Github.Tree tree = Github.tree(token, repo, null);
+            final Github.Tree tree = Github.tree(token, repo, branch);
             final Map<String, Long> sizes = new LinkedHashMap<>();
             final Map<String, String> shas = new LinkedHashMap<>();
             for (Github.GFile f : tree.files) {
@@ -167,8 +179,11 @@ final class RepoAgent {
                 listener.onStatus(ar ? "أختار الملفات التي يحتاجها التعديل (" + sizes.size() + " ملف)…"
                         : "Choosing the files this change needs (" + sizes.size() + " files)…");
                 try {
+                    // What worked in this repository before helps to choose the files now.
+                    String known = Lessons.block(ctx, request + " " + repoTag(repo), 4);
                     String sel = ask(ctx, provider, RepoEdits.selectSystem(),
-                            RepoEdits.selectPrompt(repo, listing, request), null, null);
+                            RepoEdits.selectPrompt(repo, listing, request)
+                                    + (known.isEmpty() ? "" : "\n\n" + known), null, null);
                     picks = RepoEdits.parseReadList(sel, treePaths, RepoEdits.MAX_READ_FILES);
                 } catch (Failed ignored) { }
                 if (picks.isEmpty()) picks = RepoEdits.fallbackPicks(sizes, request, 8);
@@ -201,7 +216,7 @@ final class RepoAgent {
 
             // 3) write
             listener.onStep(titles, step);
-            String lessonContext = request + " " + extensions(originals.keySet());
+            String lessonContext = request + " " + extensions(originals.keySet()) + " " + repoTag(repo);
             String lessons = Lessons.block(ctx, lessonContext, 6);
             String system = RepoEdits.editSystem(lessons);
             String prompt = RepoEdits.editPrompt(repo, tree.branch, listing, shown, copies, skipped, request);
@@ -226,7 +241,12 @@ final class RepoAgent {
 
             // 4) self-review: check, send problems back, check again
             listener.onStep(titles, step);
-            changes = review(ctx, provider, system, request, changes, originals, treePaths, listener, ar,
+            final Reader reader = paths -> {
+                Map<String, String> got = new LinkedHashMap<>();
+                readFiles(ctx, token, repo, paths, sizes, shas, got, new ArrayList<String>(), listener, ar);
+                return got;
+            };
+            changes = review(ctx, provider, system, request, changes, originals, treePaths, reader, listener, ar,
                     notes);
             res.stepsDone = ++step;
 
@@ -262,7 +282,8 @@ final class RepoAgent {
                                             + (healedError.isEmpty() ? "an error in the changed files" : healedError)
                                             + " — check for this before committing.");
                         }
-                        if (ci.state == CiOutcome.PASSED || ci.state == CiOutcome.NONE) res.stepsDone = step + 1;
+                        if (ci.state == CiOutcome.PASSED || ci.state == CiOutcome.NONE
+                                || ci.state == CiOutcome.PREEXISTING) res.stepsDone = step + 1;
                         break;
                     }
                     if (heals >= MAX_HEAL_ROUNDS) {
@@ -304,7 +325,7 @@ final class RepoAgent {
                         ciLine = ci.line(ar, heals);
                         break;
                     }
-                    fix = review(ctx, provider, system, request, fix, originals, treePaths, listener, ar,
+                    fix = review(ctx, provider, system, request, fix, originals, treePaths, reader, listener, ar,
                             notes);
                     checkStop();
                     Github.CommitResult again = commit(token, repo, tree.branch, fix, treePaths,
@@ -322,6 +343,19 @@ final class RepoAgent {
                 }
             }
 
+            if (res.stepsDone >= titles.length) {
+                // A change that went through: remember which files such a request touches here.
+                StringBuilder touched = new StringBuilder();
+                int n = 0;
+                for (RepoEdits.Change c : changes) {
+                    if (n++ >= 4) { touched.append(", …"); break; }
+                    touched.append(n > 1 ? ", " : "").append(c.path);
+                }
+                String shortRequest = request.replaceAll("\\s+", " ").trim();
+                if (shortRequest.length() > 80) shortRequest = shortRequest.substring(0, 80) + "…";
+                Lessons.add(ctx, LessonBook.PATTERN, repoTag(repo),
+                        "In " + repo + " the request \"" + shortRequest + "\" was done by changing " + touched + ".");
+            }
             res.ok = true;
             res.markdown = successText(ar, repo, tree.branch, firstSha, lastSha, commitMessage, changes,
                     before, ciLine, notes.toString());
@@ -494,9 +528,14 @@ final class RepoAgent {
      * The self-review loop: run the checks, send what failed back to the model, apply its
      * corrections and check again. Blocking problems that survive every round stop the commit.
      */
+    /** Reads files of the repository that turned out to be needed after the first reading. */
+    private interface Reader {
+        Map<String, String> read(List<String> paths) throws Exception;
+    }
+
     private static List<RepoEdits.Change> review(Context ctx, String provider, String system, String request,
                                                  List<RepoEdits.Change> changes, Map<String, String> originals,
-                                                 Set<String> treePaths, Listener listener, boolean ar,
+                                                 Set<String> treePaths, Reader reader, Listener listener, boolean ar,
                                                  StringBuilder notes)
             throws Stopped, Failed {
         List<RepoEdits.Change> current = changes;
@@ -506,9 +545,50 @@ final class RepoAgent {
             listener.onStatus(ar ? "أراجع " + current.size() + " ملف قبل الحفظ…"
                     : "Checking " + current.size() + " file(s) before committing…");
             List<RepoEdits.Problem> problems = RepoEdits.validate(current, originals, treePaths);
+
+            // The model changed files it had not been given: read them now. A patch is retried on
+            // the real content; a full replacement is shown next to it and asked about once.
+            Map<String, String> justRead = new LinkedHashMap<>();
+            List<String> unseen = new ArrayList<>();
+            for (RepoEdits.Change c : current) {
+                boolean notRead = c.pending != null;
+                for (RepoEdits.Problem p : problems) if (p.path.equals(c.path) && "NOT_READ".equals(p.code)) notRead = true;
+                if (notRead && treePaths.contains(c.path) && !originals.containsKey(c.path) && unseen.size() < 8) {
+                    unseen.add(c.path);
+                }
+            }
+            if (!unseen.isEmpty() && reader != null) {
+                Map<String, String> got = null;
+                try {
+                    got = reader.read(unseen);
+                } catch (Stopped s) {
+                    throw s;
+                } catch (Exception ignored) { }
+                if (got != null && !got.isEmpty()) {
+                    originals.putAll(got);
+                    List<RepoEdits.Change> retry = new ArrayList<>();
+                    for (RepoEdits.Change c : current) {
+                        if (!got.containsKey(c.path)) continue;
+                        if (c.pending != null) {
+                            RepoEdits.Change again = new RepoEdits.Change();
+                            again.path = c.path;
+                            again.patch = c.pending;
+                            retry.add(again);
+                        } else {
+                            justRead.put(c.path, got.get(c.path));
+                        }
+                    }
+                    if (!retry.isEmpty()) current = RepoEdits.resolve(current, retry, originals);
+                    problems = RepoEdits.validate(current, originals, treePaths);
+                    for (String p : justRead.keySet()) {
+                        problems.add(new RepoEdits.Problem(p, "NOT_READ", "was replaced without its current content "
+                                + "having been read; that content is shown below", true));
+                    }
+                }
+            }
             // Soft problems are only worth one question.
             List<RepoEdits.Problem> toSend = new ArrayList<>();
-            for (RepoEdits.Problem p : problems) if (!p.soft || round == 1) toSend.add(p);
+            for (RepoEdits.Problem p : problems) if (!p.soft || round == 1 || justRead.containsKey(p.path)) toSend.add(p);
             if (toSend.isEmpty()) {
                 for (String code : fixedCodes) {
                     String[] parts = code.split(":", 2);
@@ -531,7 +611,7 @@ final class RepoAgent {
             listener.onStatus(ar ? "وجدتُ " + toSend.size() + " مشكلة. أصحّحها (جولة " + round + ")…"
                     : "Found " + toSend.size() + " problem(s). Correcting (round " + round + ")…");
             String reply = askComplete(ctx, provider, system,
-                    RepoEdits.fixPrompt(request, toSend, current, originals, null), listener, ar, null);
+                    RepoEdits.fixPrompt(request, toSend, current, originals, null, justRead), listener, ar, null);
             List<RepoEdits.Change> fix = cleanedKeepSame(RepoEdits.parse(reply).changes, treePaths);
             // A file with a bad path cannot be corrected under the same key: drop it.
             List<RepoEdits.Change> kept = new ArrayList<>();
@@ -605,8 +685,8 @@ final class RepoAgent {
                             + (heals > 0 ? (ar ? " بعد " + heals + " محاولة إصلاح" : " after " + heals + " repair attempt(s)") : "")
                             + (url.isEmpty() ? "" : "\n" + url);
                 case PREEXISTING:
-                    return (ar ? "🧪 البناء على GitHub: ❌ يفشل (" + name + ")، وكان يفشل قبل هذا التعديل أيضًا، فلم أحاول إصلاحه."
-                            : "🧪 Build on GitHub: ❌ failing (" + name + "); it was already failing before this change, so no repair was attempted.")
+                    return (ar ? "🧪 البناء على GitHub: المسار «" + name + "» يفشل، وكان يفشل قبل هذا التعديل أيضًا، فلم أحاول إصلاحه. بقية المسارات نجحت."
+                            : "🧪 Build on GitHub: the workflow \"" + name + "\" is failing, as it already was before this change, so no repair was attempted. The other workflows passed.")
                             + (url.isEmpty() ? "" : "\n" + url);
                 case RUNNING:
                     return (ar ? "🧪 البناء على GitHub: ⏳ ما زال يعمل بعد 12 دقيقة" : "🧪 Build on GitHub: ⏳ still running after 12 minutes")
@@ -615,8 +695,8 @@ final class RepoAgent {
                     return ar ? "🧪 البناء على GitHub: تعذّرت قراءة حالته (قد لا يملك الرمز صلاحية Actions)."
                             : "🧪 Build on GitHub: its state could not be read (the token may lack the Actions permission).";
                 default:
-                    return ar ? "🧪 لا يوجد في المستودع مسار بناء (workflow) يعمل عند الحفظ، فلم يُختبر التعديل آليًا."
-                            : "🧪 The repository has no workflow that runs on a commit, so the change was not tested automatically.";
+                    return ar ? "🧪 لم يبدأ أي مسار بناء (workflow) على GitHub لهذا الحفظ، فلم يُختبر التعديل آليًا."
+                            : "🧪 No workflow started on GitHub for this commit, so the change was not tested automatically.";
             }
         }
     }
@@ -626,6 +706,7 @@ final class RepoAgent {
         CiOutcome out = new CiOutcome();
         long start = System.currentTimeMillis();
         List<Github.RunInfo> runs = new ArrayList<>();
+        Set<String> baseFailing = null;
         int errors = 0;
         while (true) {
             checkStop();
@@ -644,33 +725,47 @@ final class RepoAgent {
             }
             boolean allDone = true;
             Github.RunInfo failed = null;
+            Github.RunInfo oldFailure = null;
             Github.RunInfo any = runs.get(0);
             for (Github.RunInfo r : runs) {
-                if (!"completed".equals(r.status)) allDone = false;
-                else if (failed == null && ("failure".equals(r.conclusion) || "startup_failure".equals(r.conclusion)
-                        || "timed_out".equals(r.conclusion))) failed = r;
+                if (!"completed".equals(r.status)) { allDone = false; continue; }
+                if (!("failure".equals(r.conclusion) || "startup_failure".equals(r.conclusion)
+                        || "timed_out".equals(r.conclusion))) continue;
+                // A workflow that was already red before this change is not ours to repair, and it
+                // must not hide the result of the others.
+                if (baseFailing == null) {
+                    baseFailing = new HashSet<>();
+                    if (baseSha != null && !baseSha.isEmpty() && !baseSha.equals(sha)) {
+                        try {
+                            for (Github.RunInfo b : Github.runsForCommit(token, repo, baseSha)) {
+                                if ("failure".equals(b.conclusion) || "startup_failure".equals(b.conclusion)
+                                        || "timed_out".equals(b.conclusion)) baseFailing.add(b.name);
+                            }
+                        } catch (Exception ignored) { }
+                    }
+                }
+                if (baseFailing.contains(r.name)) {
+                    if (oldFailure == null) oldFailure = r;
+                } else if (failed == null) {
+                    failed = r;
+                }
             }
             if (failed != null) {
                 out.name = failed.name;
                 out.url = failed.url;
                 out.failedRunId = failed.id;
                 out.state = CiOutcome.FAILED;
-                // A workflow that was already red before this change is not ours to repair.
-                if (baseSha != null && !baseSha.isEmpty() && !baseSha.equals(sha)) {
-                    try {
-                        for (Github.RunInfo b : Github.runsForCommit(token, repo, baseSha)) {
-                            if (b.name.equals(failed.name) && "failure".equals(b.conclusion)) {
-                                out.state = CiOutcome.PREEXISTING;
-                                break;
-                            }
-                        }
-                    } catch (Exception ignored) { }
-                }
                 return out;
             }
             if (allDone) {
-                out.state = CiOutcome.PASSED;
-                out.url = any.url;
+                if (oldFailure != null) {
+                    out.state = CiOutcome.PREEXISTING;
+                    out.name = oldFailure.name;
+                    out.url = oldFailure.url;
+                } else {
+                    out.state = CiOutcome.PASSED;
+                    out.url = any.url;
+                }
                 return out;
             }
             if (waited > CI_WAIT_MS) {
