@@ -1,10 +1,10 @@
 {
-  "versionCode": 29,
-  "versionName": "29.0.0",
-  "tag": "v29.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v29.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v29.0.0/HeroesGPT-v29.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v29.0.0.apk",
-  "sha256": "9d80b34f5424cc44814f1b21d21f2a2f39b45814c1592a0d9ad360d10deef951",
-  "notes": "HEROESGPT v29.0.0: وكيل يعدّل مستودع GitHub المرتبط ويحفظ التعديل فعليًا (commit) مع رابط الحفظ، يراجع ما كتبه قبل الحفظ ويصحّحه، ويراقب البناء على GitHub ويصلح الخطأ إن فشل، ويحتفظ بدروس من أخطائه. المهام الطويلة تستمر في الخلفية مع إشعار فيه زر إغلاق وإشعار عند الانتهاء. كل النوافذ والقوائم بمظهر زجاجي موحّد. جودة التعديل تعتمد على نموذج الذكاء المختار."
+  "versionCode": 30,
+  "versionName": "30.0.0",
+  "tag": "v30.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v30.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v30.0.0/HeroesGPT-v30.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v30.0.0.apk",
+  "sha256": "07a901e7f4465e12be1711026a9eb8a1ecb4bf1680a272928c661bd025233e06",
+  "notes": "HEROESGPT v30.0.0: تسجيل الدخول للخدمات عبر Chrome Custom Tabs مع عودة تلقائية للتطبيق (heroesgpt://oauth/callback)، وحالة «تم الربط» مع تعطيل زر الربط. نشر مباشر على Netlify و Cloudflare و Render و Supabase بدل Vercel. توليد أيقونة متكيفة للتطبيق (مقدمة وخلفية وأحادية اللون) من الاسم والوصف قبل البناء. مراجعة ذاتية للمشروع قبل البناء وإصلاح تلقائي عند فشل البناء. رفع المشاريع الكبيرة مع تقدّم ظاهر وانتظار حدود GitHub. ذاكرة طويلة المدى بين المحادثات، وأدوات مخفية للوكيل (خدمات، نشر، MCP، أدوات مخصصة). الخدمات الجديدة تحتاج مفتاحًا أو Client ID يضيفه المستخدم، وجودة النتائج تعتمد على نموذج الذكاء المختار."
 }
