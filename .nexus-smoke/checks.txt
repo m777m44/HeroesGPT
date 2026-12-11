@@ -1,6 +1,6 @@
-home_settings_gear=0
-home_heroes_all=0
-home_nexus_auto=0
+home_settings_gear=1
+home_heroes_all=1
+home_nexus_auto=1
 home_hidden_hub=0
 sidebar_hidden_hub=0
 settings_keys_row=0
@@ -12,6 +12,6 @@ ota_updater_screen=0
 models_screen=0
 kilo_model=0
 live_model_test=0
-model_activation=0
+model_activation=1
 background_vault_bundled=0
 crash_lines=0
