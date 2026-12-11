@@ -332,6 +332,21 @@ public final class SandboxScript {
         return sb.toString();
     }
 
+    /** Resolve a generated project file without following a symlink out of the workspace. */
+    public static java.io.File workspaceFile(java.io.File workspace, String name) throws java.io.IOException {
+        String relative = safeRelativePath(name);
+        if (relative == null || relative.equals(".heroes") || relative.startsWith(".heroes/"))
+            throw new java.io.IOException("Invalid or reserved workspace path");
+        java.io.File root = workspace.getCanonicalFile();
+        java.io.File dest = new java.io.File(root, relative).getCanonicalFile();
+        if (!dest.getPath().startsWith(root.getPath() + java.io.File.separator))
+            throw new java.io.IOException("Workspace path escapes through a link");
+        java.io.File reserved = new java.io.File(root, ".heroes");
+        if (dest.equals(reserved) || dest.getPath().startsWith(reserved.getPath() + java.io.File.separator))
+            throw new java.io.IOException("Workspace path points into reserved control directory");
+        return dest;
+    }
+
     /**
      * Sanitises a project-relative path coming from a generated file name so it can
      * never escape the sandbox workspace. Returns null when nothing usable is left.

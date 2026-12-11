@@ -373,11 +373,19 @@ public final class LinuxSandbox {
         }
         File ws = workspaceDir(c);
         File ctl = new File(ws, ".heroes");
-        ctl.mkdirs();
         String tag = Long.toString(System.nanoTime(), 36);
         File userScript = new File(ctl, "run_" + tag + ".sh");
         File boot = new File(ctl, "boot_" + tag + ".sh");
+        boolean controlReady = false;
         try {
+            // A prior user script can create links. Never follow a control-directory link
+            // or allow generated project files to escape /workspace into app-private files.
+            File root = ws.getCanonicalFile();
+            if (!ctl.getCanonicalFile().equals(new File(root, ".heroes")))
+                throw new java.io.IOException("Reserved control directory is a symbolic link");
+            if (!ctl.isDirectory() && !ctl.mkdirs())
+                throw new java.io.IOException("Cannot create sandbox control directory");
+            controlReady = true;
             materialise(ws, files);
             String body = script == null ? "" : script.replace("\r\n", "\n").replace('\r', '\n');
             writeExecutable(userScript, body.endsWith("\n") ? body : body + "\n");
@@ -395,8 +403,10 @@ public final class LinuxSandbox {
             res.elapsedMs = System.currentTimeMillis() - t0;
             return res;
         } finally {
-            try { userScript.delete(); } catch (Throwable ignored) { }
-            try { boot.delete(); } catch (Throwable ignored) { }
+            if (controlReady) {
+                try { userScript.delete(); } catch (Throwable ignored) { }
+                try { boot.delete(); } catch (Throwable ignored) { }
+            }
         }
     }
 
@@ -405,9 +415,12 @@ public final class LinuxSandbox {
         for (Map.Entry<String, String> e : files.entrySet()) {
             String rel = SandboxScript.safeRelativePath(e.getKey());
             if (rel == null || rel.startsWith(".heroes")) continue;
-            File dst = new File(ws, rel);
+            File dst = SandboxScript.workspaceFile(ws, rel);
             File parent = dst.getParentFile();
-            if (parent != null && !parent.exists()) parent.mkdirs();
+            if (parent != null && !parent.exists() && !parent.mkdirs())
+                throw new java.io.IOException("Cannot create workspace directory: " + rel);
+            // Check again after creating parents, before writing.
+            dst = SandboxScript.workspaceFile(ws, rel);
             String content = e.getValue() == null ? "" : e.getValue();
             writeText(dst, content);
             String low = rel.toLowerCase(Locale.US);
