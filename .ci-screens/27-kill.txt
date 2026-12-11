@@ -1,4 +1,4 @@
-pid before kill: 6164
-kill: unknown pid '6164'
+pid before kill: 6138
+kill: unknown pid '6138'
 run-as could not end the process; using su
-pid after kill: 6251 waited=3s
+pid after kill: 6223 waited=3s
