@@ -16,7 +16,7 @@ public final class RelayOptionalFallbackTest {
         String optional = RelayOptionalFallback.run(true, () -> false, () -> {
             throw new Exception("Puter silent fallback: not_signed_in");
         });
-        check(optional == null && relay.attempted == 2 && relay.lastKind == NetworkFailure.Kind.DNS,
+        check(optional == null && relay.attempted == 5 && relay.sameProviderRetries == 3 && relay.lastKind == NetworkFailure.Kind.DNS,
                 "invalid Puter session cannot hide the real relay failure");
         String message = RelayFailureMessage.format(relay.attempted, relay.total, relay.skipped,
                 relay.limited, relay.mainKind(), true);

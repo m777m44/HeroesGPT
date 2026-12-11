@@ -35,8 +35,10 @@ public final class RelayImprovementsTest {
             t.now[0] += 120_000L;
             throw new java.net.UnknownHostException("secret.example");
         }, hooks);
-        check(attempts[0] == 2 && failed.attempted == 2 && !failed.limited
-                && failed.mainKind() == NetworkFailure.Kind.DNS, "all candidates tried and classified");
+        // v32: the first provider is retried three times; the second failure of the same kind
+        // makes the network the suspect, so that one is tried once.
+        check(attempts[0] == 5 && failed.attempted == 5 && failed.sameProviderRetries == 3 && !failed.limited
+                && failed.mainKind() == NetworkFailure.Kind.DNS, "all candidates tried and classified: " + attempts[0]);
 
         String explanation = RelayFailureMessage.format(failed.attempted, failed.total, failed.skipped,
                 failed.limited, failed.mainKind(), true);

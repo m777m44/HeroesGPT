@@ -223,7 +223,7 @@ public final class PluginsSheet {
         if (on) {
             String who = user.isEmpty() || "connected".equals(user) ? "" : " · " + user;
             String repo = "github".equals(p.id) ? Stores.setting(act, "gh_repo") : "";
-            status.setText("✅ " + AppLocale.t(act, "Connected", "متصل") + who + (repo.isEmpty() ? "" : " · " + repo));
+            status.setText(AppLocale.t(act, "Connected", "متصل") + " ✅" + who + (repo.isEmpty() ? "" : " · " + repo));
             status.setTextColor(GlowSwitch.ON_COLOR);
         } else {
             status.setText(AppLocale.isArabic(act) ? p.descAr : p.descEn);
@@ -311,6 +311,27 @@ public final class PluginsSheet {
             return;
         }
 
+        // --- v32: Google services: the phone's own account list, nothing to type ---
+        if (PluginCatalog.isGoogle(p.id)) {
+            box.addView(label(act, AppLocale.t(act, "GOOGLE ACCOUNT", "حساب Google")));
+            box.addView(note(act, AppLocale.t(act,
+                    "Choose one of the Google accounts on this phone and approve the access. "
+                            + "There is nothing to type or paste in the app.",
+                    "اختر أحد حسابات Google الموجودة على هذا الهاتف ثم وافق على الصلاحية. "
+                            + "لا شيء تكتبه أو تلصقه داخل التطبيق.")));
+            box.addView(note(act, AppLocale.isArabic(act) ? p.descAr : p.descEn));
+            box.addView(button(act, AppLocale.t(act, "Sign in with Google", "تسجيل الدخول عبر Google"), true, v -> {
+                if (ref[0] != null) ref[0].dismiss();
+                try {
+                    GoogleSignInActivity.start(act, p.id);
+                } catch (Throwable t) {
+                    toast(act, errorText(act, t));
+                }
+            }));
+            ref[0] = panelDialog(act, dialogTitle, box, null, null, null);
+            return;
+        }
+
         // --- OAuth sign-in ---
         if (p.oauth()) {
             box.addView(label(act, AppLocale.t(act, "SIGN IN WITH OAUTH 2.0", "تسجيل الدخول عبر OAuth 2.0")));
@@ -327,26 +348,6 @@ public final class PluginsSheet {
                     "يحتاج Client ID سجّلته لدى " + p.name + " مع عنوان إعادة التوجيه التالي:\n"
                             + PluginCatalog.redirectFor(p)
                             + "\nتُفتح صفحة الدخول في تبويب متصفح آمن (Chrome Custom Tab).")));
-            if (p.authUrl.contains("accounts.google.com")) {
-                // Google accepts a custom-scheme redirect only for a client of type "Android",
-                // which is tied to the package name and the signing certificate.
-                final String sha1 = OAuthClient.signingSha1(act);
-                TextView g = note(act, AppLocale.t(act,
-                        "In Google Cloud create an OAuth client of type Android with:\nPackage name: "
-                                + act.getPackageName() + "\nSHA-1: " + (sha1.isEmpty() ? "(could not be read)" : sha1)
-                                + "\nand enable the API you need. Tap here to copy the SHA-1.",
-                        "في Google Cloud أنشئ OAuth client من نوع Android بالقيم:\nPackage name: "
-                                + act.getPackageName() + "\nSHA-1: " + (sha1.isEmpty() ? "(تعذّرت قراءته)" : sha1)
-                                + "\nوفعّل الـ API المطلوب. اضغط هنا لنسخ الـ SHA-1."));
-                g.setTextIsSelectable(false);
-                g.setOnClickListener(v -> {
-                    if (sha1.isEmpty()) return;
-                    ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("SHA-1", sha1));
-                    toast(act, AppLocale.t(act, "SHA-1 copied", "تم نسخ SHA-1"));
-                });
-                box.addView(g);
-            }
             final EditText client = field(act, "Client ID", false);
             client.setText(OAuthClient.clientId(act, p.id));
             box.addView(client);

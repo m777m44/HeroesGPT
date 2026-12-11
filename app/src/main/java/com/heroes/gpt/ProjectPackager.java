@@ -732,7 +732,7 @@ public final class ProjectPackager {
     }
 
     private static HttpURLConnection openGitHub(String method, String path, String token) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(Github.API + path).openConnection();
+        HttpURLConnection c = NetRoute.open(new URL(Github.API + path));
         c.setRequestMethod(method);
         c.setConnectTimeout(15000);
         c.setReadTimeout(20000);

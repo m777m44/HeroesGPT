@@ -713,7 +713,7 @@ public final class LinuxSandbox {
         try {
             String cur = urlStr;
             for (int redirects = 0; ; redirects++) {
-                conn = (HttpURLConnection) new URL(cur).openConnection();
+                conn = NetRoute.open(new URL(cur));
                 conn.setInstanceFollowRedirects(false);
                 conn.setConnectTimeout(20_000);
                 conn.setReadTimeout(45_000);

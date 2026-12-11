@@ -83,7 +83,7 @@ public class QwenGuest {
         String device = cfg(c, "qwen_device", DEF_DEVICE);
         String wua = cfg(c, "qwen_wua", DEF_WUA_NEW);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(BASE + "/chats/new").openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(BASE + "/chats/new"));
         ACTIVE.set(conn);
         Api.attachConnection(conn);
         if (Api.CANCEL.get()) { conn.disconnect(); throw new java.io.IOException("GENERATION_STOPPED"); }
@@ -173,8 +173,8 @@ public class QwenGuest {
         String wua = cfg(c, "qwen_wua", DEF_WUA_CHAT);
         String waf = cfg(c, "qwen_waf", DEF_WAF);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(
-                BASE + "/chat/completions?chat_id=" + chatId).openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(
+                BASE + "/chat/completions?chat_id=" + chatId));
         ACTIVE.set(conn);
         Api.attachConnection(conn);
         if (Api.CANCEL.get()) { conn.disconnect(); throw new java.io.IOException("GENERATION_STOPPED"); }

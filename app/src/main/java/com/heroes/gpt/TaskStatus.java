@@ -43,6 +43,33 @@ final class TaskStatus {
         return ar ? "فتح" : "Open";
     }
 
+    /** v32: status of a task that waits for the connection. */
+    static String waitingForNetwork(boolean ar, long waitedMs) {
+        String base = ar ? "📡 لا يوجد إنترنت · بانتظار عودة الاتصال" : "📡 No internet · waiting for the connection";
+        long sec = Math.max(0, waitedMs / 1000);
+        return sec < 5 ? base + "…" : base + " (" + (sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60) + ")";
+    }
+
+    static String networkIsBack(boolean ar) {
+        return ar ? "📶 عاد الاتصال · متابعة المهمة" : "📶 Connection is back · continuing";
+    }
+
+    static String repeatingPass(boolean ar, int round, int rounds, long waitMs) {
+        long sec = Math.max(1, waitMs / 1000);
+        return ar
+                ? "⏳ الشبكة غير مستقرة · إعادة تجربة كل المزوّدات بعد " + sec + " ث (جولة " + round + " من " + rounds + ")"
+                : "⏳ Unstable network · trying every provider again in " + sec + " s (round " + round + " of " + rounds + ")";
+    }
+
+    static String networkBackTitle(boolean ar) {
+        return ar ? "📶 عاد الاتصال بالإنترنت" : "📶 The internet connection is back";
+    }
+
+    static String networkBackText(boolean ar) {
+        return ar ? "توقفت مهمة بسبب انقطاع الإنترنت. اضغط لفتح محادثتها ومتابعتها."
+                : "A task stopped because the phone was offline. Tap to open its chat and continue.";
+    }
+
     /** v31: title of the notice shown when the system ended the app in the middle of a task. */
     static String interruptedTitle(boolean ar) {
         return ar ? "⚠️ أوقف النظام المهمة" : "⚠️ The system stopped the task";

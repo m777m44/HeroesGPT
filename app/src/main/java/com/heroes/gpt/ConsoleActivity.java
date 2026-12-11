@@ -228,16 +228,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         "Updated to HEROESGPT v" + current,
                         "تم التحديث إلى HEROESGPT v" + current))
                 .setMessage(AppLocale.t(this,
-                        "• Background tasks: the task service now restarts itself, checks on the task after the app is swiped away, and its notification has Stop and Open buttons. If Android ends the app anyway, you get a notice with a Resume button that continues the task in its chat.\n"
-                                + "• Sign-in tokens, client secrets and MCP server tokens are now encrypted on the phone with a key in the Android Keystore. Tokens saved earlier were encrypted automatically.\n"
-                                + "• Google sign-in always opens Google's account chooser in the secure browser tab.\n"
-                                + "• Deploy: Railway joins Netlify, Cloudflare, Render and Supabase. Connect it in Plugins with an account token.\n"
-                                + "• Drop-down lists use the same glass panel as every other popup.",
-                        "• مهام الخلفية: خدمة المهام تعيد تشغيل نفسها الآن، وتتحقق من المهمة بعد سحب التطبيق من القائمة، وفي إشعارها زرّا «إغلاق» و«فتح». وإن أنهى أندرويد التطبيق رغم ذلك يصلك إشعار فيه زر «متابعة» يكمل المهمة في محادثتها.\n"
-                                + "• رموز الدخول وأسرار العملاء ورموز خوادم MCP تُشفَّر الآن على الهاتف بمفتاح داخل Android Keystore. الرموز المحفوظة سابقًا شُفّرت تلقائيًا.\n"
-                                + "• تسجيل الدخول عبر Google يفتح دائمًا قائمة اختيار الحساب في تبويب المتصفح الآمن.\n"
-                                + "• النشر: انضم Railway إلى Netlify و Cloudflare و Render و Supabase. اربطه من الإضافات برمز حساب.\n"
-                                + "• القوائم المنسدلة تستخدم اللوح الزجاجي نفسه مثل بقية النوافذ."))
+                        "• Network: when the phone's DNS cannot find a server, the app now asks Cloudflare (1.1.1.1) and Google (8.8.8.8) and connects by address, with the certificate still checked.\n"
+                                + "• A provider that times out or cannot be found is retried 3 times (after 1 s, 2 s, 4 s) before the next one, then set aside for the session. If every provider fails on the network, the whole round is repeated up to 3 times instead of ending the build.\n"
+                                + "• Offline: a task now waits for the connection and continues by itself when it is back. The notification keeps its Stop button.\n"
+                                + "• Google Drive, Gmail and Google Calendar: one \"Sign in with Google\" button that opens the phone's account list. The Client ID and Client secret fields are gone.\n"
+                                + "• If a task ended because the phone stayed offline, you get a notice when the connection returns.",
+                        "• الشبكة: عندما لا يجد DNS الهاتف الخادم، يسأل التطبيق الآن Cloudflare (1.1.1.1) و Google (8.8.8.8) ويتصل بالعنوان مباشرة مع بقاء فحص الشهادة.\n"
+                                + "• المزوّد الذي تنتهي مهلته أو لا يُعثر عليه يُعاد 3 مرات (بعد 1 ث، 2 ث، 4 ث) قبل الانتقال للتالي، ثم يُستبعد لبقية الجلسة. وإن فشلت كل المزوّدات بسبب الشبكة تُعاد الجولة كلها حتى 3 مرات بدل إنهاء البناء.\n"
+                                + "• بدون إنترنت: تنتظر المهمة عودة الاتصال وتكمل تلقائيًا. زر «إغلاق» باقٍ في الإشعار.\n"
+                                + "• Google Drive و Gmail و Google Calendar: زر واحد «تسجيل الدخول عبر Google» يفتح قائمة حسابات الهاتف. حُذف حقلا Client ID و Client secret.\n"
+                                + "• إن انتهت مهمة لأن الهاتف بقي بلا إنترنت، يصلك إشعار عند عودة الاتصال."))
                 .setPositiveButton(AppLocale.t(this, "Let's go ✦", "انطلق ✦"), null)
                 .show();
     }
@@ -347,7 +347,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         intent.removeExtra(TaskService.EXTRA_RESUME);
         boolean demoStart = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
                 && (intent.hasExtra("v28_demo") || intent.hasExtra("v29_demo") || intent.hasExtra("v30_demo")
-                || intent.hasExtra("v31_demo"));
+                || intent.hasExtra("v31_demo") || intent.hasExtra("v32_demo"));
         if (demoStart) TaskService.takeInterrupted(this);
         else offerInterruptedTask();
         String selectedProvider = Stores.setting(this, "selected_provider");
@@ -369,6 +369,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             intent.removeExtra("v28_demo");
             loadV28Demo();
         }
+        if (debuggable && intent.hasExtra("v32_demo")) {
+            String demo = intent.getStringExtra("v32_demo");
+            intent.removeExtra("v32_demo");
+            loadV32Demo(demo == null ? "" : demo);
+        }
         if (debuggable && intent.hasExtra("v31_demo")) {
             String demo = intent.getStringExtra("v31_demo");
             intent.removeExtra("v31_demo");
@@ -384,6 +389,154 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             intent.removeExtra("v29_demo");
             loadV29Demo(demo == null ? "" : demo);
         }
+    }
+
+    /**
+     * Debug builds only: the v32 parts that need a real device.
+     * "selftest" asks the public DNS resolvers and opens a connection by address;
+     * "netwait" runs one relay call as a background task (it waits while the phone is offline);
+     * "netback" queues the WorkManager job that reports the returned connection;
+     * "google_on" / "google_off" mark Google Drive as connected / not connected and open the Plugins list.
+     */
+    private void loadV32Demo(String what) {
+        final android.content.Context app = getApplicationContext();
+        if ("netback".equals(what)) {
+            NetResumeWorker.scheduleNotice(app, "");
+            return;
+        }
+        if ("google_on".equals(what) || "google_off".equals(what)) {
+            if ("google_on".equals(what)) OAuthClient.saveNativeToken(app, "google_drive", "demo-token", "demo.user@gmail.com");
+            else OAuthClient.disconnect(app, "google_drive");
+            openPluginsSheet();
+            return;
+        }
+        messages.clear();
+        resetMessageViewState();
+        currentChatId = null;
+        showChat();
+        if ("selftest".equals(what)) {
+            new Thread(() -> {
+                final StringBuilder out = new StringBuilder("v32 self-test\n");
+                final String host = "api.github.com";
+                try {
+                    // 1. The public resolvers, asked directly.
+                    java.net.InetAddress[] doh = null;
+                    try { doh = DnsFallback.overHttps(DnsFallback.DOH[0], host); } catch (Throwable t) { out.append("doh_error=").append(t).append('\n'); }
+                    out.append("doh_cloudflare=").append(doh != null && doh.length > 0).append('\n');
+                    java.net.InetAddress[] dohGoogle = null;
+                    try { dohGoogle = DnsFallback.overHttps(DnsFallback.DOH[1], host); } catch (Throwable t) { out.append("doh_google_error=").append(t).append('\n'); }
+                    out.append("doh_google=").append(dohGoogle != null && dohGoogle.length > 0).append('\n');
+                    java.net.InetAddress[] udp = null;
+                    try { udp = DnsFallback.overUdp(DnsFallback.UDP[0], host); } catch (Throwable t) { out.append("udp_error=").append(t).append('\n'); }
+                    out.append("udp_cloudflare=").append(udp != null && udp.length > 0).append('\n');
+
+                    // 2. The phone's resolver "fails": the request must still arrive, by address.
+                    DnsFallback.reset();
+                    DnsFallback.forceSystemFailure = true;
+                    int before = DnsFallback.rescued();
+                    java.net.InetAddress[] found = DnsFallback.lookupIfSystemFails(host);
+                    out.append("fallback_found=").append(found != null && found.length > 0).append('\n');
+                    out.append("fallback_counted=").append(DnsFallback.rescued() > before).append('\n');
+                    java.net.HttpURLConnection c = NetRoute.open("https://" + host + "/zen");
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(15000);
+                    c.setRequestProperty("User-Agent", "HeroesGPT-selftest");
+                    int code = c.getResponseCode();
+                    String server = c.getHeaderField("Server");
+                    out.append("by_address_http=").append(code).append(" server=").append(server).append('\n');
+                    out.append("by_address_ok=").append(code == 200 && server != null
+                            && server.toLowerCase(Locale.US).contains("github")
+                            && !host.equals(c.getURL().getHost())).append('\n');
+                    c.disconnect();
+                    // The same request through the HTTP helper every plugin call uses.
+                    HttpKit.Response viaKit = HttpKit.send("GET", "https://" + host + "/zen",
+                            java.util.Collections.singletonMap("User-Agent", "HeroesGPT-selftest"), null);
+                    out.append("httpkit_by_address=").append(viaKit.code == 200).append('\n');
+
+                    // 3. An address that belongs to another site must be refused (certificate check).
+                    boolean refused = false;
+                    String why = "";
+                    try {
+                        java.net.InetAddress other = java.net.InetAddress.getByName("example.com");
+                        java.net.HttpURLConnection w = NetRoute.direct(new java.net.URL("https://" + host + "/zen"), other);
+                        w.setConnectTimeout(15000);
+                        w.setReadTimeout(15000);
+                        why = "accepted with HTTP " + w.getResponseCode();
+                    } catch (Throwable t) {
+                        // No answer was accepted from the other site.
+                        refused = true;
+                        why = t.getClass().getSimpleName();
+                    }
+                    out.append("wrong_address_refused=").append(refused).append(" (").append(why).append(")\n");
+                } catch (Throwable t) {
+                    out.append("v32_error=").append(t).append('\n');
+                } finally {
+                    DnsFallback.forceSystemFailure = false;
+                    DnsFallback.reset();
+                }
+                try {
+                    out.append("online_now=").append(!NetworkWait.offline(app, host)).append('\n');
+                    out.append("play_services=").append(GoogleAuth.playServicesAvailable(app)).append('\n');
+                    out.append("google_plugins=").append(PluginCatalog.isGoogle("google_drive") && PluginCatalog.isGoogle("gmail")
+                            && PluginCatalog.isGoogle("google_calendar") && !PluginCatalog.isGoogle("github")).append('\n');
+                    out.append("signing_sha1=").append(OAuthClient.signingSha1(app)).append('\n');
+                } catch (Throwable t) {
+                    out.append("v32_error=").append(t).append('\n');
+                }
+                out.append("v32 self-test finished");
+                ui.post(() -> appendLocalAi(out.toString(), "HEROESGPT · self-test"));
+            }, "v32-selftest").start();
+            return;
+        }
+        if (!"netwait".equals(what)) return;
+        messages.add(new String[]{"user", "Demo: a task that needs the network", ""});
+        if (adapter != null) adapter.notifyDataSetChanged();
+        persistConversation();
+        beginThinking();
+        final int ph = addAi("Thinking…");
+        final long startedAt = System.currentTimeMillis();
+        new Thread(() -> {
+            final List<String> stages = new ArrayList<>();
+            HeroesAgentsEngine.RelayCallResult r = HeroesAgentsEngine.demoRelay(app, new HeroesAgentsEngine.Callbacks() {
+                @Override public void onStage(String title, String detail, String glyph) {
+                    synchronized (stages) {
+                        if (stages.isEmpty() || !glyph.equals(stages.get(stages.size() - 1))) stages.add(glyph);
+                    }
+                    ui.post(() -> {
+                        if (ph >= 0 && ph < messages.size()) {
+                            messages.get(ph)[1] = title;
+                            if (adapter != null) adapter.notifyDataSetChanged();
+                        }
+                    });
+                }
+                @Override public void onAgentRelay(String from, String to, String reason) { }
+                @Override public void onStreamPreview(String live) { }
+                @Override public void onComplete(String md, String trace, HeroesAgentsEngine.EvaluationReport report, String meta) { }
+                @Override public void onError(String message, String trace) { }
+            });
+            final StringBuilder out = new StringBuilder("v32 netwait\n");
+            synchronized (stages) {
+                out.append("waited_for_network=").append(stages.contains("📡")).append('\n');
+                out.append("continued_after_return=").append(stages.contains("📶")).append('\n');
+            }
+            out.append("request_sent=").append(r.attempted > 0).append(" attempts=").append(r.attempted).append('\n');
+            out.append("server_answered=").append(r.lastFailure != NetworkFailure.Kind.OFFLINE
+                    && r.lastFailure != NetworkFailure.Kind.DNS && r.lastFailure != NetworkFailure.Kind.TIMEOUT
+                    && r.lastFailure != NetworkFailure.Kind.CONNECTION).append(" kind=").append(r.lastFailure).append('\n');
+            out.append("stopped=").append(Api.CANCEL.get()).append('\n');
+            for (String line : r.handoffLog) out.append("· ").append(line).append('\n');
+            out.append("v32 netwait finished");
+            ui.post(() -> {
+                cancelPendingLive();
+                if (ph >= 0 && ph < messages.size()) {
+                    messages.get(ph)[1] = out.toString();
+                    if (messages.get(ph).length > 2) messages.get(ph)[2] = "demo · " + elapsed(startedAt);
+                }
+                endThinking();
+                if (adapter != null) adapter.notifyDataSetChanged();
+                persistConversation();
+            });
+        }, "v32-demo-netwait").start();
     }
 
     /**

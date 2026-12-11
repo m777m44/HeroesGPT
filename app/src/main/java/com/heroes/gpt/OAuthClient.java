@@ -79,8 +79,28 @@ public final class OAuthClient {
         }
     }
 
+    /** v32: a token that came from the phone's Google account list (no client ID, no refresh token). */
+    public static void saveNativeToken(Context c, String pluginId, String token, String user) {
+        saveToken(c, pluginId, token, user, "");
+        Stores.setSetting(c, "plg_" + pluginId + "_native", "1");
+    }
+
+    static boolean isNative(Context c, String pluginId) {
+        return "1".equals(Stores.setting(c, "plg_" + pluginId + "_native"));
+    }
+
     public static void disconnect(Context c, String pluginId) {
         saveToken(c, pluginId, "", "", "");
+        if (PluginCatalog.isGoogle(pluginId)) {
+            boolean wasNative = isNative(c, pluginId);
+            Stores.setSetting(c, "plg_" + pluginId + "_native", "");
+            // Forget the chosen account only when no other Google service still uses it.
+            boolean othersLeft = false;
+            for (PluginCatalog.Plugin other : PluginCatalog.all()) {
+                if (PluginCatalog.isGoogle(other.id) && isNative(c, other.id) && isConnected(c, other.id)) othersLeft = true;
+            }
+            if (wasNative && !othersLeft) GoogleAuth.forgetAccount(c);
+        }
         if ("github".equals(pluginId)) {
             Stores.setSetting(c, "gh_repo", "");
             Stores.setSetting(c, "plg_repo_ctx", "");
@@ -102,6 +122,13 @@ public final class OAuthClient {
     public static boolean refresh(Context c, PluginCatalog.Plugin p) {
         try {
             String refresh = refreshToken(c, p.id);
+            if (refresh.isEmpty() && PluginCatalog.isGoogle(p.id)) {
+                // v32: Google hands a new token for an approved service without any screen.
+                String fresh = GoogleAuth.silentToken(c, p);
+                if (fresh.isEmpty()) return false;
+                saveNativeToken(c, p.id, fresh, user(c, p.id));
+                return true;
+            }
             if (refresh.isEmpty() || p.tokenUrl.isEmpty()) return false;
             Map<String, String> h = new LinkedHashMap<>();
             h.put("Accept", "application/json");
@@ -408,7 +435,7 @@ public final class OAuthClient {
     }
 
     static Http request(String method, String url, String form, Map<String, String> headers) throws Exception {
-        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection con = NetRoute.open(new URL(url));
         try {
             con.setConnectTimeout(15000);
             con.setReadTimeout(20000);

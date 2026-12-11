@@ -84,8 +84,13 @@ public final class RelayPolicyTest {
                 }
                 return "built";
             }, RelayTestSupport.quietHooks());
-        check("built".equals(result.text) && "opencode/a".equals(result.candidate) && result.attempted == 2,
-                "a slow first provider must not stop the relay");
+        // v32: the slow provider gets its three retries (1 s, 2 s, 4 s), then the relay moves on.
+        check("built".equals(result.text) && "opencode/a".equals(result.candidate) && result.attempted == 5,
+                "a slow first provider must not stop the relay, attempted " + result.attempted);
+        check(t.slept() == 1000 + 2000 + 4000 && result.sameProviderRetries == 3,
+                "three retries with 1 s, 2 s and 4 s pauses, slept " + t.slept());
+        check(t.health.blocked("kilo") && result.blacklisted == 1 && result.switches == 1,
+                "a provider that failed every retry is set aside for the session");
     }
 
     private static void everyProviderIsTriedBeforeFailing() {
@@ -120,7 +125,11 @@ public final class RelayPolicyTest {
             return "ok";
         };
         RelayPolicy.Result<String> first = RelayPolicy.run(candidates, t.options(), attempt, hooks);
-        check("ok".equals(first.text) && tried.equals(Arrays.asList("dead/a", "live/a")), "sibling on a dead host is skipped");
+        // v32: the unresolvable provider is retried three times before its sibling is skipped.
+        check("ok".equals(first.text) && tried.equals(Arrays.asList("dead/a", "dead/a", "dead/a", "dead/a", "live/a")),
+                "sibling on a dead host is skipped: " + tried);
+        check(first.sameProviderRetries == 3 && first.blacklisted == 1 && t.slept() == 7000,
+                "three retries, then the session blacklist");
         check(skipped.equals(Arrays.asList("dead/b")) && first.skipped == 1, "skip is reported");
         check(t.health.blocked("dead") && !t.health.blocked("live"), "host is blacklisted after a DNS failure");
 
@@ -130,6 +139,8 @@ public final class RelayPolicyTest {
                 "blacklisted host is not called again in this session");
 
         t.now[0] += RelayHealth.DNS_BLOCK_MS + 1;
+        check(t.health.blocked("dead"), "the session blacklist outlives the short DNS block");
+        t.now[0] += RelayPolicy.SESSION_BLOCK_MS;
         tried.clear();
         RelayPolicy.run(candidates, t.options(), attempt, hooks);
         check(tried.get(0).equals("dead/a"), "blacklist expires on its own");
@@ -149,7 +160,10 @@ public final class RelayPolicyTest {
         RelayTestSupport t = new RelayTestSupport();
         RelayPolicy.Result<String> result = RelayPolicy.run(Arrays.asList("a/1", "a/2", "b/1", "c/1"), t.options(),
             (candidate, firstByteMs) -> { throw new UnknownHostException("secret.example"); }, RelayTestSupport.quietHooks());
-        check(result.text == null && result.attempted == 3 && result.skipped == 1, "one lookup per host");
+        // v32: the first host gets its three retries; after the second host fails the same way the
+        // network is the suspect and the rest get one attempt each.
+        check(result.text == null && result.attempted == 6 && result.sameProviderRetries == 3 && result.skipped == 1,
+                "retries on the first host only, then one lookup per host: " + result.attempted);
         check(result.deviceDns && result.mainKind() == NetworkFailure.Kind.DNS, "device-wide DNS failure detected");
         check(t.health.blockedCount() == 0, "providers are not blacklisted when the device resolver is down");
     }
@@ -205,11 +219,17 @@ public final class RelayPolicyTest {
                 throw new SocketTimeoutException("timeout");
             }, RelayTestSupport.quietHooks());
         check(result.text == null && result.mainKind() == NetworkFailure.Kind.TIMEOUT, "timeouts reported");
-        check(tried.equals(Arrays.asList("a/1", "a/2", "b/1", "c/1", "d/1")), "one probe per remaining host: " + tried);
-        check(limits.equals(Arrays.asList(RelayPolicy.FIRST_BYTE_MS, RelayPolicy.FIRST_BYTE_MS,
+        // v32: the first provider gets three short retries; from the second silent provider on the
+        // network is the suspect: no more retries, one probe per host, the short deadline.
+        check(tried.equals(Arrays.asList("a/1", "a/1", "a/1", "a/1", "b/1", "c/1", "d/1")),
+                "retries on the first provider, then one probe per remaining host: " + tried);
+        check(limits.equals(Arrays.asList(RelayPolicy.FIRST_BYTE_MS, RelayPolicy.DEGRADED_FIRST_BYTE_MS,
                 RelayPolicy.DEGRADED_FIRST_BYTE_MS, RelayPolicy.DEGRADED_FIRST_BYTE_MS,
-                RelayPolicy.DEGRADED_FIRST_BYTE_MS)), "shorter deadline once the network looks dead");
-        check(t.now[0] <= 4 * 60_000L, "a dead network is diagnosed within minutes, not per model");
+                RelayPolicy.FIRST_BYTE_MS, RelayPolicy.DEGRADED_FIRST_BYTE_MS,
+                RelayPolicy.DEGRADED_FIRST_BYTE_MS)), "retries and a suspect network use the shorter deadline: " + limits);
+        check(t.now[0] <= 5 * 60_000L, "a dead network is diagnosed within minutes, not per model: " + t.now[0]);
+        check(t.health.blockedCount() == 0 && result.blacklisted == 0,
+                "nobody is blacklisted when no server answered at all");
     }
 
     private static void attemptCapAndStageBudget() {

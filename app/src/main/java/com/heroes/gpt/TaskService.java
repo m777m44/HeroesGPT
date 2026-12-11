@@ -43,6 +43,8 @@ public class TaskService extends Service {
     static final int NOTIF_RUNNING = 7301;
     static final int NOTIF_DONE = 7302;
     static final int NOTIF_INTERRUPTED = 7303;
+    /** v32: "the connection is back" after a task ended as offline. */
+    static final int NOTIF_NETWORK_BACK = 7304;
     static final String ACTION_START = "com.heroes.gpt.task.START";
     static final String ACTION_STOP = "com.heroes.gpt.task.STOP";
     static final String ACTION_REVIVE = "com.heroes.gpt.task.REVIVE";
@@ -454,6 +456,40 @@ public class TaskService extends Service {
         // Android 12+ shows the notification of a foreground service after ten seconds: a quick
         // answer comes and goes without one, a long task gets it.
         return b.build();
+    }
+
+    /** v32: the chat of the task that is running now; "" when there is none. */
+    static String currentChat() {
+        String chat = chatId;
+        return chat == null ? "" : chat;
+    }
+
+    /**
+     * v32: a task ended as "offline" earlier and the connection is back now (called by the
+     * WorkManager job). The notice opens the chat of that task.
+     */
+    static void postNetworkBack(Context c, String chat) {
+        try {
+            if (Build.VERSION.SDK_INT >= 33
+                    && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
+            ensureChannels(c);
+            boolean ar = AppLocale.isArabic(c);
+            String text = TaskStatus.networkBackText(ar);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(c, CHANNEL_DONE) : new Notification.Builder(c);
+            b.setSmallIcon(R.drawable.bubble_face)
+                    .setContentTitle(TaskStatus.networkBackTitle(ar))
+                    .setContentText(text)
+                    .setStyle(new Notification.BigTextStyle().bigText(text))
+                    .setAutoCancel(true)
+                    .setShowWhen(true)
+                    .setContentIntent(openChat(c, chat, 6));
+            if (Build.VERSION.SDK_INT >= 21) b.setCategory(Notification.CATEGORY_STATUS);
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(NOTIF_NETWORK_BACK, b.build());
+        } catch (Throwable ignored) { }
     }
 
     private static void postDone(Context c, boolean ok, boolean stopped, String summary) {

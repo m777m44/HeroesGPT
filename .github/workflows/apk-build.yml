@@ -125,15 +125,15 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - **Repository editing that commits:** link a GitHub repository in Plugins ("Upgrade the project it holds"), then write the request in the chat. The agent lists the repository, picks and reads the files the change needs, writes the edits (whole files, search/replace patches, copies, deletions), checks them before saving (truncated or placeholder content, JSON / XML / YAML syntax, unbalanced brackets, a file changed without being read), corrects what it finds, and makes one real commit. The reply links to the commit. Send `/unlink` to stop editing the repository.
-          - **Build watch and self-repair:** after the commit the agent waits for the repository's own GitHub Actions run. If it fails, it reads the failing log, repairs the change and commits again (up to two rounds). A workflow that was already failing before the change is reported and left alone.
-          - **Lessons:** each mistake the agent corrects is stored on the device as a short rule and is given to the model again on later requests of the same kind.
-          - **Works in the background:** a running task keeps going when you leave the app or lock the screen. An ongoing notification shows the current step with a stop button, and a second notification tells you when the task finished and opens its chat.
-          - **Glass dialogs:** every dialog and sheet of the app is drawn by one helper (`ThemeWrapper`): translucent tinted panel, rounded corners, light rim, entrance animation, text recoloured to stay readable on the active theme.
-          - **Plugins:** the repository menu is a set of cards with a description each; GitHub errors show the server's sentence instead of the raw response. Links inside chat messages open in the browser.
-          - **How this was checked:** unit tests on a JVM; the repository agent was run against GitHub with scripted model replies (file creation, patching, deletion, a build broken on purpose and repaired); the dialogs and the background task were exercised on an Android 11 emulator. The agent's result with a real model depends on that model.
-          - Not tested on a physical phone by the build pipeline: the checks run on an Android 11 x86_64 emulator.
-
+          - **DNS fallback:** when the phone's DNS cannot find a server, the app asks Cloudflare (\`1.1.1.1\`) and Google (\`8.8.8.8\`) — over HTTPS first, then plain DNS — and connects to the address they give. TLS still names the real host and the certificate is still checked against it. Answers that point into the local network are refused. Every HTTP request of the app goes through this route (\`NetRoute\`); the app uses \`HttpURLConnection\`, not OkHttp.
+          - **Retries instead of giving up:** a provider that times out or cannot be found is tried again 3 times after 1 s, 2 s and 4 s before the next provider is used. After the third failed retry it is set aside for the session. When two providers in a row fail that way the network is the suspect: the rest get one attempt each and nobody is set aside.
+          - **Repeat rounds:** when every provider failed on the network, the whole round is repeated up to 3 times (after 5 s, 15 s, 30 s) instead of ending the build.
+          - **Offline:** a task no longer fails with "no internet". It waits (up to 2 hours, Stop cancels it) and continues by itself when the connection returns. The ongoing notification shows the wait and keeps its Stop button.
+          - **WorkManager:** a job with a "connected" constraint checks on a waiting task after the connection returns, and posts a notice when a task had ended offline.
+          - **Google sign-in:** Google Drive, Gmail and Google Calendar have one "Sign in with Google" button that opens the phone's account list through Google Play services. The Client ID and Client secret fields are gone. A connected service shows "Connected ✅" on a dimmed card. GitHub, Figma and the other services keep signing in through a Chrome Custom Tab.
+          - **Needed once for Google sign-in:** Google only gives tokens to an app that is registered in a Google Cloud project as an OAuth client of type Android with package \`com.heroes.gpt\` and SHA-1 \`56:1F:46:3F:7E:28:F1:F1:CF:3E:1C:30:74:47:F7:4C:79:3B:00:1C\`, with the Drive / Gmail / Calendar APIs enabled. No ID from that project goes into the app. Until that registration exists the button answers with a message that shows these two values.
+          - **How this was checked:** unit tests on a JVM (DNS packets and JSON answers, a local DNS server standing in for the public resolver, retries, blacklist, repeat rounds); on an Android 11 emulator: a real request sent by address after a forced DNS failure, an address of another site refused, a task that waits while the emulator is offline and continues after reconnecting, the WorkManager notice, the Google panel without input fields.
+          - **Not checked:** a real Google sign-in (the emulator image has no Google Play services and no Google account; the pipeline cannot register the app with Google), and a physical phone. In fallback mode a redirect to another host is followed only by the calls that follow redirects themselves.
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
           - [\`app-release.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk)
@@ -177,12 +177,11 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: خدمة مهام الخلفية أصبحت تعيد تشغيل نفسها (START_STICKY) وتتحقق من المهمة بعد سحب التطبيق من القائمة، "
-              "وفي إشعارها زرّا «إغلاق» و«فتح». وإن أنهى النظام التطبيق أثناء مهمة يظهر إشعار فيه زر «متابعة» يكملها في محادثتها. "
-              "رموز الدخول وأسرار العملاء ورموز خوادم MCP تُشفَّر على الهاتف بمفتاح داخل Android Keystore، والرموز القديمة تُشفَّر تلقائيًا. "
-              "تسجيل الدخول عبر Google يفتح قائمة اختيار الحساب في Chrome Custom Tab. إضافة Railway إلى وجهات النشر. "
-              "القوائم المنسدلة بالمظهر الزجاجي. لا يمكن لأي تطبيق منع الإيقاف الإجباري أو مدير المهام في بعض الهواتف؛ "
-              "في هذه الحالة تُستأنف المهمة بضغطة واحدة ولا تكمل وحدها."
+              f"HEROESGPT v{ver}: عند فشل DNS الهاتف يسأل التطبيق Cloudflare (1.1.1.1) و Google (8.8.8.8) ويتصل بالعنوان مباشرة مع بقاء فحص الشهادة. "
+              "المزوّد الذي تنتهي مهلته أو لا يُعثر عليه يُعاد 3 مرات (1 ث، 2 ث، 4 ث) ثم يُستبعد لبقية الجلسة، وإن فشلت كل المزوّدات بسبب الشبكة تُعاد الجولة حتى 3 مرات بدل إنهاء البناء. "
+              "بدون إنترنت تنتظر المهمة عودة الاتصال وتكمل تلقائيًا، وزر «إغلاق» باقٍ في الإشعار. "
+              "Google Drive و Gmail و Google Calendar: زر واحد «تسجيل الدخول عبر Google» يفتح قائمة حسابات الهاتف، وحُذف حقلا Client ID و Client secret. "
+              "يتطلب دخول Google تسجيل التطبيق مرة واحدة في Google Cloud كعميل Android (الحزمة com.heroes.gpt مع SHA-1 شهادة التوقيع)."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

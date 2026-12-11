@@ -444,6 +444,98 @@ jobs:
           grep -q "Resume" .ci-screens/27-offer-after-kill.xml && grep -q "The system stopped the task" .ci-screens/27-offer-after-kill.xml; echo "v31_offer_after_process_kill=$?" >> .ci-screens/checks.txt
           tap_text "Not now"; sleep 2
 
+          # v32: the DNS fallback and the connection by address on the device, the Google sign-in
+          # panel without input fields, waiting for the network, the WorkManager notice.
+          demo32() {
+            adb shell am force-stop com.heroes.gpt; sleep 1
+            adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v32_demo "$1" > ".ci-screens/start-v32-$1.txt" 2>&1
+          }
+          demo32 selftest
+          for i in $(seq 1 45); do
+            sleep 2
+            dump_to .ci-screens/28-v32-selftest.xml
+            if grep -q "v32 self-test finished" .ci-screens/28-v32-selftest.xml; then break; fi
+          done
+          adb exec-out screencap -p > .ci-screens/28-v32-selftest.png
+          v32() { grep -q "$2" .ci-screens/28-v32-selftest.xml; echo "v32_$1=$?" >> .ci-screens/checks.txt; }
+          v32 selftest_done "v32 self-test finished"
+          # One public resolver over HTTPS is enough for the check; each one is listed in the artifact.
+          grep -Eq "doh_cloudflare=true|doh_google=true" .ci-screens/28-v32-selftest.xml; echo "v32_public_dns_over_https=$?" >> .ci-screens/checks.txt
+          v32 dns_fallback_found "fallback_found=true"
+          v32 dns_fallback_counted "fallback_counted=true"
+          v32 request_by_address "by_address_ok=true"
+          v32 httpkit_by_address "httpkit_by_address=true"
+          v32 wrong_address_refused "wrong_address_refused=true"
+          v32 online_detected "online_now=true"
+          v32 google_plugins "google_plugins=true"
+          v32 signing_sha1 "signing_sha1=56:1F:46:3F:7E:28:F1:F1:CF:3E:1C:30:74:47:F7:4C:79:3B:00:1C"
+          grep -o "doh_cloudflare=[a-z]*\|doh_google=[a-z]*\|udp_cloudflare=[a-z]*\|by_address_http=[^&]*\|wrong_address_refused=[^&]*\|play_services=[a-z]*" .ci-screens/28-v32-selftest.xml > .ci-screens/28-v32-selftest.txt
+          cat .ci-screens/28-v32-selftest.txt
+
+          # Google Drive: one button, no Client ID / Client secret / token field.
+          demo32 google_off; sleep 5
+          shot 29-v32-plugins
+          tap_text "Google Drive"; sleep 3
+          shot 29-v32-google-panel
+          grep -q "Sign in with Google" .ci-screens/29-v32-google-panel.xml; echo "v32_google_button=$?" >> .ci-screens/checks.txt
+          if grep -Eiq "Client ID|Client secret|Access token|android.widget.EditText" .ci-screens/29-v32-google-panel.xml; then echo "v32_google_no_input_fields=1"; else echo "v32_google_no_input_fields=0"; fi >> .ci-screens/checks.txt
+          # This emulator image has no Google Play services: the button must answer with a clear
+          # message and the app must stay alive. (The account list itself needs a Google phone.)
+          tap_text "Sign in with Google"; sleep 6
+          shot 30-v32-google-answer
+          grep -q "Google Play services" .ci-screens/30-v32-google-answer.xml; echo "v32_google_answer_without_play_services=$?" >> .ci-screens/checks.txt
+          tap_text "Close"; sleep 3
+          [ -n "$(adb shell pidof com.heroes.gpt | tr -d '\r')" ]; echo "v32_alive_after_google_button=$?" >> .ci-screens/checks.txt
+          # A connected Google service: "Connected ✅" with the account, dimmed card, Disconnect inside.
+          demo32 google_on; sleep 5
+          shot 31-v32-google-connected
+          grep -q "Connected" .ci-screens/31-v32-google-connected.xml && grep -q "demo.user@gmail.com" .ci-screens/31-v32-google-connected.xml; echo "v32_google_connected_label=$?" >> .ci-screens/checks.txt
+          tap_text "Google Drive"; sleep 3
+          shot 31b-v32-google-connected-panel
+          grep -q "Disconnect" .ci-screens/31b-v32-google-connected-panel.xml; echo "v32_google_disconnect_offered=$?" >> .ci-screens/checks.txt
+          demo32 google_off; sleep 4
+          shot 31c-v32-google-disconnected
+          if grep -q "demo.user@gmail.com" .ci-screens/31c-v32-google-disconnected.xml; then echo "v32_google_disconnected=1"; else echo "v32_google_disconnected=0"; fi >> .ci-screens/checks.txt
+
+          # Offline: the task waits (ongoing notification with Stop), and continues when the network is back.
+          adb shell svc wifi disable; adb shell svc data disable; sleep 8
+          adb shell dumpsys connectivity | grep -i "Active default network" > .ci-screens/32-offline-state.txt 2>&1
+          demo32 netwait
+          found=1
+          for i in $(seq 1 25); do
+            sleep 2
+            notif > .ci-screens/32-notification-waiting.txt
+            if grep -q "waiting for the connection" .ci-screens/32-notification-waiting.txt; then found=0; break; fi
+          done
+          echo "v32_task_waits_when_offline=$found" >> .ci-screens/checks.txt
+          grep -q '"Stop"' .ci-screens/32-notification-waiting.txt; echo "v32_stop_action_while_waiting=$?" >> .ci-screens/checks.txt
+          shot 32-v32-waiting
+          grep -q "waiting for the connection" .ci-screens/32-v32-waiting.xml; echo "v32_waiting_shown_in_chat=$?" >> .ci-screens/checks.txt
+          if grep -q "v32 netwait finished" .ci-screens/32-v32-waiting.xml; then echo "v32_no_error_while_offline=1"; else echo "v32_no_error_while_offline=0"; fi >> .ci-screens/checks.txt
+          adb shell svc wifi enable; adb shell svc data enable
+          for i in $(seq 1 90); do
+            sleep 2
+            dump_to .ci-screens/33-v32-after-return.xml
+            if grep -q "v32 netwait finished" .ci-screens/33-v32-after-return.xml; then break; fi
+          done
+          echo "waited after reconnect: $((i * 2))s" > .ci-screens/33-v32-after-return.txt
+          adb exec-out screencap -p > .ci-screens/33-v32-after-return.png
+          w32() { grep -q "$2" .ci-screens/33-v32-after-return.xml; echo "v32_$1=$?" >> .ci-screens/checks.txt; }
+          w32 waited_for_network "waited_for_network=true"
+          w32 continued_after_return "continued_after_return=true"
+          w32 request_sent_after_return "request_sent=true"
+          w32 server_answered_after_return "server_answered=true"
+
+          # The WorkManager job: with a connection it runs and posts the "connection is back" notice.
+          demo32 netback
+          found=1
+          for i in $(seq 1 30); do
+            sleep 2
+            notif > .ci-screens/34-notification-network-back.txt
+            if grep -q "The internet connection is back" .ci-screens/34-notification-network-back.txt; then found=0; break; fi
+          done
+          echo "v32_workmanager_notice=$found" >> .ci-screens/checks.txt
+
           adb logcat -d > .ci-screens/logcat.txt 2>&1
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .ci-screens/logcat.txt)" >> .ci-screens/checks.txt
           cat .ci-screens/checks.txt
