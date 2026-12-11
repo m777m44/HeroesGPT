@@ -4208,6 +4208,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (section.equals("code")) {
             sb.append(" الأولوية الآن لبناء مشروع برمجي متكامل متعدد الملفات جاهز للمعاينة الحية أو التحويل إلى APK.");
         }
+        sb.append("\nFor scripts intended to run in HEROES Linux Sandbox, target its existing Alpine PRoot /workspace. "
+                + "Docker, Docker Compose and a Docker daemon are unavailable there; do not generate Docker commands "
+                + "or a second sandbox launcher. Use available sh/bash and Alpine tools. Emit every referenced "
+                + "local script as a separate correctly named file; check dependencies and paths. "
+                + "If the requested task genuinely needs Docker, say so rather than pretending it ran.");
         // v28: skills are picked per request; plans and hidden tools have a small text protocol.
         String skillBlock = SkillsSheet.promptFor(this, lastUserText);
         if (!skillBlock.isEmpty()) sb.append("\n\n").append(skillBlock);

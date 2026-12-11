@@ -1,0 +1,32 @@
+package com.heroes.gpt;
+
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Explains a failed run without rerunning scripts which may have side effects. */
+final class SandboxDiagnostics {
+    private static final Pattern MISSING_RELATIVE = Pattern.compile(
+            "(?m)(?:^|[ :])((?:\\./)[A-Za-z0-9_.\\-/]+): (?:No such file or directory|not found)");
+    private SandboxDiagnostics() { }
+
+    static String explain(int exit, String output) {
+        if (exit != 127) return "";
+        String text = output == null ? "" : output;
+        String lower = text.toLowerCase(Locale.ROOT);
+        StringBuilder result = new StringBuilder("exit=127: تعذّر العثور على أمر أو ملف مطلوب.");
+        if (lower.contains("docker: command not found") || lower.contains("docker: not found")
+                || lower.contains("docker-compose: command not found") || lower.contains("docker-compose: not found")) {
+            result.append(" Docker غير متاح في PRoot على الهاتف. استخدم أوامر Alpine محلية بديلة إن كانت تؤدي المهمة، أو شغّل المشروع في بيئة تدعم Docker؛ لا يمكن استبدال الحاويات تلقائيًا بأمان.");
+        }
+        Matcher missing = MISSING_RELATIVE.matcher(text);
+        if (missing.find()) {
+            result.append(" الملف ").append(missing.group(1))
+                    .append(" غير موجود أو تعذّر تشغيل مفسّره. أضفه إلى المشروع وتحقق من المسار والمفسّر؛ مجلد العمل هو /workspace.");
+        } else if (!lower.contains("docker")) {
+            result.append(" تحقق من اسم الأمر ومساره، أو ثبّت الحزمة المناسبة لـ Alpine.");
+        }
+        result.append(" لم يُعَد تشغيل السكربت تلقائيًا لتجنّب تكرار عملياته.");
+        return result.toString();
+    }
+}

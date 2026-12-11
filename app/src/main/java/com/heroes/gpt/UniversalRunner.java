@@ -414,8 +414,7 @@ public final class UniversalRunner {
                 if (e.cancelled) r.stderr = "⏹ تم إيقاف التشغيل.";
                 else if (e.timedOut) r.stderr = "⏱ انتهت مهلة التشغيل داخل لينكس.";
                 else if (e.exitCode == 127) {
-                    r.stderr = "ℹ️ exit=127 يعني أن أمرًا في السكربت غير مثبّت داخل لينكس. "
-                            + "ثبّته أولًا داخل السكربت، مثال: apt-get install -y <package>";
+                    r.stderr = SandboxDiagnostics.explain(e.exitCode, e.output);
                 }
                 r.streamed = out != null;
                 return r;

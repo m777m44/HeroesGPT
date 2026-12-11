@@ -16,6 +16,8 @@ public final class SandboxScriptTest {
     public static void main(String[] args) throws Exception {
         packageMapping();
         safePaths();
+        workspaceSymlinks();
+        diagnostics();
         resolvConf();
         fakeProc();
         bootScriptShape();
@@ -45,6 +47,30 @@ public final class SandboxScriptTest {
         eq(null, SandboxScript.safeRelativePath("a/../../b"));
         eq(null, SandboxScript.safeRelativePath("   "));
         eq(null, SandboxScript.safeRelativePath(null));
+    }
+
+    private static void workspaceSymlinks() throws Exception {
+        File root = Files.createTempDirectory("heroes-workspace").toFile();
+        File outside = Files.createTempDirectory("heroes-outside").toFile();
+        eq(new File(root, "src/main.sh").getCanonicalFile(), SandboxScript.workspaceFile(root, "src/main.sh"));
+        Files.createSymbolicLink(new File(root, "link").toPath(), outside.toPath());
+        try { SandboxScript.workspaceFile(root, "link/test.sh"); throw new AssertionError("symlink escape allowed"); }
+        catch (java.io.IOException expected) { checks++; }
+        try { SandboxScript.workspaceFile(root, ".heroes/run.sh"); throw new AssertionError("reserved path allowed"); }
+        catch (java.io.IOException expected) { checks++; }
+        Files.createDirectory(new File(root, ".heroes").toPath());
+        Files.createSymbolicLink(new File(root, "control-link").toPath(), new File(root, ".heroes").toPath());
+        try { SandboxScript.workspaceFile(root, "control-link/run.sh"); throw new AssertionError("reserved alias allowed"); }
+        catch (java.io.IOException expected) { checks++; }
+    }
+
+    private static void diagnostics() {
+        String log = "/workspace/.heroes/run_1.sh: line 12: docker: command not found\n"
+                + "/workspace/.heroes/run_1.sh: line 15: ./launch_sandbox.sh: No such file or directory";
+        String advice = SandboxDiagnostics.explain(127, log);
+        yes(advice.contains("Docker") && advice.contains("./launch_sandbox.sh") && advice.contains("/workspace"), "Docker and missing file diagnosed");
+        yes(!SandboxDiagnostics.explain(127, "npm: command not found").contains("Docker"), "generic failure is not misdiagnosed");
+        eq("", SandboxDiagnostics.explain(1, log));
     }
 
     private static void resolvConf() {

@@ -733,6 +733,7 @@ public final class HeroesAgentsEngine {
                     + "   (For HTML5 apps/games, you may output a clean unified `index.html` with embedded <style> and <script>, OR separate `index.html`, `style.css`, `app.js` — ensure ZERO broken external CDN links/images so it works 100% offline in WebView emulator & APK!)\n"
                     + "2. NEVER write TODO, placeholders, '... rest of code', or truncated functions. Write the ENTIRE working code.\n"
                     + "Plan the target architecture, entry points, exact folder tree, dependencies, Android manifest and build steps before implementation. Preserve paths, do not claim native languages run in a WebView, and include tests for each feature.\n"
+                    + "For shell scripts explicitly intended for HEROES Linux Sandbox, use its existing Alpine PRoot /workspace; Docker and Docker Compose are not available. Include every local script you invoke, with exact relative paths. Explain if Docker is essential instead of claiming a replacement works.\n"
                     + "3. Make the UI extraordinarily polished, modern, smooth (60fps animations, glassmorphism, micro-interactions), touch-friendly for small 320dp+ Android screens, and match the user's language (Arabic RTL when asked in Arabic).\n"
                     + "4. Add synthesized Web Audio API sound effects (with mute toggle) for games & tactile apps.\n"
                     + "5. Guard all DOM lookups safely and handle edge cases cleanly with zero runtime console errors.\n"
