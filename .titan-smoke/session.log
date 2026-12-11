@@ -1,0 +1,1825 @@
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ sleep 12
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
++ grep -Eq 'Create the admin|Set a password|Welcome back|Titan' .titan-smoke/01-titan-first-run.xml
++ echo titan_ui_boot=1
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=1
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+fatal_crashes=0
+titan_ui_boot=1
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 1
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ sleep 12
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
++ grep -Eq 'Create the admin|Set a password|Welcome back|Titan' .titan-smoke/01-titan-first-run.xml
++ echo titan_ui_boot=1
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=1
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+fatal_crashes=0
+titan_ui_boot=1
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 1
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ python3 .github/scripts/ui_tap.py .titan-smoke/console-ui.xml TITAN
++ XY='272 358'
++ '[' -z '272 358' ']'
++ adb shell input tap 272 358
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
++ grep -Eq 'Create the admin|Set a password|Welcome back|Titan' .titan-smoke/01-titan-first-run.xml
++ echo titan_ui_boot=1
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=1
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+fatal_crashes=0
+titan_ui_boot=1
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 1
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ python3 .github/scripts/ui_tap.py .titan-smoke/console-ui.xml TITAN
++ XY='272 358'
++ '[' -z '272 358' ']'
++ adb shell input tap 272 358
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ identify -format %k .titan-smoke/01-titan-first-run.png
+++ echo 0
++ COLORS=0
++ echo titan_ui_colors=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_colors=0
++ '[' 0 -gt 100 ']'
++ echo titan_ui_boot=1
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=1
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+fatal_crashes=0
+titan_ui_colors=0
+titan_ui_boot=1
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 1
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ python3 .github/scripts/ui_tap.py .titan-smoke/console-ui.xml TITAN
++ XY='272 358'
++ '[' -z '272 358' ']'
++ adb shell input tap 272 358
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
++ grep -Eq 'Create the admin|Set a password|Welcome back|Titan' .titan-smoke/01-titan-first-run.xml
++ echo titan_ui_boot=1
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=1
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+fatal_crashes=0
+titan_ui_boot=1
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 1
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ python3 .github/scripts/ui_tap.py .titan-smoke/console-ui.xml TITAN
++ XY='272 358'
++ '[' -z '272 358' ']'
++ adb shell input tap 272 358
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32402
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32402'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32402
++ '[' 1 -gt 0 ']'
++ '[' 32402 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32402
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ python3 .github/scripts/ui_tap.py .titan-smoke/console-ui.xml TITAN
++ XY=
++ '[' -z '' ']'
++ echo titan_launcher_missing=1
++ tee -a .titan-smoke/checks.txt
+titan_launcher_missing=1
++ exit 1
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32679
++ tee -a .titan-smoke/checks.txt
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32679'
+titan_activity_displayed=1 titan_screenshot_bytes=32679
++ '[' 1 -gt 0 ']'
++ '[' 32679 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32679
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32810
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32810'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32810
++ '[' 1 -gt 0 ']'
++ '[' 32810 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32810
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32838
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32838'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32838
++ '[' 1 -gt 0 ']'
++ '[' 32838 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32838
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32610
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32610'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32610
++ '[' 1 -gt 0 ']'
++ '[' 32610 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32610
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32935
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32935'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32935
++ '[' 1 -gt 0 ']'
++ '[' 32935 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32935
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32657
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32657'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32657
++ '[' 1 -gt 0 ']'
++ '[' 32657 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32657
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32413
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32413'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32413
++ '[' 1 -gt 0 ']'
++ '[' 32413 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32413
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32684
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32684'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32684
++ '[' 1 -gt 0 ']'
++ '[' 32684 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32684
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ tee -a .titan-smoke/checks.txt
++ echo console_ui_nodes=1
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=1
+fatal_crashes=1
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32760
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32760'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32760
++ '[' 1 -gt 0 ']'
++ '[' 32760 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=1
+titan_activity_displayed=1 titan_screenshot_bytes=32760
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 1
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32787
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32787'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32787
++ '[' 1 -gt 0 ']'
++ '[' 32787 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32787
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32493
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32493'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32493
++ '[' 1 -gt 0 ']'
++ '[' 32493 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32493
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32766
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32766'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32766
++ '[' 1 -gt 0 ']'
++ '[' 32766 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32766
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32456
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32456'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32456
++ '[' 1 -gt 0 ']'
++ '[' 32456 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32456
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32442
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32442'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32442
++ '[' 1 -gt 0 ']'
++ '[' 32442 -gt 10000 ']'
++ tee -a .titan-smoke/checks.txt
++ echo titan_ui_boot=0
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32442
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32706
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32706'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32706
++ '[' 1 -gt 0 ']'
++ '[' 32706 -gt 10000 ']'
++ tee -a .titan-smoke/checks.txt
++ echo titan_ui_boot=0
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32706
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32629
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32629'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32629
++ '[' 1 -gt 0 ']'
++ '[' 32629 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32629
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ tee -a .titan-smoke/checks.txt
++ echo console_ui_nodes=1
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32731
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32731'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32731
++ '[' 1 -gt 0 ']'
++ '[' 32731 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32731
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32714
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32714'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32714
++ '[' 1 -gt 0 ']'
++ '[' 32714 -gt 10000 ']'
++ tee -a .titan-smoke/checks.txt
++ echo titan_ui_boot=0
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32714
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32629
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32629'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32629
++ '[' 1 -gt 0 ']'
++ '[' 32629 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32629
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32374
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32374'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32374
++ '[' 1 -gt 0 ']'
++ '[' 32374 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32374
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0
++ export PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export ANDROID_AVD_HOME=/home/runner/.android/avd
++ ANDROID_AVD_HOME=/home/runner/.android/avd
++ export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
++ mkdir -p /home/runner/.android/avd
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager emulator 'system-images;android-30;default;x86_64'
++ echo no
++ /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force -n titan --package 'system-images;android-30;default;x86_64'
++ adb wait-for-device
++ nohup /usr/local/lib/android/sdk/emulator/emulator -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
++ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell pm clear com.heroes.gpt
++ gradle connectedDebugAndroidTest --no-daemon
++ TEST_RC=0
++ cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results
++ cp -r app/build/reports/androidTests/connected .titan-smoke/report
++ echo instrumentation_rc=0
++ tee .titan-smoke/checks.txt
+instrumentation_rc=0
++ adb install -r app/build/outputs/apk/debug/app-debug.apk
++ adb shell am start -W -n com.heroes.gpt/.ConsoleActivity
++ sleep 5
++ adb shell uiautomator dump /sdcard/console-ui.xml
++ adb pull /sdcard/console-ui.xml .titan-smoke/console-ui.xml
+++ grep -c 'package="com.heroes.gpt"' .titan-smoke/console-ui.xml
++ CONSOLE_OK=1
++ echo console_ui_nodes=1
++ tee -a .titan-smoke/checks.txt
+console_ui_nodes=1
++ '[' 1 -eq 0 ']'
++ adb root
++ sleep 3
++ adb wait-for-device
++ adb shell am start -W -n com.heroes.gpt/.TitanActivity
++ grep -q 'Status: ok' .titan-smoke/start-titan.txt
++ sleep 15
++ adb exec-out screencap -p
++ adb shell uiautomator dump /sdcard/titan-ui.xml
++ adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml
++ adb logcat -d
++ tee -a .titan-smoke/checks.txt
+++ grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt
++ echo fatal_crashes=0
+fatal_crashes=0
+++ grep -c 'Displayed com.heroes.gpt/.TitanActivity' .titan-smoke/logcat.txt
++ TITAN_DISPLAYED=1
+++ stat -c%s .titan-smoke/01-titan-first-run.png
++ SHOT_BYTES=32687
++ echo 'titan_activity_displayed=1 titan_screenshot_bytes=32687'
++ tee -a .titan-smoke/checks.txt
+titan_activity_displayed=1 titan_screenshot_bytes=32687
++ '[' 1 -gt 0 ']'
++ '[' 32687 -gt 10000 ']'
++ echo titan_ui_boot=0
++ tee -a .titan-smoke/checks.txt
+titan_ui_boot=0
++ cat .titan-smoke/checks.txt
+instrumentation_rc=0
+console_ui_nodes=1
+fatal_crashes=0
+titan_activity_displayed=1 titan_screenshot_bytes=32687
+titan_ui_boot=0
++ '[' 0 -ne 0 ']'
++ grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt
++ exit 0

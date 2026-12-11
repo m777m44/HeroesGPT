@@ -52,11 +52,20 @@ jobs:
       - name: Build debug APK
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          chmod +x gradlew || true
-          if [ -f gradlew ]; then
-            ./gradlew assembleDebug --no-daemon
-          else
-            gradle assembleDebug --no-daemon || (sudo apt-get update -y && sudo apt-get install -y gradle && gradle assembleDebug --no-daemon)
+          set -o pipefail
+          # One retry for a failed download; the reason of a failure is shown as an annotation.
+          reason() {
+            msg=$(grep -A14 -m1 "What went wrong" "$1" | head -24 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            [ -n "$msg" ] || msg=$(tail -15 "$1" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::$2 title=gradle assembleDebug::$msg"
+          }
+          if ! gradle assembleDebug --no-daemon 2>&1 | tee /tmp/gradle-debug-1.log; then
+            reason /tmp/gradle-debug-1.log warning
+            sleep 20
+            if ! gradle assembleDebug --no-daemon 2>&1 | tee /tmp/gradle-debug-2.log; then
+              reason /tmp/gradle-debug-2.log error
+              exit 1
+            fi
           fi
 
       - name: Upload debug APK artifact
@@ -72,11 +81,19 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          chmod +x gradlew || true
-          if [ -f gradlew ]; then
-            ./gradlew clean assembleRelease --no-daemon
-          else
-            gradle clean assembleRelease --no-daemon || (sudo apt-get update -y && sudo apt-get install -y gradle && gradle clean assembleRelease --no-daemon)
+          set -o pipefail
+          reason() {
+            msg=$(grep -A14 -m1 "What went wrong" "$1" | head -24 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            [ -n "$msg" ] || msg=$(tail -15 "$1" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::$2 title=gradle assembleRelease::$msg"
+          }
+          if ! gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/gradle-release-1.log; then
+            reason /tmp/gradle-release-1.log warning
+            sleep 20
+            if ! gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/gradle-release-2.log; then
+              reason /tmp/gradle-release-2.log error
+              exit 1
+            fi
           fi
           APK="app/build/outputs/apk/release/app-release.apk"
           ls -lh app/build/outputs/apk/release/
@@ -125,12 +142,10 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Make the existing skill reference catalog browsable and available to HEROES AGENTS; add selected Open Design references.
-          - Add an explicitly opt-in third-party Gemini gateway with a device-encrypted key and POST transport.
-          - Add right-side chat navigation controls and official developer-resource links.
-          - Google sign-in and third-party account linking are not configured by this release.
-          - Model availability depends on network and provider services; this release cannot guarantee every request succeeds.
-
+          - Add five attributed Open Design reference documents and make the existing offline reference catalog browsable by HEROES AGENTS.
+          - Add a third-party Gemini gateway, disabled by default; only sends prompts after the user explicitly enables it.
+          - Put chat navigation on the physical right, add browser-only developer resources, and clarify Google status 8 diagnostics.
+          - Open Design's server is not embedded. Google Cloud registration and third-party OAuth remain dependent on external configuration and user consent.
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
           - [\`app-release.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk)
@@ -174,8 +189,9 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: مراجع مهارات وتصميم للوكلاء، وبوابة اختيارية بمفتاح مشفّر، "
-              "وروابط موارد وأسهم تمرير. ربط حسابات Google والخدمات الخارجية يتطلب إعدادًا إضافيًا."
+              f"HEROESGPT v{ver}: مراجع تصميم ومهارات، وبوابة Gemini اختيارية، "
+              "وأسهم تمرير يمين الشاشة، وموارد للمطورين وتوضيح خطأ Google. "
+              "يتطلب تسجيل Google إعداد OAuth فعليًا لدى Google Cloud."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

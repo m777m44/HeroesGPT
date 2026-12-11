@@ -577,7 +577,7 @@ final class TitanTools {
         if (!f.isFile()) throw new Exception("File not found: " + rel);
         if (f.length() > 16L * 1024 * 1024) throw new Exception("File exceeds 16 MB upload cap");
         String boundary = "----TitanCatbox" + System.nanoTime();
-        HttpURLConnection conn = (HttpURLConnection) new URL("https://catbox.moe/user/api.php").openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL("https://catbox.moe/user/api.php"));
         conn.setRequestMethod("POST");
         conn.setDoOutput(true);
         conn.setConnectTimeout(20000);
@@ -757,7 +757,7 @@ final class TitanTools {
 
     private static McpResponse postMcp(String url, JSONObject body, JSONObject extraHeaders,
                                        String sessionId, int timeoutMs) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(url));
         conn.setRequestMethod("POST");
         conn.setDoOutput(true);
         conn.setConnectTimeout(timeoutMs);
@@ -906,7 +906,7 @@ final class TitanTools {
     // ---------------- Low-level helpers ----------------
 
     private static String httpGet(String url, Map<String, String> headers, int timeoutMs) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(url));
         conn.setConnectTimeout(timeoutMs);
         conn.setReadTimeout(timeoutMs);
         conn.setInstanceFollowRedirects(true);
@@ -925,7 +925,7 @@ final class TitanTools {
 
     private static String httpPostJson(String url, String json, Map<String, String> headers,
                                        int timeoutMs) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(url));
         conn.setRequestMethod("POST");
         conn.setDoOutput(true);
         conn.setConnectTimeout(timeoutMs);

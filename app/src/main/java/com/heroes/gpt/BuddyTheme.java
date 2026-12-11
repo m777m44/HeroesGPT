@@ -70,7 +70,7 @@ public final class BuddyTheme {
         }
     }
 
-    public static final Preset[] PRESETS = {
+    private static final Preset[] BASE_PRESETS = {
             new Preset("buddy_coral", "Coral Glow", "مرجاني دافئ", "Buddy", "dark",
                     0xFFD77757, 0xFFF2A65A, 0xFF4F8BFF,
                     0xFF07070B, 0xFF111218, 0xFF1A1B24, 0xFF2A2C39,
@@ -170,6 +170,29 @@ public final class BuddyTheme {
                     0xFFF0F9FF, 0xFFFFFFFF, true)
     };
 
+    /**
+     * v28: every theme of the gallery — the hand-made presets first, then the generated
+     * "All Source Themes" families of {@link ThemeCatalog}.
+     */
+    public static final Preset[] PRESETS = buildPresets();
+
+    private static Preset[] buildPresets() {
+        java.util.List<Preset> all = new java.util.ArrayList<>(java.util.Arrays.asList(BASE_PRESETS));
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Preset p : BASE_PRESETS) ids.add(p.id);
+        for (ThemeCatalog.Spec t : ThemeCatalog.all()) {
+            if (!ids.add(t.id)) continue;
+            all.add(new Preset(t.id, t.name, t.nameAr, t.source, t.mode,
+                    t.accent1, t.accent2, t.accent3,
+                    t.darkBg, t.darkSurface, t.darkSurface2, t.darkBorder,
+                    t.lightBg, t.lightSurface, false));
+        }
+        return all.toArray(new Preset[0]);
+    }
+
+    private static volatile Preset cachedPreset;
+
+
     // Legacy 6-swatch array preserved for BuddyControlActivity
     public static final int[] ACCENTS = {
             0xFFD77757, // 0 Coral
@@ -215,7 +238,11 @@ public final class BuddyTheme {
     public static Preset getPreset(Context c) {
         String id = prefs(c).getString(KEY_PRESET, null);
         if (id != null) {
-            for (Preset p : PRESETS) if (p.id.equals(id)) return p;
+            Preset hit = cachedPreset;
+            if (hit != null && hit.id.equals(id)) return hit;
+            for (Preset p : PRESETS) {
+                if (p.id.equals(id)) { cachedPreset = p; return p; }
+            }
         }
         int legacy = prefs(c).getInt(KEY_ACCENT, 0);
         String fallback = (legacy >= 0 && legacy < LEGACY_PRESET_MAP.length)
@@ -266,32 +293,36 @@ public final class BuddyTheme {
                 .apply();
     }
 
+    /** v28: the Surface option was removed; surfaces come from the theme. */
     public static String getSurface(Context c) {
-        return prefs(c).getString(KEY_SURFACE, "deep");
+        return "deep";
     }
 
     public static void setSurface(Context c, String surface) {
         prefs(c).edit().putString(KEY_SURFACE, surface).apply();
     }
 
+    /** v28: the Card Style option was removed; cards are always rounded. */
     public static String getShape(Context c) {
-        return prefs(c).getString(KEY_SHAPE, "rounded");
+        return "rounded";
     }
 
     public static void setShape(Context c, String shape) {
         prefs(c).edit().putString(KEY_SHAPE, shape).apply();
     }
 
+    /** v28: the Animated Backdrop option was removed; the backdrop is always the 3D bubble field. */
     public static String getBgAnim(Context c) {
-        return prefs(c).getString(KEY_BG_ANIM, "aurora");
+        return "aurora";
     }
 
     public static void setBgAnim(Context c, String anim) {
         prefs(c).edit().putString(KEY_BG_ANIM, anim).apply();
     }
 
+    /** v28: the Motion option was removed; motion is always smooth. */
     public static String getMotion(Context c) {
-        return prefs(c).getString(KEY_MOTION, "smooth");
+        return "smooth";
     }
 
     public static void setMotion(Context c, String motion) {
@@ -381,7 +412,9 @@ public final class BuddyTheme {
                 default: base = p.darkSurface; break;
             }
         }
-        return isGlass(c) ? withAlpha(base, isLight(c) ? 215 : 196) : base;
+        // Glass surfaces sit on top of scrolling text without a blur pass, so they must stay
+        // opaque enough that the content underneath never competes with what is on them.
+        return isGlass(c) ? withAlpha(base, isLight(c) ? 240 : 232) : base;
     }
 
     public static int surfaceSolid(Context c) {
@@ -408,7 +441,7 @@ public final class BuddyTheme {
                 default: base = p.darkSurface2; break;
             }
         }
-        return isGlass(c) ? withAlpha(base, isLight(c) ? 205 : 184) : base;
+        return isGlass(c) ? withAlpha(base, isLight(c) ? 234 : 224) : base;
     }
 
     public static int border(Context c) {

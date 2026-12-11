@@ -46,13 +46,13 @@ public class Updater {
     public static final String LATEST_RELEASE_API =
             "https://api.github.com/repos/m777m44/HeroesGPT/releases/latest";
     public static final String APK_URL =
-            "https://github.com/m777m44/HeroesGPT/releases/download/v25.0.0/app-release.apk";
+            "https://github.com/m777m44/HeroesGPT/releases/download/v33.0.0/app-release.apk";
     public static final String RAW_APK_BASE =
             "https://github.com/m777m44/HeroesGPT/raw/refs/heads/main/apk/";
     public static final String APK_NAME = "HeroesGPT.apk";
     private static final long MIN_VALID_APK_BYTES = 1024L * 1024L; // 1 MB
     private static final int MAX_REDIRECTS = 8;
-    private static final String UA = "HeroesGPT-Updater/25.0.0";
+    private static final String UA = "HeroesGPT-Updater/33.0.0";
 
     public static class Info {
         public int versionCode;
@@ -522,7 +522,7 @@ public class Updater {
 
     private static HttpURLConnection openHttps(String url, int connectMs, int readMs) throws Exception {
         if (!url.startsWith("https://")) throw new Exception("Refusing non-HTTPS URL");
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection c = NetRoute.open(new URL(url));
         c.setConnectTimeout(connectMs);
         c.setReadTimeout(readMs);
         c.setInstanceFollowRedirects(false);

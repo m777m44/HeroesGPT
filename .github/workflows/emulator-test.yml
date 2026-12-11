@@ -173,6 +173,369 @@ jobs:
           grep -q "12 free" .ci-screens/09-keyless-search.xml && grep -q "DuckDuckGo" .ci-screens/09-keyless-search.xml
           echo "keyless_search_ui=$?" >> .ci-screens/checks.txt
 
+          # v28: Plugins menu, Skills sheet, themes and wallpapers, plan card and scroll arrows.
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+          tap_text "Plugins"; sleep 3
+          shot 10-plugins
+          grep -q "GitHub" .ci-screens/10-plugins.xml && grep -q "Google Drive" .ci-screens/10-plugins.xml; echo "v28_plugins=$?" >> .ci-screens/checks.txt
+          tap_text "GitHub"; sleep 2
+          shot 10b-plugin-github
+          grep -q "Client ID" .ci-screens/10b-plugin-github.xml; echo "v28_plugin_signin=$?" >> .ci-screens/checks.txt
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          tap_text "Skills"; sleep 3
+          shot 11-skills
+          grep -q "agent-planning" .ci-screens/11-skills.xml; echo "v28_skills=$?" >> .ci-screens/checks.txt
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+          tap_text "Settings"; sleep 2
+          tap_text "Themes"; sleep 3
+          shot 12-themes
+          grep -q "Bubbles only" .ci-screens/12-themes.xml; echo "v28_wallpapers=$?" >> .ci-screens/checks.txt
+          tap_text "Misty Forest"; sleep 3
+          shot 12b-wallpaper-applied
+          adb shell input swipe 160 520 160 180 400; sleep 2
+          shot 12c-theme-gallery
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+          shot 12d-home-wallpaper
+          # A running activity would only be brought to the front, without the new extra.
+          adb shell am force-stop com.heroes.gpt; sleep 1
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v28_demo plan > .ci-screens/start-demo.txt 2>&1
+          sleep 6
+          shot 13-plan-card
+          grep -q "Latest message\|First message" .ci-screens/13-plan-card.xml; echo "v28_scroll_arrows=$?" >> .ci-screens/checks.txt
+          tap_text "First message"; sleep 2
+          shot 13b-plan-top
+          grep -q "5 of 5" .ci-screens/13b-plan-top.xml; echo "v28_plan_card=$?" >> .ci-screens/checks.txt
+          tap_text "Latest message"; sleep 2
+          shot 13c-plan-bottom
+
+          # v29: glass dialogs, the repository sheet, and a task that keeps running in the background.
+          demo() {
+            adb shell am force-stop com.heroes.gpt; sleep 1
+            adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v29_demo "$1" > ".ci-screens/start-v29-$1.txt" 2>&1
+          }
+          notif() { adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r'; }
+          demo alert; sleep 5
+          shot 14-glass-dialog
+          grep -q "Glass dialog check" .ci-screens/14-glass-dialog.xml && grep -q "Understood" .ci-screens/14-glass-dialog.xml; echo "v29_glass_dialog=$?" >> .ci-screens/checks.txt
+          tap_text "Understood"; sleep 2
+          dump_to .ci-screens/14b-after-dialog.xml
+          if grep -q "Glass dialog check" .ci-screens/14b-after-dialog.xml; then echo "v29_dialog_button=1"; else echo "v29_dialog_button=0"; fi >> .ci-screens/checks.txt
+          demo list; sleep 5
+          shot 15-glass-list
+          grep -q "Second glass row" .ci-screens/15-glass-list.xml; echo "v29_glass_list=$?" >> .ci-screens/checks.txt
+          demo repo; sleep 5
+          shot 16-repo-sheet
+          grep -q "Upgrade the project it holds" .ci-screens/16-repo-sheet.xml && grep -q "Start a new project in it" .ci-screens/16-repo-sheet.xml; echo "v29_repo_sheet=$?" >> .ci-screens/checks.txt
+
+          # A 60-second stand-in task through the real service: notification, screen off, stop button.
+          demo task; sleep 6
+          shot 17-task-running
+          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/17-services.txt 2>&1
+          grep -q "TaskService" .ci-screens/17-services.txt && grep -q "isForeground=true" .ci-screens/17-services.txt; echo "v29_task_service_foreground=$?" >> .ci-screens/checks.txt
+          notif > .ci-screens/17-notification.txt
+          grep -q "HEROES AGENTS is working on your request" .ci-screens/17-notification.txt && grep -q "Demo step" .ci-screens/17-notification.txt; echo "v29_task_notification=$?" >> .ci-screens/checks.txt
+          grep -q "Stop" .ci-screens/17-notification.txt; echo "v29_task_stop_button=$?" >> .ci-screens/checks.txt
+          first=$(grep -o "Demo step [0-9]*" .ci-screens/17-notification.txt | head -1 | grep -o "[0-9]*$")
+          adb shell input keyevent KEYCODE_HOME; sleep 1
+          adb shell input keyevent KEYCODE_SLEEP; sleep 12
+          adb shell dumpsys power 2>/dev/null | grep -m1 "mWakefulness=" > .ci-screens/18-screen-state.txt
+          notif > .ci-screens/18-notification-locked.txt
+          later=$(grep -o "Demo step [0-9]*" .ci-screens/18-notification-locked.txt | head -1 | grep -o "[0-9]*$")
+          echo "demo step before=$first after-screen-off=$later" >> .ci-screens/18-screen-state.txt
+          cat .ci-screens/18-screen-state.txt
+          if grep -q "Asleep\|Dozing" .ci-screens/18-screen-state.txt && [ -n "$first" ] && [ -n "$later" ] && [ "$later" -ge $((first + 8)) ]; then echo "v29_task_runs_screen_off=0"; else echo "v29_task_runs_screen_off=1"; fi >> .ci-screens/checks.txt
+          adb shell input keyevent KEYCODE_WAKEUP; sleep 1
+          adb shell wm dismiss-keyguard; sleep 2
+          adb shell cmd statusbar expand-notifications; sleep 3
+          # The shade never goes idle while the notification counts, so uiautomator cannot dump it:
+          # the expand arrow and the action label are located in the screenshot instead.
+          adb exec-out screencap -p > .ci-screens/19-shade-running.png
+          CHEVRON=$(python3 .github/scripts/shade_action.py .ci-screens/19-shade-running.png chevron)
+          echo "chevron=$CHEVRON" > .ci-screens/19-stop-tap.txt
+          if [ -n "$CHEVRON" ]; then adb shell input tap $CHEVRON; sleep 3; fi
+          adb exec-out screencap -p > .ci-screens/19a-shade-expanded.png
+          STOP_XY=$(python3 .github/scripts/shade_action.py .ci-screens/19a-shade-expanded.png action "${CHEVRON##* }")
+          echo "stop=$STOP_XY" >> .ci-screens/19-stop-tap.txt
+          cat .ci-screens/19-stop-tap.txt
+          if [ -n "$STOP_XY" ]; then adb shell input tap $STOP_XY; fi
+          sleep 4
+          adb exec-out screencap -p > .ci-screens/19c-after-stop-tap.png
+          adb shell cmd statusbar collapse; sleep 1
+          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/19-services-after-stop.txt 2>&1
+          if grep -q "isForeground=true" .ci-screens/19-services-after-stop.txt; then echo "v29_task_stopped_service=1"; else echo "v29_task_stopped_service=0"; fi >> .ci-screens/checks.txt
+          notif > .ci-screens/19-notification-after-stop.txt
+          # The user pressed stop: the ongoing notification goes away and no second alert is posted.
+          if grep -q "HEROES AGENTS is working on your request" .ci-screens/19-notification-after-stop.txt; then echo "v29_task_notification_cleared=1"; else echo "v29_task_notification_cleared=0"; fi >> .ci-screens/checks.txt
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > /dev/null 2>&1; sleep 4
+          shot 19b-chat-after-stop
+          grep -q "Demo task stopped by the user" .ci-screens/19b-chat-after-stop.xml; echo "v29_task_stop_in_chat=$?" >> .ci-screens/checks.txt
+
+          # A 10-second task that finishes while the app is in the background: completion alert opens the chat.
+          demo task_short; sleep 3
+          adb shell input keyevent KEYCODE_HOME; sleep 14
+          notif > .ci-screens/20-notification-done.txt
+          grep -q "Task completed successfully" .ci-screens/20-notification-done.txt; echo "v29_task_done_alert=$?" >> .ci-screens/checks.txt
+          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/20-services-done.txt 2>&1
+          if grep -q "isForeground=true" .ci-screens/20-services-done.txt; then echo "v29_task_service_released=1"; else echo "v29_task_service_released=0"; fi >> .ci-screens/checks.txt
+          adb shell cmd statusbar expand-notifications; sleep 3
+          shot 20-shade-done
+          tap_text "Task completed successfully"; sleep 5
+          shot 21-opened-from-alert
+          grep -q "Demo task finished in the background" .ci-screens/21-opened-from-alert.xml; echo "v29_alert_opens_chat=$?" >> .ci-screens/checks.txt
+          adb shell cmd statusbar collapse; sleep 1
+
+          # v30: the parts that need a device (icon bitmaps, tools, memory), then the project sheet.
+          demo30() {
+            adb shell am force-stop com.heroes.gpt; sleep 1
+            adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v30_demo "$1" > ".ci-screens/start-v30-$1.txt" 2>&1
+          }
+          demo30 selftest
+          for i in $(seq 1 20); do
+            sleep 2
+            dump_to .ci-screens/22-v30-selftest.xml
+            if grep -q "v30 self-test finished" .ci-screens/22-v30-selftest.xml; then break; fi
+          done
+          adb exec-out screencap -p > .ci-screens/22-v30-selftest.png
+          v30() { grep -q "$2" .ci-screens/22-v30-selftest.xml; echo "v30_$1=$?" >> .ci-screens/checks.txt; }
+          v30 selftest_done "v30 self-test finished"
+          v30 icon_files "icon_files=27 icon_px=192"
+          v30 icon_cutout "icon_cutout=true fg_px=432 corner_clear=true centre_solid=true"
+          v30 icon_in_project "icon_applied=27 manifest_patched=true"
+          v30 safe_shell "shell_ok=true"
+          v30 long_memory "memory_ok=true"
+          v30 custom_tool "custom_ok=true"
+          v30 services_tool "services_ok=true"
+          v30 token_needs_connection "unconnected_refused=true"
+          demo30 sheet; sleep 5
+          shot 23-v30-sheet
+          scroll_to_text "icon-description"; echo "v30_icon_field=$?" >> .ci-screens/checks.txt
+          scroll_to_text "deploy-services"; echo "v30_deploy_button=$?" >> .ci-screens/checks.txt
+          adb shell input swipe 145 500 145 420 450; sleep 1
+          shot 23b-v30-sheet-deploy
+          tap_text "deploy-services"; sleep 3
+          shot 24-v30-deploy-targets
+          grep -q "Netlify" .ci-screens/24-v30-deploy-targets.xml && grep -q "Cloudflare" .ci-screens/24-v30-deploy-targets.xml && grep -q "Render" .ci-screens/24-v30-deploy-targets.xml && grep -q "Supabase" .ci-screens/24-v30-deploy-targets.xml && grep -q "not connected" .ci-screens/24-v30-deploy-targets.xml; echo "v30_deploy_targets=$?" >> .ci-screens/checks.txt
+          if grep -qi "vercel" .ci-screens/24-v30-deploy-targets.xml .ci-screens/23-v30-sheet.xml; then echo "v30_no_vercel=1"; else echo "v30_no_vercel=0"; fi >> .ci-screens/checks.txt
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+
+          # v31: encrypted credential store on the device, Railway in the deploy list, and the
+          # background task's safety net (sticky service, Open action, notice and offer after a kill).
+          demo31() {
+            adb shell am force-stop com.heroes.gpt; sleep 1
+            adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v31_demo "$1" > ".ci-screens/start-v31-$1.txt" 2>&1
+          }
+          grep -q "Railway" .ci-screens/24-v30-deploy-targets.xml; echo "v31_railway_in_deploy_list=$?" >> .ci-screens/checks.txt
+          demo31 selftest
+          for i in $(seq 1 20); do
+            sleep 2
+            dump_to .ci-screens/25-v31-selftest.xml
+            if grep -q "v31 self-test finished" .ci-screens/25-v31-selftest.xml; then break; fi
+          done
+          adb exec-out screencap -p > .ci-screens/25-v31-selftest.png
+          v31() { grep -q "$2" .ci-screens/25-v31-selftest.xml; echo "v31_$1=$?" >> .ci-screens/checks.txt; }
+          v31 selftest_done "v31 self-test finished"
+          v31 keystore "keystore_ok=true"
+          v31 token_sealed_on_disk "sealed_on_disk=true"
+          v31 token_roundtrip "roundtrip_ok=true"
+          v31 token_bound_to_name "bound_to_name=true"
+          v31 legacy_token_migrated "legacy_migrated=true"
+          v31 token_api "token_api_ok=true"
+          v31 other_settings_plain "other_settings_plain=true"
+          v31 railway_listed "railway_listed=true"
+          # The settings file itself must not hold the test token in clear text.
+          adb shell run-as com.heroes.gpt cat files/data/settings.json > /tmp/settings-file.txt 2>&1
+          sealed=$(grep -o '"plg_selftest_token" *: *"hk1:' /tmp/settings-file.txt | wc -l)
+          clear=$(grep -c 'tok-[0-9]*-AbC123' /tmp/settings-file.txt)
+          echo "bytes=$(wc -c < /tmp/settings-file.txt) sealed_test_token=$sealed clear_test_tokens=$clear" > .ci-screens/25-settings-file.txt
+          cat .ci-screens/25-settings-file.txt
+          if [ "$sealed" -ge 1 ] && [ "$clear" = "0" ]; then echo "v31_token_sealed_in_file=0"; else echo "v31_token_sealed_in_file=1"; fi >> .ci-screens/checks.txt
+
+          # The note of an ended task: notice with a Resume action, then the offer in the app, asked once.
+          demo31 interrupted; sleep 4
+          notif > .ci-screens/26-notification-interrupted.txt
+          grep -q "The system stopped the task" .ci-screens/26-notification-interrupted.txt && grep -q "step 3 of 5" .ci-screens/26-notification-interrupted.txt; echo "v31_interrupted_notice=$?" >> .ci-screens/checks.txt
+          grep -q "Resume" .ci-screens/26-notification-interrupted.txt; echo "v31_interrupted_resume_action=$?" >> .ci-screens/checks.txt
+          # Tapping the notice brings the open app to the front and asks there.
+          adb shell cmd statusbar expand-notifications; sleep 3
+          shot 26a-shade-interrupted
+          tap_text "The system stopped the task"; sleep 5
+          adb shell cmd statusbar collapse; sleep 1
+          shot 26-resume-offer
+          grep -q "The system stopped the task" .ci-screens/26-resume-offer.xml && grep -q "Resume" .ci-screens/26-resume-offer.xml && grep -q "Not now" .ci-screens/26-resume-offer.xml; echo "v31_resume_offer=$?" >> .ci-screens/checks.txt
+          notif > .ci-screens/26-notification-after-offer.txt
+          if grep -q "The system stopped the task" .ci-screens/26-notification-after-offer.txt; then echo "v31_notice_cleared_by_offer=1"; else echo "v31_notice_cleared_by_offer=0"; fi >> .ci-screens/checks.txt
+          tap_text "Not now"; sleep 2
+          # A fresh start does not ask a second time.
+          adb shell am force-stop com.heroes.gpt; sleep 1
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > /dev/null 2>&1; sleep 4
+          dump_to .ci-screens/26b-asked-once.xml
+          if grep -q "The system stopped the task" .ci-screens/26b-asked-once.xml; then echo "v31_offer_asked_once=1"; else echo "v31_offer_asked_once=0"; fi >> .ci-screens/checks.txt
+
+          # Swiped out of the recent apps (the task is removed the same way) while a task runs on
+          # the agent's thread pool: the task goes on, finishes, alerts, and its result is in the chat.
+          demo task_pool; sleep 6
+          notif > .ci-screens/28-notification-before-swipe.txt
+          first=$(grep -o "Demo step [0-9]*" .ci-screens/28-notification-before-swipe.txt | head -1 | grep -o "[0-9]*$")
+          PID=$(adb shell pidof com.heroes.gpt | tr -d '\r')
+          adb shell am stack list 2>&1 | tr -d '\r' > .ci-screens/28-stacks.txt
+          STACK=$(awk '/^(Stack|RootTask) id=/{split($2,a,"="); id=a[2]} /taskId=.*com\.heroes\.gpt/{print id; exit}' .ci-screens/28-stacks.txt)
+          echo "stack=$STACK pid=$PID first=$first" > .ci-screens/28-swipe.txt
+          if [ -n "$STACK" ]; then adb shell am stack remove "$STACK" >> .ci-screens/28-swipe.txt 2>&1; fi
+          sleep 10
+          adb shell am stack list 2>&1 | tr -d '\r' | grep -c "taskId=.*com\.heroes\.gpt" > .ci-screens/28-activities-left.txt
+          notif > .ci-screens/28-notification-after-swipe.txt
+          later=$(grep -o "Demo step [0-9]*" .ci-screens/28-notification-after-swipe.txt | head -1 | grep -o "[0-9]*$")
+          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/28-services-after-swipe.txt 2>&1
+          echo "pid-after=$(adb shell pidof com.heroes.gpt | tr -d '\r') later=$later activities-left=$(cat .ci-screens/28-activities-left.txt)" >> .ci-screens/28-swipe.txt
+          cat .ci-screens/28-swipe.txt
+          if [ -n "$STACK" ] && [ "$(cat .ci-screens/28-activities-left.txt)" = "0" ]; then echo "v31_task_removed_from_recents=0"; else echo "v31_task_removed_from_recents=1"; fi >> .ci-screens/checks.txt
+          if [ -n "$PID" ] && [ "$(adb shell pidof com.heroes.gpt | tr -d '\r')" = "$PID" ] && grep -q "isForeground=true" .ci-screens/28-services-after-swipe.txt; then echo "v31_service_survives_swipe=0"; else echo "v31_service_survives_swipe=1"; fi >> .ci-screens/checks.txt
+          if [ -n "$first" ] && [ -n "$later" ] && [ "$later" -ge $((first + 6)) ]; then echo "v31_task_runs_after_swipe=0"; else echo "v31_task_runs_after_swipe=1"; fi >> .ci-screens/checks.txt
+          found=1
+          for i in $(seq 1 25); do
+            sleep 3
+            notif > .ci-screens/28-notification-done.txt
+            if grep -q "Task completed successfully" .ci-screens/28-notification-done.txt; then found=0; break; fi
+          done
+          echo "v31_done_alert_after_swipe=$found" >> .ci-screens/checks.txt
+          adb shell cmd statusbar expand-notifications; sleep 3
+          tap_text "Task completed successfully"; sleep 6
+          adb shell cmd statusbar collapse; sleep 1
+          shot 28-result-after-swipe
+          grep -q "Demo task finished in the background" .ci-screens/28-result-after-swipe.xml; echo "v31_result_in_chat_after_swipe=$?" >> .ci-screens/checks.txt
+          if grep -q "The system stopped the task" .ci-screens/28-result-after-swipe.xml; then echo "v31_no_false_interrupt_after_swipe=1"; else echo "v31_no_false_interrupt_after_swipe=0"; fi >> .ci-screens/checks.txt
+
+          # A real task whose process is killed: the service is sticky, has the Open action, and after
+          # the kill the system brings the service back, which posts the notice.
+          demo task; sleep 6
+          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/27-services.txt 2>&1
+          awk '/ServiceRecord.*TaskService/{f=1} f && /stopIfKilled/{print; exit}' .ci-screens/27-services.txt > .ci-screens/27-sticky.txt
+          cat .ci-screens/27-sticky.txt
+          grep -q "stopIfKilled=false" .ci-screens/27-sticky.txt; echo "v31_service_sticky=$?" >> .ci-screens/checks.txt
+          notif > .ci-screens/27-notification.txt
+          grep -q '"Open"' .ci-screens/27-notification.txt && grep -q '"Stop"' .ci-screens/27-notification.txt; echo "v31_open_and_stop_actions=$?" >> .ci-screens/checks.txt
+          adb shell dumpsys alarm 2>/dev/null | grep -c "com.heroes.gpt.task.REVIVE" > .ci-screens/27-alarm.txt
+          cat .ci-screens/27-alarm.txt
+          if [ "$(cat .ci-screens/27-alarm.txt)" -ge 1 ]; then echo "v31_watchdog_alarm=0"; else echo "v31_watchdog_alarm=1"; fi >> .ci-screens/checks.txt
+          adb shell input keyevent KEYCODE_HOME; sleep 2
+          PID=$(adb shell pidof com.heroes.gpt | tr -d '\r')
+          echo "pid before kill: $PID" > .ci-screens/27-kill.txt
+          adb shell run-as com.heroes.gpt kill -9 $PID >> .ci-screens/27-kill.txt 2>&1
+          sleep 1
+          if [ "$(adb shell pidof com.heroes.gpt | tr -d '\r')" = "$PID" ]; then
+            echo "run-as could not end the process; using su" >> .ci-screens/27-kill.txt
+            adb shell su 0 kill -9 $PID >> .ci-screens/27-kill.txt 2>&1
+          fi
+          found=1
+          for i in $(seq 1 30); do
+            sleep 3
+            notif > .ci-screens/27-notification-after-kill.txt
+            if grep -q "The system stopped the task" .ci-screens/27-notification-after-kill.txt; then found=0; break; fi
+          done
+          echo "pid after kill: $(adb shell pidof com.heroes.gpt | tr -d '\r') waited=$((i * 3))s" >> .ci-screens/27-kill.txt
+          cat .ci-screens/27-kill.txt
+          echo "v31_notice_after_process_kill=$found" >> .ci-screens/checks.txt
+          grep -q "Demo step" .ci-screens/27-notification-after-kill.txt; echo "v31_notice_names_last_step=$?" >> .ci-screens/checks.txt
+          # A fresh start of the app (force-stop removes the old screen and its demo extra) asks to resume.
+          adb shell am force-stop com.heroes.gpt; sleep 1
+          adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > /dev/null 2>&1; sleep 5
+          shot 27-offer-after-kill
+          grep -q "Resume" .ci-screens/27-offer-after-kill.xml && grep -q "The system stopped the task" .ci-screens/27-offer-after-kill.xml; echo "v31_offer_after_process_kill=$?" >> .ci-screens/checks.txt
+          tap_text "Not now"; sleep 2
+
+          # v32: the DNS fallback and the connection by address on the device, the Google sign-in
+          # panel without input fields, waiting for the network, the WorkManager notice.
+          demo32() {
+            adb shell am force-stop com.heroes.gpt; sleep 1
+            adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v32_demo "$1" > ".ci-screens/start-v32-$1.txt" 2>&1
+          }
+          demo32 selftest
+          for i in $(seq 1 45); do
+            sleep 2
+            dump_to .ci-screens/28-v32-selftest.xml
+            if grep -q "v32 self-test finished" .ci-screens/28-v32-selftest.xml; then break; fi
+          done
+          adb exec-out screencap -p > .ci-screens/28-v32-selftest.png
+          v32() { grep -q "$2" .ci-screens/28-v32-selftest.xml; echo "v32_$1=$?" >> .ci-screens/checks.txt; }
+          v32 selftest_done "v32 self-test finished"
+          # One public resolver over HTTPS is enough for the check; each one is listed in the artifact.
+          grep -Eq "doh_cloudflare=true|doh_google=true" .ci-screens/28-v32-selftest.xml; echo "v32_public_dns_over_https=$?" >> .ci-screens/checks.txt
+          v32 dns_fallback_found "fallback_found=true"
+          v32 dns_fallback_counted "fallback_counted=true"
+          v32 request_by_address "by_address_ok=true"
+          v32 httpkit_by_address "httpkit_by_address=true"
+          v32 wrong_address_refused "wrong_address_refused=true"
+          v32 online_detected "online_now=true"
+          v32 google_plugins "google_plugins=true"
+          v32 signing_sha1 "signing_sha1=56:1F:46:3F:7E:28:F1:F1:CF:3E:1C:30:74:47:F7:4C:79:3B:00:1C"
+          grep -o "doh_cloudflare=[a-z]*\|doh_google=[a-z]*\|udp_cloudflare=[a-z]*\|by_address_http=[^&]*\|wrong_address_refused=[^&]*\|play_services=[a-z]*" .ci-screens/28-v32-selftest.xml > .ci-screens/28-v32-selftest.txt
+          cat .ci-screens/28-v32-selftest.txt
+
+          # Google Drive: one button, no Client ID / Client secret / token field.
+          demo32 google_off; sleep 5
+          shot 29-v32-plugins
+          tap_text "Google Drive"; sleep 3
+          shot 29-v32-google-panel
+          grep -q "Sign in with Google" .ci-screens/29-v32-google-panel.xml; echo "v32_google_button=$?" >> .ci-screens/checks.txt
+          if grep -Eiq "Client ID|Client secret|Access token|android.widget.EditText" .ci-screens/29-v32-google-panel.xml; then echo "v32_google_no_input_fields=1"; else echo "v32_google_no_input_fields=0"; fi >> .ci-screens/checks.txt
+          # This emulator image has no Google Play services: the button must answer with a clear
+          # message and the app must stay alive. (The account list itself needs a Google phone.)
+          tap_text "Sign in with Google"; sleep 6
+          shot 30-v32-google-answer
+          grep -q "Google Play services" .ci-screens/30-v32-google-answer.xml; echo "v32_google_answer_without_play_services=$?" >> .ci-screens/checks.txt
+          tap_text "Close"; sleep 3
+          [ -n "$(adb shell pidof com.heroes.gpt | tr -d '\r')" ]; echo "v32_alive_after_google_button=$?" >> .ci-screens/checks.txt
+          # A connected Google service: "Connected ✅" with the account, dimmed card, Disconnect inside.
+          demo32 google_on; sleep 5
+          shot 31-v32-google-connected
+          grep -q "Connected" .ci-screens/31-v32-google-connected.xml && grep -q "demo.user@gmail.com" .ci-screens/31-v32-google-connected.xml; echo "v32_google_connected_label=$?" >> .ci-screens/checks.txt
+          tap_text "Google Drive"; sleep 3
+          shot 31b-v32-google-connected-panel
+          grep -q "Disconnect" .ci-screens/31b-v32-google-connected-panel.xml; echo "v32_google_disconnect_offered=$?" >> .ci-screens/checks.txt
+          demo32 google_off; sleep 4
+          shot 31c-v32-google-disconnected
+          if grep -q "demo.user@gmail.com" .ci-screens/31c-v32-google-disconnected.xml; then echo "v32_google_disconnected=1"; else echo "v32_google_disconnected=0"; fi >> .ci-screens/checks.txt
+
+          # Offline: the task waits (ongoing notification with Stop), and continues when the network is back.
+          adb shell svc wifi disable; adb shell svc data disable; sleep 8
+          adb shell dumpsys connectivity | grep -i "Active default network" > .ci-screens/32-offline-state.txt 2>&1
+          demo32 netwait
+          found=1
+          for i in $(seq 1 25); do
+            sleep 2
+            notif > .ci-screens/32-notification-waiting.txt
+            if grep -q "waiting for the connection" .ci-screens/32-notification-waiting.txt; then found=0; break; fi
+          done
+          echo "v32_task_waits_when_offline=$found" >> .ci-screens/checks.txt
+          grep -q '"Stop"' .ci-screens/32-notification-waiting.txt; echo "v32_stop_action_while_waiting=$?" >> .ci-screens/checks.txt
+          shot 32-v32-waiting
+          grep -q "waiting for the connection" .ci-screens/32-v32-waiting.xml; echo "v32_waiting_shown_in_chat=$?" >> .ci-screens/checks.txt
+          if grep -q "v32 netwait finished" .ci-screens/32-v32-waiting.xml; then echo "v32_no_error_while_offline=1"; else echo "v32_no_error_while_offline=0"; fi >> .ci-screens/checks.txt
+          adb shell svc wifi enable; adb shell svc data enable
+          for i in $(seq 1 90); do
+            sleep 2
+            dump_to .ci-screens/33-v32-after-return.xml
+            if grep -q "v32 netwait finished" .ci-screens/33-v32-after-return.xml; then break; fi
+          done
+          echo "waited after reconnect: $((i * 2))s" > .ci-screens/33-v32-after-return.txt
+          adb exec-out screencap -p > .ci-screens/33-v32-after-return.png
+          w32() { grep -q "$2" .ci-screens/33-v32-after-return.xml; echo "v32_$1=$?" >> .ci-screens/checks.txt; }
+          w32 waited_for_network "waited_for_network=true"
+          w32 continued_after_return "continued_after_return=true"
+          w32 request_sent_after_return "request_sent=true"
+          w32 server_answered_after_return "server_answered=true"
+
+          # The WorkManager job: with a connection it runs and posts the "connection is back" notice.
+          demo32 netback
+          found=1
+          for i in $(seq 1 30); do
+            sleep 2
+            notif > .ci-screens/34-notification-network-back.txt
+            if grep -q "The internet connection is back" .ci-screens/34-notification-network-back.txt; then found=0; break; fi
+          done
+          echo "v32_workmanager_notice=$found" >> .ci-screens/checks.txt
+
           adb logcat -d > .ci-screens/logcat.txt 2>&1
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .ci-screens/logcat.txt)" >> .ci-screens/checks.txt
           cat .ci-screens/checks.txt

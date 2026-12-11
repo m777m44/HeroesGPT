@@ -96,7 +96,7 @@ public final class ArtifactPreviewSheet {
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(BuddyTheme.round(bg, border, dp(activity, 20), stroke));
+        root.setBackground(ThemeWrapper.panelPx(activity, dp(activity, 20), false));
         root.setPadding(dp(activity, 10), dp(activity, 10), dp(activity, 10), dp(activity, 10));
 
         // === Header Row (Icon + File Name + Meta + X Close) ===
@@ -264,14 +264,13 @@ public final class ArtifactPreviewSheet {
                     consoleStrip.setTextColor(acc);
                     consoleStrip.setText("⏳ جارٍ تشغيل " + artifact.fileName + " عبر UniversalRunner…");
                     final String srcToRun = currentText[0];
-                    new Thread(() -> {
-                        UniversalRunner.Result rr = UniversalRunner.run(activity, artifact.fileName, artifact.ext, srcToRun, "");
-                        activity.runOnUiThread(() -> {
-                            consoleStrip.setMaxLines(8);
-                            consoleStrip.setTextColor(rr.ok ? ok : danger);
-                            consoleStrip.setText((rr.ok ? "✅ " : "❌ ") + rr.engine + " · " + rr.elapsedMs + "ms\n" + rr.combinedOutput());
-                        });
-                    }).start();
+                    consoleStrip.setMaxLines(8);
+                    SandboxRunUi.run(activity, consoleStrip, artifact.fileName, artifact.ext, srcToRun, "", null, rr -> {
+                        consoleStrip.setMaxLines(8);
+                        consoleStrip.setTextColor(rr.ok ? ok : danger);
+                        consoleStrip.setText((rr.ok ? "✅ " : "❌ ") + rr.engine + " · " + rr.elapsedMs + "ms · exit=" + rr.exitCode
+                                + "\n" + SandboxRunUi.lastLines(rr.combinedOutput(), 7));
+                    });
                 }));
             }
         };
@@ -431,6 +430,7 @@ public final class ArtifactPreviewSheet {
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Glass.applyWindow(w, activity, 0.5f, 22);
             w.setGravity(Gravity.CENTER);
             WindowManager.LayoutParams lp = w.getAttributes();
             int sw = activity.getResources().getDisplayMetrics().widthPixels;

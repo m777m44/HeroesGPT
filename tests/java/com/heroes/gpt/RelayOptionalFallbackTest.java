@@ -10,18 +10,16 @@ public final class RelayOptionalFallbackTest {
         int[] calls = {0};
         check(RelayOptionalFallback.run(false, () -> false, () -> { calls[0]++; return "unused"; }) == null
                 && calls[0] == 0, "no possible session skips optional route");
-        RelayPolicy.Hooks<String> hooks = new RelayPolicy.Hooks<String>() {
-            public void switching(String from, String to, String error) { }
-            public void failed(String candidate, String error) { }
-        };
-        RelayPolicy.Result<String> relay = RelayPolicy.run(Arrays.asList("one", "two"), 0, () -> 0, () -> false,
-                candidate -> { throw new java.net.UnknownHostException("private.example"); }, hooks);
+        RelayPolicy.Hooks<String> hooks = RelayTestSupport.quietHooks();
+        RelayPolicy.Result<String> relay = RelayPolicy.run(Arrays.asList("one", "two"), new RelayTestSupport().options(),
+                (candidate, firstByteMs) -> { throw new java.net.UnknownHostException("private.example"); }, hooks);
         String optional = RelayOptionalFallback.run(true, () -> false, () -> {
             throw new Exception("Puter silent fallback: not_signed_in");
         });
-        check(optional == null && relay.attempted == 2 && relay.lastKind == NetworkFailure.Kind.DNS,
+        check(optional == null && relay.attempted == 5 && relay.sameProviderRetries == 3 && relay.lastKind == NetworkFailure.Kind.DNS,
                 "invalid Puter session cannot hide the real relay failure");
-        String message = RelayFailureMessage.format(relay.attempted, relay.budgetExhausted, relay.lastKind, true);
+        String message = RelayFailureMessage.format(relay.attempted, relay.total, relay.skipped,
+                relay.limited, relay.mainKind(), true);
         check(message.contains("DNS") && !message.contains("Puter") && !message.contains("private.example"),
                 "user-facing failure is actionable and sanitized");
         check("ن".equals(RelayOptionalFallback.run(true, () -> false, () -> " ن ")), "short optional success");
@@ -36,8 +34,8 @@ public final class RelayOptionalFallbackTest {
         } catch (Exception e) { check("GENERATION_STOPPED".equals(e.getMessage()), "no fallback after cancel"); }
         List<String> candidates = new ArrayList<>();
         for (int i = 0; i < 10; i++) candidates.add("provider" + i);
-        RelayPolicy.Result<String> late = RelayPolicy.run(candidates, 0, () -> 0, () -> false,
-                candidate -> { if (!candidate.equals("provider9")) throw new Exception("HTTP 429"); return "ok"; }, hooks);
+        RelayPolicy.Result<String> late = RelayPolicy.run(candidates, new RelayTestSupport().options(),
+                (candidate, firstByteMs) -> { if (!candidate.equals("provider9")) throw new Exception("HTTP 429"); return "ok"; }, hooks);
         check("ok".equals(late.text) && late.attempted == 10, "builder can reach eligible models beyond seven");
         System.out.println("Optional relay fallback tests passed");
     }

@@ -14,7 +14,6 @@ import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -48,6 +47,8 @@ public final class SettingsSheet {
         void onClearChat();
         void onModeChanged(String mode);
         default void onLanguageChanged(String lang) {}
+        default void onOpenPlugins() {}
+        default void onOpenSkills() {}
     }
 
     private SettingsSheet() {}
@@ -76,7 +77,7 @@ public final class SettingsSheet {
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(AppLocale.isArabic(act) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        root.setBackground(BuddyTheme.round(bg, border, dp(act, 22), st));
+        root.setBackground(ThemeWrapper.panelPx(act, dp(act, 22), false));
         root.setPadding(dp(act, 14), dp(act, 10), dp(act, 14), dp(act, 12));
 
         // Top drag handle pill
@@ -194,7 +195,7 @@ public final class SettingsSheet {
 
         quickRow.addView(quickTile(act, "✨",
                 AppLocale.t(act, "Themes", "المظاهر"),
-                AppLocale.t(act, "24 styles", "24 مظهرًا"), acc, s2, border, text, dim, st, v -> {
+                AppLocale.t(act, BuddyTheme.PRESETS.length + " styles", BuddyTheme.PRESETS.length + " مظهرًا"), acc, s2, border, text, dim, st, v -> {
             dialog.dismiss();
             if (cb != null) cb.onOpenThemes();
         }));
@@ -305,7 +306,7 @@ public final class SettingsSheet {
         body.addView(secAi);
 
         // Section 2: GitHub, Build & Developer Tools (HEROESGPT Studio merged into HEROES AGENTS core!)
-        body.addView(sectionHeader(act, AppLocale.t(act, "GITHUB · LINUX · TOOLS", "غيت هاب · لينكس · الأدوات"), faint));
+        body.addView(sectionHeader(act, AppLocale.t(act, "GITHUB · PLUGINS · SKILLS", "غيت هاب · الإضافات · المهارات"), faint));
         LinearLayout secDev = cardBox(act, bgDeep, border, st);
         secDev.addView(menuRow(act, "🚀",
                 AppLocale.t(act, "GitHub & APK Builder", "غيت هاب وبناء APK"),
@@ -314,37 +315,26 @@ public final class SettingsSheet {
                     dialog.dismiss();
                     if (cb != null) cb.onOpenApkBuilder();
                 }));
+        // v28: the Linux/MCP/Sketchware centre, the cloud CLI agents, the code editor and the app
+        // emulator have no row here any more. The assistant opens them by itself when a request
+        // needs one, or when the user asks in the chat ("open the editor").
         secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "🐧",
-                AppLocale.t(act, "Linux, MCP & Sketchware", "لينكس و MCP و Sketchware"),
-                AppLocale.t(act, "Local agents, Accessibility & .swb export", "وكلاء محليون، تحكم وتصدير .swb"),
-                "Linux Environment", text, dim, ok, v -> {
+        secDev.addView(menuRow(act, "🧩",
+                AppLocale.t(act, "Plugins", "الإضافات"),
+                AppLocale.t(act, "GitHub, Google Drive, Figma, Notion and more", "GitHub و Google Drive و Figma و Notion وغيرها"),
+                "Plugins", text, dim, acc2, v -> {
                     dialog.dismiss();
-                    act.startActivity(new Intent(act, BuddyControlActivity.class));
+                    if (cb != null) cb.onOpenPlugins();
                 }));
         secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "🤖",
-                AppLocale.t(act, "Cloud CLI Agents (14)", "وكلاء CLI السحابيون (14)"),
-                AppLocale.t(act, "Kilo, Aider, Codex, Claude Code & local MH", "Kilo و Aider و Codex و Claude Code"),
-                "Cloud CLI", text, dim, acc2, v -> {
+        secDev.addView(menuRow(act, "🧠",
+                AppLocale.t(act, "Skills", "المهارات"),
+                AppLocale.isArabic(act)
+                        ? (SkillCatalog.enabledCount(SkillsSheet.disabled(act)) + " من " + SkillCatalog.size() + " مفعّلة · تُستخدم تلقائيًا")
+                        : (SkillCatalog.enabledCount(SkillsSheet.disabled(act)) + " of " + SkillCatalog.size() + " on · used automatically"),
+                "Skills", text, dim, ok, v -> {
                     dialog.dismiss();
-                    NadirCloudBridge.showCloudAgentsSheet(act, "", "kilo");
-                }));
-        secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "✏",
-                AppLocale.t(act, "Mahdi Code Editor", "محرر الأكواد مهدي"),
-                AppLocale.t(act, "Multi-tab · 50 languages · 20 offline tools", "متعدد الألسنة · 50 لغة · 20 أداة"),
-                "Mahdi Editor", text, dim, acc, v -> {
-                    dialog.dismiss();
-                    if (cb != null) cb.onOpenEditor();
-                }));
-        secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "📱",
-                AppLocale.t(act, "Interactive App Emulator", "محاكي التطبيقات التفاعلي"),
-                AppLocale.t(act, "Phone bezel · Gamepad · 45+ lang runner", "إطار هاتف · ذراع ألعاب · 45+ لغة"),
-                "App Emulator", text, dim, dim, v -> {
-                    dialog.dismiss();
-                    if (cb != null) cb.onOpenEmulator();
+                    if (cb != null) cb.onOpenSkills();
                 }));
         secDev.addView(divider(act, border));
         secDev.addView(menuRow(act, "📂",
@@ -354,14 +344,8 @@ public final class SettingsSheet {
                     dialog.dismiss();
                     if (cb != null) cb.onOpenFile();
                 }));
-        secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "📦",
-                AppLocale.t(act, "Source Vault (130 Repos)", "خزنة الأكواد (130 مشروعًا)"),
-                AppLocale.t(act, "Offline bundled code library", "مكتبة أكواد مدمجة بدون إنترنت"),
-                "Source Vault", text, dim, dim, v -> {
-                    dialog.dismiss();
-                    act.startActivity(new Intent(act, RepoLibraryActivity.class));
-                }));
+        // The Source Vault library is no longer a separate screen here: it keeps working in
+        // the background for HEROES AGENTS (see HeroesBackgroundEngine).
         body.addView(secDev);
 
         // Section 3: Reasoning Mode & Safety Approvals
@@ -420,9 +404,10 @@ public final class SettingsSheet {
         at2.setTextSize(10f);
         apprTxt.addView(at2);
         apprRow.addView(apprTxt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Switch sw = new Switch(act);
+        GlowSwitch sw = new GlowSwitch(act);
         sw.setChecked("1".equals(Stores.setting(act, "auto_approve")));
-        sw.setOnCheckedChangeListener((b, ch) -> Stores.setSetting(act, "auto_approve", ch ? "1" : "0"));
+        sw.setContentDescription(AppLocale.t(act, "Auto-approve commands", "الموافقة التلقائية على الأوامر"));
+        sw.setOnChangeListener((b, ch) -> Stores.setSetting(act, "auto_approve", ch ? "1" : "0"));
         apprRow.addView(sw);
         secMode.addView(apprRow);
         body.addView(secMode);
@@ -488,6 +473,7 @@ public final class SettingsSheet {
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Glass.applyWindow(w, act, 0.5f, 22);
             w.setGravity(Gravity.BOTTOM);
             int width = Math.min(act.getResources().getDisplayMetrics().widthPixels - dp(act, 12),
                     dp(act, 460));

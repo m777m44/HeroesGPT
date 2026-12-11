@@ -1,0 +1,178 @@
+name: Linux Sandbox Smoke
+
+# Proves on a real Android emulator that a shell script which needs bash, git, node and npm
+# runs inside the bundled PRoot + Alpine environment (the exit=127 regression).
+
+on:
+  push:
+    branches: [ 'arena/**' ]
+    paths:
+      - 'app/**'
+      - '.github/workflows/sandbox-smoke.yml'
+  workflow_dispatch:
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # API 30 only, like the other emulator workflows of this repository. On the API 34
+        # image the headless emulator process on the runner exits a few seconds after this
+        # app starts; that was reproduced with the already released v26.0.0 APK (run
+        # 3ee77cc, "emulator host" annotation), so it is not specific to the sandbox and
+        # no sandbox result can be obtained there.
+        api: [ 30 ]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle assembleDebug --no-daemon
+      - name: PRoot is packaged for every ABI
+        run: |
+          set -e
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E 'lib/.*/libproot' | tee /tmp/proot-libs.txt
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            grep -q "lib/$abi/libproot.so" /tmp/proot-libs.txt
+            grep -q "lib/$abi/libproot-loader.so" /tmp/proot-libs.txt
+          done
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules || true
+          sudo udevadm trigger --name-match=kvm || true
+      - name: Run the sandbox self-test on the emulator
+        timeout-minutes: 45
+        run: |
+          set +e
+          mkdir -p sandbox-smoke
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          IMG="system-images;android-${{ matrix.api }};default;x86_64"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "$IMG" > sandbox-smoke/sdkmanager.log 2>&1
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n heroes --package "$IMG" > sandbox-smoke/avd.log 2>&1
+          CFG="$ANDROID_AVD_HOME/heroes.avd/config.ini"
+          sed -i '/^disk.dataPartition.size/d;/^hw.ramSize/d' "$CFG"
+          printf 'disk.dataPartition.size=6G\nhw.ramSize=3072\n' >> "$CFG"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd heroes -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > sandbox-smoke/emulator.log 2>&1 &
+          adb wait-for-device
+          timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+          adb shell getprop ro.build.version.sdk | tr -d '\r' > sandbox-smoke/sdk.txt
+          # Continuous logcat: survives an emulator that disappears in the middle of the test.
+          nohup adb logcat -v time > sandbox-smoke/logcat-live.txt 2>&1 &
+          adb shell svc power stayon true
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          # Stage markers: show at which step an emulator that vanishes was last alive.
+          alive() { echo "$(date -u +%H:%M:%S) $1: adb=$(timeout 20 adb get-state 2>&1 | tr -d '\r') qemu=$(pgrep -f qemu-system | head -n1)" >> sandbox-smoke/stages.txt; }
+          alive "booted"
+          sleep 15
+          alive "idle 15s"
+          timeout 300 adb install -r app/build/outputs/apk/debug/app-debug.apk > sandbox-smoke/install.txt 2>&1
+          cat sandbox-smoke/install.txt
+          alive "installed"
+          sleep 10
+          alive "installed +10s"
+
+          # Native library directory must contain the extracted PRoot executables.
+          # (adb joins its arguments and re-parses them on the device, so every device-side
+          # command line is passed as ONE quoted string.)
+          adb shell "dumpsys package com.heroes.gpt | grep -E 'nativeLibraryDir|legacyNativeLibraryDir|primaryCpuAbi|extractNativeLibs'" > sandbox-smoke/nativelibs.txt 2>&1
+          LIBDIR=$(adb shell "dumpsys package com.heroes.gpt | grep -m1 legacyNativeLibraryDir | cut -d= -f2-" | tr -d '\r')
+          adb shell "run-as com.heroes.gpt ls -l $LIBDIR/x86_64" >> sandbox-smoke/nativelibs.txt 2>&1
+          cat sandbox-smoke/nativelibs.txt
+
+          # First launch creates the files dir, then the request file arms the debug-only hook.
+          timeout 120 adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > sandbox-smoke/start1.txt 2>&1
+          alive "first start"
+          sleep 6
+          alive "first start +6s"
+          adb shell am force-stop com.heroes.gpt
+          adb shell "run-as com.heroes.gpt sh -c 'mkdir -p files && : > files/sandbox-selftest.request && rm -f files/sandbox-selftest.txt; ls -l files/sandbox-selftest.request'" > sandbox-smoke/request.txt 2>&1
+          cat sandbox-smoke/request.txt
+          timeout 30 adb logcat -c
+          timeout 120 adb shell am start -W -n com.heroes.gpt/.ConsoleActivity > sandbox-smoke/start2.txt 2>&1
+
+          STATE=""
+          for i in $(seq 1 170); do
+            timeout 60 adb shell "run-as com.heroes.gpt cat files/sandbox-selftest.txt" > sandbox-smoke/report.txt 2>/dev/null
+            STATE=$(head -n1 sandbox-smoke/report.txt | tr -d '\r')
+            if [ "$STATE" = "STATE=DONE" ]; then break; fi
+            # No report at all after two minutes means the hook never started: stop early.
+            if [ "$i" -ge 12 ] && [ ! -s sandbox-smoke/report.txt ]; then echo "self-test never started"; break; fi
+            if [ $((i % 6)) -eq 0 ]; then echo "[$i] $STATE · $(tail -n1 sandbox-smoke/report.txt | tr -d '\r')"; fi
+            # Keep the app in the foreground so the worker thread is not frozen.
+            if [ $((i % 12)) -eq 0 ]; then adb shell am start -n com.heroes.gpt/.ConsoleActivity > /dev/null 2>&1; fi
+            sleep 10
+          done
+          timeout 90 adb logcat -d > sandbox-smoke/logcat.txt 2>&1
+          echo "================ SANDBOX REPORT (API ${{ matrix.api }}) ================"
+          cat sandbox-smoke/report.txt
+          echo "======================================================================="
+          grep -E 'FATAL EXCEPTION|avc: +denied.*com.heroes.gpt|SIGSYS|seccomp' sandbox-smoke/logcat.txt | head -n 40 > sandbox-smoke/logcat-notable.txt
+          cat sandbox-smoke/logcat-notable.txt
+          if grep -q '^SANDBOX_OK' sandbox-smoke/report.txt; then
+            echo "sandbox_ok=0" | tee sandbox-smoke/checks.txt
+            exit 0
+          fi
+          echo "sandbox_ok=1" | tee sandbox-smoke/checks.txt
+          exit 1
+      - name: Publish the report as check annotations
+        if: always()
+        run: |
+          # Readable through the GitHub API without downloading the artifact; runs even
+          # when the self-test step was cut off, so a hang still leaves its progress log.
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p sandbox-smoke
+          if [ ! -s sandbox-smoke/logcat.txt ]; then
+            timeout 60 adb shell run-as com.heroes.gpt cat files/sandbox-selftest.txt > sandbox-smoke/report-late.txt 2>/dev/null || true
+            [ -s sandbox-smoke/report-late.txt ] && cp sandbox-smoke/report-late.txt sandbox-smoke/report.txt
+            timeout 60 adb logcat -d > sandbox-smoke/logcat.txt 2>&1 || true
+            grep -E 'FATAL EXCEPTION|avc: +denied.*com.heroes.gpt|SIGSYS|seccomp' sandbox-smoke/logcat.txt | head -n 40 > sandbox-smoke/logcat-notable.txt || true
+            timeout 30 adb shell "ps -A -o PID,PPID,NAME,ARGS | grep -E 'proot|heroes|apk|busybox'" > sandbox-smoke/ps.txt 2>&1 || true
+          fi
+          timeout 30 adb shell "run-as com.heroes.gpt sh -c 'ls -la files files/linux/sandbox 2>&1; echo ---; cat files/sandbox-selftest.txt 2>&1 | tail -n 30'" > sandbox-smoke/files.txt 2>&1 || true
+          grep -E 'AndroidRuntime|DEBUG   |libc    |heroes|proot|Heroes|ActivityManager.*com.heroes.gpt|lowmemorykiller|Process .* has died' sandbox-smoke/logcat.txt | grep -v 'avc: ' | tail -n 45 > sandbox-smoke/logcat-app.txt 2>/dev/null || true
+          annotate() {
+            body=$(tail -c 3500 "$2" 2>/dev/null | tr -d '\r' | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::notice title=$1 (API ${{ matrix.api }})::${body:-<empty>}"
+          }
+          head -c 3000 sandbox-smoke/report.txt > sandbox-smoke/report-head.txt 2>/dev/null || true
+          annotate "sandbox report head" sandbox-smoke/report-head.txt
+          annotate "sandbox report tail" sandbox-smoke/report.txt
+          annotate "native libs" sandbox-smoke/nativelibs.txt
+          annotate "request file" sandbox-smoke/request.txt
+          annotate "app files" sandbox-smoke/files.txt
+          annotate "app logcat" sandbox-smoke/logcat-app.txt
+          annotate "logcat notable" sandbox-smoke/logcat-notable.txt
+          [ -f sandbox-smoke/ps.txt ] && annotate "processes" sandbox-smoke/ps.txt
+          # Host-side view: is the emulator process still there, and what did it and the
+          # device log last (covers an emulator that vanished during the test).
+          { cat sandbox-smoke/stages.txt 2>/dev/null; echo "--- qemu now: $(pgrep -f qemu-system | head -n1)"; echo "--- dmesg"; sudo dmesg 2>/dev/null | grep -iE 'oom|killed process|segfault|qemu|traps:' | tail -n 8 | cut -c1-220; echo "--- emulator.log"; tail -n 12 sandbox-smoke/emulator.log 2>/dev/null | cut -c1-220; } > sandbox-smoke/host.txt 2>&1 || true
+          annotate "emulator host" sandbox-smoke/host.txt
+          grep -v 'avc: ' sandbox-smoke/logcat-live.txt 2>/dev/null | tail -n 30 | cut -c1-230 > sandbox-smoke/logcat-live-tail.txt || true
+          annotate "logcat live tail" sandbox-smoke/logcat-live-tail.txt
+          exit 0
+      - name: Upload sandbox report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandbox-smoke-api${{ matrix.api }}
+          path: sandbox-smoke
+          if-no-files-found: ignore

@@ -74,7 +74,7 @@ public class ProjectsActivity extends Activity {
             row.setOnLongClickListener(new View.OnLongClickListener() {
                 @Override
                 public boolean onLongClick(View v) {
-                    new AlertDialog.Builder(ProjectsActivity.this)
+                    ThemeWrapper.dialog(ProjectsActivity.this)
                             .setTitle(R.string.delete_title)
                             .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
                                 @Override

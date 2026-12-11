@@ -192,7 +192,7 @@ public class KeyConfig {
 
     private static String httpGet(String url) {
         try {
-            HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+            HttpURLConnection con = NetRoute.open(new URL(url));
             con.setConnectTimeout(8000);
             con.setReadTimeout(8000);
             con.setRequestProperty("User-Agent", "HeroesGPT");

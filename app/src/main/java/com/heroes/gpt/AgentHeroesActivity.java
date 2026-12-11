@@ -120,7 +120,7 @@ public class AgentHeroesActivity extends Activity implements AgentTeam.Listener 
         tv.setTextColor(getColor(R.color.text));
         tv.setTextSize(14);
         tv.setPadding(dp(22), dp(16), dp(22), dp(8));
-        new android.app.AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(agent.emoji + " " + agent.name + " · " + agent.role)
                 .setView(tv)
                 .setPositiveButton(R.string.close, null)

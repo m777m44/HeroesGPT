@@ -1,0 +1,15 @@
+# 2026-12-11T13:29:14.870085139Z:
+test_suite_meta_data {
+}
+test_status: SKIPPED
+output_artifact {
+  label {
+    label: "test-results.log"
+    namespace: "com.google.testing.platform.runtime.android.driver.AndroidInstrumentationDriver"
+  }
+  source_path {
+    path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/testlog/test-results.log"
+  }
+  type: TEST_DATA
+  mime_type: "text/plain"
+}

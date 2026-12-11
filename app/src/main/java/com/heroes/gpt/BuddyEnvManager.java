@@ -198,7 +198,7 @@ public final class BuddyEnvManager {
             if (cb != null) cb.onProgress(0, "Connecting to download " + label + "…");
             String cur = urlStr;
             for (int redir = 0; redir < 6; redir++) {
-                conn = (HttpURLConnection) new URL(cur).openConnection();
+                conn = NetRoute.open(new URL(cur));
                 conn.setInstanceFollowRedirects(false);
                 conn.setConnectTimeout(20_000);
                 conn.setReadTimeout(60_000);
@@ -310,7 +310,7 @@ public final class BuddyEnvManager {
     public static boolean pingLocal(int port) {
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/").openConnection();
+            conn = NetRoute.open(new URL("http://127.0.0.1:" + port + "/"));
             conn.setConnectTimeout(450);
             conn.setReadTimeout(450);
             int code = conn.getResponseCode();

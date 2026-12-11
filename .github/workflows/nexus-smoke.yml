@@ -143,8 +143,14 @@ jobs:
           shot 05-models
           grep -q "NEXUS // MODELS" .nexus-smoke/05-models.xml; echo "models_screen=$?" >> .nexus-smoke/checks.txt
           grep -q "kilo-auto/free" .nexus-smoke/05-models.xml; echo "kilo_model=$?" >> .nexus-smoke/checks.txt
-          tap_text "TEST CONNECTION"; sleep 45
-          shot 05b-model-test
+          # The keyless provider's latency varies; wait for the dialog to
+          # leave its pending state (up to ~2 minutes) instead of a fixed sleep.
+          tap_text "TEST CONNECTION"; sleep 15
+          for i in $(seq 1 12); do
+            shot 05b-model-test
+            grep -q "Sending a small keyless request" .nexus-smoke/05b-model-test.xml || break
+            sleep 9
+          done
           grep -q "NEXUS_OK" .nexus-smoke/05b-model-test.xml; echo "live_model_test=$?" >> .nexus-smoke/checks.txt
           adb shell input keyevent KEYCODE_BACK; sleep 1
           tap_text "USE"; sleep 3

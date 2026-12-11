@@ -38,14 +38,14 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Titan's original compiled web interface (dark-ps/Titan), powered by the native Android adapter. */
 public class TitanActivity extends Activity {
     private static final int FILE_CHOOSER = 4317;
-    private static final int REQ_AUDIO = 4318;
+    private static final int MEDIA_PERMISSION = 4318;
 
     private WebView web;
     private ProgressBar progress;
     private TitanServer server;
     private String base;
     private ValueCallback<Uri[]> filePathCallback;
-    private PermissionRequest pendingAudioPermission;
+    private PermissionRequest pendingMediaRequest;
     private final DownloadBridge downloads = new DownloadBridge();
 
     /** Receives app-generated Blob/data downloads in chunked, memory-safe pieces plus theme/exit cues. */
@@ -262,27 +262,28 @@ public class TitanActivity extends Activity {
                 public void onPermissionRequest(PermissionRequest request) {
                     runOnUiThread(() -> {
                         try {
-                            boolean wantsAudio = false;
+                            java.util.List<String> missing = new java.util.ArrayList<>();
                             for (String resource : request.getResources()) {
-                                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
-                                    wantsAudio = true;
-                                    break;
+                                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)
+                                        && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                                    missing.add(android.Manifest.permission.RECORD_AUDIO);
+                                }
+                                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)
+                                        && checkSelfPermission(android.Manifest.permission.CAMERA)
+                                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                                    missing.add(android.Manifest.permission.CAMERA);
                                 }
                             }
-                            if (!wantsAudio) {
-                                request.deny();
+                            if (!missing.isEmpty()) {
+                                if (pendingMediaRequest != null) {
+                                    try { pendingMediaRequest.deny(); } catch (Exception ignored) { }
+                                }
+                                pendingMediaRequest = request;
+                                requestPermissions(missing.toArray(new String[0]), MEDIA_PERMISSION);
                                 return;
                             }
-                            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                                    == PackageManager.PERMISSION_GRANTED) {
-                                request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-                            } else {
-                                if (pendingAudioPermission != null) {
-                                    try { pendingAudioPermission.deny(); } catch (Exception ignored) { }
-                                }
-                                pendingAudioPermission = request;
-                                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
-                            }
+                            grantMediaRequest(request);
                         } catch (Exception e) {
                             request.deny();
                         }
@@ -403,14 +404,18 @@ public class TitanActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_AUDIO && pendingAudioPermission != null) {
-            PermissionRequest req = pendingAudioPermission;
-            pendingAudioPermission = null;
-            boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            try {
-                if (ok) req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-                else req.deny();
-            } catch (Exception ignored) { }
+        if (requestCode != MEDIA_PERMISSION) return;
+        PermissionRequest request = pendingMediaRequest;
+        pendingMediaRequest = null;
+        if (request == null) return;
+        grantMediaRequest(request);
+        for (int result : grantResults) {
+            if (result != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Microphone or camera permission was not granted",
+                        Toast.LENGTH_SHORT).show());
+                break;
+            }
         }
     }
 
@@ -441,11 +446,35 @@ public class TitanActivity extends Activity {
         super.onBackPressed();
     }
 
+    private void grantMediaRequest(PermissionRequest request) {
+        if (request == null) return;
+        try {
+            java.util.List<String> grant = new java.util.ArrayList<>();
+            for (String resource : request.getResources()) {
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)
+                        && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    grant.add(resource);
+                }
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)
+                        && checkSelfPermission(android.Manifest.permission.CAMERA)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    grant.add(resource);
+                }
+            }
+            if (grant.isEmpty()) request.deny();
+            else request.grant(grant.toArray(new String[0]));
+        } catch (Exception e) {
+            request.deny();
+        }
+    }
+
+
     @Override
     protected void onDestroy() {
-        if (pendingAudioPermission != null) {
-            try { pendingAudioPermission.deny(); } catch (Exception ignored) { }
-            pendingAudioPermission = null;
+        if (pendingMediaRequest != null) {
+            try { pendingMediaRequest.deny(); } catch (Exception ignored) { }
+            pendingMediaRequest = null;
         }
         downloads.closeAll();
         if (web != null) {

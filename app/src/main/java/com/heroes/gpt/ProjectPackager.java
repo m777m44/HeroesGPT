@@ -19,9 +19,11 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -568,6 +570,43 @@ public final class ProjectPackager {
         return out;
     }
 
+    /**
+     * v30: adds a generated launcher icon to an Android bundle and points the manifest at it.
+     * The resource folder is found from where the manifest sits, so both the Gradle layout
+     * and the fast no-Gradle layout are served.
+     *
+     * @param iconRes paths relative to {@code res/} → file bytes (see {@link AppIconGenerator})
+     * @return number of icon files added; 0 when the bundle is not an Android project
+     */
+    public static int applyIcon(List<Github.Entry> bundle, Map<String, byte[]> iconRes) {
+        if (bundle == null || iconRes == null || iconRes.isEmpty()) return 0;
+        Github.Entry manifest = null;
+        String resRoot = null;
+        for (Github.Entry e : bundle) {
+            if (e == null || e.path == null) continue;
+            if ("app/src/main/AndroidManifest.xml".equals(e.path)) { manifest = e; resRoot = "app/src/main/res/"; break; }
+            if ("AndroidManifest.xml".equals(e.path)) { manifest = e; resRoot = "res/"; }
+        }
+        if (manifest == null || manifest.content == null) return 0;
+        Map<String, Github.Entry> byPath = new HashMap<>();
+        for (Github.Entry e : bundle) if (e != null && e.path != null) byPath.put(e.path, e);
+        int added = 0;
+        for (Map.Entry<String, byte[]> ic : iconRes.entrySet()) {
+            String path = resRoot + ic.getKey();
+            Github.Entry e = byPath.get(path);
+            if (e == null) {
+                e = new Github.Entry();
+                e.path = path;
+                bundle.add(e);
+            }
+            e.bytes = ic.getValue();
+            e.content = null;
+            added++;
+        }
+        manifest.content = AdaptiveIconSpec.patchManifest(manifest.content);
+        return added;
+    }
+
     /** Saves the merged project as a ZIP archive in Downloads/HEROESGPT/ (API 26–34 safe). */
     public static String exportZipToDownloads(Context c, String appName, List<Github.Entry> entries) throws Exception {
         String fileName = slugify(appName) + "-heroesgpt.zip";
@@ -577,7 +616,8 @@ public final class ProjectPackager {
             for (Github.Entry e : entries) {
                 if (e == null || e.path == null) continue;
                 zos.putNextEntry(new ZipEntry(e.path));
-                zos.write((e.content == null ? "" : e.content).getBytes(StandardCharsets.UTF_8));
+                zos.write(e.bytes != null ? e.bytes
+                        : (e.content == null ? "" : e.content).getBytes(StandardCharsets.UTF_8));
                 zos.closeEntry();
             }
             zos.finish();
@@ -692,7 +732,7 @@ public final class ProjectPackager {
     }
 
     private static HttpURLConnection openGitHub(String method, String path, String token) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(Github.API + path).openConnection();
+        HttpURLConnection c = NetRoute.open(new URL(Github.API + path));
         c.setRequestMethod(method);
         c.setConnectTimeout(15000);
         c.setReadTimeout(20000);

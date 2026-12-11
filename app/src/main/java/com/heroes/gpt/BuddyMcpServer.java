@@ -155,7 +155,7 @@ public final class BuddyMcpServer {
                 JSONObject h = new JSONObject()
                         .put("ok", true)
                         .put("server", "heroesgpt-buddy-mcp")
-                        .put("version", "12.0.0")
+                        .put("version", "32.0.0")
                         .put("protocol", PROTOCOL)
                         .put("bind", "127.0.0.1:" + PORT)
                         .put("accessibility", BuddyAccessibilityService.isConnected())
@@ -211,7 +211,7 @@ public final class BuddyMcpServer {
                             .put("capabilities", new JSONObject().put("tools", new JSONObject()))
                             .put("serverInfo", new JSONObject()
                                     .put("name", "heroesgpt-buddy")
-                                    .put("version", "12.0.0")));
+                                    .put("version", "32.0.0")));
                     break;
                 case "ping":
                     resp.put("result", new JSONObject());
@@ -389,8 +389,11 @@ public final class BuddyMcpServer {
                 ).summary;
             case "install_apk":
                 return SketchwareBuilder.installApkWithApproval(c, args.optString("path", ""));
-            default:
-                return "Error: Unknown tool \"" + name + "\".";
+            default: {
+                // v30: hidden tools (services, deploy, icon, commands, MCP, memory) and custom tools.
+                String hidden = AgentTools.run(c, name, args);
+                return hidden != null ? hidden : "Error: Unknown tool \"" + name + "\".";
+            }
         }
     }
 
@@ -431,6 +434,24 @@ public final class BuddyMcpServer {
         addDef(a, "android_project_generate", "Generate a plain-Java Android APK project compatible with build-apk.sh.", "{\"name\":{\"type\":\"string\"},\"package\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"java\":{\"type\":\"string\"}}");
         addDef(a, "html5_app_generate", "Generate an instant playable single-file HTML5 game or web app.", "{\"name\":{\"type\":\"string\"},\"html\":{\"type\":\"string\"}}");
         addDef(a, "install_apk", "Install a built APK file (requires explicit user approval).", "{\"path\":{\"type\":\"string\"}}");
+        // v30 hidden tools
+        addDef(a, "services", "List the services the user connected (GitHub, Netlify, Cloudflare, Supabase, Notion…) and which are deploy targets.", "{}");
+        addDef(a, "service_api", "Call a connected service's own REST API with the user's stored sign-in. GET needs no question; POST/PUT/PATCH/DELETE ask the user first. path is relative to the service's API base.", "{\"service\":{\"type\":\"string\"},\"method\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"},\"body\":{\"type\":\"string\"},\"content_type\":{\"type\":\"string\"}}");
+        addDef(a, "deploy", "Publish a project to a connected service after the user approves: netlify (files), cloudflare (mode site|worker|pages|r2), render (repo https URL), supabase (sql and/or function+source).", "{\"target\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"files\":{\"type\":\"object\"},\"html\":{\"type\":\"string\"},\"mode\":{\"type\":\"string\"},\"repo\":{\"type\":\"string\"},\"branch\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\"},\"build\":{\"type\":\"string\"},\"publish\":{\"type\":\"string\"},\"runtime\":{\"type\":\"string\"},\"start\":{\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"sql\":{\"type\":\"string\"},\"function\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"}}");
+        addDef(a, "app_icon", "Generate an Android adaptive launcher icon (foreground, background, monochrome, all densities) from an app name and a visual description.", "{\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"}}");
+        addDef(a, "safe_shell", "Run a read-only command (ls, cat, grep, find, stat, df…) without asking; anything else is shown to the user for approval.", "{\"command\":{\"type\":\"string\"}}");
+        addDef(a, "custom_create", "Define a named tool of your own: a wrapper over one built-in tool with preset arguments. It keeps the wrapped tool's approval rules.", "{\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"wraps\":{\"type\":\"string\"},\"preset\":{\"type\":\"object\"}}");
+        addDef(a, "custom_list", "List the custom tools defined so far.", "{}");
+        addDef(a, "custom_remove", "Remove a custom tool.", "{\"name\":{\"type\":\"string\"}}");
+        addDef(a, "mcp_add", "Add an external MCP server (https, or http on this device). Asks the user first.", "{\"name\":{\"type\":\"string\"},\"url\":{\"type\":\"string\"},\"token\":{\"type\":\"string\"}}");
+        addDef(a, "mcp_list", "List the external MCP servers.", "{}");
+        addDef(a, "mcp_tools", "List the tools of an external MCP server.", "{\"server\":{\"type\":\"string\"}}");
+        addDef(a, "mcp_call", "Call a tool on an external MCP server (30 s limit).", "{\"server\":{\"type\":\"string\"},\"tool\":{\"type\":\"string\"},\"arguments\":{\"type\":\"object\"}}");
+        addDef(a, "mcp_remove", "Remove an external MCP server.", "{\"name\":{\"type\":\"string\"}}");
+        addDef(a, "memory_save", "Save a short note to long-term memory (kept across chats; never secrets).", "{\"text\":{\"type\":\"string\"}}");
+        addDef(a, "memory_recall", "Search long-term memory.", "{\"query\":{\"type\":\"string\"}}");
+        addDef(a, "memory_forget", "Delete notes from long-term memory by id or by their words.", "{\"text\":{\"type\":\"string\"}}");
+        addDef(a, "project_review", "Check a project's files before a build: syntax, manifest, resources and references. Returns the problems found.", "{\"files\":{\"type\":\"object\"}}");
         return a;
     }
 

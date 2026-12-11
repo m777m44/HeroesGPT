@@ -11,7 +11,7 @@ import javax.net.ssl.SSLException;
 
 /** Classifies failures without exposing URLs, request bodies or credentials. */
 final class NetworkFailure {
-    enum Kind { STOPPED, TIMEOUT, DNS, TLS, CONNECTION, QUOTA, AUTH, NOT_FOUND, SERVER, UNKNOWN }
+    enum Kind { STOPPED, OFFLINE, TIMEOUT, DNS, TLS, CONNECTION, QUOTA, AUTH, NOT_FOUND, SERVER, UNKNOWN }
     private NetworkFailure() {}
     static Kind classify(Throwable failure) {
         Throwable t = failure;
@@ -37,9 +37,25 @@ final class NetworkFailure {
         return message.startsWith("HTTP 400") || kind == Kind.AUTH
                 || kind == Kind.NOT_FOUND || kind == Kind.QUOTA;
     }
+    /**
+     * A request may be repeated when it certainly never reached the server (DNS
+     * or connect failure). Reads may also be repeated after a timeout or a reset;
+     * writes may not, because the first one could have been applied.
+     */
+    static boolean safeToRepeat(String method, Throwable failure) {
+        if (failure == null) return false;
+        Kind kind = classify(failure);
+        if (kind == Kind.STOPPED) return false;
+        if (kind == Kind.DNS) return true;
+        String message = String.valueOf(failure.getMessage()).toLowerCase(Locale.ROOT);
+        if (failure instanceof ConnectException || failure instanceof NoRouteToHostException
+                || message.contains("failed to connect") || message.contains("connect timed out")) return true;
+        return "GET".equalsIgnoreCase(method) && (kind == Kind.TIMEOUT || kind == Kind.CONNECTION);
+    }
     static String message(Throwable failure, boolean arabic) {
         switch (classify(failure)) {
             case STOPPED: return arabic ? "تم إيقاف الطلب." : "Request stopped.";
+            case OFFLINE: return arabic ? "لا يوجد اتصال بالإنترنت. تحقق من Wi-Fi أو بيانات الهاتف ثم حاول مجددًا." : "No internet connection. Check Wi-Fi or mobile data and try again.";
             case TIMEOUT: return arabic ? "انتهت مهلة الاتصال بالمزوّد. حاول مجددًا." : "The provider timed out. Please try again.";
             case DNS: return arabic ? "تعذّر العثور على خادم المزوّد. تحقق من الشبكة وDNS." : "Could not find the provider server. Check your network and DNS.";
             case TLS: return arabic ? "تعذّر إنشاء اتصال آمن بالمزوّد. تحقق من الوقت والشبكة." : "Could not establish a secure connection. Check your clock and network.";

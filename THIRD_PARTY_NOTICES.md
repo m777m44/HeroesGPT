@@ -51,9 +51,9 @@ Runtime notes for Titan & external endpoints:
 
 ## Sanuu7 source snapshot
 
-Archive: `app/src/main/assets/repos/sanu7-bundle.tar.xz`  
-Manifest: `app/src/main/assets/repos/index.json`  
-Snapshot commit date: 2026-12-05 (UTC)  
+Archive: `app/src/main/assets/repos/sanu7-bundle.tar.xz`
+Manifest: `app/src/main/assets/repos/index.json`
+Snapshot commit date: 2026-12-05 (UTC)
 Contents: 9 repositories, 4,984 files, 90,306,800 bytes of uncompressed source.
 
 | Repository | Default branch | Snapshot commit | License detected on upstream |
@@ -91,9 +91,9 @@ HEROESGPT v10 does not claim to embed AndroidHarness's native llama.cpp engine.
 
 ## PROJECT OMEGA source snapshot
 
-Archive: `app/src/main/assets/repos/omega-bundle.tar.xz`  
-Manifest: `app/src/main/assets/repos/index.json`  
-Snapshot date: 2026-12-05 (UTC)  
+Archive: `app/src/main/assets/repos/omega-bundle.tar.xz`
+Manifest: `app/src/main/assets/repos/index.json`
+Snapshot date: 2026-12-05 (UTC)
 Contents: 8 repositories, 10,845 files, 107,338,970 bytes of uncompressed source,
 with source, docs, tests, configuration and license material. Binary videos,
 media, PDFs, notebooks and model artifacts are excluded from this archive. No
@@ -135,6 +135,90 @@ archives or on user-provided data:
 - Security automation redacts evidence and exports standards-shaped SARIF.
 - Phantom-compatible checks operate on supplied or bundled source and do not
   execute untrusted instruction layers.
+
+## dark-ps/Titan integration
+
+Snapshot: `app/src/main/assets/repos/titan-bundle.tar.xz`
+Upstream: `https://github.com/dark-ps/Titan` (commit
+`ab4916f5755947571f319857a6d3a666d2240e67`, 2026-12-06)
+Bundled files: 1,222 archive entries including the complete Python source,
+frontend source, compiled Web UI, fonts, animations and license files.
+
+Titan uses two distinct upstream license notices, both preserved verbatim in the
+archive:
+
+- `dark-ps_Titan/LICENSE` — Apache License 2.0, copyright 2027 Mr Dark, covering
+  the Titan core. A copy of the Apache-2.0 text is included at that archive path.
+- `dark-ps_Titan/webui/LICENSE` — Ps NonCommercial License 1.0 (`Ps-NC-1.0`),
+  copyright 2026 DarkPs / FanuonAI, covering the Web UI and associated AI
+  material. The Web UI credit is also visible in its interface.
+
+HEROESGPT's Android adapter (`TitanServer`, `TitanStore`, `TitanVault`,
+`TitanActivity`, native provider/transport bridges) is a separate integration
+layer. It replaces Titan's desktop Python server with a loopback-only Android
+service, retains the original compiled interface, adds encrypted app-private
+storage, and routes supported features through existing HEROESGPT providers and
+OMEGA tools. These modifications are identified here as required by the upstream
+licenses; no upstream file is relicensed by HEROESGPT. The Web UI remains subject
+to its noncommercial terms. No Titan Python runtime, desktop MCP process or
+native GGUF engine is claimed to run inside the Android app.
+
+## Linux sandbox (PRoot, talloc, Alpine Linux)
+
+The APK contains PRoot executables (`lib/<abi>/libproot.so`, `libproot-loader.so`) built
+from the Termux fork of PRoot (**GNU GPL version 2**, <https://github.com/termux/proot>)
+and statically linked with talloc 2.5.0 (**LGPL-3.0-or-later**). Sources, build script,
+exact versions and checksums are in [`third_party/proot/`](third_party/proot/NOTICE.md).
+PRoot runs as a separate process and is not linked into the app. Alpine Linux is not
+bundled; the app downloads the official minirootfs and packages from Alpine mirrors at
+run time, each package under its own license.
+
+## Ideas adopted in v30 (no upstream code is included)
+
+Version 30 re-implements, in this project's own Java, several ideas first seen in the
+projects below. No source file, asset or text of these projects is part of HEROESGPT.
+
+- **arena-agent ("Skainet Bridge")** — <https://github.com/IvanSkainet/arena-agent>, MIT
+  License, © its authors. Ideas: a "cautious" command profile (a first-word allowlist that
+  also refuses shell operators), tools the agent defines itself as wrappers over built-in
+  tools, an agent-side client for external MCP servers with a time limit per call, and tool
+  calls written as a fenced `arena-tool` block. Implemented in `AgentBridge.java`,
+  `AgentTools.java` and `McpClient.java`.
+- **DSH-TUI** — <https://github.com/ccch1mneyyy/dsh-TUI>, MIT License, © its authors.
+  Idea: plugins described by plain data rather than code, which informed the row format of
+  the hidden tools in `SkillCatalog.java`.
+- **DSH-Go** — <https://github.com/ccch1mneyyy/dsh-Go>, GNU AGPL-3.0. Only the product idea
+  of folding the finished steps of a task into one line was taken (`AgentBridge.fold`). No
+  code, schema or asset from this AGPL project was copied or adapted, so its licence terms
+  do not extend to HEROESGPT.
+
+The Chrome Custom Tabs sign-in uses the AndroidX Browser library
+(`androidx.browser:browser`, Apache License 2.0, © The Android Open Source Project).
+
+## References checked in v31 (no upstream code is included)
+
+- **Railway CLI** — <https://github.com/railwayapp/cli>, MIT License, © Railway Corp. The
+  names of the GraphQL queries, mutations and input fields that `DeployApi.railwayDeploy`
+  sends to Railway's public API were checked against the schema file published in that
+  repository (`src/gql/schema.json`). The requests themselves are written for this project;
+  no source file of the CLI is part of HEROESGPT.
+
+The encrypted storage of tokens (`SecretCodec.java`, `SecretStore.java`) uses only the
+AES-GCM cipher and the AndroidKeyStore provider that ship with the platform.
+
+## Libraries added in v32
+
+- **Google Play services Auth** (`com.google.android.gms:play-services-auth`), distributed by
+  Google under the Android Software Development Kit License. Used for the "Sign in with
+  Google" button of Google Drive, Gmail and Google Calendar (the Identity authorization API).
+- **AndroidX WorkManager** (`androidx.work:work-runtime`), Apache License 2.0, © The Android
+  Open Source Project. Used for the job that runs when the connection returns.
+- **Kotlin standard library** (`org.jetbrains.kotlin:kotlin-stdlib`), Apache License 2.0,
+  © JetBrains s.r.o. A dependency of the two libraries above; the app itself is Java.
+
+The DNS fallback sends lookups to Cloudflare (`1.1.1.1`, `1.0.0.1`) and Google (`8.8.8.8`,
+`8.8.4.4`) public resolvers, only when the phone's own resolver fails. No code of theirs is
+included.
 
 ## Open Design skill references
 

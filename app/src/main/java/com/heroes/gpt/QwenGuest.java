@@ -83,8 +83,9 @@ public class QwenGuest {
         String device = cfg(c, "qwen_device", DEF_DEVICE);
         String wua = cfg(c, "qwen_wua", DEF_WUA_NEW);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(BASE + "/chats/new").openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(BASE + "/chats/new"));
         ACTIVE.set(conn);
+        Api.attachConnection(conn);
         if (Api.CANCEL.get()) { conn.disconnect(); throw new java.io.IOException("GENERATION_STOPPED"); }
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(connectMs);
@@ -172,9 +173,10 @@ public class QwenGuest {
         String wua = cfg(c, "qwen_wua", DEF_WUA_CHAT);
         String waf = cfg(c, "qwen_waf", DEF_WAF);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(
-                BASE + "/chat/completions?chat_id=" + chatId).openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(
+                BASE + "/chat/completions?chat_id=" + chatId));
         ACTIVE.set(conn);
+        Api.attachConnection(conn);
         if (Api.CANCEL.get()) { conn.disconnect(); throw new java.io.IOException("GENERATION_STOPPED"); }
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(connectMs);
@@ -205,6 +207,7 @@ public class QwenGuest {
         }
 
         InputStream is = conn.getInputStream();
+        Api.attachInput(is);
         StringBuilder answer = new StringBuilder();
         StringBuilder raw = new StringBuilder();
         StringBuilder lastThink = new StringBuilder();
@@ -214,6 +217,7 @@ public class QwenGuest {
         int n;
         try {
             while ((n = reader.read(buf)) > 0) {
+                Api.markAlive();
                 if (Api.CANCEL.get()) throw new java.io.IOException("GENERATION_STOPPED");
                 raw.append(buf, 0, n);
                 int sep;
@@ -221,6 +225,7 @@ public class QwenGuest {
                     String line = raw.substring(0, sep).trim();
                     raw.delete(0, sep + 1);
                     if (line.isEmpty() || !line.startsWith("data:")) continue;
+                    Api.markProgress();
                     String data = line.substring(5).trim();
                     JSONObject o;
                     try { o = new JSONObject(data); } catch (Exception ignored) { continue; }

@@ -54,7 +54,7 @@ public final class UpdatePromptSheet {
 
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(BuddyTheme.round(bg, BuddyTheme.withAlpha(acc, 130), BuddyTheme.dp(act, 24), st));
+        root.setBackground(ThemeWrapper.panelPx(act, BuddyTheme.dp(act, 24), false));
         root.setPadding(BuddyTheme.dp(act, 18), BuddyTheme.dp(act, 16), BuddyTheme.dp(act, 18), BuddyTheme.dp(act, 16));
 
         // Badge row
@@ -301,6 +301,7 @@ public final class UpdatePromptSheet {
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Glass.applyWindow(w, act, 0.5f, 22);
             w.setGravity(Gravity.CENTER);
             int width = Math.min(act.getResources().getDisplayMetrics().widthPixels - BuddyTheme.dp(act, 28),
                     BuddyTheme.dp(act, 410));

@@ -62,27 +62,29 @@ final class SkillLibrary {
 
     /** Bounded offline references; untrusted instructions are fenced, never executed. */
     static String references(Context context, String goal, List<String> selected) {
-        if (context == null || Api.CANCEL.get() || Thread.currentThread().isInterrupted()) return "";
+        if (context == null || Api.CANCEL.get() || Thread.currentThread().isInterrupted()
+                || !SkillsSheet.autoMode(context)) return "";
         List<Entry> entries = catalog(context);
+        java.util.Set<String> disabled = SkillsSheet.disabled(context);
         Map<String, Entry> byName = new LinkedHashMap<>();
         for (Entry entry : entries) byName.put(entry.name, entry);
         LinkedHashMap<String, Entry> picked = new LinkedHashMap<>();
         if (selected != null) for (String name : selected) {
             Entry e = byName.get(name);
-            if (e != null && picked.size() < 3) picked.put(e.name, e);
+            if (e != null && !disabled.contains(e.name) && picked.size() < 3) picked.put(e.name, e);
         }
         String g = goal == null ? "" : goal.toLowerCase(Locale.ROOT);
         if (picked.size() < 3 && (g.contains("تصميم") || g.contains("واجهة") || g.contains("تطبيق")
                 || g.contains("موقع") || g.contains("design") || g.contains("website") || g.contains(" ui ") || g.contains(" app"))) {
             Entry e = byName.get("od-frontend-design");
-            if (e != null) picked.put(e.name, e);
+            if (e != null && !disabled.contains(e.name)) picked.put(e.name, e);
         }
         List<String> candidates = new ArrayList<>();
         for (Entry e : entries) if (!e.name.startsWith("od-")) candidates.add(e.name);
         for (String name : SkillRank.match(goal, candidates, 3)) {
             if (picked.size() >= 3) break;
             Entry e = byName.get(name);
-            if (e != null) picked.putIfAbsent(name, e);
+            if (e != null && !disabled.contains(e.name)) picked.putIfAbsent(name, e);
         }
         if (picked.isEmpty()) return "";
         Map<String, String> content = new HashMap<>();

@@ -42,7 +42,7 @@ public class TeamActivity extends Activity {
             name.setText(hero.name);
             system.setText(hero.system);
         }
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(isNew ? R.string.add_hero : R.string.edit_hero)
                 .setView(dialogView)
                 .setPositiveButton(R.string.save, new DialogInterface.OnClickListener() {
@@ -125,7 +125,7 @@ public class TeamActivity extends Activity {
             row.setOnLongClickListener(new View.OnLongClickListener() {
                 @Override
                 public boolean onLongClick(View v) {
-                    new AlertDialog.Builder(TeamActivity.this)
+                    ThemeWrapper.dialog(TeamActivity.this)
                             .setTitle(h.name)
                             .setItems(new CharSequence[]{
                                             getString(R.string.delete),

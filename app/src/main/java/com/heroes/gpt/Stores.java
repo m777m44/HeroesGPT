@@ -442,36 +442,142 @@ public class Stores {
         return new File(d, "settings.json");
     }
 
-    public static String setting(Context c, String key) {
+    private static final Object SETTINGS_LOCK = new Object();
+
+    private static JSONObject readSettings(Context c) throws Exception {
+        File f = settingsFile(c);
+        if (!f.exists()) return new JSONObject();
+        FileInputStream in = new FileInputStream(f);
         try {
-            File f = settingsFile(c);
-            if (!f.exists()) return "";
-            FileInputStream in = new FileInputStream(f);
             byte[] buf = new byte[(int) f.length()];
-            int n = in.read(buf);
+            int off = 0;
+            while (off < buf.length) {
+                int n = in.read(buf, off, buf.length - off);
+                if (n < 0) break;
+                off += n;
+            }
+            return new JSONObject(new String(buf, 0, off, StandardCharsets.UTF_8));
+        } finally {
             in.close();
-            return new JSONObject(new String(buf, 0, Math.max(n, 0), StandardCharsets.UTF_8)).optString(key, "");
-        } catch (Exception e) {
-            return "";
+        }
+    }
+
+    /** Writes the settings through a temporary file, so a kill in the middle leaves the old file whole. */
+    private static void writeSettings(Context c, JSONObject o) throws Exception {
+        File f = settingsFile(c);
+        File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
+        FileOutputStream out = new FileOutputStream(tmp);
+        try {
+            out.write(o.toString().getBytes(StandardCharsets.UTF_8));
+        } finally {
+            out.close();
+        }
+        if (!tmp.renameTo(f)) {
+            FileOutputStream direct = new FileOutputStream(f);
+            try {
+                direct.write(o.toString().getBytes(StandardCharsets.UTF_8));
+            } finally {
+                direct.close();
+            }
+            tmp.delete();
+        }
+    }
+
+    /**
+     * Reads one setting. v31: credentials ({@link SecretCodec#isSecretKey}) are stored encrypted
+     * with a key in the Android Keystore; this returns their plain text. A credential an older
+     * version left as plain text is sealed on this first read.
+     */
+    public static String setting(Context c, String key) {
+        synchronized (SETTINGS_LOCK) {
+            try {
+                JSONObject o = readSettings(c);
+                String raw = o.optString(key, "");
+                if (raw.isEmpty() || !SecretCodec.isSecretKey(key)) return raw;
+                if (SecretCodec.isSealed(raw)) return SecretStore.open(key, raw);
+                String sealed = SecretStore.seal(key, raw);
+                if (SecretCodec.isSealed(sealed)) {
+                    try {
+                        o.put(key, sealed);
+                        writeSettings(c, o);
+                    } catch (Exception ignored) { }
+                }
+                return raw;
+            } catch (Exception e) {
+                return "";
+            }
         }
     }
 
     public static void setSetting(Context c, String key, String value) {
-        try {
-            File f = settingsFile(c);
-            JSONObject o = new JSONObject();
-            if (f.exists()) {
-                FileInputStream in = new FileInputStream(f);
-                byte[] buf = new byte[(int) f.length()];
-                int n = in.read(buf);
-                in.close();
-                o = new JSONObject(new String(buf, 0, Math.max(n, 0), StandardCharsets.UTF_8));
+        synchronized (SETTINGS_LOCK) {
+            try {
+                JSONObject o;
+                try {
+                    o = readSettings(c);
+                } catch (org.json.JSONException damaged) {
+                    // An unreadable file used to block every later save. Keep it aside and start
+                    // a new one; a read error of another kind leaves the file alone.
+                    File f = settingsFile(c);
+                    f.renameTo(new File(f.getParentFile(), f.getName() + ".bad"));
+                    o = new JSONObject();
+                }
+                String v = value == null ? "" : value;
+                o.put(key, SecretCodec.isSecretKey(key) ? SecretStore.seal(key, v) : v);
+                writeSettings(c, o);
+            } catch (Exception ignored) {
             }
-            o.put(key, value);
-            FileOutputStream out = new FileOutputStream(f);
-            out.write(o.toString().getBytes(StandardCharsets.UTF_8));
-            out.close();
-        } catch (Exception ignored) {
+        }
+    }
+
+    /** v31: what is on disk for a setting, for the self-test (shows whether a credential is sealed). */
+    static String rawSetting(Context c, String key) {
+        synchronized (SETTINGS_LOCK) {
+            try {
+                return readSettings(c).optString(key, "");
+            } catch (Exception e) {
+                return "";
+            }
+        }
+    }
+
+    /** v31, self-test only: writes a value exactly as given, the way versions before v31 stored credentials. */
+    static void putRawForTest(Context c, String key, String value) {
+        synchronized (SETTINGS_LOCK) {
+            try {
+                JSONObject o = readSettings(c);
+                o.put(key, value == null ? "" : value);
+                writeSettings(c, o);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** v31: seals every credential an older version left as plain text. Returns how many were sealed. */
+    static int sealLegacySecrets(Context c) {
+        // The first use of the Keystore can take a moment: do it before taking the lock.
+        if (!SecretStore.available()) return 0;
+        synchronized (SETTINGS_LOCK) {
+            try {
+                JSONObject o = readSettings(c);
+                int n = 0;
+                java.util.List<String> names = new java.util.ArrayList<>();
+                for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) names.add(it.next());
+                for (String name : names) {
+                    if (!SecretCodec.isSecretKey(name)) continue;
+                    String raw = o.optString(name, "");
+                    if (raw.isEmpty() || SecretCodec.isSealed(raw)) continue;
+                    String sealed = SecretStore.seal(name, raw);
+                    if (SecretCodec.isSealed(sealed)) {
+                        o.put(name, sealed);
+                        n++;
+                    }
+                }
+                if (n > 0) writeSettings(c, o);
+                return n;
+            } catch (Exception e) {
+                return 0;
+            }
         }
     }
 

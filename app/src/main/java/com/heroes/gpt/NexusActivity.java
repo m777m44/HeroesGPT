@@ -266,7 +266,7 @@ public class NexusActivity extends Activity {
         box.setPadding(pad, pad / 2, pad, 0);
         box.addView(input);
 
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
+        AlertDialog.Builder b = ThemeWrapper.dialog(this)
                 .setTitle(m.provider + " API Key")
                 .setMessage(optional
                         ? "يعمل مجانًا بلا مفتاح، لكن إدخال مفتاح مجاني يرفع الحد عند ظهور 429."
@@ -322,7 +322,7 @@ public class NexusActivity extends Activity {
             promptForKey(m, false, () -> testModel(m));
             return;
         }
-        AlertDialog progress = new AlertDialog.Builder(this)
+        AlertDialog progress = ThemeWrapper.dialog(this)
                 .setTitle("Testing " + m.id)
                 .setMessage(m.keyless ? "Sending a small keyless request…" : "Testing connection with your saved key…")
                 .setNegativeButton(R.string.close, null)

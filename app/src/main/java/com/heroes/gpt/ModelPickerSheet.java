@@ -173,7 +173,7 @@ public final class ModelPickerSheet {
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(BuddyTheme.round(bg, border, dp(activity, 20), st));
+        root.setBackground(ThemeWrapper.panelPx(activity, dp(activity, 20), false));
         root.setPadding(dp(activity, 12), dp(activity, 9), dp(activity, 12), dp(activity, 11));
 
         // Handle pill
@@ -264,29 +264,11 @@ public final class ModelPickerSheet {
         dockRow.setOrientation(LinearLayout.HORIZONTAL);
         dockRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
-        dockRow.addView(hubChip(activity, "🎨 Studio", "HEROESGPT Studio", s2, border, text, st, v -> {
-            dialog.dismiss();
-            if (hubAction != null) hubAction.onOpenStudio();
-        }));
-        dockRow.addView(hubGap(activity));
-        dockRow.addView(hubChip(activity, "✏ محرر Mahdi", "Mahdi Editor", s2, border, text, st, v -> {
-            dialog.dismiss();
-            if (hubAction != null) hubAction.onOpenEditor();
-        }));
-        dockRow.addView(hubGap(activity));
-        dockRow.addView(hubChip(activity, "📱 المحاكي", "App Emulator", s2, border, text, st, v -> {
-            dialog.dismiss();
-            if (hubAction != null) hubAction.onOpenEmulator();
-        }));
-        dockRow.addView(hubGap(activity));
+        // v28: Studio, the code editor, the emulator and the cloud CLI agents left this dock;
+        // the assistant opens them when a request needs one.
         dockRow.addView(hubChip(activity, "⚡ النماذج", "NEXUS MODELS", s2, BuddyTheme.withAlpha(acc, 100), acc, st, v -> {
             dialog.dismiss();
             activity.startActivity(new Intent(activity, NexusActivity.class));
-        }));
-        dockRow.addView(hubGap(activity));
-        dockRow.addView(hubChip(activity, "🤖 14 CLI", "Cloud CLI Agents", s2, border, text, st, v -> {
-            dialog.dismiss();
-            NadirCloudBridge.showCloudAgentsSheet(activity, "", "kilo");
         }));
         dockRow.addView(hubGap(activity));
         dockRow.addView(hubChip(activity, "🚀 APK", "Build APK", BuddyTheme.withAlpha(ok, 30), BuddyTheme.withAlpha(ok, 120), ok, st, v -> {
@@ -507,6 +489,7 @@ public final class ModelPickerSheet {
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            Glass.applyWindow(w, activity, 0.5f, 22);
             w.setGravity(Gravity.BOTTOM);
             WindowManager.LayoutParams lp = w.getAttributes();
             lp.width = WindowManager.LayoutParams.MATCH_PARENT;

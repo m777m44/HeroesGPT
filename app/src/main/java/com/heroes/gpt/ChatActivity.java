@@ -67,7 +67,7 @@ public class ChatActivity extends Activity {
         if (busy || heroes.isEmpty()) return;
         List<String> names = new ArrayList<>();
         for (Hero h : heroes) names.add(h.emoji + " " + h.name);
-        new AlertDialog.Builder(this)
+        ThemeWrapper.dialog(this)
                 .setTitle(R.string.chat_pick_hero)
                 .setItems(names.toArray(new String[0]), (d, w) -> {
                     hero = heroes.get(w);

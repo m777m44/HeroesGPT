@@ -59,6 +59,7 @@ See [`docs/TITAN_INTEGRATION.md`](docs/TITAN_INTEGRATION.md) for architecture de
 | **AI4Finance-Foundation/FinRobot** | DCF, financial ratios, volatility/drawdown/Sharpe, portfolio concentration and reproducible research worksheets. |
 | **mcpeak/cursor-security-automation** | Secret scanning with redaction, finding deduplication, severity routing and SARIF 2.1.0 export. |
 | **alok-108/phantom** | Trojan Source/bidi/zero-width/Unicode-tag scans, invisible-character stripping, provenance extraction and instruction validation. |
+| **dark-ps/Titan** | Original Titan Web UI with a native Android adapter: chats, projects, providers, encrypted backup, snapshots, secret sweep, project X-ray, skills, tools, MCP configuration and native model routing. Desktop-only Python, MCP stdio and GGUF runtime claims are not made. |
 
 The **Tool Fabric** exposes **72 executable tools** with visible parameters and
 real output. **Model Nexus** contains **38 bundled local/cloud models**, including
@@ -78,6 +79,9 @@ files:
   AndroidHarness source and runnable assets.
 - `omega-bundle.tar.xz` — eight additional OMEGA source snapshots, including
   source, docs, tests and configuration.
+- `titan-bundle.tar.xz` — the complete dark-ps/Titan core and Web UI source,
+  compiled web assets and license files, with a native Android integration
+  layer (no embedded Python or GGUF runtime).
 
 `app/src/main/assets/repos/index.json` is the archive-relative manifest. No source
 file is downloaded on first use. Binary videos, media, PDFs, notebooks and model

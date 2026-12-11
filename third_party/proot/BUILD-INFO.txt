@@ -1,0 +1,13 @@
+proot_version=5.1.107.105
+proot_commit=313522956f1b189a231ae26e06b345c323eb8f44
+talloc_version=2.5.0
+android_api=26
+ndk=27.2.12479018
+2d3c07c34effcb27347ff6da00de6ea0ece890678def5595f800ad592c342757  arm64-v8a/libproot.so
+22651bfaa70161618dc1cc2399d2d0360e463873e8d236411d9f1be4c12eb89e  armeabi-v7a/libproot.so
+c90c6223d554b45ed4938929f4a3adee8e068ba12b43ae92d97e280f4e3a8fd8  x86/libproot.so
+0f0e15f94eba823e0f81e17982a0757ff54ae58fc5a12383ccf553fcff2cb678  x86_64/libproot.so
+ee2f686c978ef9edff446ba4b47c6fa0f6c05d363b2612453c8bfe4c07050073  arm64-v8a/libproot-loader.so
+19e9a2dd9bca570bfd4c92cdfca3eecd792e91aa0ae21067cc06bf719fcf152c  armeabi-v7a/libproot-loader.so
+8342faa11418109aa31946ab57add61b29e0f3d242ee63146c4e2d37a103abda  x86/libproot-loader.so
+4ca6f14810548610501d012144abeb4c27c1530e2e37201cabf30cab2c39a585  x86_64/libproot-loader.so

@@ -26,6 +26,112 @@ public class Api {
     public static final java.util.concurrent.atomic.AtomicBoolean CANCEL =
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
+    /**
+     * Per-run cancellation for isolated agents such as Titan. The legacy global
+     * flag remains for the original screens; a scope lets one run stop its own
+     * HTTP request without interrupting unrelated streaming chats.
+     */
+    public static final class CancelScope {
+        private volatile boolean cancelled = false;
+        private volatile HttpURLConnection connection;
+        private volatile InputStream input;
+        private volatile java.io.Closeable socket;
+        private volatile AttemptDeadline.Monitor monitor;
+
+        public void cancel() {
+            cancelled = true;
+            abort();
+        }
+
+        /**
+         * Tears down the in-flight transport without marking the run as stopped by
+         * the user. Used when one relay attempt exceeds its deadline so the relay
+         * can continue with the next provider.
+         */
+        public void abort() {
+            HttpURLConnection c = connection;
+            InputStream in = input;
+            java.io.Closeable s = socket;
+            if (c != null) try { c.disconnect(); } catch (Throwable ignored) { }
+            if (in != null) try { in.close(); } catch (Throwable ignored) { }
+            if (s != null) try { s.close(); } catch (Throwable ignored) { }
+        }
+    }
+
+    private static final ThreadLocal<CancelScope> CANCEL_SCOPE = new ThreadLocal<>();
+
+    public static CancelScope openCancelScope() {
+        CancelScope scope = new CancelScope();
+        CANCEL_SCOPE.set(scope);
+        return scope;
+    }
+
+    public static void closeCancelScope(CancelScope scope) {
+        if (scope == null) return;
+        if (CANCEL_SCOPE.get() == scope) CANCEL_SCOPE.remove();
+        scope.connection = null;
+        scope.input = null;
+        scope.socket = null;
+    }
+
+    public static boolean cancelRequested() {
+        CancelScope scope = CANCEL_SCOPE.get();
+        return scope != null && scope.cancelled;
+    }
+
+    public static boolean cancelScopeActive() {
+        return CANCEL_SCOPE.get() != null;
+    }
+
+    /** Used by transport clients that own their connection (for example Qwen). */
+    public static void attachConnection(HttpURLConnection connection) {
+        CancelScope scope = CANCEL_SCOPE.get();
+        if (scope != null) scope.connection = connection;
+    }
+
+    public static void attachInput(InputStream input) {
+        CancelScope scope = CANCEL_SCOPE.get();
+        if (scope != null) scope.input = input;
+    }
+
+    /** Raw sockets (Cloudflare WebSocket transport) owned by the current attempt. */
+    public static void attachSocket(java.io.Closeable socket) {
+        CancelScope scope = CANCEL_SCOPE.get();
+        if (scope != null) scope.socket = socket;
+    }
+
+    /** Transports call this for every real answer event so stalled attempts can be detected. */
+    public static void markProgress() {
+        CancelScope scope = CANCEL_SCOPE.get();
+        AttemptDeadline.Monitor monitor = scope == null ? null : scope.monitor;
+        if (monitor != null) monitor.progress();
+    }
+
+    /** Transports call this for any bytes received, including keep-alive comments. */
+    public static void markAlive() {
+        CancelScope scope = CANCEL_SCOPE.get();
+        AttemptDeadline.Monitor monitor = scope == null ? null : scope.monitor;
+        if (monitor != null) monitor.alive();
+    }
+
+    /** True on a worker whose attempt was given up; it must not start further requests. */
+    private static boolean attemptAbandoned() {
+        CancelScope scope = CANCEL_SCOPE.get();
+        AttemptDeadline.Monitor monitor = scope == null ? null : scope.monitor;
+        return monitor != null && monitor.abandoned();
+    }
+
+    /** A blocking request sends nothing until the whole answer is ready. */
+    private static void expectSilence(long limitMs) {
+        CancelScope scope = CANCEL_SCOPE.get();
+        AttemptDeadline.Monitor monitor = scope == null ? null : scope.monitor;
+        if (monitor != null) monitor.expectSilence(limitMs);
+    }
+
+    public static void throwIfCancelled() throws java.io.IOException {
+        if (cancelRequested()) throw new java.io.IOException("GENERATION_STOPPED");
+    }
+
     private static final java.util.concurrent.atomic.AtomicReference<HttpURLConnection> ACTIVE_CONN =
             new java.util.concurrent.atomic.AtomicReference<>(null);
 
@@ -45,29 +151,94 @@ public class Api {
     }
 
     /**
-     * Single-attempt fast call used by cross-provider relay engines (HeroesAgentsEngine)
-     * so rate-limited or stalled free endpoints fail over in seconds instead of hanging minutes!
+     * One relay attempt with a hard wall-clock deadline. The request runs on a
+     * worker thread; if the provider neither answers within {@code firstByteMs}
+     * (normally {@link RelayPolicy#FIRST_BYTE_MS}) nor keeps streaming, the attempt is
+     * abandoned with a timeout so the relay can move on to the next provider.
+     */
+    public static String chatRelayAttempt(Provider p, String system, String userContent, Live live,
+                                          long firstByteMs) throws Exception {
+        return deadlineAttempt(p, system, userContent, live,
+                firstByteMs > 0 ? firstByteMs : RelayPolicy.FIRST_BYTE_MS, RelayPolicy.STALL_MS,
+                RelayPolicy.CONNECT_MS, RelayPolicy.READ_IDLE_MS, RelayPolicy.RELAY_BLOCKING_MS);
+    }
+
+    /**
+     * One attempt with the patient limits of the v10 engine (30 s to connect,
+     * up to 240 s of silence). Used as the last resort of the build pipeline for
+     * providers that queue requests for a long time before answering.
+     */
+    public static String chatClassicAttempt(Provider p, String system, String userContent, Live live)
+            throws Exception {
+        return deadlineAttempt(p, system, userContent, live,
+                RelayPolicy.BLOCKING_READ_MS, RelayPolicy.BLOCKING_READ_MS,
+                RelayPolicy.CONNECT_MS, RelayPolicy.BLOCKING_READ_MS, RelayPolicy.BLOCKING_READ_MS);
+    }
+
+    private static String deadlineAttempt(Provider p, String system, String userContent, Live live,
+                                          long firstByteMs, long stallMs,
+                                          int connectMs, int readMs, int blockingMs) throws Exception {
+        final CancelScope outer = CANCEL_SCOPE.get();
+        final CancelScope scope = new CancelScope();
+        final AttemptDeadline.Monitor monitor = new AttemptDeadline.Monitor(firstByteMs, stallMs);
+        scope.monitor = monitor;
+        // An abandoned attempt may still deliver late chunks; never show them.
+        final Live guarded = live == null ? null : (header, partial) -> {
+            if (!monitor.abandoned()) live.onPartial(header, partial);
+        };
+        return AttemptDeadline.run(monitor,
+                () -> CANCEL.get() || (outer != null && outer.cancelled),
+                scope::abort,
+                () -> {
+                    CANCEL_SCOPE.set(scope);
+                    try {
+                        return relayCall(p, system, userContent, guarded, connectMs, readMs, blockingMs);
+                    } finally {
+                        closeCancelScope(scope);
+                    }
+                });
+    }
+
+    /**
+     * Single-attempt call used by cross-provider relay engines (HeroesAgentsEngine).
+     * The request is always streamed on the wire, even when the caller has no live
+     * listener: a blocking request stays silent for the whole generation, which a
+     * read timeout cannot tell apart from a dead provider.
      */
     public static String chatFastRelay(Provider p, String system, String userContent,
                                        Live live, int connectMs, int readMs) throws Exception {
+        return relayCall(p, system, userContent, live, connectMs, readMs, readMs);
+    }
+
+    /** @param blockingMs how long a non-streamed answer may take when streaming is unavailable */
+    private static String relayCall(Provider p, String system, String userContent, Live live,
+                                    int connectMs, int readMs, int blockingMs) throws Exception {
         // Relay slots already identify exact endpoints/models. Do not rotate them
         // again here, otherwise retries may repeatedly call the same failed model.
         Provider resolved = ProviderLoadBalancer.resolveExactForCall(p);
         long started = System.currentTimeMillis();
         try {
             final boolean[] receivedPartial = {false};
-            Live tracked = live == null ? null : (header, partial) -> {
+            final Live tracked = (header, partial) -> {
                 if (partial != null && !partial.trim().isEmpty()) receivedPartial[0] = true;
-                live.onPartial(header, partial);
+                if (live != null) live.onPartial(header, partial);
             };
-            boolean canRetryWithoutStreaming = live != null && !"qwen_guest".equalsIgnoreCase(resolved.kind)
-                    && !"cloudflare".equalsIgnoreCase(resolved.kind)
-                    && (resolved.base == null || !resolved.base.contains("playground.ai.cloudflare.com"));
-            String result = StreamRetry.run(canRetryWithoutStreaming,
-                    streaming -> chatOnce(resolved, system, userContent, live != null && (streaming || !canRetryWithoutStreaming),
-                            live != null && (streaming || !canRetryWithoutStreaming) ? tracked : null,
-                            null, connectMs, readMs),
-                    () -> receivedPartial[0] || CANCEL.get());
+            // These transports always stream and have no blocking variant.
+            final boolean nativeStream = "qwen_guest".equalsIgnoreCase(resolved.kind)
+                    || "cloudflare".equalsIgnoreCase(resolved.kind)
+                    || (resolved.base != null && resolved.base.contains("playground.ai.cloudflare.com"));
+            // The "simple" GET transport only has a blocking variant.
+            final boolean blockingOnly = "simple".equalsIgnoreCase(resolved.kind);
+            String result = StreamRetry.run(!nativeStream && !blockingOnly,
+                    streaming -> {
+                        boolean wire = nativeStream || (streaming && !blockingOnly);
+                        if (!wire) expectSilence(blockingMs);
+                        return chatOnce(resolved, system, userContent, wire, wire ? tracked : null,
+                                null, connectMs, wire ? readMs : blockingMs);
+                    },
+                    // Never repeat a request after partial output, a stop, or once the
+                    // attempt was given up (this worker may outlive its attempt).
+                    () -> receivedPartial[0] || CANCEL.get() || attemptAbandoned());
             ProviderLoadBalancer.recordSuccess(resolved);
             NexusTelemetry.record(App.context(), resolved, true, System.currentTimeMillis() - started,
                     len(system) + len(userContent), len(result));
@@ -83,6 +254,15 @@ public class Api {
     }
 
     public static String chat(Provider p, String system, String userContent) throws Exception {
+        return chatRequest(p, system, userContent);
+    }
+
+    /** OpenAI-compatible multimodal request (text + image_url content parts). */
+    public static String chatParts(Provider p, String system, JSONArray content) throws Exception {
+        return chatRequest(p, system, content);
+    }
+
+    private static String chatRequest(Provider p, String system, Object userContent) throws Exception {
         Exception last = null;
         for (int attempt = 0; attempt < 3; attempt++) {
             long started = System.currentTimeMillis();
@@ -94,7 +274,11 @@ public class Api {
             } catch (Exception e) {
                 NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
                         len(system) + len(userContent), 0);
-                if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
+                if (cancelRequested() || String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                    if (!String.valueOf(e.getMessage()).contains("GENERATION_STOPPED"))
+                        throw new java.io.IOException("GENERATION_STOPPED");
+                    throw e;
+                }
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = NetworkFailure.noRetry(e);
                 boolean retryable = !httpNoRetry;
@@ -123,7 +307,11 @@ public class Api {
             } catch (Exception e) {
                 NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
                         len(system) + len(userContent), 0);
-                if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) throw e;
+                if (cancelRequested() || String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) {
+                    if (!String.valueOf(e.getMessage()).contains("GENERATION_STOPPED"))
+                        throw new java.io.IOException("GENERATION_STOPPED");
+                    throw e;
+                }
                 String m = String.valueOf(e.getMessage() == null ? "" : e.getMessage());
                 boolean httpNoRetry = NetworkFailure.noRetry(e);
                 if (!httpNoRetry) {
@@ -162,7 +350,10 @@ public class Api {
         }
     }
 
-    private static int len(String s) { return s == null ? 0 : s.length(); }
+    private static int len(Object s) {
+        if (s == null) return 0;
+        return s instanceof String ? ((String) s).length() : s.toString().length();
+    }
 
     private static Exception friendlyNetwork(Exception e) {
         // Preserve the original cause without nesting Exception.toString() in the UI.
@@ -208,7 +399,7 @@ public class Api {
         return b.contains("opencode.ai") && m.startsWith("muse-spark");
     }
 
-    private static String chatOnce(Provider p, String system, String userContent,
+    private static String chatOnce(Provider p, String system, Object userContent,
                                    boolean stream, Live live, DeltaListener deltas) throws Exception {
         Provider resolved = ProviderLoadBalancer.resolveForCall(p);
         try {
@@ -223,38 +414,43 @@ public class Api {
         }
     }
 
-    private static String chatOnce(Provider p, String system, String userContent,
+    private static String chatOnce(Provider p, String system, Object userContent,
                                    boolean stream, Live live, DeltaListener deltas,
                                    int connectMs, int readMs) throws Exception {
         if (CANCEL.get()) throw new Exception("GENERATION_STOPPED");
         String kind = p.kind == null ? "" : p.kind.trim();
+        String plainContent = userContent == null ? ""
+                : userContent instanceof String ? (String) userContent : userContent.toString();
         if ("cloudflare".equalsIgnoreCase(kind)
                 || (p.base != null && p.base.contains("playground.ai.cloudflare.com"))) {
             if (deltas != null) {
-                return CloudflareChat.chatStream(p.model, system, userContent,
+                return CloudflareChat.chatStream(p.model, system, plainContent,
                         new CloudflareChat.StreamListener() {
                             @Override public void onText(String delta) { deltas.onTextDelta(delta); }
                             @Override public void onThinking(String delta) { deltas.onReasoningDelta(delta); }
                         }, connectMs, readMs);
             }
             return stream && live != null
-                    ? CloudflareChat.chatLive(p.model, system, userContent, live, connectMs, readMs)
-                    : CloudflareChat.chat(p.model, system, userContent, connectMs, readMs);
+                    ? CloudflareChat.chatLive(p.model, system, plainContent, live, connectMs, readMs)
+                    : CloudflareChat.chat(p.model, system, plainContent, connectMs, readMs);
         }
         if ("gemini_gateway".equalsIgnoreCase(kind)) {
             return gatewayChat(system, userContent, live, connectMs, readMs);
         }
         if ("qwen_guest".equalsIgnoreCase(kind)) {
+            if (!(userContent instanceof String)) {
+                throw new Exception("Qwen Guest does not accept multimodal content");
+            }
             android.content.Context c = App.context();
-            String res = QwenGuest.chat(c, p, system, userContent, live, connectMs, readMs);
+            String res = QwenGuest.chat(c, p, system, (String) userContent, live, connectMs, readMs);
             if (deltas != null && res != null && !res.isEmpty()) deltas.onTextDelta(res);
             return res;
         }
         if ("anthropic".equalsIgnoreCase(kind)) {
-            return anthropicChat(p, system, userContent, stream, live, deltas, connectMs, readMs);
+            return anthropicChat(p, system, plainContent, stream, live, deltas, connectMs, readMs);
         }
         if ("simple".equalsIgnoreCase(kind)) {
-            String res = simpleChat(p, system, userContent, live, connectMs, readMs);
+            String res = simpleChat(p, system, plainContent, live, connectMs, readMs);
             if (deltas != null && res != null && !res.isEmpty()) deltas.onTextDelta(res);
             return res;
         }
@@ -294,8 +490,9 @@ public class Api {
         msgs.put(u);
         body.put("messages", msgs);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(url));
         ACTIVE_CONN.set(conn);
+        attachConnection(conn);
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(connectMs);
         conn.setReadTimeout(readMs);
@@ -332,7 +529,9 @@ public class Api {
         if (freePoll) markFreeCall();
         int code = conn.getResponseCode();
         InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        attachInput(is);
         String serverType = conn.getHeaderField("Content-Type");
+        throwIfCancelled();
 
         if (stream && code < 400 && serverType != null && serverType.contains("text/event-stream")) {
             String text = readStreaming(is, live, deltas);
@@ -371,7 +570,7 @@ public class Api {
 
     /** OpenAI Responses API handler (required by OpenCode Zen models such as muse-spark-*-free). */
     private static String openAiResponsesChat(Provider p, String base, String modelId,
-                                              String system, String userContent,
+                                              String system, Object userContent,
                                               boolean stream, Live live, DeltaListener deltas,
                                               int connectMs, int readMs) throws Exception {
         String url = base.endsWith("/responses") ? base : base + "/responses";
@@ -384,8 +583,9 @@ public class Api {
         body.put("input", userContent == null ? "" : userContent);
         if (stream) body.put("stream", true);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(url));
         ACTIVE_CONN.set(conn);
+        attachConnection(conn);
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(connectMs);
         conn.setReadTimeout(readMs);
@@ -410,6 +610,7 @@ public class Api {
 
         int code = conn.getResponseCode();
         InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        attachInput(is);
         String serverType = conn.getHeaderField("Content-Type");
         if (stream && code < 400 && serverType != null && serverType.contains("text/event-stream")) {
             String text = readResponsesStreaming(is, live, deltas);
@@ -457,6 +658,7 @@ public class Api {
         long lastEmit = 0;
         int n;
         while ((n = reader.read(buf)) > 0) {
+            markAlive();
             if (CANCEL.get()) {
                 is.close();
                 throw new java.io.IOException("GENERATION_STOPPED");
@@ -467,6 +669,7 @@ public class Api {
                 String line = raw.substring(0, sep).trim();
                 raw.delete(0, sep + 1);
                 if (!line.startsWith("data:")) continue;
+                markProgress();
                 String data = line.substring(5).trim();
                 if (data.equals("[DONE]")) {
                     if (live != null && text.length() > 0) live.onPartial("", text.toString());
@@ -525,8 +728,9 @@ public class Api {
         if (system != null && !system.trim().isEmpty()) body.put("system", system.trim());
         if (stream) body.put("stream", true);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(base + "/v1/messages").openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(base + "/v1/messages"));
         ACTIVE_CONN.set(conn);
+        attachConnection(conn);
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(connectMs);
         conn.setReadTimeout(readMs);
@@ -542,6 +746,7 @@ public class Api {
         out.close();
         int code = conn.getResponseCode();
         InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        attachInput(is);
         String serverType = conn.getHeaderField("Content-Type");
         if (stream && code < 400 && serverType != null && serverType.contains("text/event-stream")) {
             char[] buf = new char[8192];
@@ -551,6 +756,7 @@ public class Api {
             long lastEmit = 0;
             int n;
             while ((n = reader.read(buf)) > 0) {
+                markAlive();
                 if (CANCEL.get()) {
                     is.close();
                     conn.disconnect();
@@ -562,6 +768,7 @@ public class Api {
                     String line = raw.substring(0, sep).trim();
                     raw.delete(0, sep + 1);
                     if (!line.startsWith("data:")) continue;
+                    markProgress();
                     String data = line.substring(5).trim();
                     try {
                         JSONObject ev = new JSONObject(data);
@@ -626,7 +833,7 @@ public class Api {
         String message = (system == null || system.trim().isEmpty() ? "" : system.trim() + "\n\n")
                 + (user == null ? "" : user);
         JSONObject payload = new JSONObject().put("key", key).put("message", message);
-        HttpURLConnection conn = (HttpURLConnection) new URL("https://apigemini.xo.je").openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL("https://apigemini.xo.je"));
         ACTIVE_CONN.set(conn);
         try {
             String response = GatewayHttp.exchange(conn, payload.toString().getBytes(StandardCharsets.UTF_8),
@@ -650,14 +857,17 @@ public class Api {
         while (url.endsWith("/")) url = url.substring(0, url.length() - 1);
         url += "?prompt=" + java.net.URLEncoder.encode(prompt, "UTF-8");
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(url));
         ACTIVE_CONN.set(conn);
+        attachConnection(conn);
         conn.setRequestMethod("GET");
         conn.setConnectTimeout(connectMs);
         conn.setReadTimeout(readMs);
         conn.setRequestProperty("User-Agent", "HeroesGPT/11.0 (Android)");
         int code = conn.getResponseCode();
-        String response = read(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
+        InputStream replyStream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        attachInput(replyStream);
+        String response = read(replyStream);
         conn.disconnect();
         if (code >= 400) throw new Exception(friendly(code, response, false));
 
@@ -696,6 +906,7 @@ public class Api {
         long lastEmit = 0;
         int n;
         while ((n = reader.read(buf)) > 0) {
+            markAlive();
             if (CANCEL.get()) {
                 is.close();
                 throw new java.io.IOException("GENERATION_STOPPED");
@@ -706,6 +917,7 @@ public class Api {
                 String line = raw.substring(0, sep).trim();
                 raw.delete(0, sep + 1);
                 if (line.isEmpty() || !line.startsWith("data:")) continue;
+                markProgress();
                 String data = line.substring(5).trim();
                 if (data.equals("[DONE]")) {
                     if (live != null && text.length() > 0) {
@@ -799,6 +1011,7 @@ public class Api {
         StringBuilder sb = new StringBuilder();
         int n;
         while ((n = reader.read(buf)) > 0) {
+            markAlive();
             sb.append(buf, 0, n);
         }
         is.close();

@@ -21,16 +21,18 @@ site does not connect an account or grant app access.
 
 ## Google / third-party authentication
 
-This checkout does not contain the Google login or Discord OAuth dialog shown
-in the supplied screenshot, nor Google OAuth client configuration. Its release
+The app includes Google Play services authorization for Drive, Gmail and
+Calendar and browser-based OAuth flows for other services. The screenshot's
+Google error cannot be diagnosed or resolved from the APK alone. Its release
 keystore certificate has SHA-1 `56:1F:46:3F:7E:28:F1:F1:CF:3E:1C:30:74:47:F7:4C:79:3B:00:1C`
 and application ID `com.heroes.gpt`. That does not prove those values are
 registered on the correct Google Cloud project or that a device actually has
 this signed release installed. Google sign-in status 8 is an internal error;
 certificate and client configuration are among possible checks, not a proven
-cause. There is no `google-services.json` or configured Google web client ID
-in this checkout. The project owner must set up and authorize the appropriate
-OAuth clients and consent screen in Google Cloud, and test on an actual device.
+cause. Google Play services authorization relies on the app being registered with the
+Google Cloud project; adding a made-up `google-services.json` cannot register it.
+The project owner must check the Android OAuth client, consent screen and APIs
+in Google Cloud and test on an actual device.
 Do not place client secrets in an Android APK or public repository.
 
 A Google login cannot automatically authorize Discord, GitHub, Dropbox, Figma,

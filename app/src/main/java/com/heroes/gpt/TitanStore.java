@@ -53,6 +53,8 @@ final class TitanStore {
     private static JSONObject db;
     private static Context app;
     private static byte[] masterKey;
+    /** Set when an unreadable database must not be overwritten by a later save. */
+    private static volatile boolean storageHealthy = true;
 
     private TitanStore() { }
 
@@ -271,15 +273,39 @@ final class TitanStore {
         try {
             File f = dbFile();
             if (!f.exists()) return new JSONObject();
-            byte[] data = new byte[(int) Math.min(f.length(), 16L * 1024 * 1024)];
+            if (f.length() > 64L * 1024 * 1024) {
+                throw new java.io.IOException("Titan database is too large to open safely");
+            }
+            byte[] data = new byte[(int) f.length()];
             try (FileInputStream in = new FileInputStream(f)) {
                 int off = 0, n;
                 while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
                 return new JSONObject(new String(data, 0, off, StandardCharsets.UTF_8));
             }
         } catch (Exception e) {
+            // Never replace an unreadable or oversized database with an empty
+            // one on the next save. Keep the original bytes untouched so a
+            // future build can recover/migrate them.
+            storageHealthy = false;
             return new JSONObject();
         }
+    }
+
+    private static byte[] readWhole(File f) throws Exception {
+        long length = f.length();
+        if (length > 64L * 1024 * 1024) {
+            throw new java.io.IOException("Titan database is too large to open safely");
+        }
+        return readBytes(f, length);
+    }
+
+    private static byte[] readBytes(File f, long limit) throws Exception {
+        byte[] data = new byte[(int) Math.min(f.length(), limit)];
+        FileInputStream in = new FileInputStream(f);
+        int off = 0, n;
+        while (off < data.length && (n = in.read(data, off, data.length - off)) > 0) off += n;
+        in.close();
+        return off == data.length ? data : java.util.Arrays.copyOf(data, off);
     }
 
     private static void ensureShape(JSONObject d) {
@@ -318,6 +344,7 @@ final class TitanStore {
 
     static void save() {
         synchronized (LOCK) {
+            if (!storageHealthy) return;
             try {
                 ensureShape(db);
                 byte[] bytes = snapshotWithEncryptedSecrets(db).toString()

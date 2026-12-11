@@ -149,6 +149,8 @@ public final class UniversalRunner {
         public boolean openInEmulator = false;
         public boolean isAndroidXml = false;
         public String installHint = "";
+        /** True when the output was already delivered live through {@link RunOptions#output}. */
+        public boolean streamed = false;
 
         public String combinedOutput() {
             StringBuilder sb = new StringBuilder();
@@ -204,12 +206,37 @@ public final class UniversalRunner {
      * Executes or validates ANY language file. Must be called off the UI thread.
      */
     public static Result run(Context ctx, String fileName, String ext, String code, String stdin) {
+        return run(ctx, fileName, ext, code, stdin, null);
+    }
+
+    /** Optional extras for a run: live output, cancellation and the surrounding project files. */
+    public static final class RunOptions {
+        /** Receives output lines while the script is still running (worker thread). */
+        public LinuxSandbox.Output output;
+        public LinuxSandbox.Cancel cancel;
+        /** Project files (relative path -> content) placed next to the script in /workspace. */
+        public Map<String, String> projectFiles;
+        /** Wall-clock limit for shell scripts inside the Linux sandbox. */
+        public long shellTimeoutMs = 20L * 60_000L;
+    }
+
+    public static boolean isShellExt(String ext) {
+        String k = normalizeExt(null, ext);
+        return "sh".equals(k) || "bash".equals(k) || "zsh".equals(k);
+    }
+
+    /**
+     * Executes or validates ANY language file with live output support.
+     * Must be called off the UI thread.
+     */
+    public static Result run(Context ctx, String fileName, String ext, String code, String stdin,
+                             RunOptions opts) {
         long t0 = System.currentTimeMillis();
         String k = normalizeExt(fileName, ext);
         String src = code == null ? "" : code;
         Result r = new Result();
         r.language = languageLabel(k);
-        String cmd = installCommandFor(k);
+        String cmd = isShellExt(k) ? null : installCommandFor(k);
         if (cmd != null) r.installHint = cmd;
 
         // 1) Visual web apps -> best opened in full Phone Emulator WebView
@@ -305,8 +332,9 @@ public final class UniversalRunner {
             return r;
         }
 
-        // 6) Try safe local shell for sh/bash if user code isn't destructive
-        if (("sh".equals(k) || "bash".equals(k)) && ctx != null) {
+        // 6) Shell scripts: real Linux userland first (PRoot + Alpine with bash/git/node/npm),
+        //    then the keyless cloud runner, and only then Android's own minimal /system/bin/sh.
+        if (isShellExt(k) && ctx != null) {
             if (DANGEROUS_SHELL.matcher(src).find()) {
                 r.ok = false;
                 r.exitCode = 126;
@@ -315,13 +343,10 @@ public final class UniversalRunner {
                 r.elapsedMs = System.currentTimeMillis() - t0;
                 return r;
             }
-            Result localSh = runLocalProcess(ctx, "/system/bin/sh", src, stdin, ".sh");
-            if (localSh != null) {
-                localSh.language = r.language;
-                localSh.installHint = r.installHint;
-                localSh.elapsedMs = System.currentTimeMillis() - t0;
-                return localSh;
-            }
+            Result sh = runShell(ctx, k, fileName, src, stdin, opts);
+            sh.language = r.language;
+            sh.elapsedMs = System.currentTimeMillis() - t0;
+            return sh;
         }
 
         // 7) Try local python3 if present (e.g., Termux / bundled PRoot binary)
@@ -363,6 +388,85 @@ public final class UniversalRunner {
                 : "أمر تثبيت المفسّر في طرفية Ubuntu/PRoot:\n" + r.installHint);
         r.elapsedMs = System.currentTimeMillis() - t0;
         return r;
+    }
+
+    /**
+     * Shell execution chain. Each stage is tried only when the previous one could not
+     * even start; a script that ran and failed is reported as-is, never retried elsewhere.
+     */
+    private static Result runShell(Context ctx, String k, String fileName, String src, String stdin,
+                                   RunOptions opts) {
+        final LinuxSandbox.Output out = opts == null ? null : opts.output;
+        final LinuxSandbox.Cancel cancel = opts == null ? null : opts.cancel;
+        StringBuilder notes = new StringBuilder();
+
+        // Stage 1 — bundled PRoot + Alpine Linux.
+        if (LinuxSandbox.isSupported(ctx)) {
+            LinuxSandbox.Exec e = LinuxSandbox.runScript(ctx, src, stdin,
+                    opts == null ? null : opts.projectFiles,
+                    opts == null ? 20L * 60_000L : opts.shellTimeoutMs, out, cancel);
+            if (e.setupError == null) {
+                Result r = new Result();
+                r.engine = LinuxSandbox.ENGINE;
+                r.exitCode = e.exitCode;
+                r.ok = e.exitCode == 0 && !e.timedOut && !e.cancelled;
+                r.stdout = e.output == null ? "" : e.output.trim();
+                if (e.cancelled) r.stderr = "⏹ تم إيقاف التشغيل.";
+                else if (e.timedOut) r.stderr = "⏱ انتهت مهلة التشغيل داخل لينكس.";
+                else if (e.exitCode == 127) {
+                    r.stderr = "ℹ️ exit=127 يعني أن أمرًا في السكربت غير مثبّت داخل لينكس. "
+                            + "ثبّته أولًا داخل السكربت، مثال: apt-get install -y <package>";
+                }
+                r.streamed = out != null;
+                return r;
+            }
+            notes.append("⚠️ بيئة لينكس المحلية غير متاحة: ").append(e.setupError).append('\n');
+        } else {
+            notes.append("⚠️ PRoot غير مضمّن لمعمارية هذا الجهاز (")
+                    .append(LinuxSandbox.guestArch()).append(").\n");
+        }
+        if (cancel != null && cancel.isCancelled()) {
+            Result r = new Result();
+            r.engine = LinuxSandbox.ENGINE;
+            r.exitCode = 130;
+            r.stderr = notes + "⏹ تم إيقاف التشغيل.";
+            return r;
+        }
+        if (out != null) {
+            try { out.onLine(notes.toString().trim()); } catch (Throwable ignored) { }
+            try { out.onLine("[heroes] التحويل إلى المشغّل السحابي…"); } catch (Throwable ignored) { }
+        }
+
+        // Stage 2 — keyless cloud bash (no project files, limited toolset).
+        if (LANG_TO_WANDBOX.containsKey(k)) {
+            Result wb = runWandbox(k, fileName, src, stdin);
+            boolean reached = wb.exitCode != -1 && !(wb.stderr != null && wb.stderr.startsWith("⚠️ تعذّر الاتصال"));
+            if (reached) {
+                wb.stderr = (notes + "☁️ نُفّذ السكربت على المشغّل السحابي (بيئة مؤقتة قد لا تحتوي git/npm).\n"
+                        + (wb.stderr == null ? "" : wb.stderr)).trim();
+                return wb;
+            }
+            notes.append("⚠️ المشغّل السحابي غير متاح: ")
+                    .append(wb.stderr == null ? "" : firstLine(wb.stderr)).append('\n');
+        }
+
+        // Stage 3 — Android's own shell: only built-ins and toybox commands exist here.
+        Result localSh = runLocalProcess(ctx, "/system/bin/sh", src, stdin, ".sh");
+        if (localSh == null) {
+            localSh = new Result();
+            localSh.exitCode = 126;
+            localSh.engine = "Local Sandbox (sh)";
+            localSh.stderr = "تعذّر تشغيل مفسّر النظام.";
+        }
+        localSh.stderr = (notes + "ℹ️ شُغّل السكربت بمفسّر أندرويد المحدود (بدون bash/git/npm).\n"
+                + (localSh.stderr == null ? "" : localSh.stderr)).trim();
+        return localSh;
+    }
+
+    private static String firstLine(String s) {
+        if (s == null) return "";
+        int nl = s.indexOf('\n');
+        return nl < 0 ? s : s.substring(0, nl);
     }
 
     private static Result runLocalProcess(Context ctx, String binary, String code, String stdin, String suffix) {
@@ -441,7 +545,7 @@ public final class UniversalRunner {
             }
             byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
 
-            conn = (HttpURLConnection) new URL(WANDBOX_COMPILE).openConnection();
+            conn = NetRoute.open(new URL(WANDBOX_COMPILE));
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(30000);
@@ -531,7 +635,7 @@ public final class UniversalRunner {
         if (cachedWandboxCompilers != null && (System.currentTimeMillis() - cacheTimestamp) < 3600_000L) return;
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(WANDBOX_LIST).openConnection();
+            conn = NetRoute.open(new URL(WANDBOX_LIST));
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(12000);
             conn.setRequestProperty("User-Agent", "HEROESGPT/15.0");

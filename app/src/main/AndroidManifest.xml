@@ -8,7 +8,13 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- v31: the background task's safety net (restart check after a swipe, notice after a reboot). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
@@ -19,6 +25,15 @@
         </intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <!-- v30: browsers that offer Custom Tabs, for the sign-in pages -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
         </intent>
     </queries>
 
@@ -35,9 +50,45 @@
         android:icon="@drawable/ic_app"
         android:theme="@style/AppTheme"
         android:allowBackup="true"
+        android:extractNativeLibs="true"
         android:resizeableActivity="true"
         android:usesCleartextTraffic="true"
         android:supportsRtl="true">
+
+        <!-- v32: one-tap Google sign-in (the phone's account list, drawn by Google Play services) -->
+        <activity
+            android:name=".GoogleSignInActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- v28: end of an OAuth 2.0 sign-in started in the Plugins menu -->
+        <activity
+            android:name=".OAuthRedirectActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <!-- Scheme only: a path is ignored by Android when the URI has no host. -->
+                <data android:scheme="com.heroes.gpt" />
+            </intent-filter>
+            <!-- v30: heroesgpt://oauth/callback, the deep link the Custom Tab returns through -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="oauth"
+                    android:pathPrefix="/callback"
+                    android:scheme="heroesgpt" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".NexusActivity"
@@ -163,6 +214,23 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Floating AI phone assistant bubble and local 127.0.0.1 MCP server" />
         </service>
+
+        <!-- v29: keeps a running task alive in the background (ongoing notification with a stop button). -->
+        <service
+            android:name=".TaskService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- v31: woken by TaskService's alarm and after a reboot; see TaskRevival for the rules. -->
+        <receiver
+            android:name=".TaskRestartReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name=".ApkProvider"
