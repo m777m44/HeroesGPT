@@ -172,3 +172,25 @@ exact versions and checksums are in [`third_party/proot/`](third_party/proot/NOT
 PRoot runs as a separate process and is not linked into the app. Alpine Linux is not
 bundled; the app downloads the official minirootfs and packages from Alpine mirrors at
 run time, each package under its own license.
+
+## Ideas adopted in v30 (no upstream code is included)
+
+Version 30 re-implements, in this project's own Java, several ideas first seen in the
+projects below. No source file, asset or text of these projects is part of HEROESGPT.
+
+- **arena-agent ("Skainet Bridge")** — <https://github.com/IvanSkainet/arena-agent>, MIT
+  License, © its authors. Ideas: a "cautious" command profile (a first-word allowlist that
+  also refuses shell operators), tools the agent defines itself as wrappers over built-in
+  tools, an agent-side client for external MCP servers with a time limit per call, and tool
+  calls written as a fenced `arena-tool` block. Implemented in `AgentBridge.java`,
+  `AgentTools.java` and `McpClient.java`.
+- **DSH-TUI** — <https://github.com/ccch1mneyyy/dsh-TUI>, MIT License, © its authors.
+  Idea: plugins described by plain data rather than code, which informed the row format of
+  the hidden tools in `SkillCatalog.java`.
+- **DSH-Go** — <https://github.com/ccch1mneyyy/dsh-Go>, GNU AGPL-3.0. Only the product idea
+  of folding the finished steps of a task into one line was taken (`AgentBridge.fold`). No
+  code, schema or asset from this AGPL project was copied or adapted, so its licence terms
+  do not extend to HEROESGPT.
+
+The Chrome Custom Tabs sign-in uses the AndroidX Browser library
+(`androidx.browser:browser`, Apache License 2.0, © The Android Open Source Project).

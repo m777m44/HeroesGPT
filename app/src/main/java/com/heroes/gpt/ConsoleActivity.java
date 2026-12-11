@@ -228,18 +228,20 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         "Updated to HEROESGPT v" + current + " · Unified Heroes All",
                         "تم التحديث إلى HEROESGPT v" + current + " · Heroes All الموحّد"))
                 .setMessage(AppLocale.t(this,
-                        "• Repository editing: link a GitHub repository in Plugins, then ask in the chat. The agent reads the files, edits them and commits; the reply links to the commit.\n"
-                                + "• It checks its own work before committing, watches the build on GitHub and repairs a failure.\n"
-                                + "• It keeps short lessons from the mistakes it corrected.\n"
-                                + "• Long tasks continue when you leave the app or lock the screen; a notification shows the step, with a stop button.\n"
-                                + "• Every dialog and sheet has the same glass look.\n"
-                                + "• Links in messages open in the browser.",
-                        "• تعديل المستودع: اربط مستودع GitHub من الإضافات ثم اكتب طلبك في المحادثة. يقرأ الوكيل الملفات ويعدّلها ويحفظها (commit)، ويضع رابط الحفظ في الرد.\n"
-                                + "• يراجع عمله قبل الحفظ، ويراقب البناء على GitHub ويصلحه إن فشل.\n"
-                                + "• يحتفظ بدروس قصيرة من الأخطاء التي صحّحها.\n"
-                                + "• المهام الطويلة تستمر عند الخروج من التطبيق أو قفل الشاشة، مع إشعار يعرض الخطوة وزر إغلاق.\n"
-                                + "• كل النوافذ والقوائم بمظهر زجاجي واحد.\n"
-                                + "• الروابط داخل الرسائل تُفتح في المتصفح."))
+                        "• Sign-in: services open in a secure browser tab and return to the app by themselves; a connected service shows \"Connected\" and its button is switched off.\n"
+                                + "• Deploy: Netlify, Cloudflare, Render and Supabase replace Vercel. Connect one in Plugins, then use Deploy in the project sheet or ask in the chat. Every publish asks you first.\n"
+                                + "• App icon: an adaptive icon (foreground, background, monochrome) is generated from the app name and your description before the build.\n"
+                                + "• Before a build the project is reviewed and repaired; if the build still fails on GitHub, the log is read and the fix is committed.\n"
+                                + "• Large projects upload with visible progress and wait out GitHub's limits.\n"
+                                + "• Long-term memory: say \"remember that …\" and it is kept for later chats.\n"
+                                + "• Agent tools: connected-service APIs, external MCP servers, custom shortcut tools, read-only commands.",
+                        "• تسجيل الدخول: تفتح الخدمات في تبويب متصفح آمن وتعود إلى التطبيق تلقائيًا؛ الخدمة المربوطة تُظهر «تم الربط» ويُعطَّل زرها.\n"
+                                + "• النشر: Netlify و Cloudflare و Render و Supabase بدل Vercel. اربط إحداها من الإضافات ثم استخدم زر النشر في نافذة المشروع أو اطلب ذلك في المحادثة. كل نشر يطلب موافقتك أولًا.\n"
+                                + "• أيقونة التطبيق: تُولَّد أيقونة متكيفة (مقدمة، خلفية، أحادية اللون) من اسم التطبيق ووصفك قبل البناء.\n"
+                                + "• قبل البناء يُراجَع المشروع ويُصلَح؛ وإن فشل البناء على GitHub يُقرأ السجل ويُحفظ الإصلاح.\n"
+                                + "• المشاريع الكبيرة تُرفع مع تقدّم ظاهر وتنتظر حدود GitHub.\n"
+                                + "• ذاكرة طويلة المدى: قل «تذكّر أن …» فيبقى ذلك للمحادثات القادمة.\n"
+                                + "• أدوات الوكيل: واجهات الخدمات المربوطة، خوادم MCP خارجية، أدوات اختصار مخصصة، أوامر للقراءة فقط."))
                 .setPositiveButton(AppLocale.t(this, "Let's go ✦", "انطلق ✦"), null)
                 .show();
     }
@@ -251,6 +253,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         liveInstance = new java.lang.ref.WeakReference<>(this);
         BuddyTheme.applyWindowBars(this);
         BuddyGuard.attachActivityUi(this);
+        AgentTools.setProjectSource(projectSource);
         if (auroraView != null) auroraView.setPaused(studioVisible);
         if (studioVisible && studioServer != null) {
             new Thread(() -> {
@@ -277,6 +280,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         MessageActionsSheet.dismissNow(messageActionsDialog);
         messageActionsDialog = null;
         cancelActiveDeploys();
+        AgentTools.clearProjectSource(projectSource);
         BuddyGuard.detachActivityUi(this);
         if (logoBreath != null) {
             logoBreath.cancel();
@@ -357,11 +361,115 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             intent.removeExtra("v28_demo");
             loadV28Demo();
         }
+        if (debuggable && intent.hasExtra("v30_demo")) {
+            String demo = intent.getStringExtra("v30_demo");
+            intent.removeExtra("v30_demo");
+            loadV30Demo(demo == null ? "" : demo);
+        }
         if (debuggable && intent.hasExtra("v29_demo")) {
             String demo = intent.getStringExtra("v29_demo");
             intent.removeExtra("v29_demo");
             loadV29Demo(demo == null ? "" : demo);
         }
+    }
+
+    /**
+     * Debug builds only: runs the v30 parts that need a real device (bitmaps, files, processes)
+     * and writes one line per result into the chat, or opens the project sheet with a sample page.
+     */
+    private void loadV30Demo(String what) {
+        if ("sheet".equals(what)) {
+            List<CodeArtifacts.Artifact> files = new ArrayList<>();
+            CodeArtifacts.Artifact page = new CodeArtifacts.Artifact();
+            page.id = "v30-demo-index";
+            page.fileName = "index.html";
+            page.language = "HTML";
+            page.langKey = "html";
+            page.ext = "html";
+            page.icon = "🌐";
+            page.content = "<!doctype html><html><body><h1>Demo</h1></body></html>";
+            page.lines = 1;
+            page.sizeBytes = page.content.length();
+            files.add(page);
+            ProjectBuildSheet.show(this, files, "Rocket Notes", new ProjectBuildSheet.Callbacks() {
+                @Override public void onPreviewArtifact(CodeArtifacts.Artifact a, boolean previewMode) { }
+                @Override public void onDeleteArtifact(CodeArtifacts.Artifact a) { }
+            });
+            return;
+        }
+        if (!"selftest".equals(what)) return;
+        messages.clear();
+        resetMessageViewState();
+        currentChatId = null;
+        showChat();
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            final StringBuilder out = new StringBuilder("v30 self-test\n");
+            try {
+                AppIconGenerator.IconSet drawn = AppIconGenerator.drawn("Rocket Notes");
+                byte[] legacy = drawn.res.get("mipmap-xxxhdpi/ic_launcher.png");
+                android.graphics.Bitmap decoded = legacy == null ? null
+                        : android.graphics.BitmapFactory.decodeByteArray(legacy, 0, legacy.length);
+                out.append("icon_files=").append(drawn.res.size())
+                        .append(" icon_px=").append(decoded == null ? 0 : decoded.getWidth()).append('\n');
+
+                // A red disc on white stands in for a generated picture.
+                android.graphics.Bitmap pic = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas cv = new android.graphics.Canvas(pic);
+                cv.drawColor(android.graphics.Color.WHITE);
+                android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                paint.setColor(0xFFCC2020);
+                cv.drawCircle(128, 128, 80, paint);
+                AppIconGenerator.IconSet cut = AppIconGenerator.fromPicture(pic, "test");
+                byte[] fg = cut.res.get("mipmap-xxxhdpi/ic_launcher_foreground.png");
+                android.graphics.Bitmap fgBmp = fg == null ? null : android.graphics.BitmapFactory.decodeByteArray(fg, 0, fg.length);
+                boolean cornerClear = fgBmp != null && android.graphics.Color.alpha(fgBmp.getPixel(2, 2)) == 0;
+                boolean centreSolid = fgBmp != null
+                        && android.graphics.Color.alpha(fgBmp.getPixel(fgBmp.getWidth() / 2, fgBmp.getHeight() / 2)) == 255;
+                out.append("icon_cutout=").append(cut.cutout).append(" fg_px=").append(fgBmp == null ? 0 : fgBmp.getWidth())
+                        .append(" corner_clear=").append(cornerClear).append(" centre_solid=").append(centreSolid).append('\n');
+
+                List<Github.Entry> bundle = new ArrayList<>();
+                Github.Entry manifest = new Github.Entry();
+                manifest.path = "app/src/main/AndroidManifest.xml";
+                manifest.content = "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.demo\">\n"
+                        + "  <application android:label=\"Demo\">\n  </application>\n</manifest>\n";
+                bundle.add(manifest);
+                int added = ProjectPackager.applyIcon(bundle, cut.res);
+                boolean patched = false;
+                for (Github.Entry e : bundle) {
+                    if (e.path.endsWith("AndroidManifest.xml") && e.content != null
+                            && e.content.contains("@mipmap/ic_launcher")) patched = true;
+                }
+                out.append("icon_applied=").append(added).append(" manifest_patched=").append(patched).append('\n');
+            } catch (Throwable t) {
+                out.append("icon_error=").append(t).append('\n');
+            }
+            try {
+                String ls = AgentTools.run(app, "safe_shell", new org.json.JSONObject().put("command", "ls"));
+                out.append("shell_ok=").append(ls != null && ls.startsWith("exit 0")).append('\n');
+                AgentTools.run(app, "memory_forget", new org.json.JSONObject().put("text", "selftest falcon"));
+                String saved = AgentTools.run(app, "memory_save",
+                        new org.json.JSONObject().put("text", "selftest: the demo project is called Falcon"));
+                String recalled = AgentTools.run(app, "memory_recall", new org.json.JSONObject().put("query", "what is the Falcon project"));
+                out.append("memory_ok=").append(saved != null && saved.startsWith("✓") && recalled != null && recalled.contains("Falcon")).append('\n');
+                AgentTools.run(app, "memory_forget", new org.json.JSONObject().put("text", "selftest falcon"));
+                String made = AgentTools.run(app, "custom_create", new org.json.JSONObject().put("name", "list_here")
+                        .put("wraps", "safe_shell").put("preset", new org.json.JSONObject().put("command", "ls")));
+                String ran = BuddyMcpServer.executeTool(app, "list_here", new org.json.JSONObject());
+                AgentTools.run(app, "custom_remove", new org.json.JSONObject().put("name", "list_here"));
+                out.append("custom_ok=").append(made != null && made.startsWith("✓") && ran != null && ran.startsWith("exit 0")).append('\n');
+                String services = AgentTools.run(app, "services", new org.json.JSONObject());
+                out.append("services_ok=").append(services != null && services.startsWith("No service is connected")).append('\n');
+                String refused = AgentTools.run(app, "service_api", new org.json.JSONObject().put("service", "netlify").put("path", "/sites"));
+                out.append("unconnected_refused=").append(refused != null && refused.contains("not connected")).append('\n');
+                out.append("tools=").append(BuddyMcpServer.buildToolDefinitions().length()).append('\n');
+            } catch (Throwable t) {
+                out.append("tools_error=").append(t).append('\n');
+            }
+            out.append("v30 self-test finished");
+            ui.post(() -> appendLocalAi(out.toString(), "HEROESGPT · self-test"));
+        }, "v30-selftest").start();
     }
 
     /** Debug builds only: sample replies that exercise the plan card, folding and scroll arrows. */
@@ -2319,7 +2427,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             return;
         }
 
-        if (!HeroesAllAgent.TEAM_SOLO.equals(teamMode) || HeroesAllAgent.looksLikeAgentTask(text)) {
+        // v30: what the user asks to be remembered is kept for every later chat.
+        rememberFromUser(text);
+
+        if (!HeroesAllAgent.TEAM_SOLO.equals(teamMode) || HeroesAllAgent.looksLikeAgentTask(text)
+                || (sentAttachments.isEmpty() && looksLikeServiceTask(text))) {
             lastWasTeam = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
             runBuddyAgent(text);
         } else {
@@ -2330,6 +2442,34 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             boolean autoDeep = deepThinkEnabled || shouldAutoDeepThink(text);
             runDirect(text, sentAttachments, autoWeb, autoDeep);
         }
+    }
+
+    /** v30: a request to publish, to act on a connected service or about the memory goes to the agent with tools. */
+    private boolean looksLikeServiceTask(String text) {
+        try {
+            return AgentBridge.looksLikeServiceTask(text, AgentTools.connectedNames(this),
+                    !Deployer.connectedTargets(this).isEmpty());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void rememberFromUser(final String text) {
+        final List<String> notes = LongMemory.fromUser(text);
+        if (notes.isEmpty()) return;
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            for (String n : notes) {
+                try { AgentTools.memory(app).add(n, LongMemory.KIND_USER); } catch (Throwable ignored) { }
+            }
+        }, "heroes-memory").start();
+    }
+
+    /** v30: saves the notes a reply asked to keep. Call off the main thread. */
+    private void rememberFromReply(String reply) {
+        try {
+            for (String n : LongMemory.tagged(reply)) AgentTools.memory(getApplicationContext()).add(n, LongMemory.KIND_ASSISTANT);
+        } catch (Throwable ignored) { }
     }
 
     private static boolean shouldAutoSearchWeb(String text) {
@@ -3422,7 +3562,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 finalReason = trace.toString().trim();
             } else if (out != null) {
                 String[] split = extractThinking(out);
-                finalText = split[0];
+                rememberFromReply(split[0]);
+                finalText = LongMemory.strip(split[0]);
                 askedTools.addAll(AutoTools.directives(split[0]));
                 String combined = (trace.length() > 0 ? trace.toString().trim() + "\n" : "")
                         + (split[1].isEmpty() ? "" : split[1]);
@@ -3782,6 +3923,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         sb.append("\n\n").append(AutoTools.protocolPrompt());
         String pluginHint = PluginsSheet.contextHint(this);
         if (!pluginHint.isEmpty()) sb.append("\n\n").append(pluginHint);
+        // v30: long-term memory across chats, the note-saving protocol and the self-check.
+        try {
+            String remembered = LongMemory.promptBlock(AgentTools.memory(this).recall(lastUserText, 8, 1800));
+            if (!remembered.isEmpty()) sb.append("\n\n").append(remembered);
+        } catch (Throwable ignored) { }
+        sb.append("\n\n").append(LongMemory.protocolPrompt());
+        sb.append("\n\n").append(LongMemory.reflectionPrompt());
         String mode = forceDeep ? Orchestrator.MODE_DEEP : Orchestrator.currentMode(this);
         sb.append(styleFor(mode));
         return sb.toString();
@@ -4210,7 +4358,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         // v28: the plan protocol and tool directives are shown as a card / acted on, never as text.
         if (out.indexOf('[') >= 0) {
             try {
-                out = AutoTools.strip(PlanParser.strip(out, true));
+                out = LongMemory.strip(AutoTools.strip(PlanParser.strip(out, true)));
             } catch (Throwable ignored) { }
         }
         return out;
@@ -4647,6 +4795,35 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         parsedCache.put(position, p);
         return p;
     }
+
+    /** v30: the files of the project in this chat, for the agent's deploy and review tools. */
+    private final AgentTools.ProjectSource projectSource = () -> {
+        final java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        Runnable read = () -> {
+            try {
+                synchronized (out) {
+                    for (CodeArtifacts.Artifact a : collectAllArtifacts()) {
+                        if (a != null && a.fileName != null && !a.fileName.isEmpty() && a.content != null) {
+                            out.put(a.fileName, a.content);
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                done.countDown();
+            }
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            read.run();
+        } else {
+            ui.post(read);
+            try { done.await(5, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+        }
+        synchronized (out) {
+            return new java.util.LinkedHashMap<>(out);
+        }
+    };
 
     private List<CodeArtifacts.Artifact> collectAllArtifacts() {
         List<CodeArtifacts.Artifact> out = new ArrayList<>();

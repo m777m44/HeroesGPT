@@ -224,6 +224,36 @@ public final class ProjectBuildSheet {
         tokenEd.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
 
         body.addView(appNameEd);
+
+        // v30: the launcher icon is generated from this description before the build.
+        final EditText iconEd = input(activity, AppLocale.t(activity,
+                "Icon description (visual prompt), e.g. a blue rocket",
+                "وصف الأيقونة (Visual Prompt) مثال: صاروخ أزرق"), "", text, faint, bgDeep, border);
+        iconEd.setContentDescription("icon-description");
+        final android.widget.ImageView iconPreview = new android.widget.ImageView(activity);
+        iconPreview.setVisibility(View.GONE);
+        iconPreview.setContentDescription("icon-preview");
+        final TextView iconNote = new TextView(activity);
+        iconNote.setTextColor(dim);
+        iconNote.setTextSize(10.5f);
+        iconNote.setText(AppLocale.t(activity,
+                "🎨 An adaptive icon (foreground · background · monochrome) is generated from the name and this description before the build.",
+                "🎨 تُولَّد أيقونة متكيفة (مقدمة · خلفية · أحادية اللون) من الاسم وهذا الوصف قبل البناء."));
+        LinearLayout iconRow = new LinearLayout(activity);
+        iconRow.setOrientation(LinearLayout.HORIZONTAL);
+        iconRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams ipl = new LinearLayout.LayoutParams(dp(activity, 44), dp(activity, 44));
+        ipl.setMarginEnd(dp(activity, 8));
+        iconRow.addView(iconPreview, ipl);
+        iconRow.addView(iconNote, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams irl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        irl.bottomMargin = dp(activity, 6);
+        body.addView(iconEd);
+        body.addView(iconRow, irl);
+        final IconCache iconCache = new IconCache();
+        final boolean[] iconAsked = {false};
+
         body.addView(pkgEd);
         body.addView(repoEd);
         body.addView(tokenEd);
@@ -243,8 +273,7 @@ public final class ProjectBuildSheet {
         getTokLink.setTextSize(11f);
         getTokLink.setPadding(dp(activity, 6), dp(activity, 4), dp(activity, 6), dp(activity, 4));
         getTokLink.setOnClickListener(v -> {
-            try { activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Github.CONFIG_URL))); }
-            catch (Exception ignored) {}
+            AuthBrowser.open(activity, Github.CONFIG_URL);
         });
         optRow.addView(getTokLink);
         body.addView(optRow);
@@ -290,6 +319,12 @@ public final class ProjectBuildSheet {
                 Toast.makeText(activity, "أدخل GitHub Token أولاً أو استخدم تصدير ZIP / مواقع التحويل بالأسفل", Toast.LENGTH_LONG).show();
                 return;
             }
+            if (iconEd.getText().toString().trim().isEmpty() && !iconAsked[0]) {
+                iconAsked[0] = true;
+                askIcon(activity, appNameEd, iconEd, () -> buildGhBtn.performClick());
+                return;
+            }
+            final String iconDesc = iconEd.getText().toString().trim();
             Stores.setSetting(activity, "gh_token", tok);
             final String appN = appNameEd.getText().toString().trim().isEmpty()
                     ? "HEROESGPT App" : appNameEd.getText().toString().trim();
@@ -330,10 +365,36 @@ public final class ProjectBuildSheet {
                     List<Github.Entry> bundle = useFast
                             ? ProjectPackager.buildFastNoGradleBundle(activity, appN, pkgN, files)
                             : ProjectPackager.buildBundle(appN, pkgN, files, false);
-                    ui.post(() -> statusTv.setText("⏳ 3/4 جارٍ رفع " + bundle.size() + " ملف ("
+                    // v30: launcher icon, then the self-review, before anything is committed.
+                    ui.post(() -> statusTv.setText(AppLocale.t(activity, "🎨 Generating the app icon…",
+                            "🎨 جارٍ توليد أيقونة التطبيق…")));
+                    final AppIconGenerator.IconSet icon = iconCache.get(activity, appN, iconDesc,
+                            line -> ui.post(() -> statusTv.setText("🎨 " + line)));
+                    final int iconFiles = ProjectPackager.applyIcon(bundle, icon.res);
+                    ui.post(() -> showIcon(activity, iconPreview, iconNote, icon, iconFiles));
+
+                    ui.post(() -> statusTv.setText(AppLocale.t(activity, "🔎 Self-review before the build…",
+                            "🔎 مراجعة ذاتية قبل البناء…")));
+                    final ProjectReflect.Outcome review = ProjectReflect.run(activity, bundle, appN,
+                            line -> ui.post(() -> statusTv.setText("🔎 " + line)));
+                    final String reviewText = review.text(AppLocale.isArabic(activity));
+
+                    final boolean ownTask = bundle.size() >= BulkUpload.LARGE && !TaskService.isRunning();
+                    if (ownTask) TaskService.begin(activity, "", BulkUpload.line(0, bundle.size(), AppLocale.isArabic(activity)));
+                    ui.post(() -> statusTv.setText(reviewText + "\n⏳ 3/4 جارٍ رفع " + bundle.size() + " ملف ("
                             + (useFast ? "aapt2+d8 سريع" : "Gradle") + ") إلى " + targetRepo + "…"));
-                    Github.CommitResult cr = Github.commitAll(tok, targetRepo, bundle, "",
-                            "HEROESGPT: merge " + files.size() + " files & auto-build APK", "");
+                    final Github.CommitResult cr;
+                    try {
+                        cr = Github.commitChanges(tok, targetRepo, bundle, null, "",
+                                "HEROESGPT: merge " + files.size() + " files & auto-build APK", "",
+                                (done, total) -> {
+                                    String line = BulkUpload.line(done, total, AppLocale.isArabic(activity));
+                                    TaskService.update(line);
+                                    ui.post(() -> statusTv.setText(reviewText + "\n⏳ " + line));
+                                });
+                    } finally {
+                        if (ownTask) TaskService.end(activity, true, false, "", false);
+                    }
 
                     String pagesUrl = "";
                     if (ProjectPackager.detectKind(files) == ProjectPackager.ProjectKind.WEB_APP) {
@@ -349,6 +410,7 @@ public final class ProjectBuildSheet {
                         buildGhBtn.setAlpha(1f);
                         StringBuilder msg = new StringBuilder();
                         msg.append("✅ تم دمج ورفع ").append(cr.uploaded).append(" ملف بنجاح!\n");
+                        msg.append(reviewText).append("\n");
                         msg.append("• المستودع: ").append(targetRepo).append("\n");
                         msg.append("• بناء الـ APK السحابي يعمل الآن تلقائيًا عبر GitHub Actions (≈ 2-3 دقائق)...");
                         if (!finalPages.isEmpty()) {
@@ -393,7 +455,7 @@ public final class ProjectBuildSheet {
 
                     // Background live polling (up to 4 minutes while dialog is open)
                     polling[0] = true;
-                    for (int t = 0; t < 16 && polling[0] && dialog.isShowing(); t++) {
+                    for (int t = 0; t < 40 && polling[0] && dialog.isShowing(); t++) {
                         Thread.sleep(15000L);
                         if (!polling[0] || !dialog.isShowing()) break;
                         try {
@@ -405,17 +467,29 @@ public final class ProjectBuildSheet {
                                         ui.post(() -> checkAndOfferApk(activity, ui, tok, targetRepo,
                                                 statusTv, postBox, ok, acc, acc2, s2, border));
                                     } else {
+                                        // v30: the build failed — read its log, repair, commit, watch again.
                                         ui.post(() -> {
                                             statusTv.setTextColor(danger);
-                                            statusTv.setText("⚠ انتهى البناء بحالة: " + rs.conclusion
-                                                    + "\nافتح GitHub Actions لمراجعة التفاصيل.");
+                                            statusTv.setText(AppLocale.t(activity,
+                                                    "⚠ The build ended as " + rs.conclusion + ". Repairing it automatically…",
+                                                    "⚠ انتهى البناء بحالة: " + rs.conclusion + ". جارٍ الإصلاح التلقائي…"));
+                                        });
+                                        final boolean healed = selfHeal(activity, ui, tok, targetRepo, cr.branch, appN, statusTv, rs.runId);
+                                        ui.post(() -> {
+                                            if (healed) {
+                                                statusTv.setTextColor(ok);
+                                                checkAndOfferApk(activity, ui, tok, targetRepo,
+                                                        statusTv, postBox, ok, acc, acc2, s2, border);
+                                            } else {
+                                                statusTv.setTextColor(danger);
+                                            }
                                         });
                                     }
                                     break;
                                 } else {
                                     final int step = t + 1;
                                     ui.post(() -> statusTv.setText("⏳ جاري بناء وتوقيع الـ APK على GitHub ("
-                                            + rs.status + " · فحص " + step + "/16)…"));
+                                            + rs.status + " · فحص " + step + "/40)…"));
                                 }
                             }
                         } catch (Throwable ignored) {}
@@ -435,6 +509,23 @@ public final class ProjectBuildSheet {
         glp.topMargin = dp(activity, 10);
         body.addView(buildGhBtn, glp);
 
+        // v30: publish the web project straight to a service connected in the Plugins menu.
+        TextView deployBtn = wideBtn(activity, AppLocale.t(activity,
+                "🌍 Deploy: Netlify · Cloudflare · Render · Supabase",
+                "🌍 نشر مباشر: Netlify · Cloudflare · Render · Supabase"), false, s2, s2, border, text);
+        deployBtn.setContentDescription("deploy-services");
+        deployBtn.setOnClickListener(v -> {
+            if (files.isEmpty()) {
+                Toast.makeText(activity, "لا توجد ملفات لنشرها بعد", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String appN = appNameEd.getText().toString().trim().isEmpty()
+                    ? "HeroesApp" : appNameEd.getText().toString().trim();
+            String repo = lastRepoFull[0].isEmpty() ? repoEd.getText().toString().trim() : lastRepoFull[0];
+            chooseDeploy(activity, ui, files, appN, repo, statusTv, postBox, ok, danger, s2, border, acc);
+        });
+        body.addView(deployBtn, topMargin(activity, 6));
+
         // 4) Offline / Alternative Export & Online APK Converter Buttons
         body.addView(label(activity, "خيارات بديلة للتحويل والتصدير · EXPORT & CONVERT", faint));
 
@@ -450,6 +541,10 @@ public final class ProjectBuildSheet {
             new Thread(() -> {
                 try {
                     List<Github.Entry> bundle = ProjectPackager.buildBundle(appN, pkgN, files, false);
+                    final AppIconGenerator.IconSet icon = iconCache.get(activity, appN,
+                            iconEd.getText().toString().trim(), null);
+                    final int iconFiles = ProjectPackager.applyIcon(bundle, icon.res);
+                    ui.post(() -> showIcon(activity, iconPreview, iconNote, icon, iconFiles));
                     String saved = ProjectPackager.exportZipToDownloads(activity, appN, bundle);
                     ui.post(() -> {
                         statusTv.setVisibility(View.VISIBLE);
@@ -503,7 +598,7 @@ public final class ProjectBuildSheet {
                     "📱 Appilix — تحويل تطبيق ويب إلى APK/AAB",
                     "🚀 AppsGeyser — إنشاء ونشر APK مجانًا",
                     "☁ Netlify Drop — نشر مجلد/ZIP الويب كرابط فوري",
-                    "▲ Vercel — نشر تطبيقات الويب وNext/JS",
+                    "☁ Cloudflare Pages — نشر مواقع الويب",
                     "📦 Median — تحويل المواقع إلى تطبيق Android"
             };
             String[] urls = {
@@ -511,7 +606,7 @@ public final class ProjectBuildSheet {
                     "https://appilix.com/",
                     "https://appsgeyser.com/",
                     "https://app.netlify.com/drop",
-                    "https://vercel.com/new",
+                    "https://dash.cloudflare.com/?to=/:account/pages",
                     "https://median.co/app"
             };
             ThemeWrapper.dialog(activity)
@@ -712,6 +807,314 @@ public final class ProjectBuildSheet {
         tv.setTypeface(BuddyTheme.mono(a), Typeface.BOLD);
         tv.setPadding(dp(a, 2), dp(a, 12), dp(a, 2), dp(a, 5));
         return tv;
+    }
+
+    // ------------------------------------------------------------------ v30: deploy to a connected service
+
+    private static void chooseDeploy(Activity a, Handler ui, List<CodeArtifacts.Artifact> files, String appName,
+                                     String repo, TextView statusTv, LinearLayout postBox,
+                                     int ok, int danger, int s2, int border, int acc) {
+        final String[] ids = Deployer.TARGETS;
+        String[] labels = new String[ids.length];
+        for (int i = 0; i < ids.length; i++) {
+            PluginCatalog.Plugin p = PluginCatalog.byId(ids[i]);
+            String name = p == null ? ids[i] : p.name;
+            labels[i] = Deployer.connected(a, ids[i])
+                    ? "✅ " + name
+                    : "🔌 " + name + AppLocale.t(a, " — not connected", " — غير موصول");
+        }
+        ThemeWrapper.dialog(a)
+                .setTitle(AppLocale.t(a, "Deploy the project to…", "انشر المشروع على…"))
+                .setItems(labels, (d, which) -> {
+                    String id = ids[which];
+                    if (!Deployer.connected(a, id)) {
+                        Toast.makeText(a, AppLocale.t(a, "Connect it in the Plugins menu first.",
+                                "اربطه أولًا من قائمة الإضافات."), Toast.LENGTH_LONG).show();
+                        try { PluginsSheet.show(a, null, () -> { }); } catch (Throwable ignored) { }
+                        return;
+                    }
+                    Deployer.Job job = deployJob(id, files, appName, repo);
+                    String problem = deployProblem(a, job);
+                    if (problem != null) {
+                        statusTv.setVisibility(View.VISIBLE);
+                        statusTv.setTextColor(danger);
+                        statusTv.setText(problem);
+                        return;
+                    }
+                    // The user confirms every publish: it creates or changes things in their account.
+                    ThemeWrapper.dialog(a)
+                            .setTitle(AppLocale.t(a, "Confirm the deploy", "تأكيد النشر"))
+                            .setMessage(Deployer.describe(job, AppLocale.isArabic(a))
+                                    + (job.sql.isEmpty() ? "" : "\n\nSQL:\n" + (job.sql.length() > 600 ? job.sql.substring(0, 600) + "…" : job.sql)))
+                            .setPositiveButton(AppLocale.t(a, "Deploy", "انشر"), (d2, w2) ->
+                                    runDeploy(a, ui, job, statusTv, postBox, ok, danger, s2, border, acc))
+                            .setNegativeButton(R.string.close, null)
+                            .show();
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    /** Builds the deploy job for a service from the project's files. */
+    private static Deployer.Job deployJob(String target, List<CodeArtifacts.Artifact> files, String appName, String repo) {
+        Deployer.Job job = new Deployer.Job();
+        job.target = target;
+        job.name = appName;
+        StringBuilder sql = new StringBuilder();
+        for (CodeArtifacts.Artifact f : files) {
+            if (f == null || f.fileName == null || f.content == null) continue;
+            String lower = f.fileName.toLowerCase(java.util.Locale.ROOT);
+            if ("supabase".equals(target)) {
+                if (lower.endsWith(".sql")) sql.append("-- ").append(f.fileName).append('\n').append(f.content).append("\n\n");
+                else if ((lower.endsWith(".ts") || lower.endsWith(".js")) && lower.contains("functions/") && job.functionSource.isEmpty()) {
+                    job.functionSource = f.content;
+                    String[] parts = f.fileName.replace('\\', '/').split("/");
+                    job.functionName = parts.length >= 2 ? parts[parts.length - 2] : appName;
+                }
+            } else {
+                job.files.put(f.fileName, f.content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+        }
+        job.sql = sql.toString().trim();
+        if ("render".equals(target)) {
+            String r = repo == null ? "" : repo.trim();
+            if (!r.isEmpty() && !r.startsWith("http")) r = "https://github.com/" + r;
+            job.repoUrl = r;
+            boolean node = false, python = false;
+            for (CodeArtifacts.Artifact f : files) {
+                if (f == null || f.fileName == null) continue;
+                String lower = f.fileName.toLowerCase(java.util.Locale.ROOT);
+                if (lower.endsWith("package.json")) node = true;
+                if (lower.endsWith("requirements.txt")) python = true;
+            }
+            if (python) {
+                job.kind = "web";
+                job.runtime = "python";
+                job.buildCommand = "pip install -r requirements.txt";
+                job.startCommand = "python app.py";
+            } else if (node) {
+                job.kind = "web";
+                job.runtime = "node";
+                job.buildCommand = "npm install";
+                job.startCommand = "npm start";
+            }
+        }
+        return job;
+    }
+
+    /** Why this job cannot be sent, or null when it can. */
+    private static String deployProblem(Activity a, Deployer.Job job) {
+        switch (job.target) {
+            case "render":
+                if (job.repoUrl.isEmpty() || !job.repoUrl.matches("https://github\\.com/[^/\\s]+/[^/\\s]+/?")) {
+                    return AppLocale.t(a,
+                            "Render builds from a Git repository. Upload the project to GitHub with the button above (or type owner/repo in the repository field), then deploy.",
+                            "Render يبني من مستودع Git. ارفع المشروع إلى GitHub بالزر أعلاه (أو اكتب owner/repo في خانة المستودع) ثم انشر.");
+                }
+                return null;
+            case "supabase":
+                if (job.sql.isEmpty() && job.functionSource.isEmpty()) {
+                    return AppLocale.t(a,
+                            "Nothing for Supabase in this project: it needs a .sql file or an Edge Function under functions/<name>/index.ts.",
+                            "لا يوجد في المشروع ما يُنشر على Supabase: يلزم ملف .sql أو دالة Edge داخل functions/<name>/index.ts.");
+                }
+                return null;
+            default: {
+                boolean html = false;
+                for (String path : job.files.keySet()) {
+                    String l = path.toLowerCase(java.util.Locale.ROOT);
+                    if (l.endsWith(".html") || l.endsWith(".htm")) html = true;
+                }
+                if (!html) {
+                    return AppLocale.t(a,
+                            "This project has no HTML page to publish as a website. For an Android app use the GitHub + APK button.",
+                            "لا توجد صفحة HTML في المشروع لنشرها كموقع. لتطبيق Android استخدم زر GitHub + APK.");
+                }
+                return null;
+            }
+        }
+    }
+
+    private static void runDeploy(Activity a, Handler ui, Deployer.Job job, TextView statusTv, LinearLayout postBox,
+                                  int ok, int danger, int s2, int border, int acc) {
+        statusTv.setVisibility(View.VISIBLE);
+        statusTv.setTextColor(BuddyTheme.textDim(a));
+        statusTv.setText(AppLocale.t(a, "⏳ Deploying to ", "⏳ جارٍ النشر على ") + job.target + "…");
+        new Thread(() -> {
+            try {
+                final DeployApi.Result r = Deployer.deploy(a.getApplicationContext(), job,
+                        line -> ui.post(() -> statusTv.setText("⏳ " + line)));
+                ui.post(() -> {
+                    if (a.isFinishing()) return;
+                    statusTv.setTextColor(ok);
+                    statusTv.setText(AppLocale.t(a, "✅ Deployed to ", "✅ تم النشر على ") + job.target
+                            + (r.url.isEmpty() ? "" : "\n" + r.url)
+                            + (r.detail.isEmpty() ? "" : "\n" + (r.detail.length() > 400 ? r.detail.substring(0, 400) + "…" : r.detail)));
+                    if (!r.url.isEmpty()) {
+                        postBox.setVisibility(View.VISIBLE);
+                        addLinkBtn(a, postBox, AppLocale.t(a, "🌍 Open the deployed site", "🌍 افتح الموقع المنشور"),
+                                s2, border, acc, () -> openUrl(a, r.url));
+                    }
+                });
+            } catch (final Throwable t) {
+                ui.post(() -> {
+                    if (a.isFinishing()) return;
+                    statusTv.setTextColor(danger);
+                    statusTv.setText(AppLocale.t(a, "✖ Deploy failed: ", "✖ فشل النشر: ")
+                            + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage()));
+                });
+            }
+        }, "heroes-deploy").start();
+    }
+
+    // ------------------------------------------------------------------ v30: icon and self-heal
+
+    /** Keeps the icon of the last name + description so a second build does not ask the service again. */
+    private static final class IconCache {
+        private String key;
+        private AppIconGenerator.IconSet set;
+
+        synchronized AppIconGenerator.IconSet get(Activity a, String name, String desc,
+                                                  AppIconGenerator.Progress p) {
+            String k = name + "\n" + desc;
+            if (set == null || !k.equals(key)) {
+                set = AppIconGenerator.generate(a, name, desc, p);
+                key = k;
+            }
+            return set;
+        }
+    }
+
+    private static void showIcon(Activity a, android.widget.ImageView preview, TextView note,
+                                 AppIconGenerator.IconSet icon, int files) {
+        if (a.isFinishing() || icon == null) return;
+        if (icon.preview != null) {
+            preview.setImageBitmap(icon.preview);
+            preview.setVisibility(View.VISIBLE);
+        }
+        StringBuilder sb = new StringBuilder();
+        if (files > 0) {
+            sb.append(AppLocale.t(a, "🎨 Adaptive icon ready · ", "🎨 الأيقونة المتكيفة جاهزة · ")).append(icon.source)
+                    .append(" · ").append(files).append(AppLocale.t(a, " files in mipmap-*", " ملف في mipmap-*"));
+        } else {
+            sb.append(AppLocale.t(a, "🎨 Icon made (", "🎨 صُنعت الأيقونة (")).append(icon.source)
+                    .append(AppLocale.t(a, "); this project is not an Android app, so it was not added.",
+                            ")؛ هذا المشروع ليس تطبيق Android لذلك لم تُضَف."));
+        }
+        if (!icon.note.isEmpty()) sb.append("\n").append(icon.note);
+        note.setText(sb.toString());
+    }
+
+    /** Asks for the app name and the icon description when the description was left empty. */
+    private static void askIcon(Activity a, EditText nameField, EditText iconField, Runnable then) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(a, 18);
+        box.setPadding(pad, dp(a, 6), pad, 0);
+        int text = BuddyTheme.text(a), faint = BuddyTheme.textFaint(a), bg = BuddyTheme.bg(a), border = BuddyTheme.border(a);
+        TextView l1 = new TextView(a);
+        l1.setText(AppLocale.t(a, "App name", "اسم التطبيق"));
+        l1.setTextColor(BuddyTheme.textDim(a));
+        l1.setTextSize(11.5f);
+        EditText name = input(a, "App Name", nameField.getText().toString(), text, faint, bg, border);
+        TextView l2 = new TextView(a);
+        l2.setText(AppLocale.t(a, "Icon description / visual prompt", "وصف الأيقونة / Visual Prompt"));
+        l2.setTextColor(BuddyTheme.textDim(a));
+        l2.setTextSize(11.5f);
+        EditText desc = input(a, AppLocale.t(a, "e.g. a minimalist blue rocket on a dark circle",
+                "مثال: صاروخ أزرق بسيط على دائرة داكنة"), "", text, faint, bg, border);
+        desc.setSingleLine(false);
+        desc.setMinLines(2);
+        box.addView(l1);
+        box.addView(name);
+        box.addView(l2);
+        box.addView(desc);
+        ThemeWrapper.dialog(a)
+                .setTitle(AppLocale.t(a, "🎨 App icon", "🎨 أيقونة التطبيق"))
+                .setView(box)
+                .setPositiveButton(AppLocale.t(a, "Generate and build", "ولّد وابنِ"), (d, w) -> {
+                    String n = name.getText().toString().trim();
+                    if (!n.isEmpty()) nameField.setText(n);
+                    iconField.setText(desc.getText().toString().trim());
+                    then.run();
+                })
+                .setNegativeButton(AppLocale.t(a, "Choose for me", "اختر لي"), (d, w) -> then.run())
+                .show();
+    }
+
+    /**
+     * The repository's build failed: hands the failure to the repository agent, which reads
+     * the log, edits the files, commits and watches the next build (two repair rounds at most).
+     * Runs on the caller's background thread.
+     *
+     * @return true when a later build passed
+     */
+    private static boolean selfHeal(Activity a, Handler ui, String token, String repo, String branch,
+                                    String appName, TextView statusTv, long failedRunId) {
+        try {
+            String report = "";
+            try {
+                if (failedRunId > 0) report = Github.failureReport(token, repo, failedRunId, 9000);
+            } catch (Throwable ignored) { }
+            if (report == null || report.trim().isEmpty()) {
+                try { report = NadirCloudBridge.fetchLatestFailedLog(token, repo, 0L); } catch (Throwable ignored) { }
+            }
+            if (report == null) report = "";
+            final String request = "The APK build of the app \"" + appName + "\" failed on GitHub Actions. "
+                    + "Find the cause in the report and fix the project so the build passes. Change only what is "
+                    + "needed; keep the app's behaviour.\n\nFailure report:\n" + report;
+            if (!TaskService.isRunning()) Api.CANCEL.set(false);
+            RepoAgent.Result r = RepoAgent.run(a, repo, branch, request, null, new RepoAgent.Listener() {
+                @Override public void onStep(String[] titles, int active) { }
+                @Override public void onStatus(String text) {
+                    ui.post(() -> statusTv.setText("🛠 " + text));
+                }
+            });
+            // The agent reports "done" also when it only answered or when its repair did not
+            // pass, so the build itself is asked: only a successful run counts.
+            boolean passed = false;
+            String state = "";
+            if (r.ok && !r.answerOnly && !r.stopped) {
+                for (int i = 0; i < 40; i++) {
+                    ProjectPackager.RunStatus rs = null;
+                    try { rs = ProjectPackager.latestWorkflowRun(token, repo); } catch (Throwable ignored) { }
+                    if (rs != null && rs.runId != failedRunId) {
+                        state = rs.status + (rs.conclusion.isEmpty() ? "" : " / " + rs.conclusion);
+                        if ("completed".equals(rs.status)) {
+                            passed = "success".equals(rs.conclusion);
+                            break;
+                        }
+                    }
+                    final String shownState = state;
+                    final int step = i + 1;
+                    ui.post(() -> statusTv.setText(AppLocale.t(a, "⏳ Waiting for the repaired build (",
+                            "⏳ بانتظار البناء بعد الإصلاح (") + (shownState.isEmpty() ? "…" : shownState) + " · " + step + "/40)"));
+                    Thread.sleep(15000L);
+                }
+            }
+            final boolean healed = passed;
+            final String detail = r.answerOnly
+                    ? AppLocale.t(a, "the agent changed no file. ", "لم يغيّر الوكيل أي ملف. ")
+                    : (state.isEmpty() ? "" : state + ". ");
+            final String shown = healed
+                    ? AppLocale.t(a, "✅ The build was repaired automatically and now passes.", "✅ أُصلح البناء تلقائيًا ونجح الآن.")
+                    : AppLocale.t(a, "✖ The automatic repair did not reach a passing build: ",
+                    "✖ لم يصل الإصلاح التلقائي إلى بناء ناجح: ")
+                    + detail + (r.markdown == null ? "" : firstLines(r.markdown, 6));
+            ui.post(() -> statusTv.setText(shown));
+            return healed;
+        } catch (Throwable t) {
+            ui.post(() -> statusTv.setText(AppLocale.t(a, "✖ Automatic repair failed: ", "✖ فشل الإصلاح التلقائي: ")
+                    + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage())));
+            return false;
+        }
+    }
+
+    private static String firstLines(String text, int max) {
+        String[] lines = text.split("\n");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lines.length && i < max; i++) sb.append(lines[i]).append('\n');
+        return sb.toString().trim();
     }
 
     private static EditText input(Activity a, String hint, String value, int text, int faint, int bg, int border) {

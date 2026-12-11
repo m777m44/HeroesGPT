@@ -37,6 +37,7 @@ public final class OAuthClient {
     private static final String K_PENDING_PLUGIN = "plg_pending_plugin";
     private static final String K_PENDING_STATE = "plg_pending_state";
     private static final String K_PENDING_VERIFIER = "plg_pending_verifier";
+    private static final String K_PENDING_REDIRECT = "plg_pending_redirect";
 
     private OAuthClient() { }
 
@@ -87,6 +88,76 @@ public final class OAuthClient {
         }
     }
 
+    // ---- v30: API calls with the stored token ----
+
+    public static String refreshToken(Context c, String pluginId) {
+        return "github".equals(pluginId) ? "" : Stores.setting(c, "plg_" + pluginId + "_refresh");
+    }
+
+    /**
+     * Trades the stored refresh token for a new access token.
+     *
+     * @return true when a new access token was saved
+     */
+    public static boolean refresh(Context c, PluginCatalog.Plugin p) {
+        try {
+            String refresh = refreshToken(c, p.id);
+            if (refresh.isEmpty() || p.tokenUrl.isEmpty()) return false;
+            Map<String, String> h = new LinkedHashMap<>();
+            h.put("Accept", "application/json");
+            Http r = request("POST", p.tokenUrl,
+                    PluginCatalog.refreshForm(clientId(c, p.id), clientSecret(c, p.id), refresh), h);
+            JSONObject o = parse(r);
+            String token = o.optString("access_token");
+            if (token.isEmpty()) return false;
+            String next = o.optString("refresh_token");
+            saveToken(c, p.id, token, user(c, p.id), next.isEmpty() ? refresh : next);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * One call to a connected service's own API with its stored token. The address is built by
+     * {@link PluginCatalog#apiUrl}, so the token cannot be sent to another host. An expired
+     * access token is renewed once when the service gave a refresh token.
+     *
+     * @throws AuthException when the service is unknown or not connected
+     */
+    public static HttpKit.Response apiCall(Context c, String pluginId, String method, String path,
+                                           String body, String contentType) throws Exception {
+        PluginCatalog.Plugin p = PluginCatalog.byId(pluginId);
+        if (p == null) throw new AuthException("Unknown service: " + pluginId);
+        if (token(c, p.id).isEmpty()) {
+            throw new AuthException(p.name + " is not connected. Connect it in the Plugins menu first.");
+        }
+        final String url;
+        try {
+            url = PluginCatalog.apiUrl(p.id, path);
+        } catch (IllegalArgumentException e) {
+            throw new AuthException(e.getMessage());
+        }
+        HttpKit.Response r = apiOnce(c, p, method, url, body, contentType);
+        if (r.code == 401 && refresh(c, p)) r = apiOnce(c, p, method, url, body, contentType);
+        return r;
+    }
+
+    private static HttpKit.Response apiOnce(Context c, PluginCatalog.Plugin p, String method, String url,
+                                            String body, String contentType) throws Exception {
+        Map<String, String> h = new LinkedHashMap<>();
+        for (String[] kv : PluginCatalog.defaultHeaders(p.id)) h.put(kv[0], kv[1]);
+        String[] auth = PluginCatalog.authHeader(p.id, token(c, p.id));
+        h.put(auth[0], auth[1]);
+        byte[] bytes = null;
+        if (body != null && !body.isEmpty()) {
+            bytes = body.getBytes(StandardCharsets.UTF_8);
+            h.put("Content-Type", contentType == null || contentType.isEmpty()
+                    ? "application/json; charset=utf-8" : contentType);
+        }
+        return HttpKit.send(method, url, h, bytes);
+    }
+
     // ---- who does this token belong to ----
 
     /**
@@ -101,7 +172,8 @@ public final class OAuthClient {
         String method = p.verify.substring(0, sp);
         String url = p.verify.substring(sp + 1);
         Map<String, String> h = new LinkedHashMap<>();
-        h.put("Authorization", "Bearer " + token);
+        String[] auth = PluginCatalog.authHeader(p.id, token);
+        h.put(auth[0], auth[1]);
         h.put("Accept", "application/json");
         if ("github".equals(p.id)) h.put("Accept", "application/vnd.github+json");
         if ("figma".equals(p.id)) {
@@ -117,7 +189,16 @@ public final class OAuthClient {
         if (r.code < 200 || r.code >= 300) {
             throw new AuthException("The service answered HTTP " + r.code + ".");
         }
-        JSONObject o = new JSONObject(r.body.isEmpty() ? "{}" : r.body);
+        String raw = r.body == null ? "" : r.body.trim();
+        if (raw.startsWith("[")) {
+            // Some services answer with a list (Render owners, Supabase projects).
+            Object v = MiniJson.path(MiniJson.parse(raw), p.userPath);
+            return v == null || String.valueOf(v).isEmpty() ? "connected" : String.valueOf(v);
+        }
+        JSONObject o = new JSONObject(raw.isEmpty() ? "{}" : raw);
+        if (o.has("success") && !o.optBoolean("success", true)) {
+            throw new AuthException("The service rejected this token.");
+        }
         if (o.has("ok") && !o.optBoolean("ok", true)) {
             throw new AuthException("The service rejected this token: " + o.optString("error", "unknown"));
         }
@@ -191,7 +272,10 @@ public final class OAuthClient {
         Stores.setSetting(c, K_PENDING_PLUGIN, p.id);
         Stores.setSetting(c, K_PENDING_STATE, state);
         Stores.setSetting(c, K_PENDING_VERIFIER, verifier);
-        return PluginCatalog.authorizeUrl(p, clientId, state, PluginCatalog.challenge(verifier));
+        // The token exchange must name the same redirect address as the authorize page.
+        String redirect = PluginCatalog.redirectFor(p);
+        Stores.setSetting(c, K_PENDING_REDIRECT, redirect);
+        return PluginCatalog.authorizeUrl(p, clientId, state, PluginCatalog.challenge(verifier), redirect);
     }
 
     /**
@@ -201,10 +285,13 @@ public final class OAuthClient {
      * @throws AuthException with a message for the user when anything does not match
      */
     public static PluginCatalog.Plugin finishPkce(Context c, Uri redirect) throws Exception {
-        Map<String, String> q = PluginCatalog.parseQuery(redirect == null ? null : redirect.toString());
+        Map<String, String> q = PluginCatalog.parseRedirect(redirect == null ? null : redirect.toString());
         String pluginId = Stores.setting(c, K_PENDING_PLUGIN);
         String state = Stores.setting(c, K_PENDING_STATE);
         String verifier = Stores.setting(c, K_PENDING_VERIFIER);
+        String sentRedirect = Stores.setting(c, K_PENDING_REDIRECT);
+        if (sentRedirect.isEmpty()) sentRedirect = PluginCatalog.REDIRECT_URI;
+        Stores.setSetting(c, K_PENDING_REDIRECT, "");
         // One use only, whatever happens next.
         Stores.setSetting(c, K_PENDING_PLUGIN, "");
         Stores.setSetting(c, K_PENDING_STATE, "");
@@ -222,14 +309,29 @@ public final class OAuthClient {
             throw new AuthException("The answer does not belong to this sign-in (state mismatch).");
         }
         String code = q.get("code");
-        if (code == null || code.isEmpty()) throw new AuthException("The service sent no code.");
-
-        Map<String, String> h = new LinkedHashMap<>();
-        h.put("Accept", "application/json");
-        Http r = request("POST", p.tokenUrl,
-                PluginCatalog.tokenForm(clientId(c, p.id), clientSecret(c, p.id), code, verifier), h);
-        JSONObject o = parse(r);
-        String token = o.optString("access_token");
+        String token;
+        JSONObject o;
+        Http r = new Http();
+        if ((code == null || code.isEmpty()) && q.containsKey("access_token")) {
+            // Implicit grant: the service put the token itself in the address fragment.
+            o = new JSONObject();
+            token = q.get("access_token");
+        } else {
+            if (code == null || code.isEmpty()) throw new AuthException("The service sent no code.");
+            Map<String, String> h = new LinkedHashMap<>();
+            h.put("Accept", "application/json");
+            String secret = clientSecret(c, p.id);
+            if ("supabase".equals(p.id) && !secret.isEmpty()) {
+                // Supabase reads the client credentials from HTTP Basic.
+                h.put("Authorization", "Basic " + android.util.Base64.encodeToString(
+                        (clientId(c, p.id) + ":" + secret).getBytes(StandardCharsets.UTF_8),
+                        android.util.Base64.NO_WRAP));
+            }
+            r = request("POST", p.tokenUrl,
+                    PluginCatalog.tokenForm(sentRedirect, clientId(c, p.id), secret, code, verifier), h);
+            o = parse(r);
+            token = o.optString("access_token");
+        }
         if (token.isEmpty()) {
             throw new AuthException("Token exchange failed: "
                     + o.optString("error_description", o.optString("error", "HTTP " + r.code)));

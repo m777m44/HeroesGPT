@@ -285,6 +285,40 @@ jobs:
           grep -q "Demo task finished in the background" .ci-screens/21-opened-from-alert.xml; echo "v29_alert_opens_chat=$?" >> .ci-screens/checks.txt
           adb shell cmd statusbar collapse; sleep 1
 
+          # v30: the parts that need a device (icon bitmaps, tools, memory), then the project sheet.
+          demo30() {
+            adb shell am force-stop com.heroes.gpt; sleep 1
+            adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v30_demo "$1" > ".ci-screens/start-v30-$1.txt" 2>&1
+          }
+          demo30 selftest
+          for i in $(seq 1 20); do
+            sleep 2
+            dump_to .ci-screens/22-v30-selftest.xml
+            if grep -q "v30 self-test finished" .ci-screens/22-v30-selftest.xml; then break; fi
+          done
+          adb exec-out screencap -p > .ci-screens/22-v30-selftest.png
+          v30() { grep -q "$2" .ci-screens/22-v30-selftest.xml; echo "v30_$1=$?" >> .ci-screens/checks.txt; }
+          v30 selftest_done "v30 self-test finished"
+          v30 icon_files "icon_files=27 icon_px=192"
+          v30 icon_cutout "icon_cutout=true fg_px=432 corner_clear=true centre_solid=true"
+          v30 icon_in_project "icon_applied=27 manifest_patched=true"
+          v30 safe_shell "shell_ok=true"
+          v30 long_memory "memory_ok=true"
+          v30 custom_tool "custom_ok=true"
+          v30 services_tool "services_ok=true"
+          v30 token_needs_connection "unconnected_refused=true"
+          demo30 sheet; sleep 5
+          shot 23-v30-sheet
+          scroll_to_text "icon-description"; echo "v30_icon_field=$?" >> .ci-screens/checks.txt
+          scroll_to_text "deploy-services"; echo "v30_deploy_button=$?" >> .ci-screens/checks.txt
+          adb shell input swipe 145 500 145 420 450; sleep 1
+          shot 23b-v30-sheet-deploy
+          tap_text "deploy-services"; sleep 3
+          shot 24-v30-deploy-targets
+          grep -q "Netlify" .ci-screens/24-v30-deploy-targets.xml && grep -q "Cloudflare" .ci-screens/24-v30-deploy-targets.xml && grep -q "Render" .ci-screens/24-v30-deploy-targets.xml && grep -q "Supabase" .ci-screens/24-v30-deploy-targets.xml && grep -q "not connected" .ci-screens/24-v30-deploy-targets.xml; echo "v30_deploy_targets=$?" >> .ci-screens/checks.txt
+          if grep -qi "vercel" .ci-screens/24-v30-deploy-targets.xml .ci-screens/23-v30-sheet.xml; then echo "v30_no_vercel=1"; else echo "v30_no_vercel=0"; fi >> .ci-screens/checks.txt
+          adb shell input keyevent KEYCODE_BACK; sleep 1
+
           adb logcat -d > .ci-screens/logcat.txt 2>&1
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .ci-screens/logcat.txt)" >> .ci-screens/checks.txt
           cat .ci-screens/checks.txt

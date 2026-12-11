@@ -32,6 +32,12 @@ public final class PluginCatalog {
     /** Redirect of the authorization-code flow; declared in the manifest. */
     public static final String REDIRECT_URI = "com.heroes.gpt:/oauth2redirect";
 
+    /**
+     * v30: deep link that brings the browser tab back into the app. Used for every service
+     * except Google, whose "Android" clients only accept a scheme equal to the package name.
+     */
+    public static final String REDIRECT_DEEP_LINK = "heroesgpt://oauth/callback";
+
     /** One connectable service. */
     public static final class Plugin {
         public final String id, name, glyph;
@@ -146,11 +152,40 @@ public final class PluginCatalog {
                     "", "",
                     "Issues and projects.",
                     "المهام والمشاريع."),
-            new Plugin("vercel", "Vercel", "▲", 0xFFE5E5E5, FLOW_TOKEN, "", "", "",
-                    "https://vercel.com/account/tokens", "https://vercel.com/account/tokens",
-                    "GET https://api.vercel.com/v2/user", "user.username",
-                    "Deployments and projects.",
-                    "عمليات النشر والمشاريع."),
+            new Plugin("netlify", "Netlify", "◆", 0xFF32E6E2, FLOW_PKCE,
+                    "https://app.netlify.com/authorize", "https://api.netlify.com/oauth/token",
+                    "",
+                    "https://app.netlify.com/user/applications",
+                    "https://app.netlify.com/user/applications#personal-access-tokens",
+                    "GET https://api.netlify.com/api/v1/user", "email",
+                    "Deploy web projects to a live Netlify site.",
+                    "نشر مشاريع الويب على موقع Netlify حي."),
+            new Plugin("cloudflare", "Cloudflare", "☁️", 0xFFF38020, FLOW_TOKEN, "", "", "",
+                    "https://dash.cloudflare.com/profile/api-tokens",
+                    "https://dash.cloudflare.com/profile/api-tokens",
+                    "GET https://api.cloudflare.com/client/v4/user/tokens/verify", "result.status",
+                    "Workers, Pages projects and R2 buckets.",
+                    "Workers ومشاريع Pages وحاويات R2."),
+            new Plugin("render", "Render", "🚀", 0xFF7B61FF, FLOW_TOKEN, "", "", "",
+                    "https://dashboard.render.com/u/settings#api-keys",
+                    "https://dashboard.render.com/u/settings#api-keys",
+                    "GET https://api.render.com/v1/owners?limit=1", "0.owner.name",
+                    "Static sites and web services built from a GitHub repository.",
+                    "مواقع ثابتة وخدمات ويب تُبنى من مستودع GitHub."),
+            new Plugin("supabase", "Supabase", "⚡", 0xFF3ECF8E, FLOW_PKCE,
+                    "https://api.supabase.com/v1/oauth/authorize", "https://api.supabase.com/v1/oauth/token",
+                    "",
+                    "https://supabase.com/dashboard/org/_/apps",
+                    "https://supabase.com/dashboard/account/tokens",
+                    "GET https://api.supabase.com/v1/projects", "0.name",
+                    "Projects, SQL and Edge Functions.",
+                    "المشاريع و SQL و Edge Functions."),
+            new Plugin("elevenlabs", "ElevenLabs", "🔊", 0xFFB0B0B0, FLOW_TOKEN, "", "", "",
+                    "https://elevenlabs.io/app/settings/api-keys",
+                    "https://elevenlabs.io/app/settings/api-keys",
+                    "GET https://api.elevenlabs.io/v1/user", "subscription.tier",
+                    "Voices and text to speech.",
+                    "الأصوات وتحويل النص إلى كلام."),
             new Plugin("canva", "Canva", "🖌️", 0xFF00C4CC, FLOW_TOKEN, "", "", "",
                     "https://www.canva.com/developers/", "https://www.canva.com/developers/",
                     "GET https://api.canva.com/rest/v1/users/me/profile", "profile.display_name",
@@ -171,6 +206,114 @@ public final class PluginCatalog {
         if (id == null) return null;
         for (Plugin p : ALL) if (p.id.equals(id)) return p;
         return null;
+    }
+
+    // ---- v30: redirects, API bases and auth headers ----
+
+    /** The redirect address registered for a service. */
+    public static String redirectFor(Plugin p) {
+        if (p != null && p.authUrl.contains("accounts.google.com")) return REDIRECT_URI;
+        return REDIRECT_DEEP_LINK;
+    }
+
+    /** True when a redirect the app received is one of its own two addresses. */
+    public static boolean isOwnRedirect(String uri) {
+        if (uri == null) return false;
+        String u = uri.trim();
+        String low = u.toLowerCase(java.util.Locale.US);
+        return low.startsWith("heroesgpt://oauth/callback") || low.startsWith("com.heroes.gpt:/oauth2redirect");
+    }
+
+    /** Services with no sign-in page for third-party apps: an API key is the only way in. */
+    public static boolean keyOnly(String id) {
+        return "cloudflare".equals(id) || "render".equals(id) || "elevenlabs".equals(id);
+    }
+
+    /** Services the assistant can publish a project to. */
+    public static boolean isDeployTarget(String id) {
+        return "netlify".equals(id) || "cloudflare".equals(id) || "render".equals(id) || "supabase".equals(id);
+    }
+
+    /** Root of a service's REST API, "" for an unknown service. */
+    public static String apiBase(String id) {
+        if (id == null) return "";
+        switch (id) {
+            case "github": return "https://api.github.com";
+            case "google_drive": return "https://www.googleapis.com/drive/v3";
+            case "gmail": return "https://gmail.googleapis.com/gmail/v1";
+            case "google_calendar": return "https://www.googleapis.com/calendar/v3";
+            case "discord": return "https://discord.com/api/v10";
+            case "gitlab": return "https://gitlab.com/api/v4";
+            case "dropbox": return "https://api.dropboxapi.com/2";
+            case "figma": return "https://api.figma.com/v1";
+            case "notion": return "https://api.notion.com/v1";
+            case "slack": return "https://slack.com/api";
+            case "linear": return "https://api.linear.app";
+            case "canva": return "https://api.canva.com/rest/v1";
+            case "linkedin": return "https://api.linkedin.com/v2";
+            case "netlify": return "https://api.netlify.com/api/v1";
+            case "cloudflare": return "https://api.cloudflare.com/client/v4";
+            case "render": return "https://api.render.com/v1";
+            case "supabase": return "https://api.supabase.com/v1";
+            case "elevenlabs": return "https://api.elevenlabs.io/v1";
+            default: return "";
+        }
+    }
+
+    /**
+     * Full address of an API call for a service. The token of a service is only ever sent to
+     * that service: a path may not name another host, climb with {@code ..} or carry control
+     * characters.
+     *
+     * @throws IllegalArgumentException with the reason when the path is refused
+     */
+    public static String apiUrl(String id, String path) {
+        String base = apiBase(id);
+        if (base.isEmpty()) throw new IllegalArgumentException("Unknown service: " + id);
+        String p = path == null ? "" : path.trim();
+        for (int i = 0; i < p.length(); i++) {
+            char ch = p.charAt(i);
+            if (ch < 0x20 || ch == ' ' || ch == '\\') {
+                throw new IllegalArgumentException("The path holds a character that is not allowed.");
+            }
+        }
+        if (p.startsWith(base)) p = p.substring(base.length());
+        String low = p.toLowerCase(java.util.Locale.US);
+        int query = low.indexOf('?');
+        String beforeQuery = query < 0 ? low : low.substring(0, query);
+        if (beforeQuery.contains("://") || p.startsWith("//")) {
+            throw new IllegalArgumentException("Only paths of " + base + " are allowed.");
+        }
+        String pathOnly = p;
+        int q = pathOnly.indexOf('?');
+        if (q >= 0) pathOnly = pathOnly.substring(0, q);
+        for (String seg : pathOnly.split("/")) {
+            if ("..".equals(seg) || "%2e%2e".equalsIgnoreCase(seg)) {
+                throw new IllegalArgumentException("The path may not contain '..'.");
+            }
+        }
+        if (!p.startsWith("/")) p = "/" + p;
+        return base + p;
+    }
+
+    /** Name and value of the header that carries a service's token. */
+    public static String[] authHeader(String id, String token) {
+        String t = token == null ? "" : token.trim();
+        if ("elevenlabs".equals(id)) return new String[]{"xi-api-key", t};
+        if ("figma".equals(id) && t.startsWith("figd_")) return new String[]{"X-Figma-Token", t};
+        if ("linear".equals(id) && t.startsWith("lin_api_")) return new String[]{"Authorization", t};
+        return new String[]{"Authorization", "Bearer " + t};
+    }
+
+    /** Headers a service wants on every call, as name/value pairs. */
+    public static String[][] defaultHeaders(String id) {
+        if ("github".equals(id)) {
+            return new String[][]{{"Accept", "application/vnd.github+json"}, {"X-GitHub-Api-Version", "2022-11-28"}};
+        }
+        if ("notion".equals(id)) {
+            return new String[][]{{"Accept", "application/json"}, {"Notion-Version", "2022-06-28"}};
+        }
+        return new String[][]{{"Accept", "application/json"}};
     }
 
     // ---- PKCE ----
@@ -216,13 +359,25 @@ public final class PluginCatalog {
         }
     }
 
+    /** Services whose browser sign-in hands the access token back directly (no code exchange). */
+    public static boolean implicitGrant(String id) {
+        return "netlify".equals(id);
+    }
+
     /** The browser URL that starts the authorization-code flow. */
     public static String authorizeUrl(Plugin p, String clientId, String state, String challenge) {
+        return authorizeUrl(p, clientId, state, challenge, redirectFor(p));
+    }
+
+    /** Same, with the redirect address stated. */
+    public static String authorizeUrl(Plugin p, String clientId, String state, String challenge,
+                                      String redirect) {
         StringBuilder sb = new StringBuilder(p.authUrl);
         sb.append(p.authUrl.indexOf('?') >= 0 ? '&' : '?');
-        sb.append("response_type=code");
+        // Netlify's flow for apps without a server returns the token in the redirect itself.
+        sb.append("response_type=").append(implicitGrant(p.id) ? "token" : "code");
         sb.append("&client_id=").append(enc(clientId));
-        sb.append("&redirect_uri=").append(enc(REDIRECT_URI));
+        sb.append("&redirect_uri=").append(enc(redirect));
         if (!p.scopes.isEmpty()) sb.append("&scope=").append(enc(p.scopes));
         sb.append("&state=").append(enc(state));
         sb.append("&code_challenge=").append(enc(challenge));
@@ -234,16 +389,49 @@ public final class PluginCatalog {
 
     /** Form body of the code-for-token exchange. */
     public static String tokenForm(String clientId, String clientSecret, String code, String verifier) {
+        return tokenForm(REDIRECT_URI, clientId, clientSecret, code, verifier);
+    }
+
+    /** Same, with the redirect address stated; it must equal the one sent to the authorize page. */
+    public static String tokenForm(String redirect, String clientId, String clientSecret, String code,
+                                   String verifier) {
         StringBuilder sb = new StringBuilder();
         sb.append("grant_type=authorization_code");
         sb.append("&code=").append(enc(code));
-        sb.append("&redirect_uri=").append(enc(REDIRECT_URI));
+        sb.append("&redirect_uri=").append(enc(redirect));
         sb.append("&client_id=").append(enc(clientId));
         sb.append("&code_verifier=").append(enc(verifier));
         if (clientSecret != null && !clientSecret.isEmpty()) {
             sb.append("&client_secret=").append(enc(clientSecret));
         }
         return sb.toString();
+    }
+
+    /** Form body that trades a refresh token for a new access token. */
+    public static String refreshForm(String clientId, String clientSecret, String refreshToken) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("grant_type=refresh_token");
+        sb.append("&refresh_token=").append(enc(refreshToken));
+        sb.append("&client_id=").append(enc(clientId));
+        if (clientSecret != null && !clientSecret.isEmpty()) {
+            sb.append("&client_secret=").append(enc(clientSecret));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Parameters of a redirect the app received: the query and the fragment together, because
+     * the authorization-code grant answers in the query and the implicit grant in the fragment.
+     * A value in the query wins over the same name in the fragment.
+     */
+    public static Map<String, String> parseRedirect(String uri) {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (uri == null) return out;
+        int h = uri.indexOf('#');
+        if (h >= 0) out.putAll(parseQuery("x?" + uri.substring(h + 1)));
+        String noFragment = h >= 0 ? uri.substring(0, h) : uri;
+        if (noFragment.indexOf('?') >= 0) out.putAll(parseQuery(noFragment));
+        return out;
     }
 
     /** Query (or fragment) parameters of a redirect URI, decoded. */

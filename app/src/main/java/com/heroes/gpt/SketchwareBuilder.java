@@ -500,7 +500,7 @@ public final class SketchwareBuilder {
         zos.closeEntry();
     }
 
-    private static String saveBinaryToDownloads(Context c, String filename, byte[] bytes) {
+    static String saveBinaryToDownloads(Context c, String filename, byte[] bytes) {
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentValues cv = new ContentValues();

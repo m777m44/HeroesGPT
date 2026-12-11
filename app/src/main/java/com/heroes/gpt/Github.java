@@ -345,8 +345,13 @@ public class Github {
     }
 
     private static String createBlob(String token, String repo, byte[] content) throws Exception {
+        return createBlob(token, repo, content, 4);
+    }
+
+    /** v30: a refusal that only means "slow down" is waited out (see {@link BulkUpload}). */
+    private static String createBlob(String token, String repo, byte[] content, int maxAttempts) throws Exception {
         Exception last = null;
-        for (int attempt = 0; attempt < 4; attempt++) {
+        for (int attempt = 0; attempt < maxAttempts; attempt++) {
             try {
                 JSONObject body = new JSONObject();
                 body.put("content", Base64.getEncoder().encodeToString(content));
@@ -358,17 +363,28 @@ public class Github {
                 return sha;
             } catch (HttpException e) {
                 last = e;
-                if (e.code == 401 || e.code == 403 || e.code == 404
-                        || e.code == 413) throw e;
-                if (attempt == 3) break;
-                try { Thread.sleep(600L * (attempt + 1)); } catch (InterruptedException ie) { }
+                long wait = BulkUpload.retryDelayMs(e.code, e.raw, attempt, maxAttempts);
+                if (wait < 0) throw e;
+                try { Thread.sleep(wait); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); throw e; }
             } catch (Exception e) {
                 last = e;
-                if (attempt == 3) break;
-                try { Thread.sleep(600L * (attempt + 1)); } catch (InterruptedException ie) { }
+                long wait = BulkUpload.retryDelayMs(0, "", attempt, maxAttempts);
+                if (wait < 0) break;
+                try { Thread.sleep(wait); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); throw e; }
             }
         }
         throw last == null ? new Exception("blob failed") : last;
+    }
+
+    private static String digest(byte[] content) {
+        try {
+            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(content);
+            StringBuilder sb = new StringBuilder(d.length * 2 + 12);
+            for (byte b : d) sb.append(Character.forDigit((b >> 4) & 15, 16)).append(Character.forDigit(b & 15, 16));
+            return sb.append(':').append(content.length).toString();
+        } catch (Exception e) {
+            return "len" + content.length + ":" + java.util.Arrays.hashCode(content);
+        }
     }
 
     private static String[] getRef(String token, String repo, String branch) throws Exception {
@@ -401,6 +417,18 @@ public class Github {
     public static CommitResult commitChanges(String token, String repo, List<Entry> files,
                                              List<String> deletes, String prefix, String message,
                                              String branchHint) throws Exception {
+        return commitChanges(token, repo, files, deletes, prefix, message, branchHint, null);
+    }
+
+    /**
+     * v30: the same commit with progress reports, for projects of hundreds of files. Equal
+     * contents are uploaded once, the number of parallel uploads follows the project size and
+     * rate-limit refusals are waited out.
+     */
+    public static CommitResult commitChanges(String token, String repo, List<Entry> files,
+                                             List<String> deletes, String prefix, String message,
+                                             String branchHint, final BulkUpload.Progress progress)
+            throws Exception {
         if (files == null) files = new ArrayList<>();
         if (files.isEmpty() && (deletes == null || deletes.isEmpty())) {
             throw new Exception("لا توجد ملفات للرفع");
@@ -428,16 +456,32 @@ public class Github {
         final AtomicInteger blobDone = new AtomicInteger();
         final Map<String, String> shas = new ConcurrentHashMap<>();
         final Map<String, Exception> blobFail = new ConcurrentHashMap<>();
-        ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, Math.min(4, total)));
+        final int attempts = BulkUpload.maxAttempts(total);
+        // Equal contents share one blob: group the paths by a digest of their bytes.
+        final Map<String, List<String>> sameContent = new java.util.LinkedHashMap<>();
+        for (String path : order) {
+            String digest = digest(contents.get(path));
+            List<String> group = sameContent.get(digest);
+            if (group == null) {
+                group = new ArrayList<>();
+                sameContent.put(digest, group);
+            }
+            group.add(path);
+        }
+        ExecutorService pool = Executors.newFixedThreadPool(BulkUpload.workers(sameContent.size()));
         try {
             List<Future<?>> futures = new ArrayList<>();
-            for (final String path : order) {
+            for (final List<String> group : sameContent.values()) {
                 futures.add(pool.submit(() -> {
                     try {
-                        shas.put(path, createBlob(token, repo, contents.get(path)));
-                        blobDone.incrementAndGet();
+                        String sha = createBlob(token, repo, contents.get(group.get(0)), attempts);
+                        for (String path : group) shas.put(path, sha);
+                        int done = blobDone.addAndGet(group.size());
+                        if (progress != null && BulkUpload.shouldReport(done, total)) {
+                            try { progress.done(done, total); } catch (Throwable ignored) { }
+                        }
                     } catch (Exception ex) {
-                        blobFail.put(path, ex);
+                        for (String path : group) blobFail.put(path, ex);
                     }
                 }));
             }
@@ -536,6 +580,8 @@ public class Github {
 
     public static class HttpException extends Exception {
         public final int code;
+        /** v30: the server's own answer, for telling a rate limit from a refusal. */
+        public String raw = "";
         public HttpException(int code, String msg) {
             super(msg);
             this.code = code;
@@ -574,7 +620,11 @@ public class Github {
     private static String sendNoretry(String method, String path, String token, String body)
             throws Exception {
         HttpEntity e = httpEntity(method, path, token, body.toString());
-        if (e.code >= 400) throw new HttpException(e.code, friendly(e.code, e.body));
+        if (e.code >= 400) {
+            HttpException ex = new HttpException(e.code, friendly(e.code, e.body));
+            ex.raw = e.body == null ? "" : e.body;
+            throw ex;
+        }
         return e.body == null || e.body.isEmpty() ? "{}" : e.body;
     }
 

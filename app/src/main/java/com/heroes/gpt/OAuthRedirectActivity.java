@@ -7,9 +7,11 @@ import android.os.Bundle;
 import android.widget.Toast;
 
 /**
- * v28 — receives {@code com.heroes.gpt:/oauth2redirect?code=...&state=...} from the browser at
- * the end of an OAuth 2.0 sign-in started in the Plugins menu, exchanges the code for a token,
- * and returns to the chat. It has no screen of its own.
+ * Receives the redirect at the end of a sign-in started in the Plugins menu and returns to the
+ * app. v30: the sign-in page opens in a Chrome Custom Tab and comes back through the deep link
+ * {@code heroesgpt://oauth/callback} (Google keeps {@code com.heroes.gpt:/oauth2redirect}). The
+ * answer carries either a code, which is exchanged for a token, or the token itself. Anything
+ * that is not one of these two addresses is ignored. It has no screen of its own.
  */
 public class OAuthRedirectActivity extends Activity {
 
@@ -27,7 +29,7 @@ public class OAuthRedirectActivity extends Activity {
 
     private void handle(Intent intent) {
         final Uri data = intent == null ? null : intent.getData();
-        if (data == null) {
+        if (data == null || !PluginCatalog.isOwnRedirect(data.toString())) {
             backToChat();
             return;
         }
@@ -47,6 +49,7 @@ public class OAuthRedirectActivity extends Activity {
             }
             final String shown = message;
             runOnUiThread(() -> {
+                PluginsSheet.refreshOpenList();
                 Toast.makeText(app, shown, Toast.LENGTH_LONG).show();
                 backToChat();
             });
