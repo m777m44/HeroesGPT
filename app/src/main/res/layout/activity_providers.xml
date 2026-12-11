@@ -81,6 +81,17 @@
 
     <Button
         android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:background="@drawable/bg_buddy_pill"
+        android:onClick="onGateway"
+        android:text="Gemini Gateway · اختياري"
+        android:textAllCaps="false"
+        android:textColor="@color/text" />
+
+    <Button
+        android:layout_width="match_parent"
         android:layout_height="46dp"
         android:layout_marginStart="14dp"
         android:layout_marginTop="6dp"

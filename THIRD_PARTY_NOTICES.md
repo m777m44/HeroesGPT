@@ -135,3 +135,15 @@ archives or on user-provided data:
 - Security automation redacts evidence and exports standards-shaped SARIF.
 - Phantom-compatible checks operate on supplied or bundled source and do not
   execute untrusted instruction layers.
+
+## Open Design skill references
+
+Five Markdown skill references are included from
+[nexu-io/open-design](https://github.com/nexu-io/open-design) at commit
+`5898d2fe6b4fe3696dac5b813a52a2ddeabbff45`, under Apache-2.0; the license
+is included at `app/src/main/assets/open-design/LICENSE`. The frontend-design
+skill is adapted upstream from Anthropic's skills repository and retains its
+own license at `app/src/main/assets/open-design/skills/frontend-design-LICENSE.txt`.
+The other references retain their upstream source attribution within their files.
+These are bounded, untrusted text references, not the Open Design application,
+its server, or executable skills. HEROES AGENTS does not run their commands.

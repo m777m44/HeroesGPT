@@ -23,7 +23,9 @@ jobs:
         run: tests/run-preview-tests.sh
 
       - name: Verify vault index and bundled source
-        run: python3 tests/vault-assets-test.py
+        run: |
+          python3 tests/vault-assets-test.py
+          python3 tests/skill-assets-test.py
 
       - name: Set up Android SDK
         run: |

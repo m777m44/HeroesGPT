@@ -332,6 +332,38 @@
                 android:transcriptMode="normal"
                 android:visibility="gone" />
 
+            <!-- Physical right side even when the app language is RTL. -->
+            <LinearLayout
+                android:id="@+id/con_scroll_controls"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="right|center_vertical"
+                android:layout_marginRight="8dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/con_scroll_top"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_buddy_pill"
+                    android:contentDescription="@string/chat_scroll_top"
+                    android:gravity="center"
+                    android:text="↑"
+                    android:textColor="@color/text"
+                    android:textSize="24sp" />
+                <TextView
+                    android:id="@+id/con_scroll_bottom"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_buddy_pill"
+                    android:contentDescription="@string/chat_scroll_bottom"
+                    android:gravity="center"
+                    android:text="↓"
+                    android:textColor="@color/text"
+                    android:textSize="24sp" />
+            </LinearLayout>
+
             <!-- Embedded HEROESGPT Studio Pane (smooth inline WebView, opened seamlessly when needed) -->
             <LinearLayout
                 android:id="@+id/con_studio_pane"

@@ -125,9 +125,10 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Treat optional Puter fallback as unverified until its SDK confirms sign-in; never replace the original relay failure with a Puter sign-in error.
-          - Let the builder try eligible alternatives within its time budget and explain failures without exposing provider details.
-          - Preserve cancellation and clean up the fallback WebView on interruption or timeout.
+          - Make the existing skill reference catalog browsable and available to HEROES AGENTS; add selected Open Design references.
+          - Add an explicitly opt-in third-party Gemini gateway with a device-encrypted key and POST transport.
+          - Add right-side chat navigation controls and official developer-resource links.
+          - Google sign-in and third-party account linking are not configured by this release.
           - Model availability depends on network and provider services; this release cannot guarantee every request succeeds.
 
           ### Direct APK Downloads
@@ -173,8 +174,8 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: إصلاح خطأ جلسة Puter الاختيارية، وتحسين تبديل المزوّدات في البناء "
-              "وعرض تشخيص آمن عند تعذّر الاتصال. يعتمد التوفر على خدمات النماذج والشبكة."
+              f"HEROESGPT v{ver}: مراجع مهارات وتصميم للوكلاء، وبوابة اختيارية بمفتاح مشفّر، "
+              "وروابط موارد وأسهم تمرير. ربط حسابات Google والخدمات الخارجية يتطلب إعدادًا إضافيًا."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

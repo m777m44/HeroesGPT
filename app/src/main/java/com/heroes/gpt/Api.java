@@ -241,6 +241,9 @@ public class Api {
                     ? CloudflareChat.chatLive(p.model, system, userContent, live, connectMs, readMs)
                     : CloudflareChat.chat(p.model, system, userContent, connectMs, readMs);
         }
+        if ("gemini_gateway".equalsIgnoreCase(kind)) {
+            return gatewayChat(system, userContent, live, connectMs, readMs);
+        }
         if ("qwen_guest".equalsIgnoreCase(kind)) {
             android.content.Context c = App.context();
             String res = QwenGuest.chat(c, p, system, userContent, live, connectMs, readMs);
@@ -613,6 +616,30 @@ public class Api {
         if (live != null) live.onPartial("", text.toString());
         if (deltas != null) deltas.onTextDelta(text.toString());
         return text.toString();
+    }
+
+    /** Optional user-authorized third-party gateway; never sends its credential in a URL. */
+    private static String gatewayChat(String system, String user, Live live, int connectMs, int readMs) throws Exception {
+        if (CANCEL.get()) throw new Exception("GENERATION_STOPPED");
+        String key = GatewayKeyStore.load(App.context());
+        if (key.isEmpty()) throw new Exception("Gateway not configured");
+        String message = (system == null || system.trim().isEmpty() ? "" : system.trim() + "\n\n")
+                + (user == null ? "" : user);
+        JSONObject payload = new JSONObject().put("key", key).put("message", message);
+        HttpURLConnection conn = (HttpURLConnection) new URL("https://apigemini.xo.je").openConnection();
+        ACTIVE_CONN.set(conn);
+        try {
+            String response = GatewayHttp.exchange(conn, payload.toString().getBytes(StandardCharsets.UTF_8),
+                    connectMs, readMs, () -> CANCEL.get() || Thread.currentThread().isInterrupted());
+            JSONObject obj = new JSONObject(response);
+            String answer = obj.optString("reply", "").trim();
+            if (!obj.optBoolean("success", false) || answer.isEmpty()) throw new Exception("Gateway returned no response");
+            if (live != null) live.onPartial("", answer);
+            return answer;
+        } finally {
+            ACTIVE_CONN.compareAndSet(conn, null);
+            conn.disconnect();
+        }
     }
 
     private static String simpleChat(Provider p, String system, String userContent,
