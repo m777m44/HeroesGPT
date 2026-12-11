@@ -63,6 +63,12 @@ final class GoogleSignInText {
                         + "Google Cloud with these values, or when the " + service + " API is not enabled in that project:")
                         + registration(ar, pkg, sha1);
             default:
+                if (statusCode == INTERNAL_ERROR) {
+                    return (ar
+                            ? "تعذّر إكمال تسجيل الدخول بسبب خطأ داخلي من خدمات Google (الرمز 8). تحقق من الاتصال وتحديث خدمات Google Play، ثم أعد المحاولة. إن استمر الخطأ، تحقّق أيضًا من إعداد OAuth في Google Cloud:"
+                            : "Google Play services reported an internal sign-in error (code 8). Check your connection and update Google Play services, then try again. If it persists, also check the OAuth configuration in Google Cloud:")
+                            + registration(ar, pkg, sha1);
+                }
                 return (ar
                         ? "لم يكتمل تسجيل الدخول (الرمز " + statusCode + "). إن تكرر ذلك فتأكد من تسجيل التطبيق في Google Cloud بهذه القيم:"
                         : "Sign-in did not finish (code " + statusCode + "). If it keeps happening, check that the app is registered in Google Cloud with these values:")

@@ -120,6 +120,28 @@ public final class ProviderDirectory {
                         + " لن نضيف رابطًا وهميًا أو وسيطًا مجهولًا"
                         + " تحت هذا الاسم.",
                 "", WEB, false));
+        // These are browser links, not connected accounts or API integrations.
+        String[][] developerResources = {
+                {"Dribbble", "https://dribbble.com", "Design inspiration"},
+                {"Behance", "https://www.behance.net", "Design portfolios"},
+                {"Iconify", "https://icon-sets.iconify.design", "Icon collections"},
+                {"Unsplash", "https://unsplash.com", "Photography"},
+                {"Figma", "https://www.figma.com/community", "Community design files"},
+                {"Penpot", "https://penpot.app", "Open-source interface design"},
+                {"Hugging Face", "https://huggingface.co", "Models and datasets"},
+                {"RapidAPI", "https://rapidapi.com", "API marketplace"},
+                {"GitHub", "https://github.com", "Code and projects"},
+                {"GitLab", "https://gitlab.com", "Code and CI/CD"},
+                {"Vercel", "https://vercel.com", "Web deployment"},
+                {"Cloudflare", "https://developers.cloudflare.com", "Developer documentation and hosting"},
+                {"MDN Web Docs", "https://developer.mozilla.org", "Web documentation"},
+                {"Google Fonts", "https://fonts.google.com", "Font catalog"}
+        };
+        for (String[] resource : developerResources) {
+            out.add(new Entry(resource[0], "مورد للمطورين · موقع فقط",
+                    resource[2] + " — يفتح الموقع الرسمي، ولا يربط حسابك بالتطبيق.",
+                    resource[1], WEB, true));
+        }
         return out;
     }
 }

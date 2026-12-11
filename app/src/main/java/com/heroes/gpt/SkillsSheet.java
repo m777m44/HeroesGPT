@@ -126,6 +126,13 @@ public final class SkillsSheet {
         auto.setContentDescription(AppLocale.t(act, "Use skills automatically", "استخدام المهارات تلقائيًا"));
         head.addView(auto);
         root.addView(head);
+        TextView references = new TextView(act);
+        references.setText(AppLocale.t(act, "Browse 1,000+ offline reference playbooks  ›", "تصفح أكثر من 1000 مرجع محلي  ›"));
+        references.setTextColor(acc);
+        references.setTextSize(12f);
+        references.setPadding(dp(act, 4), dp(act, 10), dp(act, 4), dp(act, 10));
+        references.setOnClickListener(v -> { dialog.dismiss(); SkillReferenceSheet.show(act); });
+        root.addView(references);
 
         final Runnable updateSub = () -> sub.setText(arabic
                 ? ("مفعّل " + SkillCatalog.enabledCount(off) + " من " + SkillCatalog.size()

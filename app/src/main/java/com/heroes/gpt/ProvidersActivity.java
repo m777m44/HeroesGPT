@@ -234,6 +234,37 @@ public class ProvidersActivity extends Activity {
         return count;
     }
 
+    /** Explicit opt-in: this is an independent service, not Google's official API. */
+    public void onGateway(View v) {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        input.setHint(AppLocale.t(this, "Gateway API key", "مفتاح بوابة Gemini"));
+        new AlertDialog.Builder(this)
+                .setTitle("Gemini Gateway · apigemini.xo.je")
+                .setMessage(AppLocale.t(this,
+                        "Independent third-party gateway, not an official Google service. If enabled, your prompts and key will be sent to it automatically when used. Only enable it if you trust its operator. The key is encrypted on this device.",
+                        "هذه بوابة مستقلة وليست خدمة Google رسمية. عند تفعيلها قد تُرسل إليها رسائلك ومفتاحك تلقائيًا. فعّلها فقط إذا كنت تثق بمشغّلها. يُشفّر المفتاح على الجهاز."))
+                .setView(input)
+                .setPositiveButton(AppLocale.t(this, "Enable", "تفعيل"), (d, w) -> {
+                    String key = input.getText().toString().trim();
+                    if (key.isEmpty()) { Toast.makeText(this, AppLocale.t(this, "Enter a key", "أدخل المفتاح"), Toast.LENGTH_SHORT).show(); return; }
+                    new Thread(() -> {
+                        try {
+                            GatewayKeyStore.save(getApplicationContext(), key);
+                            runOnUiThread(() -> Toast.makeText(this, AppLocale.t(this, "Gateway enabled", "تم تفعيل البوابة"), Toast.LENGTH_SHORT).show());
+                        } catch (Exception e) {
+                            runOnUiThread(() -> Toast.makeText(this, AppLocale.t(this, "Could not securely save the key", "تعذّر حفظ المفتاح بأمان"), Toast.LENGTH_LONG).show());
+                        }
+                    }, "gateway-config").start();
+                })
+                .setNeutralButton(AppLocale.t(this, "Disable", "إلغاء التفعيل"), (d, w) -> new Thread(() -> {
+                    try { GatewayKeyStore.clear(getApplicationContext()); } catch (Exception ignored) { }
+                }, "gateway-disable").start())
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
     public void onAddProvider(View v) {
         ThemeWrapper.dialog(this)
                 .setTitle(R.string.choose_preset)

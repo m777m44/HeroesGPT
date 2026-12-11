@@ -51,9 +51,9 @@ Runtime notes for Titan & external endpoints:
 
 ## Sanuu7 source snapshot
 
-Archive: `app/src/main/assets/repos/sanu7-bundle.tar.xz`  
-Manifest: `app/src/main/assets/repos/index.json`  
-Snapshot commit date: 2026-12-05 (UTC)  
+Archive: `app/src/main/assets/repos/sanu7-bundle.tar.xz`
+Manifest: `app/src/main/assets/repos/index.json`
+Snapshot commit date: 2026-12-05 (UTC)
 Contents: 9 repositories, 4,984 files, 90,306,800 bytes of uncompressed source.
 
 | Repository | Default branch | Snapshot commit | License detected on upstream |
@@ -91,9 +91,9 @@ HEROESGPT v10 does not claim to embed AndroidHarness's native llama.cpp engine.
 
 ## PROJECT OMEGA source snapshot
 
-Archive: `app/src/main/assets/repos/omega-bundle.tar.xz`  
-Manifest: `app/src/main/assets/repos/index.json`  
-Snapshot date: 2026-12-05 (UTC)  
+Archive: `app/src/main/assets/repos/omega-bundle.tar.xz`
+Manifest: `app/src/main/assets/repos/index.json`
+Snapshot date: 2026-12-05 (UTC)
 Contents: 8 repositories, 10,845 files, 107,338,970 bytes of uncompressed source,
 with source, docs, tests, configuration and license material. Binary videos,
 media, PDFs, notebooks and model artifacts are excluded from this archive. No
@@ -138,9 +138,9 @@ archives or on user-provided data:
 
 ## dark-ps/Titan integration
 
-Snapshot: `app/src/main/assets/repos/titan-bundle.tar.xz`  
+Snapshot: `app/src/main/assets/repos/titan-bundle.tar.xz`
 Upstream: `https://github.com/dark-ps/Titan` (commit
-`ab4916f5755947571f319857a6d3a666d2240e67`, 2026-12-06)  
+`ab4916f5755947571f319857a6d3a666d2240e67`, 2026-12-06)
 Bundled files: 1,222 archive entries including the complete Python source,
 frontend source, compiled Web UI, fonts, animations and license files.
 
@@ -219,3 +219,15 @@ AES-GCM cipher and the AndroidKeyStore provider that ship with the platform.
 The DNS fallback sends lookups to Cloudflare (`1.1.1.1`, `1.0.0.1`) and Google (`8.8.8.8`,
 `8.8.4.4`) public resolvers, only when the phone's own resolver fails. No code of theirs is
 included.
+
+## Open Design skill references
+
+Five Markdown skill references are included from
+[nexu-io/open-design](https://github.com/nexu-io/open-design) at commit
+`5898d2fe6b4fe3696dac5b813a52a2ddeabbff45`, under Apache-2.0; the license
+is included at `app/src/main/assets/open-design/LICENSE`. The frontend-design
+skill is adapted upstream from Anthropic's skills repository and retains its
+own license at `app/src/main/assets/open-design/skills/frontend-design-LICENSE.txt`.
+The other references retain their upstream source attribution within their files.
+These are bounded, untrusted text references, not the Open Design application,
+its server, or executable skills. HEROES AGENTS does not run their commands.

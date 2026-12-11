@@ -359,8 +359,8 @@
                 android:id="@+id/con_scroll_nav"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="12dp"
+                android:layout_gravity="bottom|right"
+                android:layout_marginRight="12dp"
                 android:layout_marginBottom="10dp"
                 android:orientation="vertical"
                 android:visibility="invisible">

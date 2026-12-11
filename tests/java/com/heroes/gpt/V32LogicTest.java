@@ -556,6 +556,7 @@ public final class V32LogicTest {
             check(!network.contains(sha) && network.contains("Google"), "a network failure does not blame the registration");
             String other = GoogleSignInText.message(GoogleSignInText.Kind.OTHER, 8, "Gmail", ar, "com.heroes.gpt", "");
             check(other.contains("com.heroes.gpt") && other.contains("8") && !other.contains("SHA-1: \n"), "an unknown failure shows its code");
+            if (!ar) check(other.contains("internal") && other.contains("update Google Play services"), "status 8 gets actionable, non-definitive guidance");
         }
         check(GoogleSignInText.showsRegistration(GoogleSignInText.Kind.NOT_REGISTERED) && GoogleSignInText.showsRegistration(GoogleSignInText.Kind.OTHER)
                 && !GoogleSignInText.showsRegistration(GoogleSignInText.Kind.CANCELLED) && !GoogleSignInText.showsRegistration(GoogleSignInText.Kind.NETWORK)
@@ -604,6 +605,6 @@ public final class V32LogicTest {
         check(manifest.contains(".GoogleSignInActivity"), "the sign-in screen is declared");
         String gradle = new String(Files.readAllBytes(new File("app/build.gradle").toPath()), StandardCharsets.UTF_8);
         check(gradle.contains("play-services-auth") && gradle.contains("androidx.work:work-runtime"), "libraries declared");
-        check(gradle.contains("versionCode 32") && gradle.contains("versionName \"32.0.0\""), "version 32");
+        check(gradle.contains("versionCode 33") && gradle.contains("versionName \"33.0.0\""), "version 33");
     }
 }

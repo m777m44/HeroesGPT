@@ -434,6 +434,14 @@ public class Api {
                     ? CloudflareChat.chatLive(p.model, system, plainContent, live, connectMs, readMs)
                     : CloudflareChat.chat(p.model, system, plainContent, connectMs, readMs);
         }
+        if ("gemini_gateway".equalsIgnoreCase(kind)) {
+            if (!(userContent instanceof String)) {
+                throw new Exception("Gemini gateway does not accept multimodal content");
+            }
+            String res = gatewayChat(system, (String) userContent, live, connectMs, readMs);
+            if (deltas != null && res != null && !res.isEmpty()) deltas.onTextDelta(res);
+            return res;
+        }
         if ("qwen_guest".equalsIgnoreCase(kind)) {
             if (!(userContent instanceof String)) {
                 throw new Exception("Qwen Guest does not accept multimodal content");
@@ -820,6 +828,30 @@ public class Api {
         if (live != null) live.onPartial("", text.toString());
         if (deltas != null) deltas.onTextDelta(text.toString());
         return text.toString();
+    }
+
+    /** Optional user-authorized third-party gateway; never sends its credential in a URL. */
+    private static String gatewayChat(String system, String user, Live live, int connectMs, int readMs) throws Exception {
+        if (CANCEL.get()) throw new Exception("GENERATION_STOPPED");
+        String key = GatewayKeyStore.load(App.context());
+        if (key.isEmpty()) throw new Exception("Gateway not configured");
+        String message = (system == null || system.trim().isEmpty() ? "" : system.trim() + "\n\n")
+                + (user == null ? "" : user);
+        JSONObject payload = new JSONObject().put("key", key).put("message", message);
+        HttpURLConnection conn = NetRoute.open(new URL("https://apigemini.xo.je"));
+        ACTIVE_CONN.set(conn);
+        try {
+            String response = GatewayHttp.exchange(conn, payload.toString().getBytes(StandardCharsets.UTF_8),
+                    connectMs, readMs, () -> CANCEL.get() || Thread.currentThread().isInterrupted());
+            JSONObject obj = new JSONObject(response);
+            String answer = obj.optString("reply", "").trim();
+            if (!obj.optBoolean("success", false) || answer.isEmpty()) throw new Exception("Gateway returned no response");
+            if (live != null) live.onPartial("", answer);
+            return answer;
+        } finally {
+            ACTIVE_CONN.compareAndSet(conn, null);
+            conn.disconnect();
+        }
     }
 
     private static String simpleChat(Provider p, String system, String userContent,
