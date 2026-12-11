@@ -1,0 +1,552 @@
+package com.heroes.gpt;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+/**
+ * v30 — the hidden tools the agents call on their own: connected-service APIs, deploys, icon
+ * generation, read-only commands, custom tools, external MCP servers, long-term memory and the
+ * project self-review. Each tool is also a row in {@link SkillCatalog}.
+ *
+ * Safety rules, in one place:
+ * <ul>
+ *   <li>A service token is used only through {@link OAuthClient#apiCall}, which pins the host;
+ *       the token itself is never returned to the model.</li>
+ *   <li>Reading from a service needs no question. Anything that creates, changes or deletes
+ *       asks the user first through {@link BuddyGuard}.</li>
+ *   <li>Commands outside the read-only list go through the existing approval dialog.</li>
+ *   <li>Adding an external MCP server asks the user; what a server or a service returns is
+ *       fenced as untrusted data.</li>
+ * </ul>
+ */
+public final class AgentTools {
+
+    private AgentTools() { }
+
+    private static final String K_CUSTOM = "agent_custom_tools";
+    private static final String K_MCP = "agent_mcp_servers";
+    private static final int MAX_RESULT = 12000;
+
+    /** Gives the tools the files of the project in the open chat. */
+    public interface ProjectSource {
+        /** path → content of the newest version of every file; empty when the chat has none. */
+        Map<String, String> files();
+    }
+
+    private static volatile ProjectSource projectSource;
+
+    public static void setProjectSource(ProjectSource src) { projectSource = src; }
+
+    public static void clearProjectSource(ProjectSource src) {
+        if (projectSource == src) projectSource = null;
+    }
+
+    private static Map<String, String> chatFiles() {
+        ProjectSource src = projectSource;
+        try {
+            Map<String, String> m = src == null ? null : src.files();
+            return m == null ? new LinkedHashMap<String, String>() : m;
+        } catch (Throwable t) {
+            return new LinkedHashMap<>();
+        }
+    }
+
+    /** Ids and names of the connected services, lower case, for {@link AgentBridge#looksLikeServiceTask}. */
+    public static Set<String> connectedNames(Context c) {
+        Set<String> out = new HashSet<>();
+        for (PluginCatalog.Plugin p : PluginCatalog.all()) {
+            if (!OAuthClient.isConnected(c, p.id)) continue;
+            out.add(p.id.toLowerCase(Locale.US));
+            out.add(p.name.toLowerCase(Locale.US));
+        }
+        return out;
+    }
+
+    private static LongMemory memory;
+    private static final Map<String, McpClient> CLIENTS = new HashMap<>();
+
+    /** The long-term memory of this install. */
+    public static synchronized LongMemory memory(Context c) {
+        if (memory == null) {
+            memory = new LongMemory(new File(new File(c.getApplicationContext().getFilesDir(), "memory"), "long_memory.jsonl"));
+        }
+        return memory;
+    }
+
+    /** Names of the tools this class runs. */
+    public static boolean handles(String name) {
+        switch (name) {
+            case "services": case "service_api": case "deploy": case "app_icon": case "safe_shell":
+            case "custom_create": case "custom_list": case "custom_remove":
+            case "mcp_add": case "mcp_list": case "mcp_tools": case "mcp_call": case "mcp_remove":
+            case "memory_save": case "memory_recall": case "memory_forget": case "project_review":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Runs a hidden tool on the calling (background) thread.
+     *
+     * @return the tool's answer, or null when {@code name} is neither a hidden tool nor a custom tool
+     */
+    public static String run(Context c, String name, JSONObject args) {
+        String n = name == null ? "" : name.trim().toLowerCase(Locale.US);
+        if (args == null) args = new JSONObject();
+        try {
+            switch (n) {
+                case "services": return services(c);
+                case "service_api": return serviceApi(c, args);
+                case "deploy": return deploy(c, args);
+                case "app_icon": return appIcon(c, args);
+                case "safe_shell": return safeShell(c, args.optString("command", ""));
+                case "custom_create": return customCreate(c, args);
+                case "custom_list": return AgentBridge.Custom.load(Stores.setting(c, K_CUSTOM)).describe();
+                case "custom_remove": return customRemove(c, args.optString("name", ""));
+                case "mcp_add": return mcpAdd(c, args);
+                case "mcp_list": return mcpList(c);
+                case "mcp_tools": return mcpTools(c, args.optString("server", ""));
+                case "mcp_call": return mcpCall(c, args);
+                case "mcp_remove": return mcpRemove(c, args.optString("name", args.optString("server", "")));
+                case "memory_save": return memorySave(c, args.optString("text", args.optString("note", "")));
+                case "memory_recall": return memoryRecall(c, args.optString("query", ""));
+                case "memory_forget": return memoryForget(c, args.optString("text", args.optString("id", "")));
+                case "project_review": return projectReview(args);
+                default:
+                    break;
+            }
+            // A tool the agent defined itself: run the built-in tool it wraps.
+            AgentBridge.Custom custom = AgentBridge.Custom.load(Stores.setting(c, K_CUSTOM));
+            if (custom.has(n)) {
+                JSONObject merged = new JSONObject(custom.arguments(n, args.toString()));
+                return BuddyMcpServer.executeTool(c, custom.wraps(n), merged);
+            }
+            return null;
+        } catch (Throwable t) {
+            return "Error: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
+        }
+    }
+
+    // ------------------------------------------------------------------ connected services
+
+    private static String services(Context c) {
+        StringBuilder sb = new StringBuilder("Connected services (use service_api with the id):\n");
+        int n = 0;
+        for (PluginCatalog.Plugin p : PluginCatalog.all()) {
+            if (!OAuthClient.isConnected(c, p.id)) continue;
+            n++;
+            sb.append("- ").append(p.id).append(" (").append(p.name).append(") base ").append(PluginCatalog.apiBase(p.id));
+            if (PluginCatalog.isDeployTarget(p.id)) sb.append(" · deploy target");
+            sb.append('\n');
+        }
+        if (n == 0) return "No service is connected. Ask the user to connect one in the Plugins menu.";
+        return sb.toString().trim();
+    }
+
+    private static boolean readOnly(String method) {
+        return "GET".equals(method) || "HEAD".equals(method);
+    }
+
+    private static String serviceApi(Context c, JSONObject a) throws Exception {
+        String service = a.optString("service", a.optString("id", "")).trim().toLowerCase(Locale.US);
+        String method = a.optString("method", "GET").trim().toUpperCase(Locale.US);
+        String path = a.optString("path", "");
+        Object rawBody = a.opt("body");
+        String body = rawBody == null || rawBody == JSONObject.NULL ? "" : String.valueOf(rawBody);
+        if (!method.matches("GET|HEAD|POST|PUT|PATCH|DELETE")) return "Error: method must be GET, HEAD, POST, PUT, PATCH or DELETE.";
+        PluginCatalog.Plugin p = PluginCatalog.byId(service);
+        if (p == null) return "Error: unknown service \"" + service + "\". Call services to list the connected ones.";
+        if (!OAuthClient.isConnected(c, p.id)) return "Error: " + p.name + " is not connected. Ask the user to connect it in the Plugins menu.";
+        if (!readOnly(method)) {
+            BuddyGuard.Decision d = BuddyGuard.requestApproval(
+                    p.name + ": " + method + " " + clip(path, 80),
+                    "The agent wants to change data in your " + p.name + " account.\n" + method + " " + path
+                            + (body.isEmpty() ? "" : "\n\n" + clip(body, 700)),
+                    null, "service_write");
+            if (!d.isApproved()) {
+                log(c, "service_api", "Denied: " + p.id + " " + method + " " + path, false);
+                return "Denied by user: " + d.note;
+            }
+        }
+        HttpKit.Response r = OAuthClient.apiCall(c, p.id, method, path, body, a.optString("content_type", ""));
+        log(c, "service_api", p.id + " " + method + " " + clip(path, 120) + " → " + r.code, true);
+        String text = r.body();
+        return "HTTP " + r.code + (r.ok() ? "" : " (the service refused the call)") + "\n"
+                + BuddyUntrusted.fenced("SERVICE_RESPONSE", clip(text, MAX_RESULT));
+    }
+
+    private static String deploy(Context c, JSONObject a) throws Exception {
+        Deployer.Job job = new Deployer.Job();
+        job.target = a.optString("target", a.optString("service", "")).trim().toLowerCase(Locale.US);
+        job.name = a.optString("name", "");
+        job.mode = a.optString("mode", "");
+        job.repoUrl = a.optString("repo", a.optString("repo_url", ""));
+        job.branch = a.optString("branch", "");
+        job.kind = a.optString("kind", "static");
+        job.buildCommand = a.optString("build", "");
+        job.publishPath = a.optString("publish", ".");
+        job.runtime = a.optString("runtime", "node");
+        job.startCommand = a.optString("start", "");
+        job.projectRef = a.optString("project", "");
+        job.sql = a.optString("sql", "");
+        job.functionName = a.optString("function", "");
+        job.functionSource = a.optString("source", "");
+        job.verifyJwt = a.optBoolean("verify_jwt", true);
+        JSONObject files = a.optJSONObject("files");
+        if (files != null) {
+            for (Iterator<String> it = files.keys(); it.hasNext(); ) {
+                String path = it.next();
+                job.files.put(path, files.optString(path, "").getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        String html = a.optString("html", "");
+        if (!html.isEmpty() && !job.files.containsKey("index.html")) job.files.put("index.html", html.getBytes(StandardCharsets.UTF_8));
+        boolean fromChat = false;
+        if (job.files.isEmpty() && ("netlify".equals(job.target) || "cloudflare".equals(job.target))) {
+            // No files in the call: publish the project written in this chat.
+            for (Map.Entry<String, String> e : chatFiles().entrySet()) {
+                job.files.put(e.getKey(), e.getValue().getBytes(StandardCharsets.UTF_8));
+            }
+            fromChat = !job.files.isEmpty();
+            if (!fromChat) return "Error: no files to publish. Pass files (path → content) or html, or write the project in the chat first.";
+        }
+        if ("supabase".equals(job.target) && job.sql.isEmpty() && job.functionSource.isEmpty()) {
+            StringBuilder sql = new StringBuilder();
+            for (Map.Entry<String, String> e : chatFiles().entrySet()) {
+                if (e.getKey().toLowerCase(Locale.US).endsWith(".sql")) sql.append(e.getValue()).append("\n\n");
+            }
+            job.sql = sql.toString().trim();
+        }
+        if (!PluginCatalog.isDeployTarget(job.target)) {
+            List<String> on = Deployer.connectedTargets(c);
+            return "Error: target must be netlify, cloudflare, render or supabase. Connected now: "
+                    + (on.isEmpty() ? "none" : on.toString());
+        }
+        if (!Deployer.connected(c, job.target)) {
+            return "Error: " + job.target + " is not connected. Ask the user to connect it in the Plugins menu (or use another connected target: "
+                    + Deployer.connectedTargets(c) + ").";
+        }
+        BuddyGuard.Decision d = BuddyGuard.requestApproval("Deploy to " + job.target,
+                Deployer.describe(job, false) + (job.sql.isEmpty() ? "" : "\n\nSQL:\n" + clip(job.sql, 600)), null, "deploy");
+        if (!d.isApproved()) {
+            log(c, "deploy", "Denied: " + job.target + " " + job.name, false);
+            return "Denied by user: " + d.note;
+        }
+        final StringBuilder progress = new StringBuilder();
+        try {
+            DeployApi.Result r = Deployer.deploy(c, job, line -> progress.append(line).append('\n'));
+            log(c, "deploy", job.target + " " + job.name + " → " + r.url, true);
+            return "✓ Deployed to " + job.target + "\nURL: " + r.url + "\nState: " + r.state
+                    + (r.detail.isEmpty() ? "" : "\n" + BuddyUntrusted.fenced("DEPLOY_DETAIL", clip(r.detail, 3000)));
+        } catch (Exception e) {
+            log(c, "deploy", job.target + " failed", true);
+            return "Deploy failed: " + e.getMessage() + (progress.length() == 0 ? "" : "\nSteps done:\n" + progress);
+        }
+    }
+
+    // ------------------------------------------------------------------ icon
+
+    private static String appIcon(Context c, JSONObject a) throws Exception {
+        String name = a.optString("name", "App").trim();
+        String desc = a.optString("description", a.optString("prompt", "")).trim();
+        AppIconGenerator.IconSet set = AppIconGenerator.generate(c, name.isEmpty() ? "App" : name, desc, null);
+        String base = DeployApi.safeName(name.isEmpty() ? "app" : name);
+        ByteArrayOutputStream zipped = new ByteArrayOutputStream();
+        try (ZipOutputStream z = new ZipOutputStream(zipped)) {
+            for (Map.Entry<String, byte[]> e : set.res.entrySet()) {
+                z.putNextEntry(new ZipEntry("res/" + e.getKey()));
+                z.write(e.getValue());
+                z.closeEntry();
+            }
+        }
+        String zipPath = SketchwareBuilder.saveBinaryToDownloads(c, base + "-icon-res.zip", zipped.toByteArray());
+        String pngPath = "";
+        if (set.preview != null) {
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            set.preview.compress(Bitmap.CompressFormat.PNG, 100, png);
+            pngPath = SketchwareBuilder.saveBinaryToDownloads(c, base + "-icon.png", png.toByteArray());
+        }
+        return "✓ Adaptive icon generated (" + set.source + ", " + set.res.size() + " files: foreground, background, "
+                + "monochrome, legacy, round for 5 densities + adaptive XML).\nPreview: " + pngPath + "\nResources: " + zipPath
+                + (set.note.isEmpty() ? "" : "\nNote: " + set.note)
+                + "\nThe APK builder adds the same icon to a project automatically.";
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    private static String safeShell(Context c, String command) {
+        String cmd = command == null ? "" : command.trim();
+        String why = AgentBridge.checkCautious(cmd);
+        if (why != null) {
+            // Not on the read-only list: the user decides, in the existing dialog.
+            return BuddyEnvManager.runShellWithApproval(c, cmd);
+        }
+        Process proc = null;
+        try {
+            // No shell: the words are passed as arguments, so nothing can be chained or expanded.
+            ProcessBuilder pb = new ProcessBuilder(cmd.split("\\s+"));
+            pb.directory(c.getFilesDir());
+            pb.redirectErrorStream(true);
+            proc = pb.start();
+            proc.getOutputStream().close();
+            StringBuilder out = new StringBuilder();
+            final Process fp = proc;
+            Thread killer = new Thread(() -> {
+                try {
+                    if (!fp.waitFor(15, TimeUnit.SECONDS)) fp.destroyForcibly();
+                } catch (InterruptedException ignored) { }
+            });
+            killer.setDaemon(true);
+            killer.start();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null && out.length() < MAX_RESULT) out.append(line).append('\n');
+            }
+            boolean done = proc.waitFor(2, TimeUnit.SECONDS);
+            if (!done) proc.destroyForcibly();
+            killer.interrupt();
+            log(c, "safe_shell", cmd, true);
+            return (done ? "exit " + proc.exitValue() : "stopped after the time limit") + "\n"
+                    + BuddyUntrusted.fenced("SHELL_OUTPUT", out.toString());
+        } catch (Throwable t) {
+            if (proc != null) proc.destroyForcibly();
+            return "Error: " + t.getMessage();
+        }
+    }
+
+    // ------------------------------------------------------------------ custom tools
+
+    private static Set<String> builtIn() {
+        Set<String> names = new HashSet<>();
+        JSONArray defs = BuddyMcpServer.buildToolDefinitions();
+        for (int i = 0; i < defs.length(); i++) {
+            JSONObject d = defs.optJSONObject(i);
+            if (d != null) names.add(d.optString("name", ""));
+        }
+        return names;
+    }
+
+    private static String customCreate(Context c, JSONObject a) {
+        AgentBridge.Custom custom = AgentBridge.Custom.load(Stores.setting(c, K_CUSTOM));
+        JSONObject preset = a.optJSONObject("preset");
+        String err = custom.create(a.optString("name", ""), a.optString("description", ""),
+                a.optString("wraps", ""), preset == null ? "{}" : preset.toString(), builtIn());
+        if (err != null) return "Error: " + err;
+        Stores.setSetting(c, K_CUSTOM, custom.save());
+        return "✓ Custom tool saved (" + custom.size() + " in total). It runs "
+                + custom.wraps(a.optString("name", "")) + " with the preset arguments; that tool's approval rules still apply.";
+    }
+
+    private static String customRemove(Context c, String name) {
+        AgentBridge.Custom custom = AgentBridge.Custom.load(Stores.setting(c, K_CUSTOM));
+        if (!custom.remove(name)) return "No custom tool named " + name + ".";
+        Stores.setSetting(c, K_CUSTOM, custom.save());
+        return "✓ Removed " + name + ".";
+    }
+
+    // ------------------------------------------------------------------ external MCP servers
+
+    private static JSONArray servers(Context c) {
+        try {
+            String raw = Stores.setting(c, K_MCP);
+            return raw == null || raw.isEmpty() ? new JSONArray() : new JSONArray(raw);
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    private static JSONObject server(Context c, String name) {
+        JSONArray all = servers(c);
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject s = all.optJSONObject(i);
+            if (s != null && s.optString("name", "").equalsIgnoreCase(name == null ? "" : name.trim())) return s;
+        }
+        return null;
+    }
+
+    private static String mcpAdd(Context c, JSONObject a) throws Exception {
+        String name = a.optString("name", "").trim().toLowerCase(Locale.US);
+        String url = a.optString("url", "").trim();
+        String token = a.optString("token", "").trim();
+        if (!name.matches("[a-z][a-z0-9_\\-]{1,31}")) return "Error: name must be 2-32 characters: a-z, 0-9, - and _.";
+        String bad = McpClient.checkUrl(url);
+        if (bad != null) return "Error: " + bad + ".";
+        JSONArray all = servers(c);
+        if (server(c, name) == null && all.length() >= McpClient.MAX_SERVERS) {
+            return "Error: limit of " + McpClient.MAX_SERVERS + " servers reached. Remove one first.";
+        }
+        BuddyGuard.Decision d = BuddyGuard.requestApproval("Add MCP server \"" + name + "\"",
+                "The agent will be able to call tools on this server and send it data from this chat:\n" + url
+                        + (token.isEmpty() ? "" : "\n(with a credential)"), null, "mcp_add");
+        if (!d.isApproved()) return "Denied by user: " + d.note;
+        McpClient client = new McpClient(url, token, 30000);
+        List<McpClient.Tool> tools;
+        try {
+            tools = client.tools();
+        } catch (Exception e) {
+            return "Error: the server did not answer as an MCP server (" + e.getMessage() + "). Nothing was saved.";
+        }
+        JSONArray next = new JSONArray();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject s = all.optJSONObject(i);
+            if (s != null && !s.optString("name", "").equals(name)) next.put(s);
+        }
+        next.put(new JSONObject().put("name", name).put("url", url).put("token", token));
+        Stores.setSetting(c, K_MCP, next.toString());
+        synchronized (CLIENTS) { CLIENTS.put(name, client); }
+        log(c, "mcp_add", name + " " + url, true);
+        return "✓ Server \"" + name + "\" added with " + tools.size() + " tools.\n" + toolLines(tools);
+    }
+
+    private static String mcpList(Context c) {
+        JSONArray all = servers(c);
+        if (all.length() == 0) return "No external MCP server yet. Use mcp_add(name, url, token).";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject s = all.optJSONObject(i);
+            if (s != null) sb.append("- ").append(s.optString("name")).append(" → ").append(s.optString("url")).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
+    private static McpClient client(Context c, String name) {
+        String key = name == null ? "" : name.trim().toLowerCase(Locale.US);
+        synchronized (CLIENTS) {
+            McpClient have = CLIENTS.get(key);
+            if (have != null) return have;
+            JSONObject s = server(c, key);
+            if (s == null) return null;
+            McpClient made = new McpClient(s.optString("url"), s.optString("token"), 30000);
+            CLIENTS.put(key, made);
+            return made;
+        }
+    }
+
+    private static String toolLines(List<McpClient.Tool> tools) {
+        StringBuilder sb = new StringBuilder();
+        for (McpClient.Tool t : tools) {
+            sb.append("- ").append(t.name);
+            if (!t.description.isEmpty()) sb.append(": ").append(clip(t.description.replace('\n', ' '), 160));
+            sb.append('\n');
+            if (sb.length() > 6000) {
+                sb.append("…\n");
+                break;
+            }
+        }
+        return BuddyUntrusted.fenced("MCP_TOOLS", sb.toString().trim());
+    }
+
+    private static String mcpTools(Context c, String serverName) throws Exception {
+        McpClient cl = client(c, serverName);
+        if (cl == null) return "Error: no server named \"" + serverName + "\". " + mcpList(c);
+        try {
+            return toolLines(cl.tools());
+        } catch (Exception e) {
+            synchronized (CLIENTS) { CLIENTS.remove(serverName.trim().toLowerCase(Locale.US)); }
+            return "Error: " + e.getMessage();
+        }
+    }
+
+    private static String mcpCall(Context c, JSONObject a) {
+        String serverName = a.optString("server", "");
+        McpClient cl = client(c, serverName);
+        if (cl == null) return "Error: no server named \"" + serverName + "\". " + mcpList(c);
+        JSONObject args = a.optJSONObject("arguments");
+        try {
+            String out = cl.call(a.optString("tool", ""), args == null ? "{}" : args.toString());
+            log(c, "mcp_call", serverName + "/" + a.optString("tool", ""), true);
+            return BuddyUntrusted.fenced("MCP_RESULT", clip(out, MAX_RESULT));
+        } catch (Exception e) {
+            synchronized (CLIENTS) { CLIENTS.remove(serverName.trim().toLowerCase(Locale.US)); }
+            return "Error: " + e.getMessage();
+        }
+    }
+
+    private static String mcpRemove(Context c, String name) throws Exception {
+        JSONArray all = servers(c);
+        JSONArray next = new JSONArray();
+        boolean found = false;
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject s = all.optJSONObject(i);
+            if (s == null) continue;
+            if (s.optString("name", "").equalsIgnoreCase(name.trim())) found = true;
+            else next.put(s);
+        }
+        if (!found) return "No server named " + name + ".";
+        Stores.setSetting(c, K_MCP, next.toString());
+        synchronized (CLIENTS) { CLIENTS.remove(name.trim().toLowerCase(Locale.US)); }
+        return "✓ Removed " + name + ".";
+    }
+
+    // ------------------------------------------------------------------ memory
+
+    private static String memorySave(Context c, String text) {
+        if (LongMemory.looksSecret(text)) return "Not saved: this looks like a password, token or card number.";
+        LongMemory.Note n = memory(c).add(text, LongMemory.KIND_TOOL);
+        return n == null ? "Not saved: the note is empty." : "✓ Remembered (" + memory(c).size() + " notes).";
+    }
+
+    private static String memoryRecall(Context c, String query) {
+        List<LongMemory.Note> hits = memory(c).recall(query, 12, 3000);
+        if (hits.isEmpty()) return "Nothing stored about that (" + memory(c).size() + " notes in memory).";
+        StringBuilder sb = new StringBuilder();
+        for (LongMemory.Note n : hits) sb.append("- ").append(n.text).append('\n');
+        return sb.toString().trim();
+    }
+
+    private static String memoryForget(Context c, String text) {
+        int n = memory(c).forget(text);
+        return n == 0 ? "No stored note matches that." : "✓ Forgot " + n + (n == 1 ? " note." : " notes.");
+    }
+
+    // ------------------------------------------------------------------ review
+
+    private static String projectReview(JSONObject a) {
+        JSONObject files = a.optJSONObject("files");
+        Map<String, String> text = new LinkedHashMap<>();
+        if (files != null) {
+            for (Iterator<String> it = files.keys(); it.hasNext(); ) {
+                String path = it.next();
+                text.put(path, files.optString(path, ""));
+            }
+        }
+        if (text.isEmpty()) text.putAll(chatFiles());
+        if (text.isEmpty()) return "Error: no files to review. Pass files (path → content) or write the project in the chat first.";
+        ProjectLint.Report rep = ProjectLint.review(text, new HashSet<>(text.keySet()));
+        return rep.summary();
+    }
+
+    // ------------------------------------------------------------------ shared
+
+    private static String clip(String s, int max) {
+        if (s == null) return "";
+        return s.length() <= max ? s : s.substring(0, max) + "…[" + (s.length() - max) + " more characters]";
+    }
+
+    private static void log(Context c, String tool, String summary, boolean approved) {
+        try {
+            BuddyDb.get(c).logAction(tool, summary, approved);
+        } catch (Throwable ignored) { }
+    }
+}

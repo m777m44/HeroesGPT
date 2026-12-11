@@ -23,6 +23,15 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- v30: browsers that offer Custom Tabs, for the sign-in pages -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
     <supports-screens
@@ -57,6 +66,16 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <!-- Scheme only: a path is ignored by Android when the URI has no host. -->
                 <data android:scheme="com.heroes.gpt" />
+            </intent-filter>
+            <!-- v30: heroesgpt://oauth/callback, the deep link the Custom Tab returns through -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="oauth"
+                    android:pathPrefix="/callback"
+                    android:scheme="heroesgpt" />
             </intent-filter>
         </activity>
 

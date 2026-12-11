@@ -51,6 +51,21 @@ public final class PluginsSheet {
 
     private PluginsSheet() { }
 
+    /** Redraws the list that is open now, if any (set by {@link #show}). */
+    private static volatile java.lang.ref.WeakReference<Runnable> openList;
+
+    /** Called on the UI thread after a sign-in finished outside the sheet. */
+    public static void refreshOpenList() {
+        java.lang.ref.WeakReference<Runnable> ref = openList;
+        Runnable r = ref == null ? null : ref.get();
+        if (r != null) {
+            try { r.run(); } catch (Throwable ignored) { }
+        }
+    }
+
+    /** Opacity of a connected service's icon, name and struck-through sign-in button. */
+    static final float CONNECTED_DIM = 0.55f;
+
     /** Number of connected plugins, for the pill above the composer. */
     public static int connectedCount(Context c) {
         int n = 0;
@@ -71,6 +86,16 @@ public final class PluginsSheet {
             }
             if (names.length() == 0) return "";
             StringBuilder sb = new StringBuilder("CONNECTED PLUGINS: ").append(names).append('.');
+            // v30: how the connected services are used, and where a project can be published.
+            List<String> targets = Deployer.connectedTargets(c);
+            sb.append("\nThe app's agent can call these services' APIs with the user's sign-in (tools: services, "
+                    + "service_api) — reading without a question, any change only after the user approves. Never ask "
+                    + "the user for a token or key of a connected service, and never print one.");
+            if (!targets.isEmpty()) {
+                sb.append("\nDEPLOY TARGETS CONNECTED: ").append(targets).append(". When the user asks to publish or "
+                        + "deploy, use one of these (tool: deploy, or the Deploy button in the project sheet). Vercel is "
+                        + "not available in this app; do not suggest it.");
+            }
             String repo = Stores.setting(c, "gh_repo");
             if (!repo.isEmpty() && OAuthClient.isConnected(c, "github")) {
                 String mode = Stores.setting(c, "plg_repo_mode");
@@ -145,6 +170,17 @@ public final class PluginsSheet {
             root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         };
         rebuild[0].run();
+        // v30: a sign-in that ends in the browser tab redraws this list when the app is back.
+        final Runnable redraw = () -> {
+            if (act.isFinishing() || !dialog.isShowing()) return;
+            rebuild[0].run();
+            if (onChanged != null) onChanged.run();
+        };
+        openList = new java.lang.ref.WeakReference<>(redraw);
+        dialog.setOnDismissListener(d -> {
+            java.lang.ref.WeakReference<Runnable> cur = openList;
+            if (cur != null && cur.get() == redraw) openList = null;
+        });
 
         dialog.setContentView(root);
         Window w = dialog.getWindow();
@@ -187,7 +223,7 @@ public final class PluginsSheet {
         if (on) {
             String who = user.isEmpty() || "connected".equals(user) ? "" : " · " + user;
             String repo = "github".equals(p.id) ? Stores.setting(act, "gh_repo") : "";
-            status.setText(AppLocale.t(act, "Connected", "متصل") + who + (repo.isEmpty() ? "" : " · " + repo));
+            status.setText("✅ " + AppLocale.t(act, "Connected", "متصل") + who + (repo.isEmpty() ? "" : " · " + repo));
             status.setTextColor(GlowSwitch.ON_COLOR);
         } else {
             status.setText(AppLocale.isArabic(act) ? p.descAr : p.descEn);
@@ -201,18 +237,27 @@ public final class PluginsSheet {
         clp.setMarginStart(dp(act, 12));
         row.addView(col, clp);
 
+        // v30: once a service is connected its sign-in button is struck through and switched
+        // off, and the card is dimmed. Tapping the card still opens its details (disconnect).
         TextView action = new TextView(act);
-        action.setText(on ? AppLocale.t(act, "Manage", "إدارة") : AppLocale.t(act, "Connect", "ربط"));
+        action.setText(AppLocale.t(act, "Connect", "ربط"));
         action.setTextSize(12f);
         action.setTypeface(null, Typeface.BOLD);
-        action.setTextColor(on ? BuddyTheme.text(act) : Color.WHITE);
+        action.setTextColor(on ? BuddyTheme.textFaint(act) : Color.WHITE);
         action.setPadding(dp(act, 12), dp(act, 7), dp(act, 12), dp(act, 7));
         action.setBackground(on
                 ? Glass.chip(act, dp(act, 99), false)
                 : BuddyTheme.gradientRound(BuddyTheme.accent(act), BuddyTheme.accent2(act), 0, dp(act, 99), 0));
+        if (on) {
+            action.setPaintFlags(action.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+            action.setEnabled(false);
+            glyph.setAlpha(CONNECTED_DIM);
+            name.setAlpha(CONNECTED_DIM);
+            action.setAlpha(CONNECTED_DIM);
+        }
         row.addView(action);
 
-        row.setContentDescription(p.name);
+        row.setContentDescription(p.name + (on ? " · " + AppLocale.t(act, "Connected", "متصل") : ""));
         row.setOnClickListener(v -> onClick.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -246,10 +291,18 @@ public final class PluginsSheet {
                 }));
             } else {
                 box.addView(note(act, AppLocale.t(act,
-                        "The assistant is told that this account is connected. Reading or writing its data "
-                                + "from the chat is not built yet for this service.",
-                        "يُبلَّغ المساعد بأن هذا الحساب متصل. قراءة بياناته أو تعديلها من المحادثة "
-                                + "لم تُبنَ بعد لهذه الخدمة.")));
+                        "HEROES AGENTS use this token by themselves when a request needs " + p.name
+                                + ": they call its API at " + PluginCatalog.apiBase(p.id)
+                                + ". Reading needs no question; anything that creates, changes or deletes "
+                                + "asks for your approval first.",
+                        "يستخدم HEROES AGENTS هذا الرمز تلقائيًا عندما يحتاج الطلب إلى " + p.name
+                                + ": يستدعون واجهته على " + PluginCatalog.apiBase(p.id)
+                                + ". القراءة لا تحتاج سؤالًا؛ أي إنشاء أو تعديل أو حذف يطلب موافقتك أولًا.")));
+                if (PluginCatalog.isDeployTarget(p.id)) {
+                    box.addView(note(act, AppLocale.t(act,
+                            "Deployment target: ask in the chat to publish the project to " + p.name + ".",
+                            "وجهة نشر: اطلب في المحادثة نشر المشروع على " + p.name + ".")));
+                }
             }
             ref[0] = panelDialog(act, dialogTitle, box, AppLocale.t(act, "Disconnect", "قطع الاتصال"), () -> {
                 OAuthClient.disconnect(act, p.id);
@@ -269,9 +322,11 @@ public final class PluginsSheet {
                             + "لا يحتوي HeroesGPT على واحد جاهز: أنشئه مرة واحدة في GitHub والصق الـ Client ID هنا.")
                     : AppLocale.t(act,
                     "Needs a client ID you registered with " + p.name + ", with this redirect URI:\n"
-                            + PluginCatalog.REDIRECT_URI,
+                            + PluginCatalog.redirectFor(p)
+                            + "\nThe sign-in page opens in a secure browser tab (Chrome Custom Tab).",
                     "يحتاج Client ID سجّلته لدى " + p.name + " مع عنوان إعادة التوجيه التالي:\n"
-                            + PluginCatalog.REDIRECT_URI)));
+                            + PluginCatalog.redirectFor(p)
+                            + "\nتُفتح صفحة الدخول في تبويب متصفح آمن (Chrome Custom Tab).")));
             if (p.authUrl.contains("accounts.google.com")) {
                 // Google accepts a custom-scheme redirect only for a client of type "Android",
                 // which is tied to the package name and the signing certificate.
@@ -313,9 +368,9 @@ public final class PluginsSheet {
                 if (PluginCatalog.FLOW_DEVICE.equals(p.flow)) {
                     startDeviceFlow(act, p, id, host, onChanged);
                 } else {
-                    try {
-                        act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(OAuthClient.beginPkce(act, p, id))));
-                    } catch (Throwable t) {
+                    // v30: the sign-in page opens in a Chrome Custom Tab, never in a WebView.
+                    String authUrl = OAuthClient.beginPkce(act, p, id);
+                    if (!AuthLinks.isSecureAuthAddress(authUrl) || !AuthBrowser.open(act, authUrl)) {
                         toast(act, AppLocale.t(act, "No browser found.", "لا يوجد متصفح."));
                     }
                 }
@@ -328,7 +383,13 @@ public final class PluginsSheet {
         box.addView(label(act, p.oauth()
                 ? AppLocale.t(act, "OR PASTE AN ACCESS TOKEN", "أو الصق رمز وصول (Token)")
                 : AppLocale.t(act, "PASTE AN ACCESS TOKEN", "الصق رمز وصول (Token)")));
-        if (!p.oauth()) {
+        if (PluginCatalog.keyOnly(p.id)) {
+            box.addView(note(act, AppLocale.t(act,
+                    p.name + " has no sign-in page for third-party apps, so it is connected with an API key "
+                            + "you create on its own page. The page opens in a secure browser tab.",
+                    p.name + " لا يوفّر صفحة دخول لتطبيقات الطرف الثالث، لذلك يُربط بمفتاح API "
+                            + "تنشئه في صفحته. تُفتح الصفحة في تبويب متصفح آمن.")));
+        } else if (!p.oauth()) {
             box.addView(note(act, AppLocale.t(act,
                     p.name + " accepts only https redirect addresses, which a phone app cannot receive, "
                             + "so this service is connected with a token you create on its own page.",
@@ -423,7 +484,9 @@ public final class PluginsSheet {
                         try {
                             ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
                             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("code", userCode));
-                            act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(verifyUrl)));
+                            if (!AuthBrowser.open(act, verifyUrl)) {
+                                toast(act, AppLocale.t(act, "No browser found.", "لا يوجد متصفح."));
+                            }
                         } catch (Throwable t) {
                             toast(act, AppLocale.t(act, "No browser found.", "لا يوجد متصفح."));
                         }
@@ -1076,9 +1139,7 @@ public final class PluginsSheet {
         tv.setMinHeight(dp(act, 40));
         tv.setGravity(Gravity.CENTER_VERTICAL);
         tv.setOnClickListener(v -> {
-            try {
-                act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-            } catch (Throwable t) {
+            if (!AuthBrowser.open(act, url)) {
                 toast(act, AppLocale.t(act, "No browser found.", "لا يوجد متصفح."));
             }
         });
