@@ -4,7 +4,6 @@
 ./files
 ./files/data
 ./files/data/chats
-./files/data/chats/1796757654753_7073.json
 ./files/data/providers.json
 ./files/data/settings.json
 ./files/data/keys.json
@@ -24,7 +23,3 @@
 ./files/linux/mcp-bridge/package.json
 ./files/linux/mcp-bridge/README.md
 ./shared_prefs
-./shared_prefs/omega_store.xml
-./databases
-./databases/heroes_buddy.db
-./databases/heroes_buddy.db-journal
