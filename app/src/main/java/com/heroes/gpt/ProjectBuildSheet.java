@@ -511,8 +511,8 @@ public final class ProjectBuildSheet {
 
         // v30: publish the web project straight to a service connected in the Plugins menu.
         TextView deployBtn = wideBtn(activity, AppLocale.t(activity,
-                "🌍 Deploy: Netlify · Cloudflare · Render · Supabase",
-                "🌍 نشر مباشر: Netlify · Cloudflare · Render · Supabase"), false, s2, s2, border, text);
+                "🌍 Deploy: Netlify · Cloudflare · Railway · Render · Supabase",
+                "🌍 نشر مباشر: Netlify · Cloudflare · Railway · Render · Supabase"), false, s2, s2, border, text);
         deployBtn.setContentDescription("deploy-services");
         deployBtn.setOnClickListener(v -> {
             if (files.isEmpty()) {
@@ -696,7 +696,7 @@ public final class ProjectBuildSheet {
                     conn.setInstanceFollowRedirects(false);
                     conn.setConnectTimeout(20000);
                     conn.setReadTimeout(60000);
-                    conn.setRequestProperty("User-Agent", "HEROESGPT/14.0");
+                    conn.setRequestProperty("User-Agent", "HEROESGPT-Android");
                     int code = conn.getResponseCode();
                     if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                         String loc = conn.getHeaderField("Location");
@@ -876,7 +876,7 @@ public final class ProjectBuildSheet {
             }
         }
         job.sql = sql.toString().trim();
-        if ("render".equals(target)) {
+        if ("render".equals(target) || "railway".equals(target)) {
             String r = repo == null ? "" : repo.trim();
             if (!r.isEmpty() && !r.startsWith("http")) r = "https://github.com/" + r;
             job.repoUrl = r;
@@ -910,6 +910,13 @@ public final class ProjectBuildSheet {
                     return AppLocale.t(a,
                             "Render builds from a Git repository. Upload the project to GitHub with the button above (or type owner/repo in the repository field), then deploy.",
                             "Render يبني من مستودع Git. ارفع المشروع إلى GitHub بالزر أعلاه (أو اكتب owner/repo في خانة المستودع) ثم انشر.");
+                }
+                return null;
+            case "railway":
+                if (job.repoUrl.isEmpty() || !job.repoUrl.matches("https://github\\.com/[^/\\s]+/[^/\\s]+/?")) {
+                    return AppLocale.t(a,
+                            "Railway builds from a GitHub repository. Upload the project to GitHub with the button above (or type owner/repo in the repository field), then deploy.",
+                            "Railway يبني من مستودع GitHub. ارفع المشروع إلى GitHub بالزر أعلاه (أو اكتب owner/repo في خانة المستودع) ثم انشر.");
                 }
                 return null;
             case "supabase":

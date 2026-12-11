@@ -91,7 +91,7 @@ public final class SkillCatalog {
             "tool-sketchware-export|tools|Export the project as a Sketchware .swb file.|sketchware,swb,سكتشوير|control",
             // ---- v30 hidden agent tools (run by the agent itself; nothing to open) ----
             "tool-service-api|tools|Call a connected service's own API with the user's sign-in: reads at once, changes after approval.|api,service,notion,linear,figma,slack,supabase,netlify,cloudflare,خدمة,ربط|",
-            "tool-deploy|tools|Publish the chat's project to Netlify, Cloudflare, Render or Supabase after the user approves.|deploy,publish,go live,netlify,cloudflare,render,انشر,نشر,استضف|",
+            "tool-deploy|tools|Publish the chat's project to Netlify, Cloudflare, Railway, Render or Supabase after the user approves.|deploy,publish,go live,netlify,cloudflare,railway,render,انشر,نشر,استضف|",
             "tool-app-icon|tools|Generate an adaptive Android launcher icon (foreground, background, monochrome) from a name and a description.|icon,logo,launcher,adaptive,أيقونة,ايقونة,شعار|",
             "tool-project-review|tools|Review a project before the build: syntax, manifest, resources and references, then repair what is found.|review,lint,check,build error,راجع,افحص,مراجعة|",
             "tool-safe-shell|tools|Run read-only commands at once; any other command is shown to the user for approval.|shell,command,terminal,ls,grep,أمر,طرفية|",
@@ -196,7 +196,7 @@ public final class SkillCatalog {
             "firebase|web|Firebase auth, Firestore and storage.|firebase,firestore|",
             "supabase|web|Supabase auth, Postgres and storage.|supabase|",
             "docker|web|Containers, images and compose files.|docker,container|",
-            "deployment|web|Deploy to the connected services: Netlify, Cloudflare (Workers, Pages, R2), Render or Supabase.|deploy,publish,netlify,cloudflare,render,hosting,استضافة,نشر,انشر|",
+            "deployment|web|Deploy to the connected services: Netlify, Cloudflare (Workers, Pages, R2), Railway, Render or Supabase.|deploy,publish,netlify,cloudflare,railway,render,hosting,استضافة,نشر,انشر|",
             "seo|web|Metadata, structure and speed for search engines.|seo|",
             "browser-auth|web|Browser login and session handling.|cookie,session|",
             "browser-automation|web|Automate a browser with scripts.|puppeteer,playwright,selenium,browser automation|",

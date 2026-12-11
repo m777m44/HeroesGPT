@@ -35,8 +35,19 @@ final class Glass {
 
     /** Frosted panel: tinted translucent body, light top sheen and a hairline rim. */
     static Drawable panel(Context c, int radiusPx, boolean topCornersOnly) {
+        return panel(c, radiusPx, topCornersOnly, blurAvailable(c));
+    }
+
+    /**
+     * v31: the same panel for a surface that has no blurred window behind it (a drop-down list):
+     * nearly opaque, so its rows stay readable over whatever lies underneath.
+     */
+    static Drawable panelDense(Context c, int radiusPx) {
+        return panel(c, radiusPx, false, false);
+    }
+
+    private static Drawable panel(Context c, int radiusPx, boolean topCornersOnly, boolean blur) {
         boolean light = BuddyTheme.isLight(c);
-        boolean blur = blurAvailable(c);
         int accent = BuddyTheme.accent(c);
         int bodyAlpha = blur ? (light ? 0xD2 : 0xB4) : 0xF4;
         int top = light ? 0xFFFBF8F4 : BuddyTheme.blend(BASE, accent, 0.07f);

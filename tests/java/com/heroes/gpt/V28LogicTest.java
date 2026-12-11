@@ -275,7 +275,8 @@ public class V28LogicTest {
                 check(p.authUrl.startsWith("https://") && p.tokenUrl.startsWith("https://"), "https endpoints " + p.id);
             }
             if (!p.verify.isEmpty()) {
-                check(p.verify.startsWith("GET https://") || p.verify.startsWith("POST https://"), "verify of " + p.id);
+                check(p.verify.startsWith("GET https://") || p.verify.startsWith("POST https://")
+                        || p.verify.startsWith("GRAPHQL https://"), "verify of " + p.id);
             }
         }
         // RFC 7636 appendix B test vector

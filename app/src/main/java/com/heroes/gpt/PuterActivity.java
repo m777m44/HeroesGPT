@@ -75,6 +75,7 @@ public class PuterActivity extends Activity {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, MODELS);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);
+        ThemeWrapper.spinner(spinner);
         String requestedModel = getIntent().getStringExtra("model");
         if (requestedModel != null && !requestedModel.isEmpty()) {
             for (int i = 0; i < MODELS.length; i++) {

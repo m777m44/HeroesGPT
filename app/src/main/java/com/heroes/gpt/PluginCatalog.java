@@ -49,7 +49,10 @@ public final class PluginCatalog {
         public final String clientHelpUrl;
         /** Page where the user creates an access token. */
         public final String tokenHelpUrl;
-        /** "GET url" or "POST url" answering who the token belongs to; "" when there is none. */
+        /**
+         * "GET url" or "POST url" answering who the token belongs to; "" when there is none.
+         * v31: "GRAPHQL url query" for a service that only speaks GraphQL.
+         */
         public final String verify;
         /** Dot path of the display name inside the verify answer. */
         public final String userPath;
@@ -172,6 +175,12 @@ public final class PluginCatalog {
                     "GET https://api.render.com/v1/owners?limit=1", "0.owner.name",
                     "Static sites and web services built from a GitHub repository.",
                     "مواقع ثابتة وخدمات ويب تُبنى من مستودع GitHub."),
+            new Plugin("railway", "Railway", "🚂", 0xFF9B4DCA, FLOW_TOKEN, "", "", "",
+                    "https://railway.com/account/tokens",
+                    "https://railway.com/account/tokens",
+                    "GRAPHQL https://backboard.railway.com/graphql/v2 query { me { name email } }", "data.me.email",
+                    "Services built and hosted from a GitHub repository.",
+                    "خدمات تُبنى وتُستضاف من مستودع GitHub."),
             new Plugin("supabase", "Supabase", "⚡", 0xFF3ECF8E, FLOW_PKCE,
                     "https://api.supabase.com/v1/oauth/authorize", "https://api.supabase.com/v1/oauth/token",
                     "",
@@ -226,12 +235,13 @@ public final class PluginCatalog {
 
     /** Services with no sign-in page for third-party apps: an API key is the only way in. */
     public static boolean keyOnly(String id) {
-        return "cloudflare".equals(id) || "render".equals(id) || "elevenlabs".equals(id);
+        return "cloudflare".equals(id) || "render".equals(id) || "elevenlabs".equals(id) || "railway".equals(id);
     }
 
     /** Services the assistant can publish a project to. */
     public static boolean isDeployTarget(String id) {
-        return "netlify".equals(id) || "cloudflare".equals(id) || "render".equals(id) || "supabase".equals(id);
+        return "netlify".equals(id) || "cloudflare".equals(id) || "render".equals(id) || "supabase".equals(id)
+                || "railway".equals(id);
     }
 
     /** Root of a service's REST API, "" for an unknown service. */
@@ -254,6 +264,8 @@ public final class PluginCatalog {
             case "netlify": return "https://api.netlify.com/api/v1";
             case "cloudflare": return "https://api.cloudflare.com/client/v4";
             case "render": return "https://api.render.com/v1";
+            // GraphQL: every call is POST /v2 with {"query": …}.
+            case "railway": return "https://backboard.railway.com/graphql";
             case "supabase": return "https://api.supabase.com/v1";
             case "elevenlabs": return "https://api.elevenlabs.io/v1";
             default: return "";
@@ -382,7 +394,7 @@ public final class PluginCatalog {
         sb.append("&state=").append(enc(state));
         sb.append("&code_challenge=").append(enc(challenge));
         sb.append("&code_challenge_method=S256");
-        if (p.authUrl.contains("accounts.google.com")) sb.append("&access_type=offline&prompt=consent");
+        if (p.authUrl.contains("accounts.google.com")) sb.append("&access_type=offline&prompt=select_account%20consent");
         if (p.authUrl.contains("dropbox.com")) sb.append("&token_access_type=offline");
         return sb.toString();
     }

@@ -214,6 +214,39 @@ final class ThemeWrapper {
         } catch (Throwable ignored) { }
     }
 
+    /**
+     * v31: glass look for the drop-down list of a {@link android.widget.Spinner}: the panel as
+     * the popup's background and rows in the theme's text colour. Call after the adapter is set.
+     */
+    static void spinner(final android.widget.Spinner sp) {
+        if (sp == null) return;
+        try {
+            final Context c = sp.getContext();
+            sp.setPopupBackgroundDrawable(Glass.panelDense(c, BuddyTheme.dp(c, 16)));
+            final android.widget.SpinnerAdapter inner = sp.getAdapter();
+            if (!(inner instanceof android.widget.BaseAdapter)) return;
+            final int text = BuddyTheme.text(c);
+            sp.setAdapter(new android.widget.BaseAdapter() {
+                @Override public int getCount() { return inner.getCount(); }
+                @Override public Object getItem(int position) { return inner.getItem(position); }
+                @Override public long getItemId(int position) { return inner.getItemId(position); }
+                @Override public View getView(int position, View convertView, ViewGroup parent) {
+                    return inner.getView(position, convertView, parent);
+                }
+                @Override public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                    View row = inner.getDropDownView(position, convertView, parent);
+                    if (row instanceof TextView) {
+                        ((TextView) row).setTextColor(text);
+                        ((TextView) row).setTypeface(BuddyTheme.sans(c));
+                    }
+                    return row;
+                }
+            });
+        } catch (Throwable ignored) {
+            // The plain drop-down still works.
+        }
+    }
+
     private static void enter(View v, Context c) {
         if (!ValueAnimator.areAnimatorsEnabled()) return;
         v.setAlpha(0f);

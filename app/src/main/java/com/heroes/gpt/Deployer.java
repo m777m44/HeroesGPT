@@ -18,11 +18,11 @@ public final class Deployer {
 
     private Deployer() { }
 
-    public static final String[] TARGETS = {"netlify", "cloudflare", "render", "supabase"};
+    public static final String[] TARGETS = {"netlify", "cloudflare", "railway", "render", "supabase"};
 
     /** What to publish. Unused fields stay empty. */
     public static final class Job {
-        /** netlify, cloudflare, render or supabase. */
+        /** netlify, cloudflare, railway, render or supabase. */
         public String target = "";
         /** Site, Worker or service name. */
         public String name = "";
@@ -30,7 +30,7 @@ public final class Deployer {
         public final Map<String, byte[]> files = new LinkedHashMap<>();
         /** Cloudflare: "site" (default), "worker" (files hold one module), "pages" or "r2". */
         public String mode = "";
-        /** Render: https address of the Git repository, its branch and settings. */
+        /** Render and Railway: https address of the Git repository and its branch; Render also uses the settings. */
         public String repoUrl = "", branch = "", kind = "static", buildCommand = "", publishPath = ".",
                 runtime = "node", startCommand = "";
         /** Supabase: project ref (may be empty when the account has one project), SQL and/or one function. */
@@ -62,6 +62,9 @@ public final class Deployer {
             case "render":
                 return arabic ? "إنشاء/تحديث خدمة Render «" + name + "» من المستودع " + job.repoUrl + "."
                         : "Create or redeploy the Render service \"" + name + "\" from " + job.repoUrl + ".";
+            case "railway":
+                return arabic ? "إنشاء/تحديث خدمة Railway «" + name + "» من المستودع " + job.repoUrl + "."
+                        : "Create or redeploy the Railway service \"" + name + "\" from " + job.repoUrl + ".";
             case "supabase":
                 StringBuilder sb = new StringBuilder(arabic ? "Supabase: " : "Supabase: ");
                 if (!job.sql.trim().isEmpty()) sb.append(arabic ? "تنفيذ SQL (" + job.sql.length() + " حرف) " : "run SQL (" + job.sql.length() + " characters) ");
@@ -80,7 +83,7 @@ public final class Deployer {
     public static DeployApi.Result deploy(Context c, Job job, DeployApi.Progress p) throws Exception {
         String target = job.target == null ? "" : job.target.trim().toLowerCase(java.util.Locale.ROOT);
         if (!PluginCatalog.isDeployTarget(target)) {
-            throw new DeployApi.DeployException("Unknown deploy target \"" + target + "\". Use netlify, cloudflare, render or supabase.", 0);
+            throw new DeployApi.DeployException("Unknown deploy target \"" + target + "\". Use netlify, cloudflare, railway, render or supabase.", 0);
         }
         String token = OAuthClient.token(c, target);
         if (token.isEmpty()) {
@@ -138,6 +141,8 @@ public final class Deployer {
             case "render":
                 return DeployApi.renderDeploy(token, name, job.repoUrl, job.branch, job.kind, job.buildCommand,
                         job.publishPath, job.runtime, job.startCommand, p);
+            case "railway":
+                return DeployApi.railwayDeploy(token, name, job.repoUrl, job.branch, p);
             case "supabase": {
                 String ref = DeployApi.supabaseRef(token, job.projectRef);
                 DeployApi.Result out = new DeployApi.Result();

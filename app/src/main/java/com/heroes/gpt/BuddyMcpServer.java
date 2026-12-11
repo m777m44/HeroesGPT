@@ -155,7 +155,7 @@ public final class BuddyMcpServer {
                 JSONObject h = new JSONObject()
                         .put("ok", true)
                         .put("server", "heroesgpt-buddy-mcp")
-                        .put("version", "30.0.0")
+                        .put("version", "31.0.0")
                         .put("protocol", PROTOCOL)
                         .put("bind", "127.0.0.1:" + PORT)
                         .put("accessibility", BuddyAccessibilityService.isConnected())
@@ -211,7 +211,7 @@ public final class BuddyMcpServer {
                             .put("capabilities", new JSONObject().put("tools", new JSONObject()))
                             .put("serverInfo", new JSONObject()
                                     .put("name", "heroesgpt-buddy")
-                                    .put("version", "30.0.0")));
+                                    .put("version", "31.0.0")));
                     break;
                 case "ping":
                     resp.put("result", new JSONObject());

@@ -21,6 +21,7 @@ import java.util.zip.ZipOutputStream;
  *   <li><b>Cloudflare</b>: a Worker script, a static site served by a Worker, a Pages project,
  *       R2 buckets and objects.</li>
  *   <li><b>Render</b>: a static site or web service built from a GitHub repository.</li>
+ *   <li><b>Railway</b>: a service built from a GitHub repository, with a public address.</li>
  *   <li><b>Supabase</b>: projects, SQL, Edge Functions.</li>
  * </ul>
  * Every method speaks the service's public REST API with the token the user connected. Plain
@@ -35,6 +36,7 @@ public final class DeployApi {
     static volatile String CLOUDFLARE = "https://api.cloudflare.com/client/v4";
     static volatile String RENDER = "https://api.render.com/v1";
     static volatile String SUPABASE = "https://api.supabase.com/v1";
+    static volatile String RAILWAY = "https://backboard.railway.com/graphql/v2";
     /** Pause between status polls, in milliseconds. */
     static volatile long POLL_MS = 3000;
 
@@ -609,6 +611,238 @@ public final class DeployApi {
         out.url = url == null ? "" : url;
         out.state = state;
         if (!"live".equals(state)) out.detail = "Render is still building; the address works once the deploy is live.";
+        return out;
+    }
+
+    // ------------------------------------------------------------------ Railway
+
+    /** "owner/repo" from a GitHub address or from "owner/repo" itself; "" when it is neither. */
+    public static String githubSlug(String repo) {
+        String r = repo == null ? "" : repo.trim();
+        if (r.startsWith("https://github.com/")) r = r.substring("https://github.com/".length());
+        else if (r.startsWith("http://github.com/")) r = r.substring("http://github.com/".length());
+        else if (r.contains("://") || r.startsWith("git@")) return "";
+        if (r.endsWith(".git")) r = r.substring(0, r.length() - 4);
+        while (r.endsWith("/")) r = r.substring(0, r.length() - 1);
+        return r.matches("[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}") ? r : "";
+    }
+
+    /**
+     * Asks a GraphQL-only service who a token belongs to. Such a service answers HTTP 200 with
+     * an {@code errors} list when it refuses the token, so both are checked.
+     *
+     * @param headers  the request headers, including the one that carries the token
+     * @param userPath dot path of the account name in the answer, for example {@code data.me.email}
+     * @return the account name, or "connected" when the answer has none
+     * @throws DeployException with a message for the user when the token is refused
+     */
+    public static String graphqlWho(String endpoint, String query, Map<String, String> headers, String userPath)
+            throws IOException, DeployException {
+        HttpKit.Response r = HttpKit.json("POST", endpoint, headers, MiniJson.write(MiniJson.object("query", query)));
+        if (r.code == 401 || r.code == 403) {
+            throw new DeployException("The service rejected this token (HTTP " + r.code + ").", r.code);
+        }
+        if (!r.ok()) throw new DeployException("The service answered HTTP " + r.code + ".", r.code);
+        Map<String, Object> o = MiniJson.parseObject(r.body());
+        if (o == null) throw new DeployException("The service sent an answer that could not be read.", r.code);
+        List<Object> errors = MiniJson.arr(o, "errors");
+        if (errors != null && !errors.isEmpty()) {
+            String why = MiniJson.str(MiniJson.asObject(errors.get(0)), "message", "unknown");
+            throw new DeployException("The service rejected this token: " + why, 401);
+        }
+        Object v = MiniJson.path(o, userPath);
+        return v == null || String.valueOf(v).isEmpty() ? "connected" : String.valueOf(v);
+    }
+
+    /**
+     * One GraphQL call to Railway. The service answers HTTP 200 with an {@code errors} list when
+     * it refuses a request, so both are checked.
+     *
+     * @return the {@code data} object, never null
+     */
+    static Map<String, Object> railwayCall(String token, String query, Map<String, Object> variables, String what)
+            throws IOException, DeployException {
+        Map<String, Object> body = MiniJson.object("query", query,
+                "variables", variables == null ? new LinkedHashMap<String, Object>() : variables);
+        HttpKit.Response r = HttpKit.json("POST", RAILWAY, bearer(token), MiniJson.write(body));
+        if (!r.ok()) throw fail(what, r);
+        Map<String, Object> o = object(r);
+        List<Object> errors = MiniJson.arr(o, "errors");
+        if (errors != null && !errors.isEmpty()) {
+            String why = MiniJson.str(MiniJson.asObject(errors.get(0)), "message", "unknown error");
+            boolean refused = why.toLowerCase(Locale.US).contains("not authorized")
+                    || why.toLowerCase(Locale.US).contains("unauthorized");
+            throw new DeployException(what + ": " + why + (refused
+                    ? " — the token was refused. Railway needs an account token (created with no workspace selected)."
+                    : ""), refused ? 401 : 0);
+        }
+        Map<String, Object> data = MiniJson.obj(o, "data");
+        return data == null ? new LinkedHashMap<String, Object>() : data;
+    }
+
+    private static List<Map<String, Object>> edges(Map<String, Object> holder, String key) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        List<Object> list = MiniJson.arr(MiniJson.obj(holder, key), "edges");
+        if (list == null) return out;
+        for (Object e : list) {
+            Map<String, Object> node = MiniJson.obj(MiniJson.asObject(e), "node");
+            if (node != null) out.add(node);
+        }
+        return out;
+    }
+
+    /**
+     * Publishes a GitHub repository on Railway: a project and a service with this name are
+     * reused when they exist and created otherwise, a public address is asked for, and the
+     * deployment is followed until Railway reports its end.
+     *
+     * The Railway account must be allowed to read the repository (Railway's GitHub app).
+     *
+     * @param repo "owner/repo" or its https address on GitHub
+     */
+    public static Result railwayDeploy(String token, String serviceName, String repo, String branch, Progress p)
+            throws IOException, DeployException {
+        String slug = githubSlug(repo);
+        if (slug.isEmpty()) {
+            throw new DeployException("Railway builds from a GitHub repository. Push the project to GitHub first "
+                    + "and give it as owner/repo or its https address.", 0);
+        }
+        String name = safeName(serviceName);
+        String useBranch = branch == null || branch.trim().isEmpty() ? "main" : branch.trim();
+
+        say(p, "Railway: looking for the project " + name);
+        Map<String, Object> data = railwayCall(token,
+                "query { projects { edges { node { id name"
+                        + " environments { edges { node { id name } } }"
+                        + " services { edges { node { id name } } } } } } }",
+                null, "Railway could not list the projects");
+        String projectId = "";
+        Map<String, Object> project = null;
+        for (Map<String, Object> node : edges(data, "projects")) {
+            if (name.equals(MiniJson.str(node, "name"))) {
+                project = node;
+                projectId = MiniJson.str(node, "id");
+            }
+        }
+        if (project == null) {
+            say(p, "Railway: creating the project");
+            Map<String, Object> input = MiniJson.object("name", name);
+            try {
+                // Accounts with workspaces must name one; older accounts have none.
+                Map<String, Object> me = MiniJson.obj(railwayCall(token, "query { me { workspaces { id name } } }",
+                        null, "Railway workspaces"), "me");
+                List<Object> spaces = MiniJson.arr(me, "workspaces");
+                if (spaces != null && !spaces.isEmpty()) {
+                    String ws = MiniJson.str(MiniJson.asObject(spaces.get(0)), "id");
+                    if (!ws.isEmpty()) input.put("workspaceId", ws);
+                }
+            } catch (DeployException e) {
+                if (e.code == 401) throw e;
+            }
+            data = railwayCall(token,
+                    "mutation($input: ProjectCreateInput!) { projectCreate(input: $input) { id name"
+                            + " environments { edges { node { id name } } } } }",
+                    MiniJson.object("input", input), "Railway could not create the project");
+            project = MiniJson.obj(data, "projectCreate");
+            projectId = MiniJson.str(project, "id");
+            if (projectId.isEmpty()) throw new DeployException("Railway answered without a project id.", 0);
+        }
+
+        String environmentId = "";
+        for (Map<String, Object> env : edges(project, "environments")) {
+            String id = MiniJson.str(env, "id");
+            if (environmentId.isEmpty()) environmentId = id;
+            if ("production".equals(MiniJson.str(env, "name"))) environmentId = id;
+        }
+        if (environmentId.isEmpty()) throw new DeployException("The Railway project has no environment.", 0);
+
+        String serviceId = "";
+        for (Map<String, Object> svc : edges(project, "services")) {
+            if (name.equals(MiniJson.str(svc, "name"))) serviceId = MiniJson.str(svc, "id");
+        }
+        if (serviceId.isEmpty()) {
+            say(p, "Railway: creating the service from " + slug);
+            data = railwayCall(token,
+                    "mutation($input: ServiceCreateInput!) { serviceCreate(input: $input) { id name } }",
+                    MiniJson.object("input", MiniJson.object(
+                            "projectId", projectId,
+                            "name", name,
+                            "branch", useBranch,
+                            "source", MiniJson.object("repo", slug))),
+                    "Railway could not create the service");
+            serviceId = MiniJson.str(MiniJson.obj(data, "serviceCreate"), "id");
+            if (serviceId.isEmpty()) throw new DeployException("Railway answered without a service id.", 0);
+        } else {
+            say(p, "Railway: starting a new deploy");
+            Map<String, Object> ids = MiniJson.object("s", serviceId, "e", environmentId);
+            try {
+                railwayCall(token,
+                        "mutation($s: String!, $e: String!) { serviceInstanceDeployV2(serviceId: $s, environmentId: $e) }",
+                        ids, "Railway could not start the deploy");
+            } catch (DeployException first) {
+                if (first.code == 401) throw first;
+                // The other entry point of the same schema: build the newest commit of the branch.
+                railwayCall(token,
+                        "mutation($s: String!, $e: String!) { serviceInstanceDeploy(serviceId: $s, environmentId: $e, latestCommit: true) }",
+                        ids, "Railway could not start the deploy");
+            }
+        }
+
+        String domain = "";
+        String domainNote = "";
+        try {
+            data = railwayCall(token,
+                    "mutation($input: ServiceDomainCreateInput!) { serviceDomainCreate(input: $input) { domain } }",
+                    MiniJson.object("input", MiniJson.object("serviceId", serviceId, "environmentId", environmentId)),
+                    "Railway could not create the address");
+            domain = MiniJson.str(MiniJson.obj(data, "serviceDomainCreate"), "domain");
+        } catch (DeployException e) {
+            if (e.code == 401) throw e;
+            // The service already has an address: read it.
+            try {
+                data = railwayCall(token,
+                        "query($p: String!, $e: String!, $s: String!) { domains(projectId: $p, environmentId: $e, serviceId: $s)"
+                                + " { serviceDomains { domain } } }",
+                        MiniJson.object("p", projectId, "e", environmentId, "s", serviceId), "Railway address");
+                List<Object> list = MiniJson.arr(MiniJson.obj(data, "domains"), "serviceDomains");
+                if (list != null && !list.isEmpty()) domain = MiniJson.str(MiniJson.asObject(list.get(0)), "domain");
+            } catch (DeployException ignored) {
+                domainNote = "No public address yet: add one under the service's Settings → Networking on Railway.";
+            }
+        }
+
+        String state = "queued";
+        Map<String, Object> filter = MiniJson.object("input", MiniJson.object(
+                "projectId", projectId, "serviceId", serviceId, "environmentId", environmentId));
+        for (int i = 0; i < 80; i++) {
+            Map<String, Object> d;
+            try {
+                d = railwayCall(token,
+                        "query($input: DeploymentListInput!) { deployments(first: 1, input: $input)"
+                                + " { edges { node { id status staticUrl } } } }",
+                        filter, "Railway deployment status");
+            } catch (DeployException e) {
+                if (e.code == 401) throw e;
+                break;
+            }
+            List<Map<String, Object>> list = edges(d, "deployments");
+            if (!list.isEmpty()) {
+                state = MiniJson.str(list.get(0), "status", state).toLowerCase(Locale.US);
+                if (domain.isEmpty()) domain = MiniJson.str(list.get(0), "staticUrl");
+            }
+            say(p, "Railway: " + state);
+            if (isFinal(state, "success", "failed", "crashed", "removed", "skipped", "sleeping")) break;
+            pause();
+        }
+        if ("failed".equals(state) || "crashed".equals(state)) {
+            throw new DeployException("Railway reported " + state + " for this deploy. Open the service's "
+                    + "build logs on Railway for the reason.", 0);
+        }
+        Result out = new Result();
+        out.id = serviceId;
+        out.state = state;
+        if (!domain.isEmpty()) out.url = domain.startsWith("http") ? domain : "https://" + domain;
+        out.detail = domainNote;
         return out;
     }
 

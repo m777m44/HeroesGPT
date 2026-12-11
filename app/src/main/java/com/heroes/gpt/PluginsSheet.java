@@ -389,6 +389,14 @@ public final class PluginsSheet {
                             + "you create on its own page. The page opens in a secure browser tab.",
                     p.name + " لا يوفّر صفحة دخول لتطبيقات الطرف الثالث، لذلك يُربط بمفتاح API "
                             + "تنشئه في صفحته. تُفتح الصفحة في تبويب متصفح آمن.")));
+            if ("railway".equals(p.id)) {
+                box.addView(note(act, AppLocale.t(act,
+                        "Create an account token: on Railway's token page leave the workspace choice empty. "
+                                + "Railway must also be allowed to read your GitHub repositories (its GitHub app), "
+                                + "because it builds from a repository.",
+                        "أنشئ رمز حساب (Account token): في صفحة الرموز لدى Railway اترك خانة مساحة العمل فارغة. "
+                                + "ويجب السماح لـ Railway بقراءة مستودعاتك على GitHub (تطبيق Railway على GitHub) لأنه يبني من مستودع.")));
+            }
         } else if (!p.oauth()) {
             box.addView(note(act, AppLocale.t(act,
                     p.name + " accepts only https redirect addresses, which a phone app cannot receive, "

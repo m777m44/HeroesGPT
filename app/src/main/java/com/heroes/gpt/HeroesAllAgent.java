@@ -350,7 +350,7 @@ public final class HeroesAllAgent {
                     .append("- sketchware_generate(name,package,description,buttons), android_project_generate(name,package,description,java), html5_app_generate(name,html), install_apk(path)\n")
                     .append("- phone_shell(command)\n")
                     .append("- services(), service_api(service,method,path,body): call a connected service's REST API with the user's sign-in (GET is free; writes ask the user)\n")
-                    .append("- deploy(target,name,files|html|repo|sql|function+source): publish to netlify, cloudflare, render or supabase after the user approves\n")
+                    .append("- deploy(target,name,files|html|repo|sql|function+source): publish to netlify, cloudflare, railway, render or supabase after the user approves\n")
                     .append("- app_icon(name,description), project_review(files), safe_shell(command): read-only commands run at once, others ask the user\n")
                     .append("- custom_create(name,description,wraps,preset), custom_list(), custom_remove(name): define your own shortcut tools, then call them by name\n")
                     .append("- mcp_add(name,url,token), mcp_list(), mcp_tools(server), mcp_call(server,tool,arguments), mcp_remove(name)\n")

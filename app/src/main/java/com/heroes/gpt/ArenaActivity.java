@@ -47,6 +47,9 @@ public class ArenaActivity extends Activity {
         ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names);
         left.setAdapter(ad);
         right.setAdapter(usable.size() > 1 ? new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names.subList(1, names.size())) : ad);
+        // v31: the drop-down lists are glass panels like every other popup.
+        ThemeWrapper.spinner(left);
+        ThemeWrapper.spinner(right);
         right.setSelection(usable.size() > 1 ? 0 : 0);
 
         goBtn.setOnClickListener(v -> {
