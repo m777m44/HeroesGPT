@@ -1,0 +1,6 @@
+doh_cloudflare=true
+doh_google=true
+udp_cloudflare=true
+by_address_http=200 server=github.com
+wrong_address_refused=true (SSLHandshakeException)
+play_services=false
