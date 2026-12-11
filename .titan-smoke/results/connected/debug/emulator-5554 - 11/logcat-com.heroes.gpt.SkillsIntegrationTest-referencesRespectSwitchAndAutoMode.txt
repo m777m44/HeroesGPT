@@ -1,4 +1,2 @@
-12-11 23:03:25.164  2407  2428 I TestRunner: started: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
-12-11 23:03:25.187   515  1017 D WifiNl80211Manager: Scan result ready event
-12-11 23:03:25.187   515  1017 D WifiNative: Scan result ready event
-12-11 23:03:25.244  2407  2428 I TestRunner: finished: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
+12-11 23:19:20.562  2431  2452 I TestRunner: started: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
+12-11 23:19:20.611  2431  2452 I TestRunner: finished: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
