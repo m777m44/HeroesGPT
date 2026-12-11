@@ -227,7 +227,7 @@ public final class NadirCloudBridge {
         payload.put("inputs", inputs);
 
         String url = "https://api.github.com/repos/" + repo + "/actions/workflows/nadir-agent.yml/dispatches";
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection c = NetRoute.open(new URL(url));
         c.setRequestMethod("POST");
         c.setConnectTimeout(15000);
         c.setReadTimeout(25000);
@@ -275,7 +275,7 @@ public final class NadirCloudBridge {
     private static String ghGet(String token, String url) throws Exception {
         String cur = url;
         for (int hop = 0; hop < 5; hop++) {
-            HttpURLConnection c = (HttpURLConnection) new URL(cur).openConnection();
+            HttpURLConnection c = NetRoute.open(new URL(cur));
             c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(15000);
             c.setReadTimeout(25000);

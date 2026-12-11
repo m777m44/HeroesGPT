@@ -6,8 +6,6 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.SystemClock;
 
-import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -66,10 +64,9 @@ final class NetworkPreflight {
         for (final String host : targets) {
             Thread lookup = new Thread(() -> {
                 try {
-                    InetAddress.getAllByName(host);
-                    outcome.put(host, Boolean.TRUE);
-                } catch (UnknownHostException unknown) {
-                    outcome.put(host, Boolean.FALSE);
+                    // v32: a host the phone's DNS cannot find still counts as reachable when a
+                    // public resolver finds it (the request is then sent to that address).
+                    outcome.put(host, DnsFallback.resolves(host) ? Boolean.TRUE : Boolean.FALSE);
                 } catch (Throwable ignored) {
                     // Unknown state: neither resolved nor definitely failed.
                 } finally {
@@ -110,7 +107,7 @@ final class NetworkPreflight {
     }
 
     /** Unknown states count as "online" so the check can never block a working device. */
-    private static boolean hasActiveNetwork(Context ctx) {
+    static boolean hasActiveNetwork(Context ctx) {
         try {
             if (ctx == null) return true;
             ConnectivityManager cm =

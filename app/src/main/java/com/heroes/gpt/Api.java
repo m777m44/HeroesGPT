@@ -487,7 +487,7 @@ public class Api {
         msgs.put(u);
         body.put("messages", msgs);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(url));
         ACTIVE_CONN.set(conn);
         attachConnection(conn);
         conn.setRequestMethod("POST");
@@ -580,7 +580,7 @@ public class Api {
         body.put("input", userContent == null ? "" : userContent);
         if (stream) body.put("stream", true);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(url));
         ACTIVE_CONN.set(conn);
         attachConnection(conn);
         conn.setRequestMethod("POST");
@@ -725,7 +725,7 @@ public class Api {
         if (system != null && !system.trim().isEmpty()) body.put("system", system.trim());
         if (stream) body.put("stream", true);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(base + "/v1/messages").openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(base + "/v1/messages"));
         ACTIVE_CONN.set(conn);
         attachConnection(conn);
         conn.setRequestMethod("POST");
@@ -830,7 +830,7 @@ public class Api {
         while (url.endsWith("/")) url = url.substring(0, url.length() - 1);
         url += "?prompt=" + java.net.URLEncoder.encode(prompt, "UTF-8");
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(url));
         ACTIVE_CONN.set(conn);
         attachConnection(conn);
         conn.setRequestMethod("GET");

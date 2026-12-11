@@ -293,8 +293,8 @@ public class Github {
     /** End of a job log. The API redirects to a signed URL that must be read without the token. */
     private static String jobLogTail(String token, String repo, long jobId, int maxChars) {
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(API + "/repos/" + repo
-                    + "/actions/jobs/" + jobId + "/logs").openConnection();
+            HttpURLConnection c = NetRoute.open(new URL(API + "/repos/" + repo
+                    + "/actions/jobs/" + jobId + "/logs"));
             c.setConnectTimeout(15000);
             c.setReadTimeout(30000);
             c.setInstanceFollowRedirects(false);
@@ -304,7 +304,7 @@ public class Github {
             String body = code < 300 ? readStream(c.getInputStream()) : "";
             c.disconnect();
             if (code >= 300 && code < 400 && location != null && !location.isEmpty()) {
-                HttpURLConnection d = (HttpURLConnection) new URL(location).openConnection();
+                HttpURLConnection d = NetRoute.open(new URL(location));
                 d.setConnectTimeout(15000);
                 d.setReadTimeout(45000);
                 d.setRequestProperty("User-Agent", "HeroesGPT (Android)");
@@ -594,7 +594,7 @@ public class Github {
     }
 
     private static HttpEntity getRaw(String path, String token) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(API + path).openConnection();
+        HttpURLConnection c = NetRoute.open(new URL(API + path));
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
         req(token, c);
@@ -642,7 +642,7 @@ public class Github {
 
     private static HttpEntity httpEntity(String method, String path, String token, String body)
             throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(API + path).openConnection();
+        HttpURLConnection c = NetRoute.open(new URL(API + path));
         try {
             c.setRequestMethod(method);
         } catch (java.net.ProtocolException unsupported) {

@@ -545,7 +545,7 @@ public final class UniversalRunner {
             }
             byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
 
-            conn = (HttpURLConnection) new URL(WANDBOX_COMPILE).openConnection();
+            conn = NetRoute.open(new URL(WANDBOX_COMPILE));
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(30000);
@@ -635,7 +635,7 @@ public final class UniversalRunner {
         if (cachedWandboxCompilers != null && (System.currentTimeMillis() - cacheTimestamp) < 3600_000L) return;
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(WANDBOX_LIST).openConnection();
+            conn = NetRoute.open(new URL(WANDBOX_LIST));
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(12000);
             conn.setRequestProperty("User-Agent", "HEROESGPT/15.0");

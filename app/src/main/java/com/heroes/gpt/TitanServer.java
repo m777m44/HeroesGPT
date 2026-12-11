@@ -1195,7 +1195,7 @@ final class TitanServer {
             if (base.endsWith("/v1")) base = base.substring(0, base.length() - 3);
             url = base + "/v1/models?limit=100";
         } else url = base + "/models";
-        conn = (HttpURLConnection) new URL(url).openConnection();
+        conn = NetRoute.open(new URL(url));
         conn.setConnectTimeout(15000);
         conn.setReadTimeout(20000);
         conn.setRequestProperty("Accept", "application/json");
@@ -1377,7 +1377,7 @@ final class TitanServer {
                 .put("messages", new JSONArray().put(new JSONObject()
                         .put("role", "user").put("content", content)));
         if (system != null && !system.trim().isEmpty()) body.put("system", system.trim());
-        HttpURLConnection conn = (HttpURLConnection) new URL(base + "/v1/messages").openConnection();
+        HttpURLConnection conn = NetRoute.open(new URL(base + "/v1/messages"));
         Api.attachConnection(conn);
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(30000);
@@ -2250,7 +2250,7 @@ final class TitanServer {
     private JSONObject listGguf(String repo) throws Exception {
         if (repo == null || !repo.matches("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")) throw new ApiError("Bad repo");
         URL url = new URL("https://huggingface.co/api/models/" + repo + "?blobs=true");
-        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        HttpURLConnection conn = NetRoute.open(url);
         conn.setConnectTimeout(15000);
         conn.setReadTimeout(25000);
         conn.setRequestProperty("Accept", "application/json");
@@ -2314,7 +2314,7 @@ final class TitanServer {
             HttpURLConnection conn = null;
             try {
                 String url = "https://huggingface.co/" + repo + "/resolve/main/" + file;
-                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn = NetRoute.open(new URL(url));
                 conn.setInstanceFollowRedirects(true);
                 conn.setConnectTimeout(20000);
                 conn.setReadTimeout(60000);

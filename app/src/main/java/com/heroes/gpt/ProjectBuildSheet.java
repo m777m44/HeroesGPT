@@ -692,7 +692,7 @@ public final class ProjectBuildSheet {
                 String curUrl = ra.apkUrl;
                 java.net.HttpURLConnection conn = null;
                 for (int hop = 0; hop < 6; hop++) {
-                    conn = (java.net.HttpURLConnection) new java.net.URL(curUrl).openConnection();
+                    conn = NetRoute.open(new java.net.URL(curUrl));
                     conn.setInstanceFollowRedirects(false);
                     conn.setConnectTimeout(20000);
                     conn.setReadTimeout(60000);

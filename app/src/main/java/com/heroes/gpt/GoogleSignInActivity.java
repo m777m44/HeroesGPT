@@ -1,0 +1,172 @@
+package com.heroes.gpt;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.PendingIntent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.Toast;
+
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+
+/**
+ * v32: one-tap Google sign-in for Google Drive, Gmail and Google Calendar.
+ *
+ * A see-through screen that asks Google Play services for access to one service. Android shows
+ * the Google accounts on the phone and a consent sheet; the app never sees a password and has no
+ * client ID field. The token is stored through {@link OAuthClient#saveToken} (encrypted since
+ * v31) and the Plugins list is refreshed.
+ */
+public final class GoogleSignInActivity extends Activity {
+    static final String EXTRA_PLUGIN = "plugin";
+    private static final int REQUEST_CONSENT = 7401;
+    private static final String STATE_ASKED = "asked";
+
+    private PluginCatalog.Plugin plugin;
+    private boolean asked;
+
+    static void start(Activity from, String pluginId) {
+        from.startActivity(new Intent(from, GoogleSignInActivity.class).putExtra(EXTRA_PLUGIN, pluginId));
+    }
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        plugin = PluginCatalog.byId(getIntent() == null ? null : getIntent().getStringExtra(EXTRA_PLUGIN));
+        if (plugin == null || !PluginCatalog.isGoogle(plugin.id)) {
+            finish();
+            return;
+        }
+        asked = state != null && state.getBoolean(STATE_ASKED, false);
+        // After a rotation the consent sheet is still open; its answer comes to onActivityResult.
+        if (!asked) begin();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean(STATE_ASKED, asked);
+    }
+
+    private void begin() {
+        asked = true;
+        if (!GoogleAuth.playServicesAvailable(this)) {
+            fail(GoogleSignInText.Kind.NO_PLAY_SERVICES, GoogleSignInText.API_NOT_CONNECTED);
+            return;
+        }
+        try {
+            Identity.getAuthorizationClient(this).authorize(GoogleAuth.request(plugin))
+                    .addOnSuccessListener(this::onAuthorized)
+                    .addOnFailureListener(this::onFailed);
+        } catch (Throwable t) {
+            onFailed(t);
+        }
+    }
+
+    private void onAuthorized(AuthorizationResult result) {
+        if (isFinishing()) return;
+        try {
+            if (result != null && result.hasResolution()) {
+                // The account list and the consent sheet, drawn by Android.
+                PendingIntent consent = result.getPendingIntent();
+                if (consent == null) {
+                    fail(GoogleSignInText.Kind.OTHER, -1);
+                    return;
+                }
+                startIntentSenderForResult(consent.getIntentSender(), REQUEST_CONSENT, null, 0, 0, 0, null);
+                return;
+            }
+            finishWith(result == null ? null : result.getAccessToken());
+        } catch (Throwable t) {
+            onFailed(t);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_CONSENT) return;
+        if (plugin == null) {
+            finish();
+            return;
+        }
+        try {
+            AuthorizationResult result = Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
+            finishWith(result == null ? null : result.getAccessToken());
+        } catch (Throwable t) {
+            if (resultCode != RESULT_OK && GoogleAuth.statusOf(t) < 0) {
+                fail(GoogleSignInText.Kind.CANCELLED, GoogleSignInText.CANCELED);
+            } else {
+                onFailed(t);
+            }
+        }
+    }
+
+    private void onFailed(Throwable t) {
+        int status = GoogleAuth.statusOf(t);
+        fail(GoogleSignInText.kind(status), status);
+    }
+
+    private void finishWith(final String token) {
+        if (token == null || token.isEmpty()) {
+            fail(GoogleSignInText.Kind.OTHER, -1);
+            return;
+        }
+        final Context app = getApplicationContext();
+        final PluginCatalog.Plugin p = plugin;
+        new Thread(() -> {
+            String user;
+            try {
+                user = OAuthClient.verify(p, token);
+            } catch (Exception e) {
+                // The account name is for display only; the token came from Google itself.
+                user = "connected";
+            }
+            OAuthClient.saveNativeToken(app, p.id, token, user);
+            final String who = user;
+            runOnUiThread(() -> {
+                PluginsSheet.refreshOpenList();
+                Toast.makeText(app, AppLocale.t(app, p.name + " connected ✅", "تم ربط " + p.name + " ✅")
+                        + (who.isEmpty() || "connected".equals(who) ? "" : " · " + who), Toast.LENGTH_LONG).show();
+                finish();
+            });
+        }, "google-sign-in").start();
+    }
+
+    private void fail(GoogleSignInText.Kind kind, int status) {
+        if (isFinishing() || isDestroyed()) return;
+        boolean ar = AppLocale.isArabic(this);
+        if (kind == GoogleSignInText.Kind.CANCELLED) {
+            Toast.makeText(getApplicationContext(),
+                    GoogleSignInText.message(kind, status, plugin.name, ar, getPackageName(), ""), Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+        final String sha1 = OAuthClient.signingSha1(this);
+        String text = GoogleSignInText.message(kind, status, plugin.name, ar, getPackageName(), sha1);
+        try {
+            AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(AppLocale.t(this, "Sign in with Google", "تسجيل الدخول عبر Google"))
+                    .setMessage(text)
+                    .setPositiveButton(AppLocale.t(this, "Close", "إغلاق"), (d, w) -> finish())
+                    .setOnCancelListener(d -> finish());
+            if (GoogleSignInText.showsRegistration(kind) && !sha1.isEmpty()) {
+                b.setNeutralButton(AppLocale.t(this, "Copy SHA-1", "نسخ SHA-1"), (d, w) -> {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("SHA-1", sha1));
+                    Toast.makeText(getApplicationContext(), AppLocale.t(this, "SHA-1 copied", "تم نسخ SHA-1"),
+                            Toast.LENGTH_SHORT).show();
+                    finish();
+                });
+            }
+            b.show();
+        } catch (Throwable t) {
+            Toast.makeText(getApplicationContext(), text, Toast.LENGTH_LONG).show();
+            finish();
+        }
+    }
+}

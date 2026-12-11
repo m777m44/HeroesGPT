@@ -205,3 +205,17 @@ The Chrome Custom Tabs sign-in uses the AndroidX Browser library
 
 The encrypted storage of tokens (`SecretCodec.java`, `SecretStore.java`) uses only the
 AES-GCM cipher and the AndroidKeyStore provider that ship with the platform.
+
+## Libraries added in v32
+
+- **Google Play services Auth** (`com.google.android.gms:play-services-auth`), distributed by
+  Google under the Android Software Development Kit License. Used for the "Sign in with
+  Google" button of Google Drive, Gmail and Google Calendar (the Identity authorization API).
+- **AndroidX WorkManager** (`androidx.work:work-runtime`), Apache License 2.0, © The Android
+  Open Source Project. Used for the job that runs when the connection returns.
+- **Kotlin standard library** (`org.jetbrains.kotlin:kotlin-stdlib`), Apache License 2.0,
+  © JetBrains s.r.o. A dependency of the two libraries above; the app itself is Java.
+
+The DNS fallback sends lookups to Cloudflare (`1.1.1.1`, `1.0.0.1`) and Google (`8.8.8.8`,
+`8.8.4.4`) public resolvers, only when the phone's own resolver fails. No code of theirs is
+included.

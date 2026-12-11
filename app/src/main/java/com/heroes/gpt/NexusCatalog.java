@@ -848,7 +848,7 @@ public final class NexusCatalog {
     }
 
     private static String get(String url, String ua) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection c = NetRoute.open(new URL(url));
         c.setConnectTimeout(15000);
         c.setReadTimeout(25000);
         c.setRequestProperty("User-Agent", ua);

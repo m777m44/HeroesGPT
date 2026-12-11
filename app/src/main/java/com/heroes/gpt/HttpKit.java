@@ -68,7 +68,7 @@ public final class HttpKit {
         String m = method == null ? "GET" : method.toUpperCase(Locale.US);
         String current = url;
         for (int hop = 0; hop < 5; hop++) {
-            HttpURLConnection con = (HttpURLConnection) new URL(current).openConnection();
+            HttpURLConnection con = NetRoute.open(new URL(current));
             try {
                 con.setConnectTimeout(connectMs);
                 con.setReadTimeout(readMs);

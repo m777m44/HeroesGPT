@@ -51,6 +51,46 @@ final class RelayPolicy {
     static final int DEGRADED_AFTER = 2;
     static final long DEGRADED_FIRST_BYTE_MS = 30_000L;
 
+    /**
+     * v32: a provider whose name could not be resolved, or that timed out, is tried again up to
+     * this many times before the relay moves on, with pauses of 1 s, 2 s and 4 s. A provider
+     * that fails all of them is set aside for the rest of the session. Once two providers in a
+     * row failed this way the network itself is suspect and the remaining providers get one
+     * attempt each, so a dead network is noticed quickly (the caller then waits for it).
+     */
+    static final int SAME_PROVIDER_RETRIES = 3;
+    static final long RETRY_BASE_MS = 1_000L;
+    /** "For the session": the list lives in memory, so it ends with the app process at the latest. */
+    static final long SESSION_BLOCK_MS = 12 * 60 * 60_000L;
+
+    /**
+     * v32: when a whole pass over the providers failed on the network (names not found, timeouts,
+     * broken connections), the pass is repeated after a pause instead of ending the task.
+     */
+    static final int NETWORK_ROUNDS = 3;
+
+    /** Pause before network round 1, 2, 3: 5 s, 15 s, 30 s. */
+    static long roundPauseMs(int round) {
+        return round <= 1 ? 5_000L : round == 2 ? 15_000L : 30_000L;
+    }
+
+    /**
+     * @param kind       the dominant failure of the pass that just ended
+     * @param roundsDone repeat passes already made
+     * @param optional   the call is an optional stage (it is skipped, never waited for)
+     */
+    static boolean shouldRepeatPass(NetworkFailure.Kind kind, int roundsDone, boolean optional) {
+        if (optional || roundsDone >= NETWORK_ROUNDS || kind == null) return false;
+        return kind == NetworkFailure.Kind.DNS || kind == NetworkFailure.Kind.TIMEOUT
+                || kind == NetworkFailure.Kind.CONNECTION || kind == NetworkFailure.Kind.OFFLINE;
+    }
+
+    /** 1 s, 2 s, 4 s. */
+    static long retryDelayMs(int retry) {
+        int shift = Math.max(0, Math.min(retry - 1, 6));
+        return RETRY_BASE_MS << shift;
+    }
+
     private RelayPolicy() {}
 
     static int attempts(int requested, int available) {
@@ -73,6 +113,10 @@ final class RelayPolicy {
         void failed(T candidate, String error);
         default void skipped(T candidate, String host) { }
         default void backoff(int pass, long waitMs) { }
+        /** v32: the same provider is about to be tried again after {@code waitMs}. */
+        default void retrying(T candidate, int retry, long waitMs) { }
+        /** v32: the provider failed every retry and is set aside for the session. */
+        default void blacklisted(T candidate, String host) { }
     }
 
     interface Sleeper { void sleep(long ms) throws InterruptedException; }
@@ -111,6 +155,10 @@ final class RelayPolicy {
         boolean limited;
         /** Every host that was tried failed DNS: the device resolver is the problem. */
         boolean deviceDns;
+        /** v32: attempts that repeated the same provider after a DNS failure or a timeout. */
+        int sameProviderRetries;
+        /** v32: hosts set aside for the session in this run. */
+        int blacklisted;
         NetworkFailure.Kind lastKind = NetworkFailure.Kind.UNKNOWN;
         final Map<NetworkFailure.Kind, Integer> kinds = new EnumMap<>(NetworkFailure.Kind.class);
 
@@ -149,6 +197,14 @@ final class RelayPolicy {
         private T previous;
         private boolean stopped;
         private int timeoutStreak;
+        /** v32: providers in a row whose name did not resolve. */
+        private int dnsStreak;
+        /** v32: hosts this run set aside for the session; forgiven when the whole network was down. */
+        private final Set<String> sessionBlocked = new HashSet<>();
+        /** v32: a host answered something (even an error): the network works. */
+        private boolean anyServerAnswered;
+        /** v32: candidates started in the first pass; the caller's cap counts these, not their retries. */
+        private int candidatesTried;
 
         Run(List<T> candidates, Options<T> opt, Attempt<T> attempt, Hooks<T> hooks) {
             this.candidates = candidates;
@@ -169,7 +225,7 @@ final class RelayPolicy {
             List<T> skipped = new ArrayList<>();
             for (T candidate : candidates) {
                 if (cancelled()) return stop();
-                if (result.attempted >= limit || (result.attempted > 0 && outOfBudget())) {
+                if (candidatesTried >= limit || (result.attempted > 0 && outOfBudget())) {
                     result.limited = true;
                     break;
                 }
@@ -180,7 +236,7 @@ final class RelayPolicy {
                     hooks.skipped(candidate, host);
                     continue;
                 }
-                if (tryOne(candidate, host) || stopped) return result;
+                if (tryWithRetries(candidate, host) || stopped) return result;
             }
 
             // Never report failure without a real attempt: if the blacklist covered
@@ -189,12 +245,13 @@ final class RelayPolicy {
                 Set<String> seen = new HashSet<>();
                 for (T candidate : skipped) {
                     if (cancelled()) return stop();
-                    if (result.attempted >= limit) break;
+                    if (candidatesTried >= limit) break;
                     String host = hostOf(candidate);
                     if (!seen.add(host)) continue;
                     opt.health.clear(host);
                     result.skipped--;
-                    if (tryOne(candidate, host) || stopped) return result;
+                    candidatesTried++;
+                    if (tryOne(candidate, host, false) || stopped) return result;
                 }
             }
 
@@ -218,18 +275,61 @@ final class RelayPolicy {
                 for (T candidate : round) {
                     if (cancelled()) return stop();
                     result.retries++;
-                    if (tryOne(candidate, hostOf(candidate)) || stopped) return result;
+                    if (tryOne(candidate, hostOf(candidate), false) || stopped) return result;
                 }
             }
 
             forgiveDeviceWideDns();
+            forgiveDeviceWideOutage();
             if (cancelled()) return stop();
             return result;
         }
 
+        /**
+         * v32: one provider with its retries. Optional stages (those with an attempt cap or a
+         * time limit) keep the single attempt: they are skipped rather than waited for.
+         *
+         * @return true when the candidate produced an answer
+         */
+        private boolean tryWithRetries(T candidate, String host) {
+            candidatesTried++;
+            if (tryOne(candidate, host, false)) return true;
+            if (stopped || opt.requested > 0 || opt.budgetMs > 0) return false;
+            for (int retry = 1; retry <= SAME_PROVIDER_RETRIES; retry++) {
+                NetworkFailure.Kind kind = result.lastKind;
+                if (kind != NetworkFailure.Kind.DNS && kind != NetworkFailure.Kind.TIMEOUT) return false;
+                if (networkSuspect()) return false;
+                long wait = retryDelayMs(retry);
+                hooks.retrying(candidate, retry, wait);
+                if (!pause(wait)) {
+                    stop();
+                    return false;
+                }
+                result.retries++;
+                result.sameProviderRetries++;
+                if (tryOne(candidate, host, true)) return true;
+                if (stopped) return false;
+            }
+            NetworkFailure.Kind kind = result.lastKind;
+            if (!host.isEmpty() && (kind == NetworkFailure.Kind.DNS || kind == NetworkFailure.Kind.TIMEOUT)) {
+                opt.health.block(host, SESSION_BLOCK_MS);
+                runBlocked.add(host);
+                if (sessionBlocked.add(host)) {
+                    result.blacklisted++;
+                    hooks.blacklisted(candidate, host);
+                }
+            }
+            return false;
+        }
+
+        /** Two providers in a row could not be resolved or timed out: the network is the suspect. */
+        private boolean networkSuspect() {
+            return timeoutStreak >= DEGRADED_AFTER || dnsStreak >= DEGRADED_AFTER;
+        }
+
         /** @return true when the candidate produced an answer. */
-        private boolean tryOne(T candidate, String host) {
-            if (previous != null) {
+        private boolean tryOne(T candidate, String host, boolean sameProvider) {
+            if (previous != null && !sameProvider) {
                 result.switches++;
                 hooks.switching(previous, candidate, result.lastError);
             }
@@ -240,13 +340,20 @@ final class RelayPolicy {
             NetworkFailure.Kind kind;
             try {
                 String out = attempt.call(candidate,
-                        timeoutStreak >= DEGRADED_AFTER ? DEGRADED_FIRST_BYTE_MS : FIRST_BYTE_MS);
+                        sameProvider || timeoutStreak >= DEGRADED_AFTER ? DEGRADED_FIRST_BYTE_MS : FIRST_BYTE_MS);
                 if (out != null && !out.trim().isEmpty()) {
                     result.text = out.trim();
                     result.candidate = candidate;
-                    if (!host.isEmpty()) opt.health.clear(host);
+                    if (!host.isEmpty()) {
+                        opt.health.clear(host);
+                        runBlocked.remove(host);
+                        struck.remove(host);
+                        dnsFailed.remove(host);
+                        strikes.remove(host);
+                    }
                     return true;
                 }
+                anyServerAnswered = true;
                 result.lastError = "Empty response";
                 kind = NetworkFailure.Kind.UNKNOWN;
                 empty = true;
@@ -264,7 +371,21 @@ final class RelayPolicy {
             result.kinds.put(kind, seen == null ? 1 : seen + 1);
             hooks.failed(candidate, result.lastError);
             previous = candidate;
-            timeoutStreak = kind == NetworkFailure.Kind.TIMEOUT ? timeoutStreak + 1 : 0;
+            // A retry of the same provider does not count twice towards "the network is down".
+            if (kind == NetworkFailure.Kind.TIMEOUT) {
+                if (!sameProvider) timeoutStreak++;
+            } else {
+                timeoutStreak = 0;
+            }
+            if (kind == NetworkFailure.Kind.DNS) {
+                if (!sameProvider) dnsStreak++;
+            } else {
+                dnsStreak = 0;
+            }
+            if (kind != NetworkFailure.Kind.DNS && kind != NetworkFailure.Kind.TIMEOUT
+                    && kind != NetworkFailure.Kind.CONNECTION && kind != NetworkFailure.Kind.TLS) {
+                anyServerAnswered = true;
+            }
             penalize(host, kind);
             long took = opt.clock.getAsLong() - startedAt;
             boolean transientFailure = empty || kind == NetworkFailure.Kind.CONNECTION
@@ -307,6 +428,16 @@ final class RelayPolicy {
             if (result.text != null || dnsFailed.isEmpty() || !dnsFailed.containsAll(hostsTried)) return;
             for (String host : dnsFailed) opt.health.clear(host);
             result.deviceDns = true;
+        }
+
+        /**
+         * v32: when no server answered anything in this run, the hosts that were set aside for the
+         * session are given back: the phone's connection failed, not those providers.
+         */
+        private void forgiveDeviceWideOutage() {
+            if (result.text != null || anyServerAnswered || sessionBlocked.isEmpty()) return;
+            for (String host : sessionBlocked) opt.health.clear(host);
+            result.blacklisted = 0;
         }
 
         private boolean unreachable(String host) {

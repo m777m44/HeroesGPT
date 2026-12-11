@@ -1022,7 +1022,7 @@ public final class SearchEngines {
     }
 
     private static String httpRaw(String urlStr, String method, String body, String[][] headers, int timeoutMs) throws Exception {
-        HttpURLConnection con = (HttpURLConnection) new URL(urlStr).openConnection();
+        HttpURLConnection con = NetRoute.open(new URL(urlStr));
         con.setConnectTimeout(timeoutMs);
         con.setReadTimeout(timeoutMs);
         con.setInstanceFollowRedirects(true);

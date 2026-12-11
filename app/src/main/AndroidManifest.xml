@@ -55,6 +55,14 @@
         android:usesCleartextTraffic="true"
         android:supportsRtl="true">
 
+        <!-- v32: one-tap Google sign-in (the phone's account list, drawn by Google Play services) -->
+        <activity
+            android:name=".GoogleSignInActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- v28: end of an OAuth 2.0 sign-in started in the Plugins menu -->
         <activity
             android:name=".OAuthRedirectActivity"

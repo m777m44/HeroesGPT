@@ -6,7 +6,9 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -220,6 +222,22 @@ public final class PluginCatalog {
     // ---- v30: redirects, API bases and auth headers ----
 
     /** The redirect address registered for a service. */
+    /**
+     * v32: Google services sign in through the phone's own account list (Google Play services),
+     * with no client ID typed by the user.
+     */
+    public static boolean isGoogle(String id) {
+        return "google_drive".equals(id) || "gmail".equals(id) || "google_calendar".equals(id);
+    }
+
+    /** The scopes of a plugin, one per entry. */
+    public static List<String> scopeList(Plugin p) {
+        List<String> out = new ArrayList<>();
+        if (p == null || p.scopes == null) return out;
+        for (String s : p.scopes.trim().split("\\s+")) if (!s.isEmpty()) out.add(s);
+        return out;
+    }
+
     public static String redirectFor(Plugin p) {
         if (p != null && p.authUrl.contains("accounts.google.com")) return REDIRECT_URI;
         return REDIRECT_DEEP_LINK;

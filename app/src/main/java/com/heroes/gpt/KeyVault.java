@@ -251,7 +251,7 @@ public final class KeyVault {
         };
         for (String u : urls) {
             try {
-                HttpURLConnection cn = (HttpURLConnection) new URL(u).openConnection();
+                HttpURLConnection cn = NetRoute.open(new URL(u));
                 cn.setConnectTimeout(12000);
                 cn.setReadTimeout(20000);
                 int code = cn.getResponseCode();

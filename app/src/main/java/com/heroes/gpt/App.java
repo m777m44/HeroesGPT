@@ -10,6 +10,8 @@ public class App extends Application {
 
     @Override
     public void onCreate() {
+        // v32: the DNS fallback asks the network, so it is never used on the UI thread.
+        DnsFallback.mustNotBlock = () -> android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
         super.onCreate();
         appContext = getApplicationContext();
         maybeRunSandboxSelfTest();

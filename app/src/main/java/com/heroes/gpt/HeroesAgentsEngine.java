@@ -381,7 +381,152 @@ public final class HeroesAgentsEngine {
         return callWithRelayChain(ctx, chain, null, system, userPrompt, 0, liveListener, null);
     }
 
+    /**
+     * v32: a relay call that does not give up on a broken connection.
+     * <ul>
+     *   <li>Phone offline: the call waits until the connection is back (up to
+     *       {@link NetworkWait#MAX_WAIT_MS}, or until the user stops the task), then continues.</li>
+     *   <li>Every provider failed on the network while the phone reports a connection: the whole
+     *       pass is repeated up to {@link RelayPolicy#NETWORK_ROUNDS} times after 5 s, 15 s and 30 s.</li>
+     * </ul>
+     * Optional stages (those with an attempt cap) keep their single pass: they are skipped instead.
+     */
     private static RelayCallResult callWithRelayChain(Context ctx, List<RelaySlot> chain,
+            String avoidFamily, String system, String userPrompt, int maxAttempts,
+            Api.Live liveListener, Callbacks relayCb) {
+        final boolean optional = maxAttempts > 0;
+        final boolean ar = AppLocale.isArabic(ctx);
+        final java.util.function.BooleanSupplier stopped =
+                () -> Api.CANCEL.get() || Thread.currentThread().isInterrupted();
+        final String probeHost = chain.isEmpty() ? "" : hostOf(chain.get(0));
+        final List<String> carriedLog = new ArrayList<>();
+        final Set<String> carriedKeys = new LinkedHashSet<>();
+        int carriedAttempts = 0;
+        int rounds = 0;
+        String bestPartial = "";
+        RelaySlot bestPartialSlot = null;
+        boolean checkOffline = !optional && !chain.isEmpty();
+        int offlineWaits = 0;
+        while (true) {
+            RelayCallResult one = null;
+            if (checkOffline && NetworkWait.offline(ctx, probeHost)) {
+                one = new RelayCallResult();
+                one.total = chain.size();
+                one.lastFailure = NetworkFailure.Kind.OFFLINE;
+                one.lastError = "No internet connection";
+            }
+            if (one == null) {
+                int rescuedBefore = DnsFallback.rescued();
+                one = relayPass(ctx, chain, avoidFamily, system, userPrompt, maxAttempts, liveListener, relayCb);
+                if (DnsFallback.rescued() > rescuedBefore) {
+                    one.handoffLog.add(AppLocale.t(ctx,
+                            "🌐 The phone's DNS failed; server addresses came from 1.1.1.1 / 8.8.8.8",
+                            "🌐 تعذّر DNS الهاتف؛ أُخذت عناوين الخوادم من 1.1.1.1 / 8.8.8.8"));
+                }
+            }
+            // One result for the caller, whatever number of passes it took.
+            one.handoffLog.addAll(0, carriedLog);
+            one.triedKeys.addAll(carriedKeys);
+            one.attempted += carriedAttempts;
+            if (bestPartial.length() > one.partialText.length()) {
+                one.partialText = bestPartial;
+                one.partialSlot = bestPartialSlot;
+            }
+            if (one.text != null || stopped.getAsBoolean() || "GENERATION_STOPPED".equals(one.lastError)
+                    || optional || chain.isEmpty()) {
+                return one;
+            }
+            carriedLog.clear();
+            carriedLog.addAll(one.handoffLog);
+            carriedKeys.addAll(one.triedKeys);
+            carriedAttempts = one.attempted;
+            bestPartial = one.partialText;
+            bestPartialSlot = one.partialSlot;
+
+            if (one.lastFailure == NetworkFailure.Kind.OFFLINE || NetworkWait.offline(ctx, probeHost)) {
+                // A phone that keeps saying "online" and "offline" in turn must not hold the task forever.
+                if (++offlineWaits > MAX_OFFLINE_WAITS) return one;
+                carriedLog.add(AppLocale.t(ctx, "📡 No internet connection — waiting for it to return",
+                        "📡 لا يوجد اتصال بالإنترنت — بانتظار عودته"));
+                NetResumeWorker.scheduleCheck(ctx);
+                final Callbacks cbRef = relayCb;
+                boolean back = NetworkWait.await(ctx, probeHost, stopped, NetworkWait.MAX_WAIT_MS, waited -> {
+                    String line = TaskStatus.waitingForNetwork(ar, waited);
+                    TaskService.update(line);
+                    if (cbRef != null) cbRef.onStage(line, AppLocale.t(ctx,
+                            "The task continues by itself when the connection is back. Stop cancels it.",
+                            "تستمر المهمة تلقائيًا عند عودة الاتصال. زر الإيقاف يلغيها."), "📡");
+                });
+                if (stopped.getAsBoolean()) {
+                    NetResumeWorker.cancel(ctx);
+                    one.lastError = "GENERATION_STOPPED";
+                    one.lastFailure = NetworkFailure.Kind.STOPPED;
+                    return one;
+                }
+                if (!back) {
+                    // Still offline after the limit: the task ends, and a WorkManager job tells
+                    // the user when the connection returns.
+                    NetResumeWorker.scheduleNotice(ctx, TaskService.currentChat());
+                    one.lastFailure = NetworkFailure.Kind.OFFLINE;
+                    one.lastError = "No internet connection";
+                    one.handoffLog.add(carriedLog.get(carriedLog.size() - 1));
+                    return one;
+                }
+                NetResumeWorker.cancel(ctx);
+                // Another network: what was learned about hosts on the old one is void.
+                RelayHealth.session().clearAll();
+                DnsFallback.networkChanged();
+                NetworkPreflight.invalidate();
+                String backLine = TaskStatus.networkIsBack(ar);
+                carriedLog.add(backLine);
+                TaskService.update(backLine);
+                if (relayCb != null) relayCb.onStage(backLine, "", "📶");
+                checkOffline = false;
+                continue;
+            }
+            checkOffline = false;
+            if (!RelayPolicy.shouldRepeatPass(one.lastFailure, rounds, optional)) return one;
+            rounds++;
+            long pause = RelayPolicy.roundPauseMs(rounds);
+            String line = TaskStatus.repeatingPass(ar, rounds, RelayPolicy.NETWORK_ROUNDS, pause);
+            carriedLog.add(line);
+            TaskService.update(line);
+            if (relayCb != null) relayCb.onStage(line, AppLocale.t(ctx,
+                    "Every provider failed on the network; the task is not cancelled.",
+                    "فشلت كل المزوّدات بسبب الشبكة؛ المهمة لم تُلغَ."), "⏳");
+            if (!NetworkWait.sleep(pause, stopped)) {
+                one.lastError = "GENERATION_STOPPED";
+                one.lastFailure = NetworkFailure.Kind.STOPPED;
+                return one;
+            }
+            NetworkPreflight.invalidate();
+        }
+    }
+
+    /** How many times one call waits for the connection before it reports "offline". */
+    private static final int MAX_OFFLINE_WAITS = 6;
+
+    /**
+     * Debug builds only (the v32 smoke test): one relay call to a host that answers every chat
+     * request with an error, through the same path as a real task. It shows whether the call
+     * waits while the phone is offline and continues when the connection is back.
+     */
+    static RelayCallResult demoRelay(Context ctx, Callbacks cb) {
+        Provider p = new Provider();
+        p.id = "v32-demo";
+        p.name = "Demo";
+        p.base = "https://api.github.com";
+        p.model = "demo";
+        p.key = "";
+        p.noKeyNeeded = true;
+        p.kind = "openai";
+        List<RelaySlot> chain = new ArrayList<>();
+        chain.add(new RelaySlot("DEMO", "Demo", p));
+        return callWithRelayChain(ctx, chain, "", "demo", "ping", 0, null, cb);
+    }
+
+    /** One pass over the relay chain (the behaviour of {@code callWithRelayChain} before v32). */
+    private static RelayCallResult relayPass(Context ctx, List<RelaySlot> chain,
             String avoidFamily, String system, String userPrompt, int maxAttempts,
             Api.Live liveListener, Callbacks relayCb) {
         RelayCallResult res = new RelayCallResult();
@@ -461,6 +606,18 @@ public final class HeroesAgentsEngine {
                             res.handoffLog.add(AppLocale.t(ctx, "⏭ Skipped ", "⏭ تخطّي ") + slot.badge
                                     + AppLocale.t(ctx, " (its server is unreachable right now)", " (خادمه غير متاح حاليًا)"));
                         }
+                    }
+                    @Override public void retrying(RelaySlot slot, int retry, long waitMs) {
+                        res.handoffLog.add(AppLocale.t(ctx, "🔁 Retry ", "🔁 إعادة المحاولة ") + retry + "/"
+                                + RelayPolicy.SAME_PROVIDER_RETRIES + AppLocale.t(ctx, " on ", " مع ") + slot.badge
+                                + AppLocale.t(ctx, " after ", " بعد ") + (waitMs / 1000) + AppLocale.t(ctx, " s", " ث"));
+                        TaskService.update(AppLocale.t(ctx, "🔁 Retrying ", "🔁 إعادة المحاولة مع ") + slot.badge
+                                + " (" + retry + "/" + RelayPolicy.SAME_PROVIDER_RETRIES + ")");
+                    }
+                    @Override public void blacklisted(RelaySlot slot, String host) {
+                        res.handoffLog.add(AppLocale.t(ctx, "🚫 ", "🚫 ") + slot.badge + AppLocale.t(ctx,
+                                " failed every retry — set aside for this session",
+                                " فشل في كل المحاولات — استُبعد لبقية الجلسة"));
                     }
                     @Override public void backoff(int pass, long waitMs) {
                         res.handoffLog.add(AppLocale.t(ctx, "⏳ Network retry #", "⏳ إعادة محاولة الشبكة #") + pass
