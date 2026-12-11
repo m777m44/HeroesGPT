@@ -1,10 +1,8 @@
-12-06 21:39:49.614  2481  2501 I TestRunner: started: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
-12-06 21:39:51.046  2481  2521 I com.heroes.gpt: Waiting for a blocking GC Alloc
-12-06 21:39:51.049  2481  2521 I com.heroes.gpt: Starting a blocking GC Alloc
-12-06 21:39:51.049  2481  2521 I com.heroes.gpt: Starting a blocking GC Alloc
-12-06 21:39:51.055  2481  2521 I com.heroes.gpt: Alloc concurrent copying GC freed 3(16KB) AllocSpace objects, 2(54MB) LOS objects, 16% free, 120MB/144MB, paused 7us total 6.544ms
-12-06 21:39:51.738  2481  2501 I com.heroes.gpt: Waiting for a blocking GC Alloc
-12-06 21:39:51.741  2481  2501 I com.heroes.gpt: Waiting for a blocking GC Alloc
-12-06 21:39:51.747  2481  2501 I com.heroes.gpt: WaitForGcToComplete blocked Alloc on ClassLinker for 8.594ms
-12-06 21:39:51.747  2481  2501 I com.heroes.gpt: Starting a blocking GC Alloc
-12-06 21:39:51.818  2481  2501 I TestRunner: finished: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-11 23:03:25.246  2407  2428 I TestRunner: started: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-11 23:03:25.401  2407  2419 I com.heroes.gpt: Background young concurrent copying GC freed 76680(3425KB) AllocSpace objects, 20(65MB) LOS objects, 17% free, 115MB/139MB, paused 31.252ms total 112.721ms
+12-11 23:03:26.135  2407  2428 I com.heroes.gpt: Waiting for a blocking GC Alloc
+12-11 23:03:26.138  2407  2428 I com.heroes.gpt: Starting a blocking GC Alloc
+12-11 23:03:26.138  2407  2428 I com.heroes.gpt: Starting a blocking GC Alloc
+12-11 23:03:26.144  2407  2428 I com.heroes.gpt: Alloc concurrent copying GC freed 130(28KB) AllocSpace objects, 3(48MB) LOS objects, 15% free, 130MB/154MB, paused 7us total 6.131ms
+12-11 23:03:26.144  2407  2419 I com.heroes.gpt: WaitForGcToComplete blocked Background on ClassLinker for 6.221ms
+12-11 23:03:26.213  2407  2428 I TestRunner: finished: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
