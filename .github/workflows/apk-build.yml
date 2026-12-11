@@ -142,10 +142,10 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Add five attributed Open Design reference documents and make the existing offline reference catalog browsable by HEROES AGENTS.
-          - Add a third-party Gemini gateway, disabled by default; only sends prompts after the user explicitly enables it.
-          - Put chat navigation on the physical right, add browser-only developer resources, and clarify Google status 8 diagnostics.
-          - Open Design's server is not embedded. Google Cloud registration and third-party OAuth remain dependent on external configuration and user consent.
+          - Explain missing commands and local script paths when a sandbox run exits with code 127.
+          - Prevent generated project file paths from resolving outside the workspace or into the reserved control directory.
+          - Improve generation guidance for scripts targeting the existing Alpine PRoot environment.
+          - Docker is not available inside PRoot; scripts are not silently rewritten or automatically rerun. Google sign-in error 8 is not verified fixed.
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
           - [\`app-release.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk)
@@ -189,9 +189,8 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: مراجع تصميم ومهارات، وبوابة Gemini اختيارية، "
-              "وأسهم تمرير يمين الشاشة، وموارد للمطورين وتوضيح خطأ Google. "
-              "يتطلب تسجيل Google إعداد OAuth فعليًا لدى Google Cloud."
+              f"HEROESGPT v{ver}: تحسين تشخيص أخطاء الساندبوكس وحماية مسارات الملفات. "
+              "لا تتوفر Docker في PRoot ولم يثبت إصلاح خطأ Google 8."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
