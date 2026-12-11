@@ -52,11 +52,20 @@ jobs:
       - name: Build debug APK
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          chmod +x gradlew || true
-          if [ -f gradlew ]; then
-            ./gradlew assembleDebug --no-daemon
-          else
-            gradle assembleDebug --no-daemon || (sudo apt-get update -y && sudo apt-get install -y gradle && gradle assembleDebug --no-daemon)
+          set -o pipefail
+          # One retry for a failed download; the reason of a failure is shown as an annotation.
+          reason() {
+            msg=$(grep -A14 -m1 "What went wrong" "$1" | head -24 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            [ -n "$msg" ] || msg=$(tail -15 "$1" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::$2 title=gradle assembleDebug::$msg"
+          }
+          if ! gradle assembleDebug --no-daemon 2>&1 | tee /tmp/gradle-debug-1.log; then
+            reason /tmp/gradle-debug-1.log warning
+            sleep 20
+            if ! gradle assembleDebug --no-daemon 2>&1 | tee /tmp/gradle-debug-2.log; then
+              reason /tmp/gradle-debug-2.log error
+              exit 1
+            fi
           fi
 
       - name: Upload debug APK artifact
@@ -72,11 +81,19 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          chmod +x gradlew || true
-          if [ -f gradlew ]; then
-            ./gradlew clean assembleRelease --no-daemon
-          else
-            gradle clean assembleRelease --no-daemon || (sudo apt-get update -y && sudo apt-get install -y gradle && gradle clean assembleRelease --no-daemon)
+          set -o pipefail
+          reason() {
+            msg=$(grep -A14 -m1 "What went wrong" "$1" | head -24 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            [ -n "$msg" ] || msg=$(tail -15 "$1" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::$2 title=gradle assembleRelease::$msg"
+          }
+          if ! gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/gradle-release-1.log; then
+            reason /tmp/gradle-release-1.log warning
+            sleep 20
+            if ! gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/gradle-release-2.log; then
+              reason /tmp/gradle-release-2.log error
+              exit 1
+            fi
           fi
           APK="app/build/outputs/apk/release/app-release.apk"
           ls -lh app/build/outputs/apk/release/
