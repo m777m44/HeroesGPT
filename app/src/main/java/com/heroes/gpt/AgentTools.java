@@ -240,7 +240,7 @@ public final class AgentTools {
         }
         if (!PluginCatalog.isDeployTarget(job.target)) {
             List<String> on = Deployer.connectedTargets(c);
-            return "Error: target must be netlify, cloudflare, render or supabase. Connected now: "
+            return "Error: target must be netlify, cloudflare, railway, render or supabase. Connected now: "
                     + (on.isEmpty() ? "none" : on.toString());
         }
         if (!Deployer.connected(c, job.target)) {

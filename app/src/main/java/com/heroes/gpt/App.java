@@ -13,6 +13,26 @@ public class App extends Application {
         super.onCreate();
         appContext = getApplicationContext();
         maybeRunSandboxSelfTest();
+        sealStoredSecrets();
+    }
+
+    /**
+     * v31: credentials saved by older versions (sign-in tokens, client secrets, MCP server
+     * tokens) are encrypted with a key in the Android Keystore, off the main thread.
+     */
+    private void sealStoredSecrets() {
+        try {
+            Thread t = new Thread(() -> {
+                try {
+                    Stores.sealLegacySecrets(getApplicationContext());
+                } catch (Throwable ignored) {
+                }
+            }, "heroes-seal-secrets");
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);
+            t.start();
+        } catch (Throwable ignored) {
+        }
     }
 
     /**

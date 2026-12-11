@@ -4,10 +4,10 @@
 ./files
 ./files/data
 ./files/data/chats
-./files/data/chats/1796981389312_8817.json
+./files/data/chats/1796985791809_8296.json
 ./files/data/providers.json
-./files/data/settings.json
 ./files/data/keys.json
+./files/data/settings.json
 ./files/buddy_mcp_token
 ./files/linux
 ./files/linux/system-prompt.md
@@ -24,6 +24,7 @@
 ./files/linux/mcp-bridge/package.json
 ./files/linux/mcp-bridge/README.md
 ./shared_prefs
+./shared_prefs/heroes_task.xml
 ./shared_prefs/omega_store.xml
 ./databases
 ./databases/heroes_buddy.db

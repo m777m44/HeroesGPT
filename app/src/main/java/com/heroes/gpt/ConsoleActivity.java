@@ -225,23 +225,19 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (seen.isEmpty() || seen.equals(current)) return;
         ThemeWrapper.dialog(this)
                 .setTitle(AppLocale.t(this,
-                        "Updated to HEROESGPT v" + current + " · Unified Heroes All",
-                        "تم التحديث إلى HEROESGPT v" + current + " · Heroes All الموحّد"))
+                        "Updated to HEROESGPT v" + current,
+                        "تم التحديث إلى HEROESGPT v" + current))
                 .setMessage(AppLocale.t(this,
-                        "• Sign-in: services open in a secure browser tab and return to the app by themselves; a connected service shows \"Connected\" and its button is switched off.\n"
-                                + "• Deploy: Netlify, Cloudflare, Render and Supabase replace Vercel. Connect one in Plugins, then use Deploy in the project sheet or ask in the chat. Every publish asks you first.\n"
-                                + "• App icon: an adaptive icon (foreground, background, monochrome) is generated from the app name and your description before the build.\n"
-                                + "• Before a build the project is reviewed and repaired; if the build still fails on GitHub, the log is read and the fix is committed.\n"
-                                + "• Large projects upload with visible progress and wait out GitHub's limits.\n"
-                                + "• Long-term memory: say \"remember that …\" and it is kept for later chats.\n"
-                                + "• Agent tools: connected-service APIs, external MCP servers, custom shortcut tools, read-only commands.",
-                        "• تسجيل الدخول: تفتح الخدمات في تبويب متصفح آمن وتعود إلى التطبيق تلقائيًا؛ الخدمة المربوطة تُظهر «تم الربط» ويُعطَّل زرها.\n"
-                                + "• النشر: Netlify و Cloudflare و Render و Supabase بدل Vercel. اربط إحداها من الإضافات ثم استخدم زر النشر في نافذة المشروع أو اطلب ذلك في المحادثة. كل نشر يطلب موافقتك أولًا.\n"
-                                + "• أيقونة التطبيق: تُولَّد أيقونة متكيفة (مقدمة، خلفية، أحادية اللون) من اسم التطبيق ووصفك قبل البناء.\n"
-                                + "• قبل البناء يُراجَع المشروع ويُصلَح؛ وإن فشل البناء على GitHub يُقرأ السجل ويُحفظ الإصلاح.\n"
-                                + "• المشاريع الكبيرة تُرفع مع تقدّم ظاهر وتنتظر حدود GitHub.\n"
-                                + "• ذاكرة طويلة المدى: قل «تذكّر أن …» فيبقى ذلك للمحادثات القادمة.\n"
-                                + "• أدوات الوكيل: واجهات الخدمات المربوطة، خوادم MCP خارجية، أدوات اختصار مخصصة، أوامر للقراءة فقط."))
+                        "• Background tasks: the task service now restarts itself, checks on the task after the app is swiped away, and its notification has Stop and Open buttons. If Android ends the app anyway, you get a notice with a Resume button that continues the task in its chat.\n"
+                                + "• Sign-in tokens, client secrets and MCP server tokens are now encrypted on the phone with a key in the Android Keystore. Tokens saved earlier were encrypted automatically.\n"
+                                + "• Google sign-in always opens Google's account chooser in the secure browser tab.\n"
+                                + "• Deploy: Railway joins Netlify, Cloudflare, Render and Supabase. Connect it in Plugins with an account token.\n"
+                                + "• Drop-down lists use the same glass panel as every other popup.",
+                        "• مهام الخلفية: خدمة المهام تعيد تشغيل نفسها الآن، وتتحقق من المهمة بعد سحب التطبيق من القائمة، وفي إشعارها زرّا «إغلاق» و«فتح». وإن أنهى أندرويد التطبيق رغم ذلك يصلك إشعار فيه زر «متابعة» يكمل المهمة في محادثتها.\n"
+                                + "• رموز الدخول وأسرار العملاء ورموز خوادم MCP تُشفَّر الآن على الهاتف بمفتاح داخل Android Keystore. الرموز المحفوظة سابقًا شُفّرت تلقائيًا.\n"
+                                + "• تسجيل الدخول عبر Google يفتح دائمًا قائمة اختيار الحساب في تبويب المتصفح الآمن.\n"
+                                + "• النشر: انضم Railway إلى Netlify و Cloudflare و Render و Supabase. اربطه من الإضافات برمز حساب.\n"
+                                + "• القوائم المنسدلة تستخدم اللوح الزجاجي نفسه مثل بقية النوافذ."))
                 .setPositiveButton(AppLocale.t(this, "Let's go ✦", "انطلق ✦"), null)
                 .show();
     }
@@ -301,7 +297,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             try { tts.stop(); tts.shutdown(); } catch (Throwable ignored) {}
             tts = null;
         }
-        buddyPool.shutdownNow();
+        // v31: a running task outlives this screen (the app was swiped out of the recent apps,
+        // the screen was rebuilt). Interrupting the pool here used to end such a task; now the
+        // pool only stops taking new work and the task finishes under TaskService.
+        if (busy) buddyPool.shutdown();
+        else buddyPool.shutdownNow();
         super.onDestroy();
     }
 
@@ -342,6 +342,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         boolean keepOpenChat = fromTask && (busy || (chatId != null && chatId.equals(currentChatId)));
         if (chatId != null && !chatId.isEmpty() && !keepOpenChat) openSavedChat(chatId);
         if (fromTask && keepOpenChat) showChat();
+        // v31: a task the system ended while it ran is offered again, once. The debug demos
+        // (emulator smoke test) start from a clean state instead.
+        intent.removeExtra(TaskService.EXTRA_RESUME);
+        boolean demoStart = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                && (intent.hasExtra("v28_demo") || intent.hasExtra("v29_demo") || intent.hasExtra("v30_demo")
+                || intent.hasExtra("v31_demo"));
+        if (demoStart) TaskService.takeInterrupted(this);
+        else offerInterruptedTask();
         String selectedProvider = Stores.setting(this, "selected_provider");
         if (!selectedProvider.isEmpty()) agent.providerId = selectedProvider;
         updateModelLabel();
@@ -361,6 +369,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             intent.removeExtra("v28_demo");
             loadV28Demo();
         }
+        if (debuggable && intent.hasExtra("v31_demo")) {
+            String demo = intent.getStringExtra("v31_demo");
+            intent.removeExtra("v31_demo");
+            loadV31Demo(demo == null ? "" : demo);
+        }
         if (debuggable && intent.hasExtra("v30_demo")) {
             String demo = intent.getStringExtra("v30_demo");
             intent.removeExtra("v30_demo");
@@ -371,6 +384,64 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             intent.removeExtra("v29_demo");
             loadV29Demo(demo == null ? "" : demo);
         }
+    }
+
+    /**
+     * Debug builds only: the v31 parts that need a real device. "interrupted" leaves the note of
+     * a task whose process was ended and runs the revival check (it posts the notice);
+     * "selftest" checks the encrypted credential store and writes one line per result.
+     */
+    private void loadV31Demo(String what) {
+        if ("interrupted".equals(what)) {
+            TaskService.leaveMarkerForTest(this, "", "Building the APK — step 3 of 5");
+            TaskService.revive(this);
+            return;
+        }
+        if (!"selftest".equals(what)) return;
+        messages.clear();
+        resetMessageViewState();
+        currentChatId = null;
+        showChat();
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            final StringBuilder out = new StringBuilder("v31 self-test\n");
+            try {
+                final String secret = "tok-" + System.nanoTime() + "-AbC123";
+                out.append("keystore_ok=").append(SecretStore.available()).append('\n');
+                Stores.setSetting(app, "plg_selftest_token", secret);
+                String raw = Stores.rawSetting(app, "plg_selftest_token");
+                out.append("sealed_on_disk=").append(SecretCodec.isSealed(raw) && !raw.contains(secret)).append('\n');
+                out.append("roundtrip_ok=").append(secret.equals(Stores.setting(app, "plg_selftest_token"))).append('\n');
+                // A value sealed under one name must not open under another.
+                Stores.putRawForTest(app, "plg_selftest_refresh", raw);
+                out.append("bound_to_name=").append(Stores.setting(app, "plg_selftest_refresh").isEmpty()).append('\n');
+                // What v30 left behind: plain text. Read once, then it is sealed.
+                Stores.putRawForTest(app, "plg_selftest_secret", secret);
+                boolean readPlain = secret.equals(Stores.setting(app, "plg_selftest_secret"));
+                String after = Stores.rawSetting(app, "plg_selftest_secret");
+                out.append("legacy_migrated=").append(readPlain && SecretCodec.isSealed(after)
+                        && secret.equals(Stores.setting(app, "plg_selftest_secret"))).append('\n');
+                OAuthClient.saveToken(app, "railway", secret, "selftest", "");
+                boolean connected = OAuthClient.isConnected(app, "railway") && secret.equals(OAuthClient.token(app, "railway"))
+                        && Deployer.connectedTargets(app).contains("railway");
+                String rawRailway = Stores.rawSetting(app, "plg_railway_token");
+                OAuthClient.disconnect(app, "railway");
+                out.append("token_api_ok=").append(connected && SecretCodec.isSealed(rawRailway)
+                        && !OAuthClient.isConnected(app, "railway")).append('\n');
+                Stores.setSetting(app, "v31_selftest_plain", "visible");
+                out.append("other_settings_plain=").append("visible".equals(Stores.rawSetting(app, "v31_selftest_plain"))).append('\n');
+                // "plg_selftest_token" stays, sealed, so the smoke test can look at the file itself.
+                for (String k : new String[]{"plg_selftest_refresh", "plg_selftest_secret", "v31_selftest_plain"}) {
+                    Stores.setSetting(app, k, "");
+                }
+                out.append("railway_listed=").append(PluginCatalog.byId("railway") != null
+                        && PluginCatalog.isDeployTarget("railway")).append('\n');
+            } catch (Throwable t) {
+                out.append("v31_error=").append(t).append('\n');
+            }
+            out.append("v31 self-test finished");
+            ui.post(() -> appendLocalAi(out.toString(), "HEROESGPT · self-test"));
+        }, "v31-selftest").start();
     }
 
     /**
@@ -525,7 +596,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             return;
         }
         if (!what.startsWith("task")) return;
-        final int seconds = "task_short".equals(what) ? 10 : 60;
+        // "task_pool" runs on the same pool as the Heroes All agent, for the swipe-away check.
+        final boolean onPool = "task_pool".equals(what);
+        final int seconds = "task_short".equals(what) ? 10 : onPool ? 40 : 60;
         messages.clear();
         resetMessageViewState();
         currentChatId = null;
@@ -536,7 +609,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         beginThinking();
         final int ph = addAi("Thinking…");
         final long startedAt = System.currentTimeMillis();
-        new Thread(() -> {
+        final Runnable work = () -> {
             boolean stopped = false;
             for (int i = 1; i <= seconds; i++) {
                 if (Api.CANCEL.get()) { stopped = true; break; }
@@ -555,7 +628,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 if (adapter != null) adapter.notifyDataSetChanged();
                 persistConversation();
             });
-        }, "v29-demo-task").start();
+        };
+        if (onPool) buddyPool.execute(work);
+        else new Thread(work, "v29-demo-task").start();
     }
 
     private void setup() {
@@ -3102,6 +3177,72 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     /**
+     * v31: when the system ended the app in the middle of a task (force stop, a vendor's task
+     * killer, a reboot), the task left a note. This asks once whether to continue it in its chat
+     * and points to the battery setting that makes such kills less likely.
+     */
+    private void offerInterruptedTask() {
+        if (busy || isFinishing()) return;
+        final String[] lost = TaskService.takeInterrupted(this);
+        if (lost == null) return;
+        try {
+            final boolean ar = AppLocale.isArabic(this);
+            String chat = lost[0] == null ? "" : lost[0];
+            if (!chat.isEmpty() && !chat.equals(currentChatId)) openSavedChat(chat);
+            // The placeholder of the answer that never came would read as an answer.
+            if (!messages.isEmpty()) {
+                String[] last = messages.get(messages.size() - 1);
+                if ("ai".equals(last[0]) && ("Thinking…".equals(last[1]) || String.valueOf(last[1]).trim().isEmpty())) {
+                    last[1] = TaskStatus.interruptedTitle(ar);
+                    if (adapter != null) adapter.notifyDataSetChanged();
+                    persistConversation();
+                }
+            }
+            boolean restricted = false;
+            try {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                restricted = pm != null && !pm.isIgnoringBatteryOptimizations(getPackageName());
+            } catch (Throwable ignored) { }
+            String body = TaskStatus.interruptedText(ar, lost[1]) + "\n\n" + (restricted
+                    ? AppLocale.t(this,
+                    "Android ended the app while it worked in the background. Allowing HEROESGPT to run without battery restrictions makes this much less likely.",
+                    "أنهى أندرويد التطبيق أثناء عمله في الخلفية. السماح لـ HEROESGPT بالعمل دون قيود البطارية يجعل ذلك أقل احتمالًا بكثير.")
+                    : AppLocale.t(this,
+                    "Android ended the app while it worked in the background (a force stop, a restart or the phone's task manager).",
+                    "أنهى أندرويد التطبيق أثناء عمله في الخلفية (إيقاف إجباري أو إعادة تشغيل أو مدير المهام في الهاتف)."));
+            android.app.AlertDialog.Builder b = ThemeWrapper.dialog(this)
+                    .setTitle(TaskStatus.interruptedTitle(ar))
+                    .setMessage(body)
+                    .setPositiveButton(TaskStatus.resumeLabel(ar), (d, w) -> resumeInterruptedTask())
+                    .setNegativeButton(AppLocale.t(this, "Not now", "ليس الآن"), null);
+            if (restricted) {
+                b.setNeutralButton(AppLocale.t(this, "Battery settings", "إعدادات البطارية"), (d, w) -> openBatterySettings());
+            }
+            b.show();
+        } catch (Throwable ignored) { }
+    }
+
+    private void resumeInterruptedTask() {
+        if (busy) return;
+        EditText input = findViewById(R.id.con_input);
+        if (input == null) return;
+        input.setText(TaskStatus.resumePrompt(AppLocale.isArabic(this)));
+        ui.post(this::onSend);
+    }
+
+    /** Opens the system page that frees the app from battery restrictions. */
+    private void openBatterySettings() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    android.net.Uri.parse("package:" + getPackageName())));
+        } catch (Throwable t) {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Throwable ignored) { }
+        }
+    }
+
+    /**
      * Asks once for what background work needs: showing notifications (Android 13+) and running
      * without battery restrictions. Both are optional; the task runs either way. Asked when a long
      * task starts (a build, a repository edit), not on an ordinary chat message.
@@ -3127,16 +3268,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     .setMessage(AppLocale.t(this,
                             "To let long tasks finish while the screen is locked, allow HEROESGPT to run without battery restrictions. You can change this later in the system settings.",
                             "حتى تكتمل المهام الطويلة والشاشة مقفلة، اسمح لـ HEROESGPT بالعمل دون قيود البطارية. يمكنك تغيير ذلك لاحقًا من إعدادات النظام."))
-                    .setPositiveButton(AppLocale.t(this, "Allow", "سماح"), (d, w) -> {
-                        try {
-                            startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                    android.net.Uri.parse("package:" + getPackageName())));
-                        } catch (Throwable t) {
-                            try {
-                                startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
-                            } catch (Throwable ignored) { }
-                        }
-                    })
+                    .setPositiveButton(AppLocale.t(this, "Allow", "سماح"), (d, w) -> openBatterySettings())
                     .setNegativeButton(AppLocale.t(this, "Not now", "ليس الآن"), null)
                     .show();
         } catch (Throwable ignored) { }

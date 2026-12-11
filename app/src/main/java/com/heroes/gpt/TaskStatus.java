@@ -38,6 +38,35 @@ final class TaskStatus {
         return ar ? "إغلاق" : "Stop";
     }
 
+    /** Label of the notification action that brings the chat back to the front. */
+    static String openLabel(boolean ar) {
+        return ar ? "فتح" : "Open";
+    }
+
+    /** v31: title of the notice shown when the system ended the app in the middle of a task. */
+    static String interruptedTitle(boolean ar) {
+        return ar ? "⚠️ أوقف النظام المهمة" : "⚠️ The system stopped the task";
+    }
+
+    /** v31: body of that notice; {@code lastStatus} is the last step the task reported. */
+    static String interruptedText(boolean ar, String lastStatus) {
+        String last = clip(lastStatus);
+        String base = ar ? "اضغط «متابعة» لإكمالها من حيث توقفت." : "Tap Resume to continue from where it stopped.";
+        if (last.isEmpty()) return base;
+        return (ar ? "آخر خطوة: " : "Last step: ") + last + "\n" + base;
+    }
+
+    static String resumeLabel(boolean ar) {
+        return ar ? "متابعة" : "Resume";
+    }
+
+    /** v31: the message sent to the chat when the user resumes an interrupted task. */
+    static String resumePrompt(boolean ar) {
+        return ar
+                ? "أوقف النظام التطبيق أثناء تنفيذ المهمة السابقة. أكمل المهمة من حيث توقفت دون إعادة ما اكتمل."
+                : "The system closed the app while the previous task was running. Continue that task from where it stopped; do not redo what is already finished.";
+    }
+
     static String elapsed(long ms) {
         long s = Math.max(0, ms) / 1000;
         long h = s / 3600, m = (s % 3600) / 60, sec = s % 60;

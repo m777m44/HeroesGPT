@@ -194,3 +194,14 @@ projects below. No source file, asset or text of these projects is part of HEROE
 
 The Chrome Custom Tabs sign-in uses the AndroidX Browser library
 (`androidx.browser:browser`, Apache License 2.0, © The Android Open Source Project).
+
+## References checked in v31 (no upstream code is included)
+
+- **Railway CLI** — <https://github.com/railwayapp/cli>, MIT License, © Railway Corp. The
+  names of the GraphQL queries, mutations and input fields that `DeployApi.railwayDeploy`
+  sends to Railway's public API were checked against the schema file published in that
+  repository (`src/gql/schema.json`). The requests themselves are written for this project;
+  no source file of the CLI is part of HEROESGPT.
+
+The encrypted storage of tokens (`SecretCodec.java`, `SecretStore.java`) uses only the
+AES-GCM cipher and the AndroidKeyStore provider that ship with the platform.

@@ -182,6 +182,7 @@ public final class OAuthClient {
             h.put("X-Figma-Token", token);
         }
         if ("notion".equals(p.id)) h.put("Notion-Version", "2022-06-28");
+        if ("GRAPHQL".equals(method)) return verifyGraphql(p, url, h);
         Http r = "POST".equals(method) ? request("POST", url, null, h) : request("GET", url, null, h);
         if (r.code == 401 || r.code == 403) {
             throw new AuthException("The service rejected this token (HTTP " + r.code + ").");
@@ -204,6 +205,20 @@ public final class OAuthClient {
         }
         String name = path(o, p.userPath);
         return name.isEmpty() ? "connected" : name;
+    }
+
+    /**
+     * v31: the check call of a GraphQL-only service. {@code spec} is "endpoint query".
+     */
+    private static String verifyGraphql(PluginCatalog.Plugin p, String spec, Map<String, String> h) throws Exception {
+        int sp = spec.indexOf(' ');
+        String endpoint = sp < 0 ? spec : spec.substring(0, sp);
+        String query = sp < 0 ? "" : spec.substring(sp + 1);
+        try {
+            return DeployApi.graphqlWho(endpoint, query, h, p.userPath);
+        } catch (DeployApi.DeployException e) {
+            throw new AuthException(e.getMessage());
+        }
     }
 
     /** Reads a dot path such as {@code user.username}; "" when it is missing. */
