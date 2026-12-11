@@ -33,6 +33,7 @@ public final class SkillsSheet {
     private static final String KEY_DISABLED = "skills_disabled";
     private static final String KEY_AUTO = "skills_auto";
     private static final String KEY_REFERENCES_DISABLED = "skill_references_disabled";
+    private static final String KEY_REFERENCES_MIGRATED = "skill_references_migrated";
     private static final String CAT_REFERENCES = "offline_references";
 
     private SkillsSheet() { }
@@ -43,8 +44,16 @@ public final class SkillsSheet {
     }
 
     /** Reference preferences use their own namespace, independent of built-in skill IDs. */
-    static Set<String> disabledReferences(Context c) {
-        return ReferencePolicy.disabled(Stores.setting(c, KEY_REFERENCES_DISABLED));
+    static synchronized Set<String> disabledReferences(Context c) {
+        Set<String> result = ReferencePolicy.disabled(Stores.setting(c, KEY_REFERENCES_DISABLED));
+        if (!"1".equals(Stores.setting(c, KEY_REFERENCES_MIGRATED))) {
+            // Older versions used built-in disabled IDs to suppress same-named references.
+            // Copy them once, then allow the two categories to be controlled independently.
+            result.addAll(disabled(c));
+            Stores.setSetting(c, KEY_REFERENCES_DISABLED, ReferencePolicy.encode(result));
+            Stores.setSetting(c, KEY_REFERENCES_MIGRATED, "1");
+        }
+        return result;
     }
 
     /** False when the user switched the whole skills system off. */
