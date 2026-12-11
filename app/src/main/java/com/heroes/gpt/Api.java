@@ -435,7 +435,12 @@ public class Api {
                     : CloudflareChat.chat(p.model, system, plainContent, connectMs, readMs);
         }
         if ("gemini_gateway".equalsIgnoreCase(kind)) {
-            return gatewayChat(system, userContent, live, connectMs, readMs);
+            if (!(userContent instanceof String)) {
+                throw new Exception("Gemini gateway does not accept multimodal content");
+            }
+            String res = gatewayChat(system, (String) userContent, live, connectMs, readMs);
+            if (deltas != null && res != null && !res.isEmpty()) deltas.onTextDelta(res);
+            return res;
         }
         if ("qwen_guest".equalsIgnoreCase(kind)) {
             if (!(userContent instanceof String)) {
