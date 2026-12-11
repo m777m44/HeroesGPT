@@ -1,10 +1,10 @@
 {
-  "versionCode": 31,
-  "versionName": "31.0.0",
-  "tag": "v31.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v31.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v31.0.0/HeroesGPT-v31.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v31.0.0.apk",
-  "sha256": "ff8c6918817920ccc2a539ee0c44a341293dbaf1143aae205bd030b7619789d0",
-  "notes": "HEROESGPT v31.0.0: خدمة مهام الخلفية أصبحت تعيد تشغيل نفسها (START_STICKY) وتتحقق من المهمة بعد سحب التطبيق من القائمة، وفي إشعارها زرّا «إغلاق» و«فتح». وإن أنهى النظام التطبيق أثناء مهمة يظهر إشعار فيه زر «متابعة» يكملها في محادثتها. رموز الدخول وأسرار العملاء ورموز خوادم MCP تُشفَّر على الهاتف بمفتاح داخل Android Keystore، والرموز القديمة تُشفَّر تلقائيًا. تسجيل الدخول عبر Google يفتح قائمة اختيار الحساب في Chrome Custom Tab. إضافة Railway إلى وجهات النشر. القوائم المنسدلة بالمظهر الزجاجي. لا يمكن لأي تطبيق منع الإيقاف الإجباري أو مدير المهام في بعض الهواتف؛ في هذه الحالة تُستأنف المهمة بضغطة واحدة ولا تكمل وحدها."
+  "versionCode": 32,
+  "versionName": "32.0.0",
+  "tag": "v32.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v32.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v32.0.0/HeroesGPT-v32.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v32.0.0.apk",
+  "sha256": "32e715f7288726d426880f056c6638bcae7bb7cb19c66efb65e51d7e154bba21",
+  "notes": "HEROESGPT v32.0.0: عند فشل DNS الهاتف يسأل التطبيق Cloudflare (1.1.1.1) و Google (8.8.8.8) ويتصل بالعنوان مباشرة مع بقاء فحص الشهادة. المزوّد الذي تنتهي مهلته أو لا يُعثر عليه يُعاد 3 مرات (1 ث، 2 ث، 4 ث) ثم يُستبعد لبقية الجلسة، وإن فشلت كل المزوّدات بسبب الشبكة تُعاد الجولة حتى 3 مرات بدل إنهاء البناء. بدون إنترنت تنتظر المهمة عودة الاتصال وتكمل تلقائيًا، وزر «إغلاق» باقٍ في الإشعار. Google Drive و Gmail و Google Calendar: زر واحد «تسجيل الدخول عبر Google» يفتح قائمة حسابات الهاتف، وحُذف حقلا Client ID و Client secret. يتطلب دخول Google تسجيل التطبيق مرة واحدة في Google Cloud كعميل Android (الحزمة com.heroes.gpt مع SHA-1 شهادة التوقيع)."
 }
