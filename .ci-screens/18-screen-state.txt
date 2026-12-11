@@ -1,2 +1,2 @@
   mWakefulness=Asleep
-demo step before=10 after-screen-off=24
+demo step before=10 after-screen-off=25
