@@ -26,8 +26,17 @@ public final class GoogleSignInActivity extends Activity {
     private static final int REQUEST_CONSENT = 7401;
     private static final String STATE_ASKED = "asked";
 
+    /** Google Play services normally answers within a second or two. */
+    private static final long ANSWER_TIMEOUT_MS = 30_000L;
+
     private PluginCatalog.Plugin plugin;
     private boolean asked;
+    private boolean answered;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable noAnswer = () -> {
+        // This screen is see-through: it must never stay open without saying anything.
+        if (!answered) fail(GoogleSignInText.Kind.NETWORK, GoogleSignInText.TIMEOUT);
+    };
 
     static void start(Activity from, String pluginId) {
         from.startActivity(new Intent(from, GoogleSignInActivity.class).putExtra(EXTRA_PLUGIN, pluginId));
@@ -58,6 +67,9 @@ public final class GoogleSignInActivity extends Activity {
             fail(GoogleSignInText.Kind.NO_PLAY_SERVICES, GoogleSignInText.API_NOT_CONNECTED);
             return;
         }
+        Toast.makeText(getApplicationContext(), AppLocale.t(this, "Opening your Google accounts…", "جارٍ فتح حسابات Google…"),
+                Toast.LENGTH_SHORT).show();
+        main.postDelayed(noAnswer, ANSWER_TIMEOUT_MS);
         try {
             Identity.getAuthorizationClient(this).authorize(GoogleAuth.request(plugin))
                     .addOnSuccessListener(this::onAuthorized)
@@ -67,7 +79,15 @@ public final class GoogleSignInActivity extends Activity {
         }
     }
 
+    @Override
+    protected void onDestroy() {
+        main.removeCallbacks(noAnswer);
+        super.onDestroy();
+    }
+
     private void onAuthorized(AuthorizationResult result) {
+        answered = true;
+        main.removeCallbacks(noAnswer);
         if (isFinishing()) return;
         try {
             if (result != null && result.hasResolution()) {
@@ -107,6 +127,8 @@ public final class GoogleSignInActivity extends Activity {
     }
 
     private void onFailed(Throwable t) {
+        answered = true;
+        main.removeCallbacks(noAnswer);
         int status = GoogleAuth.statusOf(t);
         fail(GoogleSignInText.kind(status), status);
     }
@@ -138,6 +160,8 @@ public final class GoogleSignInActivity extends Activity {
     }
 
     private void fail(GoogleSignInText.Kind kind, int status) {
+        answered = true;
+        main.removeCallbacks(noAnswer);
         if (isFinishing() || isDestroyed()) return;
         boolean ar = AppLocale.isArabic(this);
         if (kind == GoogleSignInText.Kind.CANCELLED) {

@@ -316,9 +316,9 @@ public final class PluginsSheet {
             box.addView(label(act, AppLocale.t(act, "GOOGLE ACCOUNT", "حساب Google")));
             box.addView(note(act, AppLocale.t(act,
                     "Choose one of the Google accounts on this phone and approve the access. "
-                            + "There is nothing to type: no client ID, no password inside the app.",
+                            + "There is nothing to type or paste in the app.",
                     "اختر أحد حسابات Google الموجودة على هذا الهاتف ثم وافق على الصلاحية. "
-                            + "لا شيء تكتبه: لا Client ID ولا كلمة مرور داخل التطبيق.")));
+                            + "لا شيء تكتبه أو تلصقه داخل التطبيق.")));
             box.addView(note(act, AppLocale.isArabic(act) ? p.descAr : p.descEn));
             box.addView(button(act, AppLocale.t(act, "Sign in with Google", "تسجيل الدخول عبر Google"), true, v -> {
                 if (ref[0] != null) ref[0].dismiss();
