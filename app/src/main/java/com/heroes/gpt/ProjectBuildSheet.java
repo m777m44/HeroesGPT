@@ -916,7 +916,7 @@ public final class ProjectBuildSheet {
                 if (job.sql.isEmpty() && job.functionSource.isEmpty()) {
                     return AppLocale.t(a,
                             "Nothing for Supabase in this project: it needs a .sql file or an Edge Function under functions/<name>/index.ts.",
-                            "لا يوجد في المشروع ما يُنشر على Supabase: يلزم ملف ‎.sql أو دالة Edge داخل functions/<name>/index.ts.");
+                            "لا يوجد في المشروع ما يُنشر على Supabase: يلزم ملف .sql أو دالة Edge داخل functions/<name>/index.ts.");
                 }
                 return null;
             default: {
