@@ -25,6 +25,7 @@ android {
         applicationId "com.heroes.gpt"
         minSdk 26
         targetSdk 34
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         versionCode 34
         versionName "34.0.0"
     }

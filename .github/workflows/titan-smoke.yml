@@ -55,6 +55,10 @@ jobs:
           adb shell pm clear com.heroes.gpt > .titan-smoke/clear.txt 2>&1
           gradle connectedDebugAndroidTest --no-daemon > .titan-smoke/instrumentation.log 2>&1
           TEST_RC=$?
+          if grep -q 'Starting 0 tests on' .titan-smoke/instrumentation.log; then
+            echo 'No Android instrumentation tests ran' >> .titan-smoke/instrumentation.log
+            TEST_RC=1
+          fi
           cp -r app/build/outputs/androidTest-results/connected .titan-smoke/results 2>/dev/null || true
           cp -r app/build/reports/androidTests/connected .titan-smoke/report 2>/dev/null || true
           echo "instrumentation_rc=$TEST_RC" | tee .titan-smoke/checks.txt
