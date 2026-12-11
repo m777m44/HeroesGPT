@@ -1,15 +1,15 @@
 ACTIVITY MANAGER SERVICES (dumpsys activity services)
   User 0 active services:
-  * ServiceRecord{7011e4c u0 com.heroes.gpt/.TaskService}
+  * ServiceRecord{36d0c5b u0 com.heroes.gpt/.TaskService}
     intent={act=com.heroes.gpt.task.START cmp=com.heroes.gpt/.TaskService}
     packageName=com.heroes.gpt
     processName=com.heroes.gpt
-    baseDir=/data/app/~~FZAZpWrxR2X7jZhZhObz8A==/com.heroes.gpt-VgSdJ9BdMTj8vzLts9RTGg==/base.apk
+    baseDir=/data/app/~~7jltea9ZxI943w_AIPFjhw==/com.heroes.gpt-o8vLOBOs9rFqqaCxlghJVw==/base.apk
     dataDir=/data/user/0/com.heroes.gpt
-    app=ProcessRecord{37d79cb 4767:com.heroes.gpt/u0a130}
+    app=ProcessRecord{fbf62bd 4763:com.heroes.gpt/u0a130}
     allowWhileInUsePermissionInFgs=true
     recentCallingPackage=com.heroes.gpt
     isForeground=true foregroundId=7301 foregroundNoti=Notification(channel=heroes_task_running shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x6a color=0x00000000 category=progress actions=1 vis=PRIVATE)
-    createTime=-8s143ms startingBgTimeout=--
-    lastActivity=-8s143ms restartTime=-8s143ms createdFromFg=true
+    createTime=-8s0ms startingBgTimeout=--
+    lastActivity=-8s0ms restartTime=-8s0ms createdFromFg=true
     startRequested=true delayedStop=false stopIfKilled=true callStart=true lastStartId=1
