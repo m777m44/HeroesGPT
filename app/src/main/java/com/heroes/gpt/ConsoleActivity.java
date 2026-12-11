@@ -968,6 +968,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         View pane = findViewById(R.id.con_studio_pane);
         if (home != null) home.setVisibility(View.GONE);
         if (list != null) list.setVisibility(View.GONE);
+        findViewById(R.id.con_scroll_controls).setVisibility(View.GONE);
         if (bottom != null) bottom.setVisibility(View.GONE);
         if (pane != null) {
             pane.setAlpha(0f);
@@ -1173,6 +1174,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         chatStarted = false;
         findViewById(R.id.con_home).setVisibility(View.VISIBLE);
         findViewById(R.id.con_list).setVisibility(View.GONE);
+        findViewById(R.id.con_scroll_controls).setVisibility(View.GONE);
         findViewById(R.id.con_title).setVisibility(View.GONE);
         findViewById(R.id.con_title_chevron).setVisibility(View.GONE);
         findViewById(R.id.con_title_pill).getLayoutParams().width =
