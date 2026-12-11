@@ -65,7 +65,7 @@ final class SkillLibrary {
         if (context == null || Api.CANCEL.get() || Thread.currentThread().isInterrupted()
                 || !SkillsSheet.autoMode(context)) return "";
         List<Entry> entries = catalog(context);
-        java.util.Set<String> disabled = SkillsSheet.disabled(context);
+        java.util.Set<String> disabled = SkillsSheet.disabledReferences(context);
         Map<String, Entry> byName = new LinkedHashMap<>();
         for (Entry entry : entries) byName.put(entry.name, entry);
         LinkedHashMap<String, Entry> picked = new LinkedHashMap<>();
@@ -81,7 +81,7 @@ final class SkillLibrary {
         }
         List<String> candidates = new ArrayList<>();
         for (Entry e : entries) if (!e.name.startsWith("od-")) candidates.add(e.name);
-        for (String name : SkillRank.match(goal, candidates, 3)) {
+        for (String name : ReferencePolicy.matching(goal, candidates, disabled, 3)) {
             if (picked.size() >= 3) break;
             Entry e = byName.get(name);
             if (e != null && !disabled.contains(e.name)) picked.putIfAbsent(name, e);

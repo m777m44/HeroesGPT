@@ -186,6 +186,16 @@ jobs:
           tap_text "Skills"; sleep 3
           shot 11-skills
           grep -q "agent-planning" .ci-screens/11-skills.xml; echo "v28_skills=$?" >> .ci-screens/checks.txt
+          grep -q "1007" .ci-screens/11-skills.xml; echo "unified_reference_count=$?" >> .ci-screens/checks.txt
+          tap_text "Search skills"; sleep 1
+          adb shell input text od-design-review; sleep 2
+          shot 11b-reference-search
+          grep -q "od-design-review" .ci-screens/11b-reference-search.xml; echo "unified_reference_search=$?" >> .ci-screens/checks.txt
+          tap_text "Reference: od-design-review"; sleep 2
+          dump_to .ci-screens/11c-reference-disabled.xml
+          grep -q "1006/1007" .ci-screens/11c-reference-disabled.xml; echo "unified_reference_toggle=$?" >> .ci-screens/checks.txt
+          tap_text "Reference: od-design-review"; sleep 1
+          adb shell input keyevent KEYCODE_BACK; sleep 1
           adb shell input keyevent KEYCODE_BACK; sleep 1
           tap_text "Settings"; sleep 2
           tap_text "Themes"; sleep 3

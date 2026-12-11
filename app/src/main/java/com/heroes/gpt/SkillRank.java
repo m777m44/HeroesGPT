@@ -20,12 +20,24 @@ final class SkillRank {
         if (limit <= 0) return result;
         for (String name : names) {
             String n = name.toLowerCase(Locale.ROOT); int score = 0;
-            for (String w : words) if (w.length() >= 4 && n.contains(w)) score++;
+            for (String w : words) {
+                if (w.length() >= 4 && n.contains(w)) score++;
+                else if (shortTerm(w) && hasToken(n, w)) score++;
+            }
             if (score == 0) continue;
             int at = 0; while (at < scores.size() && scores.get(at) >= score) at++;
             if (at < limit) { result.add(at, name); scores.add(at, score); }
             if (result.size() > limit) { result.remove(limit); scores.remove(limit); }
         }
         return result;
+    }
+    private static boolean shortTerm(String word) {
+        return word.equals("web") || word.equals("app") || word.equals("api")
+                || word.equals("sql") || word.equals("ui") || word.equals("ux")
+                || word.equals("ai") || word.equals("js") || word.equals("go") || word.equals("db");
+    }
+    private static boolean hasToken(String name, String word) {
+        for (String part : name.split("[^a-z0-9]+")) if (part.equals(word)) return true;
+        return false;
     }
 }

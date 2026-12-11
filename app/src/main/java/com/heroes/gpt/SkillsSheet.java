@@ -20,6 +20,7 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -31,12 +32,19 @@ public final class SkillsSheet {
 
     private static final String KEY_DISABLED = "skills_disabled";
     private static final String KEY_AUTO = "skills_auto";
+    private static final String KEY_REFERENCES_DISABLED = "skill_references_disabled";
+    private static final String CAT_REFERENCES = "offline_references";
 
     private SkillsSheet() { }
 
     /** Ids of the skills the user switched off. */
     public static Set<String> disabled(Context c) {
         return SkillCatalog.parseDisabled(Stores.setting(c, KEY_DISABLED));
+    }
+
+    /** Reference preferences use their own namespace, independent of built-in skill IDs. */
+    static Set<String> disabledReferences(Context c) {
+        return ReferencePolicy.disabled(Stores.setting(c, KEY_REFERENCES_DISABLED));
     }
 
     /** False when the user switched the whole skills system off. */
@@ -74,7 +82,11 @@ public final class SkillsSheet {
     private static final class Row {
         final String category;
         final SkillCatalog.Skill skill;
-        Row(String category, SkillCatalog.Skill skill) { this.category = category; this.skill = skill; }
+        final SkillLibrary.Entry reference;
+        Row(String category, SkillCatalog.Skill skill, SkillLibrary.Entry reference) {
+            this.category = category; this.skill = skill; this.reference = reference;
+        }
+        boolean header() { return skill == null && reference == null; }
     }
 
     public static void show(final Activity act, final Runnable onChanged) {
@@ -85,6 +97,9 @@ public final class SkillsSheet {
         final int dim = BuddyTheme.textDim(act);
         final int acc = BuddyTheme.accent(act);
         final Set<String> off = disabled(act);
+        final Set<String> referencesOff = disabledReferences(act);
+        final List<SkillLibrary.Entry> references = new ArrayList<>();
+        final boolean[] referencesLoaded = {false};
 
         LinearLayout root = new LinearLayout(act);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -111,6 +126,7 @@ public final class SkillsSheet {
         final TextView sub = new TextView(act);
         sub.setTextColor(dim);
         sub.setTextSize(11.5f);
+        sub.setMaxLines(3);
         titles.addView(title);
         titles.addView(sub);
         head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -126,20 +142,32 @@ public final class SkillsSheet {
         auto.setContentDescription(AppLocale.t(act, "Use skills automatically", "استخدام المهارات تلقائيًا"));
         head.addView(auto);
         root.addView(head);
-        TextView references = new TextView(act);
-        references.setText(AppLocale.t(act, "Browse 1,000+ offline reference playbooks  ›", "تصفح أكثر من 1000 مرجع محلي  ›"));
-        references.setTextColor(acc);
-        references.setTextSize(12f);
-        references.setPadding(dp(act, 4), dp(act, 10), dp(act, 4), dp(act, 10));
-        references.setOnClickListener(v -> { dialog.dismiss(); SkillReferenceSheet.show(act); });
-        root.addView(references);
-
-        final Runnable updateSub = () -> sub.setText(arabic
-                ? ("مفعّل " + SkillCatalog.enabledCount(off) + " من " + SkillCatalog.size()
-                + " · يختار الذكاء المناسب منها لكل طلب")
-                : (SkillCatalog.enabledCount(off) + " of " + SkillCatalog.size()
-                + " on · the assistant picks the matching ones per request"));
+        final Runnable updateSub = () -> {
+            int enabledReferences = 0;
+            for (SkillLibrary.Entry e : references) if (!referencesOff.contains(e.name)) enabledReferences++;
+            if (!referencesLoaded[0]) {
+                sub.setText(arabic
+                        ? ("مفعّل " + SkillCatalog.enabledCount(off) + " من " + SkillCatalog.size() + " مهارة · جارٍ تحميل المراجع")
+                        : (SkillCatalog.enabledCount(off) + " of " + SkillCatalog.size() + " skills on · loading references"));
+            } else {
+                int enabledSkills = SkillCatalog.enabledCount(off);
+                int total = SkillCatalog.size() + references.size();
+                int enabledTotal = enabledSkills + enabledReferences;
+                sub.setText(arabic
+                        ? ("مفعّل " + enabledTotal + "/" + total + " عنصرًا · " + enabledSkills + "/"
+                            + SkillCatalog.size() + " مهارة و" + enabledReferences + "/" + references.size() + " مرجع")
+                        : (enabledTotal + "/" + total + " entries on · " + enabledSkills + "/"
+                            + SkillCatalog.size() + " skills and " + enabledReferences + "/" + references.size() + " references"));
+            }
+        };
         updateSub.run();
+        TextView note = new TextView(act);
+        note.setText(AppLocale.t(act, "Automatic mode selects relevant enabled entries for each request. References are text, not executable tools.",
+                "يختار الوضع التلقائي العناصر المفعّلة المناسبة لكل طلب. المراجع نصوص وليست أدوات تنفيذ."));
+        note.setTextColor(dim);
+        note.setTextSize(11f);
+        note.setPadding(dp(act, 2), dp(act, 8), dp(act, 2), 0);
+        root.addView(note);
 
         final EditText search = new EditText(act);
         search.setHint(AppLocale.t(act, "Search skills", "ابحث في المهارات"));
@@ -165,6 +193,7 @@ public final class SkillsSheet {
 
         final Runnable save = () -> {
             Stores.setSetting(act, KEY_DISABLED, SkillCatalog.joinDisabled(off));
+            Stores.setSetting(act, KEY_REFERENCES_DISABLED, ReferencePolicy.encode(referencesOff));
             updateSub.run();
             if (onChanged != null) onChanged.run();
         };
@@ -174,14 +203,14 @@ public final class SkillsSheet {
             @Override public Object getItem(int position) { return rows.get(position); }
             @Override public long getItemId(int position) { return position; }
             @Override public int getViewTypeCount() { return 2; }
-            @Override public int getItemViewType(int position) { return rows.get(position).skill == null ? 0 : 1; }
+            @Override public int getItemViewType(int position) { return rows.get(position).header() ? 0 : 1; }
             @Override public boolean isEnabled(int position) { return false; }
 
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
                 final Row row = rows.get(position);
-                if (row.skill == null) return headerView(row, convertView);
-                return skillView(row.skill, convertView);
+                if (row.header()) return headerView(row, convertView);
+                return skillView(row, convertView);
             }
 
             private View headerView(final Row row, View convertView) {
@@ -209,18 +238,30 @@ public final class SkillsSheet {
                     name = (TextView) v.getChildAt(0);
                     toggle = (TextView) v.getChildAt(1);
                 }
-                final List<SkillCatalog.Skill> in = SkillCatalog.inCategory(row.category);
+                final boolean refCategory = CAT_REFERENCES.equals(row.category);
+                final List<SkillCatalog.Skill> in = refCategory ? new ArrayList<>() : SkillCatalog.inCategory(row.category);
                 int on = 0;
-                for (SkillCatalog.Skill s : in) if (!off.contains(s.id)) on++;
-                name.setText(SkillCatalog.categoryTitle(row.category, arabic).toUpperCase() + "  " + on + "/" + in.size());
-                final boolean allOn = on == in.size();
-                toggle.setText(allOn
-                        ? AppLocale.t(act, "Turn all off", "إيقاف الكل")
+                if (refCategory) {
+                    for (SkillLibrary.Entry e : references) if (!referencesOff.contains(e.name)) on++;
+                } else {
+                    for (SkillCatalog.Skill skill : in) if (!off.contains(skill.id)) on++;
+                }
+                int total = refCategory ? references.size() : in.size();
+                String label = refCategory ? AppLocale.t(act, "Offline reference texts", "نصوص مرجعية محلية")
+                        : SkillCatalog.categoryTitle(row.category, arabic);
+                name.setText(label.toUpperCase(Locale.ROOT) + "  " + on + "/" + total);
+                final boolean allOn = on == total;
+                toggle.setText(allOn ? AppLocale.t(act, "Turn all off", "إيقاف الكل")
                         : AppLocale.t(act, "Turn all on", "تشغيل الكل"));
                 toggle.setOnClickListener(x -> {
-                    for (SkillCatalog.Skill s : in) {
-                        if (allOn) off.add(s.id);
-                        else off.remove(s.id);
+                    if (refCategory) {
+                        for (SkillLibrary.Entry e : references) {
+                            if (allOn) referencesOff.add(e.name); else referencesOff.remove(e.name);
+                        }
+                    } else {
+                        for (SkillCatalog.Skill skill : in) {
+                            if (allOn) off.add(skill.id); else off.remove(skill.id);
+                        }
                     }
                     save.run();
                     notifyDataSetChanged();
@@ -228,7 +269,7 @@ public final class SkillsSheet {
                 return v;
             }
 
-            private View skillView(final SkillCatalog.Skill skill, View convertView) {
+            private View skillView(final Row row, View convertView) {
                 LinearLayout v = (LinearLayout) convertView;
                 TextView name, desc;
                 GlowSwitch sw;
@@ -259,14 +300,17 @@ public final class SkillsSheet {
                     desc = (TextView) col.getChildAt(1);
                     sw = (GlowSwitch) v.getChildAt(1);
                 }
-                name.setText(skill.id);
-                desc.setText(skill.desc);
+                final boolean isReference = row.reference != null;
+                final String id = isReference ? row.reference.name : row.skill.id;
+                final Set<String> disabledSet = isReference ? referencesOff : off;
+                name.setText(id);
+                desc.setText(isReference ? row.reference.description : row.skill.desc);
                 sw.setOnChangeListener(null);
-                sw.setChecked(!off.contains(skill.id));
-                sw.setContentDescription(skill.id);
+                sw.setChecked(!disabledSet.contains(id));
+                sw.setContentDescription((isReference ? "Reference: " : "Skill: ") + id);
                 sw.setOnChangeListener((view, checked) -> {
-                    if (checked) off.remove(skill.id);
-                    else off.add(skill.id);
+                    if (checked) disabledSet.remove(id);
+                    else disabledSet.add(id);
                     save.run();
                     // Refresh the "n/m" of the category header without rebuilding switches mid-animation.
                     list.postDelayed(this::notifyDataSetChanged, 220L);
@@ -283,9 +327,17 @@ public final class SkillsSheet {
                 boolean headerAdded = false;
                 for (SkillCatalog.Skill s : hits) {
                     if (!s.category.equals(cat)) continue;
-                    if (!headerAdded) { rows.add(new Row(cat, null)); headerAdded = true; }
-                    rows.add(new Row(cat, s));
+                    if (!headerAdded) { rows.add(new Row(cat, null, null)); headerAdded = true; }
+                    rows.add(new Row(cat, s, null));
                 }
+            }
+            String lower = q.toLowerCase(Locale.ROOT);
+            boolean referenceHeader = false;
+            for (SkillLibrary.Entry e : references) {
+                if (!lower.isEmpty() && !e.name.toLowerCase(Locale.ROOT).contains(lower)
+                        && !e.description.toLowerCase(Locale.ROOT).contains(lower)) continue;
+                if (!referenceHeader) { rows.add(new Row(CAT_REFERENCES, null, null)); referenceHeader = true; }
+                rows.add(new Row(CAT_REFERENCES, null, e));
             }
             adapter.notifyDataSetChanged();
         };
@@ -317,6 +369,15 @@ public final class SkillsSheet {
             w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         dialog.show();
+        new Thread(() -> {
+            List<SkillLibrary.Entry> loaded = SkillLibrary.catalog(act.getApplicationContext());
+            act.runOnUiThread(() -> {
+                if (!dialog.isShowing() || act.isFinishing() || act.isDestroyed()) return;
+                references.clear(); references.addAll(loaded);
+                referencesLoaded[0] = true;
+                updateSub.run(); fill.run();
+            });
+        }, "skills-catalog").start();
     }
 
     private static int dp(Context c, float v) {

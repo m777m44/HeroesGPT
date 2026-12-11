@@ -24,14 +24,16 @@ import com.google.android.gms.auth.api.identity.Identity;
 public final class GoogleSignInActivity extends Activity {
     static final String EXTRA_PLUGIN = "plugin";
     private static final int REQUEST_CONSENT = 7401;
-    private static final String STATE_ASKED = "asked";
+    private static final String STATE_CONSENT = "awaiting_consent";
 
     /** Google Play services normally answers within a second or two. */
     private static final long ANSWER_TIMEOUT_MS = 30_000L;
 
     private PluginCatalog.Plugin plugin;
-    private boolean asked;
+    private boolean awaitingConsent;
     private boolean answered;
+    private boolean terminal;
+    private int attempt;
     private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable noAnswer = () -> {
         // This screen is see-through: it must never stay open without saying anything.
@@ -50,19 +52,21 @@ public final class GoogleSignInActivity extends Activity {
             finish();
             return;
         }
-        asked = state != null && state.getBoolean(STATE_ASKED, false);
-        // After a rotation the consent sheet is still open; its answer comes to onActivityResult.
-        if (!asked) begin();
+        awaitingConsent = state != null && state.getBoolean(STATE_CONSENT, false);
+        // A Play services Task is bound to the old activity. After recreation, start it
+        // again unless the external consent activity is already waiting to return.
+        if (!awaitingConsent) begin();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        out.putBoolean(STATE_ASKED, asked);
+        out.putBoolean(STATE_CONSENT, awaitingConsent);
     }
 
     private void begin() {
-        asked = true;
+        if (terminal || isFinishing() || isDestroyed()) return;
+        answered = false;
         if (!GoogleAuth.playServicesAvailable(this)) {
             fail(GoogleSignInText.Kind.NO_PLAY_SERVICES, GoogleSignInText.API_NOT_CONNECTED);
             return;
@@ -70,10 +74,11 @@ public final class GoogleSignInActivity extends Activity {
         Toast.makeText(getApplicationContext(), AppLocale.t(this, "Opening your Google accounts…", "جارٍ فتح حسابات Google…"),
                 Toast.LENGTH_SHORT).show();
         main.postDelayed(noAnswer, ANSWER_TIMEOUT_MS);
+        final int currentAttempt = ++attempt;
         try {
             Identity.getAuthorizationClient(this).authorize(GoogleAuth.request(plugin))
-                    .addOnSuccessListener(this::onAuthorized)
-                    .addOnFailureListener(this::onFailed);
+                    .addOnSuccessListener(result -> { if (currentAttempt == attempt) onAuthorized(result); })
+                    .addOnFailureListener(error -> { if (currentAttempt == attempt) onFailed(error); });
         } catch (Throwable t) {
             onFailed(t);
         }
@@ -81,14 +86,15 @@ public final class GoogleSignInActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        attempt++;
         main.removeCallbacks(noAnswer);
         super.onDestroy();
     }
 
     private void onAuthorized(AuthorizationResult result) {
+        if (terminal || answered || isFinishing() || isDestroyed()) return;
         answered = true;
         main.removeCallbacks(noAnswer);
-        if (isFinishing()) return;
         try {
             if (result != null && result.hasResolution()) {
                 // The account list and the consent sheet, drawn by Android.
@@ -97,6 +103,7 @@ public final class GoogleSignInActivity extends Activity {
                     fail(GoogleSignInText.Kind.OTHER, -1);
                     return;
                 }
+                awaitingConsent = true;
                 startIntentSenderForResult(consent.getIntentSender(), REQUEST_CONSENT, null, 0, 0, 0, null);
                 return;
             }
@@ -109,7 +116,12 @@ public final class GoogleSignInActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQUEST_CONSENT) return;
+        if (requestCode != REQUEST_CONSENT || terminal) return;
+        awaitingConsent = false;
+        if (resultCode != RESULT_OK && data == null) {
+            fail(GoogleSignInText.Kind.CANCELLED, GoogleSignInText.CANCELED);
+            return;
+        }
         if (plugin == null) {
             finish();
             return;
@@ -127,6 +139,7 @@ public final class GoogleSignInActivity extends Activity {
     }
 
     private void onFailed(Throwable t) {
+        if (terminal || isFinishing() || isDestroyed()) return;
         answered = true;
         main.removeCallbacks(noAnswer);
         int status = GoogleAuth.statusOf(t);
@@ -140,29 +153,43 @@ public final class GoogleSignInActivity extends Activity {
         }
         final Context app = getApplicationContext();
         final PluginCatalog.Plugin p = plugin;
+        terminal = true;
         new Thread(() -> {
-            String user;
             try {
-                user = OAuthClient.verify(p, token);
+                // Do not show a connected badge when the service rejects the token or
+                // secure storage failed. Network/API failures are not OAuth success.
+                String user = OAuthClient.verify(p, token);
+                OAuthClient.saveNativeToken(app, p.id, token, user);
+                if (!token.equals(OAuthClient.token(app, p.id))) throw new IllegalStateException("Token not saved");
+                final String who = user == null ? "" : user;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    PluginsSheet.refreshOpenList();
+                    Toast.makeText(app, AppLocale.t(app, p.name + " connected ✅", "تم ربط " + p.name + " ✅")
+                            + (who.isEmpty() ? "" : " · " + who), Toast.LENGTH_LONG).show();
+                    finish();
+                });
             } catch (Exception e) {
-                // The account name is for display only; the token came from Google itself.
-                user = "connected";
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    new AlertDialog.Builder(this)
+                            .setTitle(AppLocale.t(this, "Could not verify Google access", "تعذّر التحقق من صلاحية Google"))
+                            .setMessage(AppLocale.t(this,
+                                    "The account response could not be verified or saved. Check the connection and the service API permissions, then try again.",
+                                    "تعذّر التحقق من استجابة الحساب أو حفظها. تحقق من الاتصال وصلاحيات واجهة الخدمة ثم أعد المحاولة."))
+                            .setPositiveButton(AppLocale.t(this, "Close", "إغلاق"), (d, w) -> finish())
+                            .setOnCancelListener(d -> finish()).show();
+                });
             }
-            OAuthClient.saveNativeToken(app, p.id, token, user);
-            final String who = user;
-            runOnUiThread(() -> {
-                PluginsSheet.refreshOpenList();
-                Toast.makeText(app, AppLocale.t(app, p.name + " connected ✅", "تم ربط " + p.name + " ✅")
-                        + (who.isEmpty() || "connected".equals(who) ? "" : " · " + who), Toast.LENGTH_LONG).show();
-                finish();
-            });
         }, "google-sign-in").start();
     }
 
     private void fail(GoogleSignInText.Kind kind, int status) {
+        if (terminal || isFinishing() || isDestroyed()) return;
+        terminal = true;
         answered = true;
+        awaitingConsent = false;
         main.removeCallbacks(noAnswer);
-        if (isFinishing() || isDestroyed()) return;
         boolean ar = AppLocale.isArabic(this);
         if (kind == GoogleSignInText.Kind.CANCELLED) {
             Toast.makeText(getApplicationContext(),
@@ -178,6 +205,12 @@ public final class GoogleSignInActivity extends Activity {
                     .setMessage(text)
                     .setPositiveButton(AppLocale.t(this, "Close", "إغلاق"), (d, w) -> finish())
                     .setOnCancelListener(d -> finish());
+            if (status == GoogleSignInText.INTERNAL_ERROR || kind == GoogleSignInText.Kind.NETWORK) {
+                b.setNegativeButton(AppLocale.t(this, "Try again", "إعادة المحاولة"), (d, w) -> {
+                    terminal = false;
+                    begin();
+                });
+            }
             if (GoogleSignInText.showsRegistration(kind) && !sha1.isEmpty()) {
                 b.setNeutralButton(AppLocale.t(this, "Copy SHA-1", "نسخ SHA-1"), (d, w) -> {
                     ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
