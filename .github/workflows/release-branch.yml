@@ -5,7 +5,7 @@ on:
   push:
     branches: [ 'arena/**' ]
     paths:
-      - 'app/build.gradle'
+      - 'app/**'
       - '.github/workflows/release-branch.yml'
   workflow_dispatch:
 
