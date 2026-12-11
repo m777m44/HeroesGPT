@@ -10,7 +10,7 @@
 ./files
 ./files/data
 ./files/data/chats
-./files/data/chats/1796995681899_5335.json
+./files/data/chats/1797029829109_4966.json
 ./files/data/providers.json
 ./files/data/keys.json
 ./files/data/settings.json
@@ -38,4 +38,3 @@
 ./no_backup/androidx.work.workdb-shm
 ./shared_prefs
 ./shared_prefs/heroes_task.xml
-./shared_prefs/omega_store.xml
