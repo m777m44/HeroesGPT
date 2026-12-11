@@ -6,11 +6,11 @@ Stack id=1 bounds=[0,0][320,640] displayId=0 userId=0
  configuration={1.0 310mcc260mnc [en_US] ldltr sw320dp w320dp h616dp 160dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 320, 640) mAppBounds=Rect(0, 0 - 320, 640) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0} s.8}
   taskId=8: com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher bounds=[0,0][320,640] userId=0 visible=false topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}
 
-Stack id=4 bounds=[0,0][320,327] displayId=0 userId=0
+Stack id=3 bounds=[0,0][320,327] displayId=0 userId=0
  configuration={1.0 310mcc260mnc [en_US] ldltr sw315dp w320dp h303dp 160dpi smll land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 320, 327) mAppBounds=Rect(0, 0 - 320, 327) mWindowingMode=split-screen-primary mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.8}
-  taskId=4: unknown bounds=[0,0][320,327] userId=0 visible=false
+  taskId=3: unknown bounds=[0,0][320,327] userId=0 visible=false
 
-Stack id=5 bounds=[0,337][320,640] displayId=0 userId=0
+Stack id=4 bounds=[0,337][320,640] displayId=0 userId=0
  configuration={1.0 310mcc260mnc [en_US] ldltr sw315dp w320dp h303dp 160dpi smll land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 337 - 320, 640) mAppBounds=Rect(0, 337 - 320, 640) mWindowingMode=split-screen-secondary mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.8}
-  taskId=5: unknown bounds=[0,337][320,640] userId=0 visible=false
+  taskId=4: unknown bounds=[0,337][320,640] userId=0 visible=false
 
