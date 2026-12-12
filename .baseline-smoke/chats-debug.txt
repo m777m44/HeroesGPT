@@ -10,7 +10,7 @@
 ./files
 ./files/data
 ./files/data/chats
-./files/data/chats/1796995681899_5335.json
+./files/data/chats/1797068740624_2407.json
 ./files/data/providers.json
 ./files/data/keys.json
 ./files/data/settings.json
@@ -29,6 +29,8 @@
 ./files/linux/mcp-bridge/tools.json
 ./files/linux/mcp-bridge/package.json
 ./files/linux/mcp-bridge/README.md
+./shared_prefs
+./shared_prefs/heroes_task.xml
 ./databases
 ./databases/heroes_buddy.db
 ./databases/heroes_buddy.db-journal
@@ -36,6 +38,3 @@
 ./no_backup/androidx.work.workdb
 ./no_backup/androidx.work.workdb-wal
 ./no_backup/androidx.work.workdb-shm
-./shared_prefs
-./shared_prefs/heroes_task.xml
-./shared_prefs/omega_store.xml
