@@ -534,8 +534,7 @@ public final class ProjectBuildSheet {
                                         ui.post(() -> {
                                             if (healed) {
                                                 statusTv.setTextColor(ok);
-                                                checkAndOfferApk(activity, ui, tok, targetRepo,
-                                                        statusTv, postBox, ok, acc, acc2, s2, border);
+                                                statusTv.setText("تم إرسال إصلاح للبناء؛ تحقق من تشغيله وإصداره على GitHub قبل تنزيل أي ملف.");
                                             } else {
                                                 statusTv.setTextColor(danger);
                                             }
