@@ -1,7 +1,216 @@
-# 2026-12-11T13:29:14.870085139Z:
+# 2026-12-12T09:45:50.405779212Z:
 test_suite_meta_data {
+  scheduled_test_case_count: 4
 }
-test_status: SKIPPED
+test_status: PASSED
+test_result {
+  test_case {
+    test_class: "ConnectionsIntegrationTest"
+    test_package: "com.heroes.gpt"
+    test_method: "switchOpensDetailsWithoutChangingConnection"
+    start_time {
+      seconds: 1797068747
+      nanos: 790000000
+    }
+    end_time {
+      seconds: 1797068747
+      nanos: 822000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/logcat-com.heroes.gpt.ConnectionsIntegrationTest-switchOpensDetailsWithoutChangingConnection.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ProjectWebPreviewTest"
+    test_package: "com.heroes.gpt"
+    test_method: "servesEntryStylesAndModuleDependencies"
+    start_time {
+      seconds: 1797068747
+      nanos: 843000000
+    }
+    end_time {
+      seconds: 1797068748
+      nanos: 298000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/logcat-com.heroes.gpt.ProjectWebPreviewTest-servesEntryStylesAndModuleDependencies.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "SkillsIntegrationTest"
+    test_package: "com.heroes.gpt"
+    test_method: "referencesRespectSwitchAndAutoMode"
+    start_time {
+      seconds: 1797068748
+      nanos: 302000000
+    }
+    end_time {
+      seconds: 1797068748
+      nanos: 380000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/logcat-com.heroes.gpt.SkillsIntegrationTest-referencesRespectSwitchAndAutoMode.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "TitanIntegrationTest"
+    test_package: "com.heroes.gpt"
+    test_method: "testTitanAdapterAgainstAndroidRuntime"
+    start_time {
+      seconds: 1797068748
+      nanos: 383000000
+    }
+    end_time {
+      seconds: 1797068749
+      nanos: 562000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/logcat-com.heroes.gpt.TitanIntegrationTest-testTitanAdapterAgainstAndroidRuntime.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/HeroesGPT/HeroesGPT/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
 output_artifact {
   label {
     label: "test-results.log"

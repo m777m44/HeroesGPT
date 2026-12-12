@@ -3,7 +3,7 @@ INFO: Configuring Android Instrumentation driver: android_instrumentation_runtim
   instrumentation_info {
     app_package: "com.heroes.gpt"
     test_package: "com.heroes.gpt.test"
-    test_runner_class: "android.test.InstrumentationTestRunner"
+    test_runner_class: "androidx.test.runner.AndroidJUnitRunner"
   }
   instrumentation_args {
     args_map {
@@ -22,3 +22,7 @@ INFO: Running Android Instrumentation driver.
 INFO: Stop logcat streaming.
 INFO: Uninstalling com.heroes.gpt for device emulator-5554.
 INFO: Uninstalling com.heroes.gpt.test for device emulator-5554.
+INFO: Execute com.heroes.gpt.ConnectionsIntegrationTest.switchOpensDetailsWithoutChangingConnection: PASSED
+INFO: Execute com.heroes.gpt.ProjectWebPreviewTest.servesEntryStylesAndModuleDependencies: PASSED
+INFO: Execute com.heroes.gpt.SkillsIntegrationTest.referencesRespectSwitchAndAutoMode: PASSED
+INFO: Execute com.heroes.gpt.TitanIntegrationTest.testTitanAdapterAgainstAndroidRuntime: PASSED

@@ -1,8 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuite tests="0" failures="0" errors="0" skipped="0" time="0.706" timestamp="2026-12-11T13:29:14" hostname="localhost">
+<testsuite name="com.heroes.gpt.ConnectionsIntegrationTest" tests="4" failures="0" errors="0" skipped="0" time="2.536" timestamp="2026-12-12T09:45:50" hostname="localhost">
   <properties>
     <property name="device" value="emulator-5554 - 11" />
     <property name="flavor" value="" />
     <property name="project" value=":app" />
   </properties>
+  <testcase name="switchOpensDetailsWithoutChangingConnection" classname="com.heroes.gpt.ConnectionsIntegrationTest" time="0.028" />
+  <testcase name="servesEntryStylesAndModuleDependencies" classname="com.heroes.gpt.ProjectWebPreviewTest" time="0.415" />
+  <testcase name="referencesRespectSwitchAndAutoMode" classname="com.heroes.gpt.SkillsIntegrationTest" time="0.079" />
+  <testcase name="testTitanAdapterAgainstAndroidRuntime" classname="com.heroes.gpt.TitanIntegrationTest" time="1.183" />
 </testsuite>
