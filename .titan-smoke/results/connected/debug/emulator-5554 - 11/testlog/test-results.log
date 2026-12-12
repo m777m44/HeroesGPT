@@ -1,8 +1,38 @@
+INSTRUMENTATION_STATUS: class=com.heroes.gpt.SkillsIntegrationTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: stream=
+com.heroes.gpt.SkillsIntegrationTest:
+INSTRUMENTATION_STATUS: test=referencesRespectSwitchAndAutoMode
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.heroes.gpt.SkillsIntegrationTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=referencesRespectSwitchAndAutoMode
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.heroes.gpt.TitanIntegrationTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: stream=
+com.heroes.gpt.TitanIntegrationTest:
+INSTRUMENTATION_STATUS: test=testTitanAdapterAgainstAndroidRuntime
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.heroes.gpt.TitanIntegrationTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=testTitanAdapterAgainstAndroidRuntime
+INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
-Test results for InstrumentationTestRunner=
-Time: 0.0
 
-OK (0 tests)
+Time: 1.242
+
+OK (2 tests)
 
 
 INSTRUMENTATION_CODE: -1
