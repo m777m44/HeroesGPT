@@ -130,11 +130,39 @@ verBtn.onclick = async () => {
   } catch (e) { verBtn.textContent = 'v؟'; }
 })();
 
+const REF = 'm777m44.github.io';
 const ENGINES = [
   {name:"Pollinations", call: async (sys, msgs) => {
-    const res = await fetch('https://text.pollinations.ai/openai', {
+    const res = await fetchTO('https://text.pollinations.ai/openai', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({model:'openai', messages:[{role:'system',content:sys}, ...msgs]})
+      body: JSON.stringify({model:'openai', referrer:REF, messages:[{role:'system',content:sys}, ...msgs]})
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    return (data.choices && data.choices[0].message.content) || '';
+  }},
+  {name:"BlockRun", call: async (sys, msgs) => {
+    const res = await fetchTO('https://blockrun.ai/api/v1/chat/completions', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'nvidia/gpt-oss-120b', messages:[{role:'system',content:sys}, ...msgs]})
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    return (data.choices && data.choices[0].message.content) || '';
+  }},
+  {name:"OVH", call: async (sys, msgs) => {
+    const res = await fetchTO('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'gpt-oss-120b', messages:[{role:'system',content:sys}, ...msgs]})
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    return (data.choices && data.choices[0].message.content) || '';
+  }},
+  {name:"APIAIFree", call: async (sys, msgs) => {
+    const res = await fetchTO('https://api.apiaifree.com/v1/chat/completions', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'free-ai', messages:[{role:'system',content:sys}, ...msgs]})
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
@@ -142,11 +170,17 @@ const ENGINES = [
   }},
   {name:"Pollinations-simple", call: async (sys, msgs) => {
     const q = encodeURIComponent(msgs.map(m => m.content).join('\n') + '\n' + sys);
-    const res = await fetch('https://text.pollinations.ai/' + q);
+    const res = await fetchTO('https://text.pollinations.ai/' + q + '?referrer=' + encodeURIComponent(REF));
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return await res.text();
   }}
 ];
+
+function fetchTO(url, opts = {}, ms = 45000) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  return fetch(url, { ...opts, signal: c.signal }).finally(() => clearTimeout(t));
+}
 
 let history = [];
 
@@ -156,12 +190,21 @@ async function ask(text){
   const typing = add('bot', '<span class="typing"><i></i><i></i><i></i></span> ' + t().thinking);
   const sys = "You are HEROESGPT, a concise, friendly expert AI from the Heroes team. Reply in the user's language (Arabic or English). Use clean markdown-lite.";
   let answer = null, engine = '';
+  const failures = [];
   for (const e of ENGINES) {
     try { answer = await e.call(sys, history.slice(-12)); engine = e.name; break; }
-    catch (err) { console.warn(e.name, err); }
+    catch (err) {
+      const msg = (err && err.name === 'AbortError') ? 'انتهت المهلة' : (err && err.message || String(err));
+      console.warn(e.name, err);
+      failures.push(e.name + ' (' + msg + ')');
+    }
   }
   typing.remove();
-  if (answer == null || !answer.trim()) { add('sys', t().fail); return; }
+  if (answer == null || !answer.trim()) {
+    add('sys', t().fail + (failures.length ? ' [' + failures.join(' · ') + ']' : ''));
+    return;
+  }
+  if (failures.length) add('sys', 'ℹ️ تم الرد عبر ' + engine + ' (بعد تجاوز: ' + failures.join(' · ') + ')');
   add('bot', '<b>HEROESGPT</b>\n' + esc(answer.trim()));
   history.push({role:'assistant', content:answer.trim()});
   history = history.slice(-12);
