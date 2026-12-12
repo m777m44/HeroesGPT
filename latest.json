@@ -5,6 +5,6 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v40.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v40.0.0/HeroesGPT-v40.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v40.0.0.apk",
-  "sha256": "95655c27b2113ef18cbc125dd9c115e13153314525689019a0d60fa9fe103536",
-  "notes": "HEROESGPT v40.0.0: فئة Google Workspace Automations مع سيناريوهات بريد/درايف/تقويم، لوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+."
+  "sha256": "6cce28999e477837e484aedbbb321e6d35457a7a6668abd7feb2e99194d45c31",
+  "notes": "HEROESGPT v40.0.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
 }
