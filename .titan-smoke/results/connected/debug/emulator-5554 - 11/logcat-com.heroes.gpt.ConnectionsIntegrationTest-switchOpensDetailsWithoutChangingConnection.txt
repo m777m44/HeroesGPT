@@ -1,0 +1,2 @@
+12-12 12:08:54.815  2413  2434 I TestRunner: started: switchOpensDetailsWithoutChangingConnection(com.heroes.gpt.ConnectionsIntegrationTest)
+12-12 12:08:54.847  2413  2434 I TestRunner: finished: switchOpensDetailsWithoutChangingConnection(com.heroes.gpt.ConnectionsIntegrationTest)
