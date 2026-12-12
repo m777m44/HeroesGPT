@@ -605,6 +605,6 @@ public final class V32LogicTest {
         check(manifest.contains(".GoogleSignInActivity"), "the sign-in screen is declared");
         String gradle = new String(Files.readAllBytes(new File("app/build.gradle").toPath()), StandardCharsets.UTF_8);
         check(gradle.contains("play-services-auth") && gradle.contains("androidx.work:work-runtime"), "libraries declared");
-        check(gradle.contains("versionCode 37") && gradle.contains("versionName \"37.0.0\""), "version 37");
+        check(gradle.contains("versionCode 38") && gradle.contains("versionName \"38.0.0\""), "version 38");
     }
 }
