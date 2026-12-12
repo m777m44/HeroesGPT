@@ -153,7 +153,7 @@ public final class OAuthClient {
     /**
      * One call to a connected service's own API with its stored token. The address is built by
      * {@link PluginCatalog#apiUrl}, so the token cannot be sent to another host. An expired
-     * access token is renewed once when the service gave a refresh token.
+     * access token is renewed once for reads when the service can refresh it; writes are not replayed.
      *
      * @throws AuthException when the service is unknown or not connected
      */
@@ -171,7 +171,9 @@ public final class OAuthClient {
             throw new AuthException(e.getMessage());
         }
         HttpKit.Response r = apiOnce(c, p, method, url, body, contentType);
-        if (r.code == 401 && refresh(c, p)) r = apiOnce(c, p, method, url, body, contentType);
+        // Only replay safe reads. A failed write may have an uncertain outcome.
+        if (r.code == 401 && ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method))
+                && refresh(c, p)) r = apiOnce(c, p, method, url, body, contentType);
         return r;
     }
 

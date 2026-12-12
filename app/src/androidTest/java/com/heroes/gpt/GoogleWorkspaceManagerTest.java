@@ -66,7 +66,7 @@ public final class GoogleWorkspaceManagerTest {
     }
     @Test public void encryptedPreferencesMigrateLegacyWithoutPlaintext() throws Exception {
         android.content.Context context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext();
-        String id = "workspace_test_migration";
+        String id = "workspace_test_" + java.util.UUID.randomUUID().toString().replace("-", "");
         String key = "plg_" + id + "_token";
         String secret = "test-token-not-plain";
         Stores.setSetting(context, key, secret);

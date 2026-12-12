@@ -169,11 +169,12 @@ public final class AgentTools {
         GoogleWorkspaceManager workspace = new GoogleWorkspaceManager(c);
         String action = args.optString("action", "");
         Object result;
+        String service;
         switch (action) {
-            case "list_drive_files": result = workspace.listDriveFiles(); break;
-            case "check_inbox": result = workspace.checkInbox(); break;
-            case "read_message": result = workspace.readMessage(args.optString("message_id", "")); break;
-            case "get_upcoming_events": result = workspace.getUpcomingEvents(args.optInt("limit", 5)); break;
+            case "list_drive_files": service = "google_drive"; result = workspace.listDriveFiles(); break;
+            case "check_inbox": service = "gmail"; result = workspace.checkInbox(); break;
+            case "read_message": service = "gmail"; result = workspace.readMessage(args.optString("message_id", "")); break;
+            case "get_upcoming_events": service = "google_calendar"; result = workspace.getUpcomingEvents(args.optInt("limit", 5)); break;
             case "open_or_create_file": {
                 String name = args.optString("filename", "").trim();
                 String content = args.optString("content", "");
@@ -183,12 +184,15 @@ public final class AgentTools {
                         "The agent requests creating a new Drive text file (not updating an existing file).\nFilename: "
                                 + name + "\nFull content:\n" + content, null, "service_write");
                 if (!decision.isApproved()) return "Denied by user: " + decision.note;
+                service = "google_drive";
                 result = workspace.openOrCreateFile(name, content);
                 break;
             }
             default: return "Error: choose list_drive_files, check_inbox, read_message, get_upcoming_events or open_or_create_file. Calendar is read-only; event creation is unavailable.";
         }
-        return BuddyUntrusted.fenced("GOOGLE_WORKSPACE_DATA", clip(String.valueOf(result), MAX_RESULT));
+        JSONObject wrapped = new JSONObject().put("service", service).put("account", OAuthClient.user(c, service))
+                .put("data", result).put("notice", "Verify connected accounts before cross-service actions. Calendar is read-only.");
+        return BuddyUntrusted.fenced("GOOGLE_WORKSPACE_DATA", clip(wrapped.toString(), MAX_RESULT));
     }
 
     private static boolean readOnly(String method) {
