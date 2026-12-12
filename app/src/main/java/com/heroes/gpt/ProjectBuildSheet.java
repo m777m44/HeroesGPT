@@ -265,10 +265,10 @@ public final class ProjectBuildSheet {
             progress.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
             progress.setText("جارٍ توليد الخيارات؛ قد تُطبّق رسوم أو حدود المزود…");
             choices.addView(progress);
-            ScrollView scroll = new ScrollView(activity);
-            scroll.addView(choices);
+            ScrollView galleryScroll = new ScrollView(activity);
+            galleryScroll.addView(choices);
             AlertDialog gallery = new AlertDialog.Builder(activity).setTitle("اختر أيقونة التطبيق")
-                    .setView(scroll).setNegativeButton("إغلاق", (d, w) -> {})
+                    .setView(galleryScroll).setNegativeButton("إغلاق", (d, w) -> {})
                     .setNeutralButton("أحرف عامة بدلاً من صورة", (d, w) -> {
                         AppIconGenerator.IconSet fallback = AppIconGenerator.drawn(name);
                         iconCache.select(name, description, fallback);
