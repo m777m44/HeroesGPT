@@ -693,6 +693,26 @@ public final class ProjectPackager {
         return rs;
     }
 
+    /** Only inspect a run of the selected workflow for the commit we just pushed. */
+    public static RunStatus workflowRunForCommit(String token, String repo, String workflow, String sha) throws Exception {
+        String suffix = "/actions/workflows/" + workflow + "/runs?head_sha=" + sha + "&per_page=20";
+        JSONArray runs = new JSONObject(readGitHub("GET", "/repos/" + repo + suffix, token)).optJSONArray("workflow_runs");
+        if (runs == null) return null;
+        for (int i = 0; i < runs.length(); i++) {
+            JSONObject r = runs.getJSONObject(i);
+            if (!sha.equals(r.optString("head_sha", ""))) continue;
+            RunStatus rs = new RunStatus();
+            rs.runId = r.optLong("id", 0L);
+            rs.runNumber = r.optLong("run_number", 0L);
+            rs.headSha = sha;
+            rs.status = r.optString("status", "");
+            rs.conclusion = r.isNull("conclusion") ? "" : r.optString("conclusion", "");
+            rs.htmlUrl = r.optString("html_url", "");
+            return rs;
+        }
+        return null;
+    }
+
     /** Fetches the first .apk asset from the repository's latest GitHub Release (with fallback list check). */
     public static ReleaseApk latestReleaseApk(String token, String repo) throws Exception {
         JSONObject o;
