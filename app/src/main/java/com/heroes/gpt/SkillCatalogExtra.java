@@ -9810,8 +9810,9 @@ final class SkillCatalogExtra {
             "gx-agent-ide-cli|agents|IDE vs CLI agents: when an inline copilot wins and when a terminal agent wins. (وكلاء البيئة والمحطة)|agents,ide,cli,comparison,مقارنة|",
             "gx-agent-automation|agents|Agent automation playbook: scheduled runs, CI agents and unattended jobs with safe defaults. (أتمتة الوكلاء)|agents,automation,ci,schedule,أتمتة|",
             "gx-agent-teaching|agents|Teaching your team to use agents: starter tasks, review culture and anti-patterns. (تعليم الوكلاء)|agents,teaching,onboarding,team,تعليم|"
-    }};
+    }; }
 
+    /** Every generated row, in generation order. */
     static String[] all() {
         List<String> out = new ArrayList<>(9682);
         for (String r : C0.ROWS) out.add(r);
