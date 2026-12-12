@@ -7,13 +7,10 @@
 ./cache/data/user/0/com.heroes.gpt/no_backup
 ./cache/data/user/0/com.heroes.gpt/no_backup/androidx.work.workdb.lck
 ./code_cache
-./databases
-./databases/heroes_buddy.db
-./databases/heroes_buddy.db-journal
 ./files
 ./files/data
 ./files/data/chats
-./files/data/chats/1797062500366_5665.json
+./files/data/chats/1796995681899_5335.json
 ./files/data/providers.json
 ./files/data/keys.json
 ./files/data/settings.json
@@ -32,6 +29,9 @@
 ./files/linux/mcp-bridge/tools.json
 ./files/linux/mcp-bridge/package.json
 ./files/linux/mcp-bridge/README.md
+./databases
+./databases/heroes_buddy.db
+./databases/heroes_buddy.db-journal
 ./no_backup
 ./no_backup/androidx.work.workdb
 ./no_backup/androidx.work.workdb-wal
