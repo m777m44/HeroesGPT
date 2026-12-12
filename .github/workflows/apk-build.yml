@@ -142,10 +142,10 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Explain missing commands and local script paths when a sandbox run exits with code 127.
-          - Prevent generated project file paths from resolving outside the workspace or into the reserved control directory.
-          - Improve generation guidance for scripts targeting the existing Alpine PRoot environment.
-          - Docker is not available inside PRoot; scripts are not silently rewritten or automatically rerun. Google sign-in error 8 is not verified fixed.
+          - Browse and control built-in skill entries and offline references in one searchable list, with separate counts and preserved opt-outs.
+          - Apply enabled built-in skills to the autonomous builder and improve short-keyword matching.
+          - Improve Google authorization lifecycle, retry handling and token-verification feedback. Google sign-in error 8 is not verified fixed and needs a real-device test and Google Cloud configuration.
+          - The offline references are documents, not executable tools; the app does not include 2,000 independently functional skills.
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
           - [\`app-release.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk)
@@ -189,8 +189,8 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: تحسين تشخيص أخطاء الساندبوكس وحماية مسارات الملفات. "
-              "لا تتوفر Docker في PRoot ولم يثبت إصلاح خطأ Google 8."
+              f"HEROESGPT v{ver}: قائمة موحدة للمهارات والمراجع وتحسين اختيار المهارات أثناء البناء. "
+              "المراجع نصوص وليست أدوات تنفيذ، ولم يثبت إصلاح خطأ Google 8."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

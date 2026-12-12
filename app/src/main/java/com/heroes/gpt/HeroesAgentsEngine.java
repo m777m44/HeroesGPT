@@ -739,6 +739,13 @@ public final class HeroesAgentsEngine {
                     + "5. Guard all DOM lookups safely and handle edge cases cleanly with zero runtime console errors.\n"
                     + "6. Briefly summarize what you built in 2-3 crisp Arabic lines before the code blocks.";
 
+            // Built-in skills must reach the actual autonomous builder as well as chat.
+            String enabledSkills = SkillsSheet.promptFor(ctx, goal);
+            if (!enabledSkills.isEmpty()) {
+                buildSystem += "\n\n" + enabledSkills;
+                trace.append("🧠 Enabled built-in skills selected for the builder\n");
+            }
+
             StringBuilder buildPrompt = new StringBuilder();
             buildPrompt.append("المطلوب بناؤه:\n").append(goal).append("\n\n");
             buildPrompt.append("التوجيه التقني الأمثل:\n").append(stack.guidance).append("\n\n");

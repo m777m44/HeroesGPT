@@ -2,8 +2,12 @@
 
 ## What is included
 
-HEROES AGENTS can browse the existing Titan index (1,002 offline Markdown
-reference entries) plus five Open Design Markdown references. A build selects
+The Skills sheet lists the built-in skills alongside the existing Titan index
+(1,002 offline Markdown reference entries) and five Open Design references.
+It counts these as separate kinds of entries, not as 2,000 executable tools.
+Both categories are enabled by default, respect the user's disabled switches,
+and can be searched in the same list. Automatic mode selects only a bounded
+number of relevant enabled entries; turning it off remains a user choice. A build selects
 at most three relevant or user-selected references; they are bounded and
 marked as untrusted data, not executed. Entries are not 1,007 independent
 native tools, and some are variations on similar workflows. The Node-based
@@ -22,7 +26,10 @@ site does not connect an account or grant app access.
 ## Google / third-party authentication
 
 The app includes Google Play services authorization for Drive, Gmail and
-Calendar and browser-based OAuth flows for other services. The screenshot's
+Calendar and browser-based OAuth flows for other services. A connected badge
+is shown only after the account response is verified and the token is stored.
+The app offers an explicit retry for internal and network errors; this does not
+prove that Google error 8 is fixed. The screenshot's
 Google error cannot be diagnosed or resolved from the APK alone. Its release
 keystore certificate has SHA-1 `56:1F:46:3F:7E:28:F1:F1:CF:3E:1C:30:74:47:F7:4C:79:3B:00:1C`
 and application ID `com.heroes.gpt`. That does not prove those values are
