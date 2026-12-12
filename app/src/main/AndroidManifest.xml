@@ -51,6 +51,8 @@
         android:roundIcon="@mipmap/ic_mahdi"
         android:theme="@style/AppTheme"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:extractNativeLibs="true"
         android:resizeableActivity="true"
         android:usesCleartextTraffic="true"

@@ -327,6 +327,13 @@ public final class SettingsSheet {
                     if (cb != null) cb.onOpenPlugins();
                 }));
         secDev.addView(divider(act, border));
+        secDev.addView(menuRow(act, "📨", "Google Workspace",
+                AppLocale.t(act, "Drive, inbox and upcoming events", "ملفات Drive والبريد والمواعيد القادمة"),
+                "Google Workspace", text, dim, acc2, v -> {
+                    dialog.dismiss();
+                    GoogleWorkspaceSheet.show(act);
+                }));
+        secDev.addView(divider(act, border));
         secDev.addView(menuRow(act, "🧠",
                 AppLocale.t(act, "Skills", "المهارات"),
                 AppLocale.isArabic(act)

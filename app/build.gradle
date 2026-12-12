@@ -26,8 +26,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        versionCode 38
-        versionName "38.0.0"
+        versionCode 39
+        versionName "39.0.0"
     }
 
     buildTypes {
@@ -62,6 +62,7 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:1.5.2'
     // v30: Chrome Custom Tabs for the OAuth sign-in pages (Google refuses embedded WebViews)
     implementation 'androidx.browser:browser:1.8.0'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
     // v32: one-tap Google sign-in with the phone's own account list (no client ID typed by the user)
     implementation 'com.google.android.gms:play-services-auth:21.2.0'
     // v32: a job that runs when the connection is back, kept across app kills and reboots
