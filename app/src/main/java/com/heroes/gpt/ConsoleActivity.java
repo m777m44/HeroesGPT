@@ -2818,7 +2818,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                         ? activeStepsLog.substring(activeStepsLog.length() - 600) : activeStepsLog.toString();
                                 int nl = tail.indexOf('\n');
                                 if (nl >= 0) tail = tail.substring(nl + 1);
-                                stepsTv.setTypeface(BuddyTheme.mono(this));
+                                stepsTv.setTypeface(BuddyTheme.mono(ConsoleActivity.this));
                                 stepsTv.setText("⏳ الخطوة " + liveStepCount + "\n" + tail);
                                 stepsTv.setVisibility(View.VISIBLE);
                             }
