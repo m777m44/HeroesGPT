@@ -1,0 +1,2 @@
+12-12 07:46:10.182  2399  2420 I TestRunner: started: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
+12-12 07:46:10.245  2399  2420 I TestRunner: finished: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
