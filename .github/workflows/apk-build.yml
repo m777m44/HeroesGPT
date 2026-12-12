@@ -142,10 +142,10 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Browse and control built-in skill entries and offline references in one searchable list, with separate counts and preserved opt-outs.
-          - Apply enabled built-in skills to the autonomous builder and improve short-keyword matching.
-          - Improve Google authorization lifecycle, retry handling and token-verification feedback. Google sign-in error 8 is not verified fixed and needs a real-device test and Google Cloud configuration.
-          - The offline references are documents, not executable tools; the app does not include 2,000 independently functional skills.
+          - Redesigned connections screen with green connected and red disconnected switches, grouped services and animated panels.
+          - Switches open connection details; authentication and disconnection must complete before the saved state changes. A saved connection is not a live provider health check.
+          - Google continues to use the native account chooser; browser authorization for other supported providers uses Custom Tabs. Google error 8 still needs real-device and Cloud configuration verification.
+          - Some providers require their own client configuration or an API token; the app does not impersonate an OAuth sign-in.
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
           - [\`app-release.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk)

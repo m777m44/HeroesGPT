@@ -32,6 +32,7 @@ public class GlowSwitch extends View {
     private final RectF rect = new RectF();
     private final float density;
 
+    private int onColor = ON_COLOR;
     private boolean checked;
     /** 0 = off, 1 = on; animated. */
     private float pos;
@@ -50,6 +51,9 @@ public class GlowSwitch extends View {
     }
 
     public boolean isChecked() { return checked; }
+
+    /** Override the ON colour without changing switches elsewhere in the app. */
+    public void setOnColor(int color) { onColor = color; invalidate(); }
 
     public void setOnChangeListener(OnChangeListener l) { this.listener = l; }
 
@@ -103,7 +107,7 @@ public class GlowSwitch extends View {
         float left = (w - trackW) / 2f;
         float top = (h - trackH) / 2f;
         float r = trackH / 2f;
-        int color = mix(OFF_COLOR, ON_COLOR, pos);
+        int color = mix(OFF_COLOR, onColor, pos);
 
         // Soft glow: two translucent halos around the track (strongest when ON).
         float glow = 0.35f + 0.65f * pos;

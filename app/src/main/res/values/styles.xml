@@ -35,6 +35,16 @@
         <item name="android:windowExitAnimation">@android:anim/fade_out</item>
     </style>
 
+    <style name="ConnectionSheetAnimation">
+        <item name="android:windowEnterAnimation">@anim/connection_sheet_enter</item>
+        <item name="android:windowExitAnimation">@anim/connection_sheet_exit</item>
+    </style>
+
+    <style name="ConnectionPanelAnimation">
+        <item name="android:windowEnterAnimation">@anim/connection_panel_enter</item>
+        <item name="android:windowExitAnimation">@anim/connection_panel_exit</item>
+    </style>
+
     <style name="ChipStyle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
