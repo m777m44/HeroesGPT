@@ -139,7 +139,10 @@ jobs:
           shot 08-sidebar-clean
           tap_text "Chat"; sleep 2
           shot 09-chat-section
-          tap_text "Menu"; sleep 2
+          # Chat may leave the drawer open; do not toggle it closed before looking for services.
+          if ! grep -q 'id/side_scroll' .baseline-smoke/09-chat-section.xml; then
+            tap_text "Menu"; sleep 2
+          fi
           scroll_sidebar_to "AI services"
           tap_text "Accounts & AI services"; sleep 4
           shot 10-services

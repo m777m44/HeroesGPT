@@ -1,6 +1,6 @@
 Current Notification Manager state:
   Notification List:
-    NotificationRecord(0x0a218d6e: pkg=android user=UserHandle{-1} id=55 tag=null importance=2 key=-1|android|55|null|1000: Notification(channel=DEVELOPER shortcut=null contentView=null vibrate=null sound=null tick defaults=0x0 flags=0x2 color=0xff607d8b vis=PUBLIC))
+    NotificationRecord(0x0f01249d: pkg=android user=UserHandle{-1} id=55 tag=null importance=2 key=-1|android|55|null|1000: Notification(channel=DEVELOPER shortcut=null contentView=null vibrate=null sound=null tick defaults=0x0 flags=0x2 color=0xff607d8b vis=PUBLIC))
       uid=1000 userId=-1
       opPkg=android
       icon=Icon(typ=RESOURCE pkg=android id=0x010807fb)
@@ -24,9 +24,9 @@ Current Notification Manager state:
           android.title=String (Serial console enabled)
           android.reduced.images=Boolean (true)
           android.text=String (Performance is impacted. To disable, check bootloader.)
-          android.appInfo=ApplicationInfo (ApplicationInfo{3547dfa android})
+          android.appInfo=ApplicationInfo (ApplicationInfo{7b79abe android})
       }
-      stats=SingleNotificationStats{posttimeElapsedMs=21409, posttimeToFirstClickMs=-1, posttimeToDismissMs=-1, airtimeCount=0, airtimeMs=0, currentAirtimeStartElapsedMs=-1, airtimeExpandedMs=0, posttimeToFirstVisibleExpansionMs=-1, currentAirtimeExpandedStartElapsedMs=-1, requestedImportance=3, naturalImportance=2, isNoisy=true}
+      stats=SingleNotificationStats{posttimeElapsedMs=24826, posttimeToFirstClickMs=-1, posttimeToDismissMs=-1, airtimeCount=0, airtimeMs=0, currentAirtimeStartElapsedMs=-1, airtimeExpandedMs=0, posttimeToFirstVisibleExpansionMs=-1, currentAirtimeExpandedStartElapsedMs=-1, requestedImportance=3, naturalImportance=2, isNoisy=true}
       mContactAffinity=0.0
       mRecentlyIntrusive=false
       mPackagePriority=0
@@ -39,11 +39,11 @@ Current Notification Manager state:
       mIntercept=false
       mHidden==false
       mGlobalSortKey=crtcl=0x0002:intrsv=1:grnk=0x0000:gsmry=1:nsk:rnk=0x0000
-      mRankingTimeMs=1797061542028
-      mCreationTimeMs=1797061542028
+      mRankingTimeMs=1796995658352
+      mCreationTimeMs=1796995658352
       mVisibleSinceMs=0
-      mUpdateTimeMs=1797061542028
-      mInterruptionTimeMs=1797061542029
+      mUpdateTimeMs=1796995658352
+      mInterruptionTimeMs=1796995658356
       mSuppressedVisualEffects= 0
       mSound= content://settings/system/notification_sound
       mVibration= null
@@ -57,7 +57,7 @@ Current Notification Manager state:
       effectiveNotificationChannel=NotificationChannel{mId='DEVELOPER', mName=Developer messages, mDescription=, mImportance=2, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=true, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=2, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
       mAdjustments=[]
       shortcut=null found valid? false
-    NotificationRecord(0x0c7d0884: pkg=com.heroes.gpt user=UserHandle{0} id=7301 tag=null importance=2 key=0|com.heroes.gpt|7301|null|10130: Notification(channel=heroes_task_running shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x6a color=0x00000000 category=progress actions=2 vis=PRIVATE))
+    NotificationRecord(0x026d967d: pkg=com.heroes.gpt user=UserHandle{0} id=7301 tag=null importance=2 key=0|com.heroes.gpt|7301|null|10130: Notification(channel=heroes_task_running shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x6a color=0x00000000 category=progress actions=2 vis=PRIVATE))
       uid=10130 userId=0
       opPkg=com.heroes.gpt
       icon=Icon(typ=RESOURCE pkg=com.heroes.gpt id=0x7f070022)
@@ -67,31 +67,31 @@ Current Notification Manager state:
       seen=false
       groupKey=0|com.heroes.gpt|7301|null|10130
       fullscreenIntent=null
-      contentIntent=PendingIntent{2b7ffab: PendingIntentRecord{849e0da com.heroes.gpt startActivity (whitelist: 727753d:+30s0ms)}}
+      contentIntent=PendingIntent{746f71f: PendingIntentRecord{5d94672 com.heroes.gpt startActivity (whitelist: 1f2701f:+30s0ms)}}
       deleteIntent=null
       number=0
       groupAlertBehavior=0
-      when=1797061896016
+      when=1796996004756
       tickerText=null
       contentView=null
       bigContentView=null
       headsUpContentView=null
       color=0x00000000      timeout=unknown
       actions={
-          [0] "Stop" -> PendingIntent{1802608: PendingIntentRecord{c93590b com.heroes.gpt startService (whitelist: 727753d:+30s0ms)}}
-          [1] "Open" -> PendingIntent{156d1a1: PendingIntentRecord{849e0da com.heroes.gpt startActivity (whitelist: 727753d:+30s0ms)}}
+          [0] "Stop" -> PendingIntent{97cda6c: PendingIntentRecord{33d177d com.heroes.gpt startService (whitelist: 1f2701f:+30s0ms)}}
+          [1] "Open" -> PendingIntent{3e1835: PendingIntentRecord{5d94672 com.heroes.gpt startActivity (whitelist: 1f2701f:+30s0ms)}}
         }
       extras={
           android.title=String (HEROES AGENTS is working on your request…)
           android.reduced.images=Boolean (true)
           android.template=String (android.app.Notification$BigTextStyle)
           android.showChronometer=Boolean (true)
-          android.text=String (Demo step 9 of 60)
-          android.appInfo=ApplicationInfo (ApplicationInfo{95c7fc6 com.heroes.gpt})
+          android.text=String (Demo step 10 of 60)
+          android.appInfo=ApplicationInfo (ApplicationInfo{3cea4ca com.heroes.gpt})
           android.showWhen=Boolean (true)
-          android.bigText=String (Demo step 9 of 60)
+          android.bigText=String (Demo step 10 of 60)
       }
-      stats=SingleNotificationStats{posttimeElapsedMs=375660, posttimeToFirstClickMs=-1, posttimeToDismissMs=-1, airtimeCount=0, airtimeMs=0, currentAirtimeStartElapsedMs=-1, airtimeExpandedMs=0, posttimeToFirstVisibleExpansionMs=-1, currentAirtimeExpandedStartElapsedMs=-1, requestedImportance=3, naturalImportance=2, isNoisy=true}
+      stats=SingleNotificationStats{posttimeElapsedMs=371464, posttimeToFirstClickMs=-1, posttimeToDismissMs=-1, airtimeCount=0, airtimeMs=0, currentAirtimeStartElapsedMs=-1, airtimeExpandedMs=0, posttimeToFirstVisibleExpansionMs=-1, currentAirtimeExpandedStartElapsedMs=-1, requestedImportance=3, naturalImportance=2, isNoisy=true}
       mContactAffinity=0.0
       mRecentlyIntrusive=false
       mPackagePriority=0
@@ -104,11 +104,11 @@ Current Notification Manager state:
       mIntercept=false
       mHidden==false
       mGlobalSortKey=crtcl=0x0002:intrsv=1:grnk=0x0001:gsmry=1:nsk:rnk=0x0001
-      mRankingTimeMs=1797061896016
-      mCreationTimeMs=1797061896053
+      mRankingTimeMs=1796996004756
+      mCreationTimeMs=1796996004792
       mVisibleSinceMs=0
-      mUpdateTimeMs=1797061902959
-      mInterruptionTimeMs=1797061902959
+      mUpdateTimeMs=1796996012413
+      mInterruptionTimeMs=1796996012413
       mSuppressedVisualEffects= 0
       mSound= content://settings/system/notification_sound
       mVibration= null
@@ -133,73 +133,6 @@ Current Notification Manager state:
   mSystemReady=true
   mMaxPackageEnqueueRate=5.0
   mArchive=Archive (0 notifications)
-  Enqueued Notification List:
-    NotificationRecord(0x0474eb87: pkg=com.heroes.gpt user=UserHandle{0} id=7301 tag=null importance=2 key=0|com.heroes.gpt|7301|null|10130: Notification(channel=heroes_task_running shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0xa color=0x00000000 category=progress actions=2 vis=PRIVATE))
-      uid=10130 userId=0
-      opPkg=com.heroes.gpt
-      icon=Icon(typ=RESOURCE pkg=com.heroes.gpt id=0x7f070022)
-      flags=0xa
-      pri=0
-      key=0|com.heroes.gpt|7301|null|10130
-      seen=false
-      groupKey=0|com.heroes.gpt|7301|null|10130
-      fullscreenIntent=null
-      contentIntent=PendingIntent{6f59ab4: PendingIntentRecord{849e0da com.heroes.gpt startActivity (whitelist: 727753d:+30s0ms)}}
-      deleteIntent=null
-      number=0
-      groupAlertBehavior=0
-      when=1797061896016
-      tickerText=null
-      contentView=null
-      bigContentView=null
-      headsUpContentView=null
-      color=0x00000000      timeout=unknown
-      actions={
-          [0] "Stop" -> PendingIntent{6ede6dd: PendingIntentRecord{c93590b com.heroes.gpt startService (whitelist: 727753d:+30s0ms)}}
-          [1] "Open" -> PendingIntent{b90d252: PendingIntentRecord{849e0da com.heroes.gpt startActivity (whitelist: 727753d:+30s0ms)}}
-        }
-      extras={
-          android.title=String (HEROES AGENTS is working on your request…)
-          android.reduced.images=Boolean (true)
-          android.template=String (android.app.Notification$BigTextStyle)
-          android.showChronometer=Boolean (true)
-          android.text=String (Demo step 10 of 60)
-          android.appInfo=ApplicationInfo (ApplicationInfo{a2ab923 com.heroes.gpt})
-          android.showWhen=Boolean (true)
-          android.bigText=String (Demo step 10 of 60)
-      }
-      stats=SingleNotificationStats{posttimeElapsedMs=-1, posttimeToFirstClickMs=-1, posttimeToDismissMs=-1, airtimeCount=0, airtimeMs=0, currentAirtimeStartElapsedMs=-1, airtimeExpandedMs=0, posttimeToFirstVisibleExpansionMs=-1, currentAirtimeExpandedStartElapsedMs=-1, requestedImportance=3, naturalImportance=2, isNoisy=true}
-      mContactAffinity=0.0
-      mRecentlyIntrusive=false
-      mPackagePriority=0
-      mPackageVisibility=-1000
-      mSystemImportance=UNSPECIFIED
-      mAsstImportance=UNSPECIFIED
-      mImportance=LOW
-      mImportanceExplanation=app
-      mIsAppImportanceLocked=false
-      mIntercept=false
-      mHidden==false
-      mGlobalSortKey=null
-      mRankingTimeMs=1797061896016
-      mCreationTimeMs=1797061896053
-      mVisibleSinceMs=0
-      mUpdateTimeMs=1797061903965
-      mInterruptionTimeMs=1797061903965
-      mSuppressedVisualEffects= 0
-      mSound= content://settings/system/notification_sound
-      mVibration= null
-      mAttributes= AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null
-      mLight= null
-      mShowBadge=false
-      mColorized=false
-      mAllowBubble=false
-      isBubble=false
-      mIsInterruptive=false
-      effectiveNotificationChannel=NotificationChannel{mId='heroes_task_running', mName=Running tasks, mDescription=hasDescription , mImportance=2, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=true, mVibrationEnabled=false, mShowBadge=false, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=2, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
-      mAdjustments=[]
-      shortcut=null found valid? false
-  
 
   Snoozed notifications:
 
@@ -264,12 +197,12 @@ PackagePreferences:
         NotificationChannel{mId='TelecomBackgroundAudioProcessing', mName=Background calls, mDescription=, mImportance=2, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=false, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=2, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
       AppSettings: com.android.networkstack.tethering (1073)
         NotificationChannel{mId='TETHERING_STATUS', mName=Hotspot & tethering status, mDescription=, mImportance=2, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=2, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
-      AppSettings: com.android.mtp (10065)
+      AppSettings: com.android.mtp (10064)
         NotificationChannel{mId='device_notification_channel', mName=Uncategorized, mDescription=, mImportance=2, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=2, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
-      AppSettings: com.android.printspooler (10091)
+      AppSettings: com.android.printspooler (10089)
         NotificationChannel{mId='PRINT_PROGRESS', mName=Running print jobs, mDescription=, mImportance=2, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=2, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
         NotificationChannel{mId='PRINT_FAILURES', mName=Failed print jobs, mDescription=, mImportance=3, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=3, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
-      AppSettings: com.android.traceur (10088)
+      AppSettings: com.android.traceur (10087)
         NotificationChannel{mId='trace-is-being-recorded', mName=Trace is being recorded, mDescription=, mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=null, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=true, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=4, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
         NotificationChannel{mId='system-tracing', mName=Saving trace, mDescription=, mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=null, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=true, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=4, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
       AppSettings: com.android.dialer (10099) defaultAppLocked=true
@@ -297,7 +230,7 @@ PackagePreferences:
         NotificationChannel{mId='alert', mName=Alerts, mDescription=, mImportance=3, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null, mBlockableSystem=true, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=3, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
         NotificationChannel{mId='simHighPriority', mName=High priority SIM status, mDescription=, mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=4, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
         NotificationChannel{mId='callForwardNew', mName=Call forwarding, mDescription=, mImportance=3, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=3, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
-      AppSettings: com.android.providers.downloads (10065)
+      AppSettings: com.android.providers.downloads (10064)
         NotificationChannel{mId='active', mName=In progress, mDescription=, mImportance=1, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=1, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
         NotificationChannel{mId='complete', mName=Done, mDescription=, mImportance=3, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=3, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
         NotificationChannel{mId='waiting', mName=Queued, mDescription=, mImportance=3, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=content://settings/system/notification_sound, mLights=false, mLightColor=0, mVibration=null, mUserLockedFields=0, mFgServiceShown=false, mVibrationEnabled=false, mShowBadge=true, mDeleted=false, mGroup='null', mAudioAttributes=AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null, mBlockableSystem=false, mAllowBubbles=-1, mImportanceLockedByOEM=false, mImportanceLockedDefaultApp=false, mOriginalImp=3, mParent=null, mConversationId=null, mDemoted=false, mImportantConvo=false}
@@ -307,9 +240,9 @@ Restored without uid:
     Allowed notification listeners:
     All notification listeners (0) enabled for current profiles:
     Live notification listeners (3):
-      ComponentInfo{com.android.systemui/com.android.systemui.statusbar.NotificationListener} (user -1): android.service.notification.INotificationListener$Stub$Proxy@1066ce9 SYSTEM
-      ComponentInfo{android.ext.services/android.ext.services.notification.Assistant} (user 0): android.service.notification.INotificationListener$Stub$Proxy@34f5ec5 GUEST
-      ComponentInfo{android/com.android.server.people.data.DataManager} (user 0): android.service.notification.NotificationListenerService$NotificationListenerWrapper@2e507f2 SYSTEM
+      ComponentInfo{com.android.systemui/com.android.systemui.statusbar.NotificationListener} (user -1): android.service.notification.INotificationListener$Stub$Proxy@ffc3774 SYSTEM
+      ComponentInfo{android.ext.services/android.ext.services.notification.Assistant} (user 0): android.service.notification.INotificationListener$Stub$Proxy@932529f GUEST
+      ComponentInfo{android/com.android.server.people.data.DataManager} (user 0): android.service.notification.NotificationListenerService$NotificationListenerWrapper@d1c99f3 SYSTEM
     Snoozed notification listeners (0):
     mListenerHints: 0
     mListenersDisablingEffects: ()
@@ -320,7 +253,7 @@ Restored without uid:
     All notification assistants (1) enabled for current profiles:
       ComponentInfo{android.ext.services/android.ext.services.notification.Assistant}
     Live notification assistants (1):
-      ComponentInfo{android.ext.services/android.ext.services.notification.Assistant} (user 0): android.service.notification.INotificationListener$Stub$Proxy@34f5ec5
+      ComponentInfo{android.ext.services/android.ext.services.notification.Assistant} (user 0): android.service.notification.INotificationListener$Stub$Proxy@932529f
     Snoozed notification assistants (0):
     Has user set:
 
@@ -345,25 +278,25 @@ Restored without uid:
     mSubscriptions={condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true=ComponentInfo{android/com.android.server.notification.ScheduleConditionProvider}, condition://android/event?userId=-10000&calendar=&reply=1=ComponentInfo{android/com.android.server.notification.EventConditionProvider}}
 
   Zen Log:
-    12-12 07:45:39.532 set_zen_mode: off,init
-    12-12 07:45:39.661 config: cleanUpZenRules,ZenModeConfig[user=0,allowAlarms=true,allowMedia=true,allowSystem=false,allowReminders=false,allowEvents=false,allowCalls=true,allowRepeatCallers=true,allowMessages=false,allowConversations=false,allowCallsFrom=stars,allowMessagesFrom=contacts,allowConvFrom=none,suppressedVisualEffects=511,areChannelsBypassingDnd=false,
+    12-11 13:27:34.847 set_zen_mode: off,init
+    12-11 13:27:35.044 config: cleanUpZenRules,ZenModeConfig[user=0,allowAlarms=true,allowMedia=true,allowSystem=false,allowReminders=false,allowEvents=false,allowCalls=true,allowRepeatCallers=true,allowMessages=false,allowConversations=false,allowCallsFrom=stars,allowMessagesFrom=contacts,allowConvFrom=none,suppressedVisualEffects=511,areChannelsBypassingDnd=false,
 automaticRules={ZenRule[id=EVENTS_DEFAULT_RULE,enabled=FALSE,snoozing=false,name=Event,zenMode=ZEN_MODE_IMPORTANT_INTERRUPTIONS,conditionId=condition://android/event?userId=-10000&calendar=&reply=1,condition=null,pkg=android,component=ComponentInfo{android/com.android.server.notification.EventConditionProvider},configActivity=null,creationTime=0,enabler=null,zenPolicy=null,modified=false],
 ZenRule[id=EVERY_NIGHT_DEFAULT_RULE,enabled=FALSE,snoozing=false,name=Sleeping,zenMode=ZEN_MODE_IMPORTANT_INTERRUPTIONS,conditionId=condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true,condition=null,pkg=android,component=ComponentInfo{android/com.android.server.notification.ScheduleConditionProvider},configActivity=null,creationTime=0,enabler=null,zenPolicy=null,modified=false]},
 manualRule=null],Diff[]
-    12-12 07:45:39.661 set_zen_mode: off,onSystemReady
-    12-12 07:45:40.312 set_zen_mode: off,cleanUpZenRules
-    12-12 07:45:40.312 subscribe: condition://android/event?userId=-10000&calendar=&reply=1,ok
-    12-12 07:45:40.312 subscribe: condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true,ok
-    12-12 07:45:40.706 config: conditionChanged,ZenModeConfig[user=0,allowAlarms=true,allowMedia=true,allowSystem=false,allowReminders=false,allowEvents=false,allowCalls=true,allowRepeatCallers=true,allowMessages=false,allowConversations=false,allowCallsFrom=stars,allowMessagesFrom=contacts,allowConvFrom=none,suppressedVisualEffects=511,areChannelsBypassingDnd=false,
-automaticRules={ZenRule[id=EVENTS_DEFAULT_RULE,enabled=FALSE,snoozing=false,name=Event,zenMode=ZEN_MODE_IMPORTANT_INTERRUPTIONS,conditionId=condition://android/event?userId=-10000&calendar=&reply=1,condition=null,pkg=android,component=ComponentInfo{android/com.android.server.notification.EventConditionProvider},configActivity=null,creationTime=0,enabler=null,zenPolicy=null,modified=false],
-ZenRule[id=EVERY_NIGHT_DEFAULT_RULE,enabled=FALSE,snoozing=false,name=Sleeping,zenMode=ZEN_MODE_IMPORTANT_INTERRUPTIONS,conditionId=condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true,condition=Condition[state=STATE_FALSE,id=condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true,summary=...,line1=...,line2=...,icon=0,flags=2],pkg=android,component=ComponentInfo{android/com.android.server.notification.ScheduleConditionProvider},configActivity=null,creationTime=0,enabler=null,zenPolicy=null,modified=false]},
-manualRule=null],Diff[automaticRule[EVERY_NIGHT_DEFAULT_RULE].condition:null->Condition[state=STATE_FALSE,id=condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true,summary=...,line1=...,line2=...,icon=0,flags=2]]
-    12-12 07:45:40.709 config: conditionChanged,ZenModeConfig[user=0,allowAlarms=true,allowMedia=true,allowSystem=false,allowReminders=false,allowEvents=false,allowCalls=true,allowRepeatCallers=true,allowMessages=false,allowConversations=false,allowCallsFrom=stars,allowMessagesFrom=contacts,allowConvFrom=none,suppressedVisualEffects=511,areChannelsBypassingDnd=false,
+    12-11 13:27:35.044 set_zen_mode: off,onSystemReady
+    12-11 13:27:36.108 set_zen_mode: off,cleanUpZenRules
+    12-11 13:27:36.109 subscribe: condition://android/event?userId=-10000&calendar=&reply=1,ok
+    12-11 13:27:36.109 subscribe: condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true,ok
+    12-11 13:27:36.648 config: conditionChanged,ZenModeConfig[user=0,allowAlarms=true,allowMedia=true,allowSystem=false,allowReminders=false,allowEvents=false,allowCalls=true,allowRepeatCallers=true,allowMessages=false,allowConversations=false,allowCallsFrom=stars,allowMessagesFrom=contacts,allowConvFrom=none,suppressedVisualEffects=511,areChannelsBypassingDnd=false,
+automaticRules={ZenRule[id=EVENTS_DEFAULT_RULE,enabled=FALSE,snoozing=false,name=Event,zenMode=ZEN_MODE_IMPORTANT_INTERRUPTIONS,conditionId=condition://android/event?userId=-10000&calendar=&reply=1,condition=Condition[state=STATE_FALSE,id=condition://android/event?userId=-10000&calendar=&reply=1,summary=...,line1=...,line2=...,icon=0,flags=2],pkg=android,component=ComponentInfo{android/com.android.server.notification.EventConditionProvider},configActivity=null,creationTime=0,enabler=null,zenPolicy=null,modified=false],
+ZenRule[id=EVERY_NIGHT_DEFAULT_RULE,enabled=FALSE,snoozing=false,name=Sleeping,zenMode=ZEN_MODE_IMPORTANT_INTERRUPTIONS,conditionId=condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true,condition=null,pkg=android,component=ComponentInfo{android/com.android.server.notification.ScheduleConditionProvider},configActivity=null,creationTime=0,enabler=null,zenPolicy=null,modified=false]},
+manualRule=null],Diff[automaticRule[EVENTS_DEFAULT_RULE].condition:null->Condition[state=STATE_FALSE,id=condition://android/event?userId=-10000&calendar=&reply=1,summary=...,line1=...,line2=...,icon=0,flags=2]]
+    12-11 13:27:36.648 config: conditionChanged,ZenModeConfig[user=0,allowAlarms=true,allowMedia=true,allowSystem=false,allowReminders=false,allowEvents=false,allowCalls=true,allowRepeatCallers=true,allowMessages=false,allowConversations=false,allowCallsFrom=stars,allowMessagesFrom=contacts,allowConvFrom=none,suppressedVisualEffects=511,areChannelsBypassingDnd=false,
 automaticRules={ZenRule[id=EVENTS_DEFAULT_RULE,enabled=FALSE,snoozing=false,name=Event,zenMode=ZEN_MODE_IMPORTANT_INTERRUPTIONS,conditionId=condition://android/event?userId=-10000&calendar=&reply=1,condition=Condition[state=STATE_FALSE,id=condition://android/event?userId=-10000&calendar=&reply=1,summary=...,line1=...,line2=...,icon=0,flags=2],pkg=android,component=ComponentInfo{android/com.android.server.notification.EventConditionProvider},configActivity=null,creationTime=0,enabler=null,zenPolicy=null,modified=false],
 ZenRule[id=EVERY_NIGHT_DEFAULT_RULE,enabled=FALSE,snoozing=false,name=Sleeping,zenMode=ZEN_MODE_IMPORTANT_INTERRUPTIONS,conditionId=condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true,condition=Condition[state=STATE_FALSE,id=condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true,summary=...,line1=...,line2=...,icon=0,flags=2],pkg=android,component=ComponentInfo{android/com.android.server.notification.ScheduleConditionProvider},configActivity=null,creationTime=0,enabler=null,zenPolicy=null,modified=false]},
-manualRule=null],Diff[automaticRule[EVENTS_DEFAULT_RULE].condition:null->Condition[state=STATE_FALSE,id=condition://android/event?userId=-10000&calendar=&reply=1,summary=...,line1=...,line2=...,icon=0,flags=2]]
-    12-12 07:45:40.785 set_zen_mode: off,conditionChanged
-    12-12 07:45:40.808 set_zen_mode: off,conditionChanged
+manualRule=null],Diff[automaticRule[EVERY_NIGHT_DEFAULT_RULE].condition:null->Condition[state=STATE_FALSE,id=condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true,summary=...,line1=...,line2=...,icon=0,flags=2]]
+    12-11 13:27:36.655 set_zen_mode: off,conditionChanged
+    12-11 13:27:36.656 set_zen_mode: off,conditionChanged
 
   Condition providers:
     Allowed condition providers:
@@ -371,26 +304,17 @@ manualRule=null],Diff[automaticRule[EVENTS_DEFAULT_RULE].condition:null->Conditi
       android.ext.services (user: 0 isPrimary: false)
     All condition providers (0) enabled for current profiles:
     Live condition providers (3):
-      ComponentInfo{android/com.android.server.notification.CountdownConditionProvider} (user 0): android.service.notification.ConditionProviderService$Provider@cabae20 SYSTEM
-      ComponentInfo{android/com.android.server.notification.ScheduleConditionProvider} (user 0): android.service.notification.ConditionProviderService$Provider@e713d9 SYSTEM
-      ComponentInfo{android/com.android.server.notification.EventConditionProvider} (user 0): android.service.notification.ConditionProviderService$Provider@d45c19e SYSTEM
+      ComponentInfo{android/com.android.server.notification.CountdownConditionProvider} (user 0): android.service.notification.ConditionProviderService$Provider@36de63b SYSTEM
+      ComponentInfo{android/com.android.server.notification.ScheduleConditionProvider} (user 0): android.service.notification.ConditionProviderService$Provider@e933158 SYSTEM
+      ComponentInfo{android/com.android.server.notification.EventConditionProvider} (user 0): android.service.notification.ConditionProviderService$Provider@fc502b1 SYSTEM
     Snoozed condition providers (0):
     mRecords(2):
       ConditionRecord[id=condition://android/event?userId=-10000&calendar=&reply=1,component=ComponentInfo{android/com.android.server.notification.EventConditionProvider},subscribed=true]
       ConditionRecord[id=condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true,component=ComponentInfo{android/com.android.server.notification.ScheduleConditionProvider},subscribed=true]
     mSystemConditionProviders: {schedule, event, countdown}
-    EventConditionProvider:
+    CountdownConditionProvider:
       mConnected=true
-      mRegistered=true
-      mBootComplete=true
-      mNextAlarmTime=Sun Dec 13 07:45:41 UTC 2026 (1797147941660), in +23h53m57s587ms, now=Sat Dec 12 07:51:44 UTC 2026 (1797061904073)
-      mSubscriptions=
-        condition://android/event?userId=-10000&calendar=&reply=1
-      mTrackers=
-        user=0
-          mCallback=com.android.server.notification.EventConditionProvider$2@5e5c47f
-          mRegistered=true
-          u=0
+      mTime=0
     ScheduleConditionProvider:
       mConnected=true
       mRegistered=true
@@ -398,10 +322,19 @@ manualRule=null],Diff[automaticRule[EVENTS_DEFAULT_RULE].condition:null->Conditi
           condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true
             ScheduleCalendar[mDays={1, 2, 3, 4, 5, 6, 7}, mSchedule=ScheduleInfo{days=[1, 2, 3, 4, 5, 6, 7], startHour=22, startMinute=0, endHour=7, endMinute=0, exitAtAlarm=true, nextAlarm=Thu Jan 01 00:00:00 UTC 1970 (0)}]
       snoozed due to alarm: 
-      mNextAlarmTime=Sat Dec 12 22:00:00 UTC 2026 (1797112800000), in +14h8m15s927ms, now=Sat Dec 12 07:51:44 UTC 2026 (1797061904073)
-    CountdownConditionProvider:
+      mNextAlarmTime=Fri Dec 11 22:00:00 UTC 2026 (1797026400000), in +8h26m27s122ms, now=Fri Dec 11 13:33:32 UTC 2026 (1796996012878)
+    EventConditionProvider:
       mConnected=true
-      mTime=0
+      mRegistered=true
+      mBootComplete=true
+      mNextAlarmTime=Sat Dec 12 13:27:37 UTC 2026 (1797082057188), in +23h54m4s310ms, now=Fri Dec 11 13:33:32 UTC 2026 (1796996012878)
+      mSubscriptions=
+        condition://android/event?userId=-10000&calendar=&reply=1
+      mTrackers=
+        user=0
+          mCallback=com.android.server.notification.EventConditionProvider$2@39a4396
+          mRegistered=true
+          u=0
 
   Group summaries:
 
@@ -410,115 +343,115 @@ manualRule=null],Diff[automaticRule[EVENTS_DEFAULT_RULE].condition:null->Conditi
       key='com.heroes.gpt',
       numEnqueuedByApp=10,
       numPostedByApp=2,
-      numUpdatedByApp=7,
+      numUpdatedByApp=8,
       numRemovedByApp=1,
-      numPeopleCacheHit=9,
+      numPeopleCacheHit=10,
       numWithStaredPeople=0,
       numWithValidPeople=0,
       numPeopleCacheMiss=0,
       numBlocked=0,
       numSuspendedByAdmin=0,
-      numWithActions=9,
-      numPrivate=9,
+      numWithActions=10,
+      numPrivate=10,
       numSecret=0,
       numInterrupt=0,
-      numWithBigText=9,
+      numWithBigText=10,
       numWithBigPicture=0
       numForegroundService=2
-      numOngoing=9
+      numOngoing=10
       numAutoCancel=0
       numWithLargeIcon=0
       numWithInbox=0
       numWithMediaSession=0
-      numWithTitle=9
-      numWithText=9
+      numWithTitle=10
+      numWithText=10
       numWithSubText=0
       numWithInfoText=0
       numRateViolations=0
       numAlertViolations=0
       numQuotaViolations=0
       numImagesRemoved=0
-      note_imp_noisy_: [0, 0, 0, 9, 0, 0]
+      note_imp_noisy_: [0, 0, 0, 10, 0, 0]
       note_imp_quiet_: [0, 0, 0, 0, 0, 0]
-      note_importance_: [0, 0, 9, 0, 0, 0]
+      note_importance_: [0, 0, 10, 0, 0, 0]
       numUndecorateRVs=0
     }
     AggregatedStats{
       key='android',
-      numEnqueuedByApp=14,
-      numPostedByApp=4,
-      numUpdatedByApp=10,
-      numRemovedByApp=3,
-      numPeopleCacheHit=7,
+      numEnqueuedByApp=11,
+      numPostedByApp=3,
+      numUpdatedByApp=8,
+      numRemovedByApp=2,
+      numPeopleCacheHit=6,
       numWithStaredPeople=0,
       numWithValidPeople=0,
       numPeopleCacheMiss=0,
       numBlocked=0,
       numSuspendedByAdmin=0,
       numWithActions=0,
-      numPrivate=7,
+      numPrivate=4,
       numSecret=0,
       numInterrupt=0,
       numWithBigText=0,
       numWithBigPicture=0
       numForegroundService=0
-      numOngoing=14
+      numOngoing=11
       numAutoCancel=0
       numWithLargeIcon=0
       numWithInbox=0
       numWithMediaSession=0
-      numWithTitle=14
-      numWithText=8
+      numWithTitle=11
+      numWithText=5
       numWithSubText=0
       numWithInfoText=0
       numRateViolations=0
       numAlertViolations=0
       numQuotaViolations=0
       numImagesRemoved=0
-      note_imp_noisy_: [0, 0, 0, 14, 0, 0]
+      note_imp_noisy_: [0, 0, 0, 11, 0, 0]
       note_imp_quiet_: [0, 0, 0, 0, 0, 0]
-      note_importance_: [0, 0, 14, 0, 0, 0]
+      note_importance_: [0, 0, 11, 0, 0, 0]
       numUndecorateRVs=0
     }
     AggregatedStats{
       key='__global',
-      numEnqueuedByApp=24,
-      numPostedByApp=6,
-      numUpdatedByApp=17,
-      numRemovedByApp=4,
+      numEnqueuedByApp=21,
+      numPostedByApp=5,
+      numUpdatedByApp=16,
+      numRemovedByApp=3,
       numPeopleCacheHit=16,
       numWithStaredPeople=0,
       numWithValidPeople=0,
       numPeopleCacheMiss=0,
       numBlocked=0,
       numSuspendedByAdmin=0,
-      numWithActions=9,
-      numPrivate=16,
+      numWithActions=10,
+      numPrivate=14,
       numSecret=0,
       numInterrupt=0,
-      numWithBigText=9,
+      numWithBigText=10,
       numWithBigPicture=0
       numForegroundService=2
-      numOngoing=23
+      numOngoing=21
       numAutoCancel=0
       numWithLargeIcon=0
       numWithInbox=0
       numWithMediaSession=0
-      numWithTitle=23
-      numWithText=17
+      numWithTitle=21
+      numWithText=15
       numWithSubText=0
       numWithInfoText=0
       numRateViolations=0
       numAlertViolations=0
       numQuotaViolations=0
       numImagesRemoved=0
-      note_imp_noisy_: [0, 0, 0, 23, 0, 0]
+      note_imp_noisy_: [0, 0, 0, 21, 0, 0]
       note_imp_quiet_: [0, 0, 0, 0, 0, 0]
-      note_importance_: [0, 0, 23, 0, 0, 0]
+      note_importance_: [0, 0, 21, 0, 0, 0]
       numUndecorateRVs=0
     }
     mStatsArrays.size(): 1
     mStats.size(): 3
-    post_frequency{user_id=-1,pkg=android,day=0,count=8,muted=8/8,demoted=8}
+    post_frequency{user_id=-1,pkg=android,day=0,count=5,muted=5/5,demoted=5}
     post_frequency{user_id=0,pkg=android,day=0,count=6,muted=6/6,demoted=6}
-    post_frequency{user_id=0,pkg=com.heroes.gpt,day=0,count=9,muted=9/9,demoted=9}
+    post_frequency{user_id=0,pkg=com.heroes.gpt,day=0,count=10,muted=10/10,demoted=10}
