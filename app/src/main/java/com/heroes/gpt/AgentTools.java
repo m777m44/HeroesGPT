@@ -96,7 +96,7 @@ public final class AgentTools {
     /** Names of the tools this class runs. */
     public static boolean handles(String name) {
         switch (name) {
-            case "services": case "service_api": case "deploy": case "app_icon": case "safe_shell":
+            case "services": case "service_api": case "google_workspace": case "deploy": case "app_icon": case "safe_shell":
             case "custom_create": case "custom_list": case "custom_remove":
             case "mcp_add": case "mcp_list": case "mcp_tools": case "mcp_call": case "mcp_remove":
             case "memory_save": case "memory_recall": case "memory_forget": case "project_review":
@@ -118,6 +118,7 @@ public final class AgentTools {
             switch (n) {
                 case "services": return services(c);
                 case "service_api": return serviceApi(c, args);
+                case "google_workspace": return googleWorkspace(c, args);
                 case "deploy": return deploy(c, args);
                 case "app_icon": return appIcon(c, args);
                 case "safe_shell": return safeShell(c, args.optString("command", ""));
@@ -162,6 +163,36 @@ public final class AgentTools {
         }
         if (n == 0) return "No service is connected. Ask the user to connect one in the Plugins menu.";
         return sb.toString().trim();
+    }
+
+    private static String googleWorkspace(Context c, JSONObject args) throws Exception {
+        GoogleWorkspaceManager workspace = new GoogleWorkspaceManager(c);
+        String action = args.optString("action", "");
+        Object result;
+        String service;
+        switch (action) {
+            case "list_drive_files": service = "google_drive"; result = workspace.listDriveFiles(); break;
+            case "check_inbox": service = "gmail"; result = workspace.checkInbox(); break;
+            case "read_message": service = "gmail"; result = workspace.readMessage(args.optString("message_id", "")); break;
+            case "get_upcoming_events": service = "google_calendar"; result = workspace.getUpcomingEvents(args.optInt("limit", 5)); break;
+            case "open_or_create_file": {
+                String name = args.optString("filename", "").trim();
+                String content = args.optString("content", "");
+                if (name.isEmpty() || name.length() > 255 || content.length() > 4000)
+                    return "Error: filename must be 1–255 characters and content at most 4000 characters so the user can review it.";
+                BuddyGuard.Decision decision = BuddyGuard.requestApproval("Create Drive file: " + clip(name, 100),
+                        "The agent requests creating a new Drive text file (not updating an existing file).\nFilename: "
+                                + name + "\nFull content:\n" + content, null, "service_write");
+                if (!decision.isApproved()) return "Denied by user: " + decision.note;
+                service = "google_drive";
+                result = workspace.openOrCreateFile(name, content);
+                break;
+            }
+            default: return "Error: choose list_drive_files, check_inbox, read_message, get_upcoming_events or open_or_create_file. Calendar is read-only; event creation is unavailable.";
+        }
+        JSONObject wrapped = new JSONObject().put("service", service).put("account", OAuthClient.user(c, service))
+                .put("data", result).put("notice", "Verify connected accounts before cross-service actions. Calendar is read-only.");
+        return BuddyUntrusted.fenced("GOOGLE_WORKSPACE_DATA", clip(wrapped.toString(), MAX_RESULT));
     }
 
     private static boolean readOnly(String method) {

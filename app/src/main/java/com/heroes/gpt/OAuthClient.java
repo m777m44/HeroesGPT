@@ -44,6 +44,7 @@ public final class OAuthClient {
     // ---- storage ----
 
     public static String token(Context c, String pluginId) {
+        if (PluginCatalog.isGoogle(pluginId)) return GoogleTokenStore.read(c, pluginId, "token");
         return Stores.setting(c, "github".equals(pluginId) ? "gh_token" : "plg_" + pluginId + "_token");
     }
 
@@ -72,6 +73,9 @@ public final class OAuthClient {
         if ("github".equals(pluginId)) {
             Stores.setSetting(c, "gh_token", token);
             Stores.setSetting(c, "gh_login", user == null ? "" : user);
+        } else if (PluginCatalog.isGoogle(pluginId)) {
+            GoogleTokenStore.write(c, pluginId, token, refresh);
+            Stores.setSetting(c, "plg_" + pluginId + "_user", user == null ? "" : user);
         } else {
             Stores.setSetting(c, "plg_" + pluginId + "_token", token);
             Stores.setSetting(c, "plg_" + pluginId + "_user", user == null ? "" : user);
@@ -111,6 +115,7 @@ public final class OAuthClient {
     // ---- v30: API calls with the stored token ----
 
     public static String refreshToken(Context c, String pluginId) {
+        if (PluginCatalog.isGoogle(pluginId)) return GoogleTokenStore.read(c, pluginId, "refresh");
         return "github".equals(pluginId) ? "" : Stores.setting(c, "plg_" + pluginId + "_refresh");
     }
 
@@ -148,7 +153,7 @@ public final class OAuthClient {
     /**
      * One call to a connected service's own API with its stored token. The address is built by
      * {@link PluginCatalog#apiUrl}, so the token cannot be sent to another host. An expired
-     * access token is renewed once when the service gave a refresh token.
+     * access token is renewed once for reads when the service can refresh it; writes are not replayed.
      *
      * @throws AuthException when the service is unknown or not connected
      */
@@ -166,8 +171,22 @@ public final class OAuthClient {
             throw new AuthException(e.getMessage());
         }
         HttpKit.Response r = apiOnce(c, p, method, url, body, contentType);
-        if (r.code == 401 && refresh(c, p)) r = apiOnce(c, p, method, url, body, contentType);
+        // Only replay safe reads. A failed write may have an uncertain outcome.
+        if (r.code == 401 && ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method))
+                && refresh(c, p)) r = apiOnce(c, p, method, url, body, contentType);
         return r;
+    }
+
+    /** Fixed Drive upload endpoint; no automatic replay of a non-idempotent creation. */
+    static HttpKit.Response googleDriveUpload(Context c, String body, String contentType) throws Exception {
+        String token = token(c, "google_drive");
+        if (token.isEmpty()) throw new AuthException("Google Drive is not connected.");
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Authorization", "Bearer " + token);
+        headers.put("Content-Type", contentType);
+        headers.put("Accept", "application/json");
+        return HttpKit.send("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id%2Cname%2CmimeType",
+                headers, body.getBytes(StandardCharsets.UTF_8));
     }
 
     private static HttpKit.Response apiOnce(Context c, PluginCatalog.Plugin p, String method, String url,
