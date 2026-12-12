@@ -824,6 +824,39 @@
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
+                    <!-- Quick toggles: live web search, deep thinking, auto team (Material icons) -->
+                    <ImageButton
+                        android:id="@+id/con_web"
+                        style="@style/RefIconButton"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="2dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Live web search"
+                        android:padding="5dp"
+                        android:src="@drawable/ms_public"
+                        android:tint="@color/text_dim" />
+
+                    <ImageButton
+                        android:id="@+id/con_think"
+                        style="@style/RefIconButton"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="Deep thinking"
+                        android:padding="5dp"
+                        android:src="@drawable/ms_auto_awesome"
+                        android:tint="@color/text_dim" />
+
+                    <ImageButton
+                        android:id="@+id/con_team"
+                        style="@style/RefIconButton"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="Auto team"
+                        android:padding="5dp"
+                        android:src="@drawable/ms_groups"
+                        android:tint="@color/text_dim" />
+
                     <Space
                         android:layout_width="0dp"
                         android:layout_height="1dp"

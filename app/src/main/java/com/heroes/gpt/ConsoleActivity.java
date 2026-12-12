@@ -156,6 +156,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private String currentApprovalId = null;
     private final StringBuilder teamPanelLog = new StringBuilder();
     private final StringBuilder activeStepsLog = new StringBuilder();
+    private int liveStepCount = 0;
     private final java.util.Map<Integer, HeroesAgentsEngine.EvaluationReport> evalByPos = new java.util.HashMap<>();
     private final java.util.Map<Integer, AutoDeployManager.DeployState> deployByPos = new java.util.HashMap<>();
     private final java.util.Map<Integer, AutoDeployManager.DeployState> activeDeployHandles = new java.util.HashMap<>();
@@ -828,6 +829,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
 
         deepThinkEnabled = Orchestrator.MODE_DEEP.equals(Orchestrator.currentMode(this));
+        webEnabled = "1".equals(Stores.setting(this, "web_enabled"));
+        String savedTeam = Stores.setting(this, "team_mode");
+        if (!savedTeam.isEmpty()) teamMode = savedTeam;
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         String greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
         ((TextView) findViewById(R.id.con_greeting)).setText(greeting);
@@ -961,6 +965,19 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         findViewById(R.id.con_model).setOnClickListener(v -> showModelSheet());
         findViewById(R.id.con_send).setOnClickListener(v -> onSend());
         findViewById(R.id.con_stop).setOnClickListener(v -> onStopClicked());
+        wireQuickToggle(R.id.con_web, v -> {
+            webEnabled = !webEnabled;
+            updateWebChipUi();
+            Toast.makeText(this, webEnabled ? "🌐 بحث حي مفعّل" : "🌐 بحث حي متوقف", Toast.LENGTH_SHORT).show();
+        });
+        wireQuickToggle(R.id.con_think, v -> {
+            toggleDeepThink();
+        });
+        wireQuickToggle(R.id.con_team, v -> {
+            if (studioVisible) exitStudioMode();
+            cycleTeamMode();
+        });
+        syncQuickToggles();
 
         buildModeStrip();
         buildQuickTray();
@@ -1335,7 +1352,30 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void updateWebChipUi() {
+        Stores.setSetting(this, "web_enabled", webEnabled ? "1" : "0");
         updateAutoOverridePill();
+    }
+
+    private void wireQuickToggle(int id, View.OnClickListener action) {
+        View b = findViewById(id);
+        if (b == null) return;
+        b.setOnClickListener(action);
+        BuddyTheme.attachInteractive(b, 0.82f);
+    }
+
+    /** Bright accent when a quick toggle is on, dim when off — one source of truth for the three icons. */
+    private void syncQuickToggles() {
+        tintQuickToggle(R.id.con_web, webEnabled);
+        tintQuickToggle(R.id.con_think, deepThinkEnabled);
+        tintQuickToggle(R.id.con_team, !HeroesAllAgent.TEAM_SOLO.equals(teamMode));
+    }
+
+    private void tintQuickToggle(int id, boolean on) {
+        View b = findViewById(id);
+        if (b instanceof ImageView) {
+            ((ImageView) b).setColorFilter(on ? BuddyTheme.accent(this) : BuddyTheme.textDim(this));
+            b.setAlpha(on ? 1f : 0.55f);
+        }
     }
 
     private void updateAutoOverridePill() {
@@ -1364,6 +1404,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             boolean anyOn = webEnabled || deepThinkEnabled || !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
             toolsIv.setColorFilter(anyOn ? BuddyTheme.accent(this) : BuddyTheme.textDim(this));
         }
+        syncQuickToggles();
     }
 
     private void enterStudioMode() {
@@ -2250,6 +2291,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             @Override public void onOpenApkBuilder() { openProjectBuildSheet(); }
             @Override public void onOpenAgentTeam() { startActivity(new Intent(ConsoleActivity.this, AgentHeroesActivity.class)); }
             @Override public void onImportFile() { launchOpenAnyCodeFile(); }
+            @Override public void onOpenSkills() { SkillsSheet.show(ConsoleActivity.this, ConsoleActivity.this::refreshPluginsPill); }
+            @Override public void onOpenPlugins() { openPluginsSheet(); }
+            @Override public void onOpenTools() { showToolsSheet(); }
         });
     }
 
@@ -2727,6 +2771,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         final TextView teamTitle = findViewById(R.id.con_team_panel_title);
         final TextView teamLog = findViewById(R.id.con_team_panel_log);
         activeStepsLog.setLength(0);
+        liveStepCount = 0;
         teamPanelLog.setLength(0);
         if (stepsTv != null) { stepsTv.setText(""); stepsTv.setVisibility(View.GONE); }
         if (!HeroesAllAgent.TEAM_SOLO.equals(teamMode) && teamPanel != null) {
@@ -2763,10 +2808,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     @Override public void onStep(String stepLine) {
                         TaskService.update(stepLine);
                         ui.post(() -> {
+                            liveStepCount++;
                             if (activeStepsLog.length() > 0) activeStepsLog.append("\n");
-                            activeStepsLog.append(stepLine);
+                            String line = stepLine == null ? "" : stepLine.trim();
+                            boolean fileOp = line.matches("(?i).*(file|ملف|write|كتاب|creat|إنشاء|patch|edit.*file).*");
+                            activeStepsLog.append(fileOp ? "📝 " : "▸ ").append(line);
                             if (stepsTv != null) {
-                                stepsTv.setText(activeStepsLog.toString());
+                                String tail = activeStepsLog.length() > 600
+                                        ? activeStepsLog.substring(activeStepsLog.length() - 600) : activeStepsLog.toString();
+                                int nl = tail.indexOf('\n');
+                                if (nl >= 0) tail = tail.substring(nl + 1);
+                                stepsTv.setTypeface(BuddyTheme.mono(this));
+                                stepsTv.setText("⏳ الخطوة " + liveStepCount + "\n" + tail);
                                 stepsTv.setVisibility(View.VISIBLE);
                             }
                         });
@@ -2849,6 +2902,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         else if (HeroesAllAgent.TEAM_LEADER.equals(teamMode)) teamMode = HeroesAllAgent.TEAM_PIPELINE;
         else if (HeroesAllAgent.TEAM_PIPELINE.equals(teamMode)) teamMode = HeroesAllAgent.TEAM_CHECKER;
         else teamMode = HeroesAllAgent.TEAM_SOLO;
+        Stores.setSetting(this, "team_mode", teamMode);
         updateTeamChipLabel();
         Toast.makeText(this, "Team mode: " + HeroesAllAgent.teamLabel(teamMode), Toast.LENGTH_SHORT).show();
     }

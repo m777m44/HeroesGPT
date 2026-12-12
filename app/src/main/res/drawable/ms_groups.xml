@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "groups" (Apache-2.0). viewBox="0 -960 960 960" -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M0-240v-53q0-44 44.5-67.5T156-384q13 0 25 .5t23 2.5q-14 21-21 44t-7 48v49H0Zm240 0v-49q0-32 17-60t47-49q34-19 79-30.5T480-440q52 0 97 11.5t79 30.5q30 21 47 49t17 60v49H240Zm520 0v-49q0-25-6.5-48.5T757-381q11-2 22.5-2.5t24.5-.5q67 0 111.5 23.5T960-293v53H760ZM156-424q-30 0-51.5-21.5T83-497q0-31 21.5-52.5T156-571q31 0 52.5 21.5T230-497q0 30-21.5 51.5T156-424Zm648 0q-30 0-51.5-21.5T731-497q0-31 21.5-52.5T804-571q31 0 52.5 21.5T878-497q0 30-21.5 51.5T804-424ZM480-464q-44 0-75-31t-31-75q0-45 31-75.5t75-30.5q44 0 75 30.5t31 75.5q0 44-31 75t-75 31ZM240-640q-20 0-34.5 14.5T191-591q0 20 14.5 34.5T240-542q20 0 34.5-14.5T289-591q0-20-14.5-34.5T240-640Zm480 0q-20 0-34.5 14.5T671-591q0 20 14.5 34.5T720-542q20 0 34.5-14.5T769-591q0-20-14.5-34.5T720-640ZM320-240v-42q0-24 13-43t36-30q26-13 53-19t58-6q31 0 58 6t53 19q23 11 36 30t13 43v42H320Z" />
+    </group>
+</vector>

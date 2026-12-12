@@ -54,6 +54,9 @@ public final class ModelPickerSheet {
         void onOpenApkBuilder();
         void onOpenAgentTeam();
         void onImportFile();
+        default void onOpenSkills() { }
+        default void onOpenPlugins() { }
+        default void onOpenTools() { }
     }
 
     private static final class Row {
@@ -279,6 +282,21 @@ public final class ModelPickerSheet {
         dockRow.addView(hubChip(activity, "📂 فتح ملف", "Open File", s2, border, dim, st, v -> {
             dialog.dismiss();
             if (hubAction != null) hubAction.onImportFile();
+        }));
+        dockRow.addView(hubGap(activity));
+        dockRow.addView(hubChip(activity, "🧠 المهارات", "Skills", s2, border, dim, st, v -> {
+            dialog.dismiss();
+            if (hubAction != null) hubAction.onOpenSkills();
+        }));
+        dockRow.addView(hubGap(activity));
+        dockRow.addView(hubChip(activity, "🧩 الإضافات", "Plugins", s2, border, dim, st, v -> {
+            dialog.dismiss();
+            if (hubAction != null) hubAction.onOpenPlugins();
+        }));
+        dockRow.addView(hubGap(activity));
+        dockRow.addView(hubChip(activity, "🎛 الأدوات", "Tools", s2, border, dim, st, v -> {
+            dialog.dismiss();
+            if (hubAction != null) hubAction.onOpenTools();
         }));
         dockScroll.addView(dockRow);
         heroCard.addView(dockScroll);

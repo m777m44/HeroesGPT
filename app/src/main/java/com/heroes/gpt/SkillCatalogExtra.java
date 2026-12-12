@@ -9773,6 +9773,45 @@ final class SkillCatalogExtra {
     }; }
 
     /** Every generated row, in generation order. */
+    private static final class C25 { static final String[] ROWS = {
+            "gx-agent-claude-code|agents|Claude Code playbook: plan-first terminal coding — read the repo, propose a plan, then edit with verification. (كلود كود)|claude code,claude,terminal agent,coding agent,كلود|",
+            "gx-agent-claude-code-checklist|agents|Claude Code step checklist: context, plan, minimal diff, tests, then commit. (كلود كود)|claude code,checklist,steps,كلود|",
+            "gx-agent-claude-code-review|agents|Claude Code review pass: how to audit its diffs — scope drift, untested paths, secret handling. (كلود كود)|claude code,review,diff,كلود|",
+            "gx-agent-claude-code-errors|agents|Claude Code failure modes: context overflow, stale plan, permission prompts and their fixes. (كلود كود)|claude code,errors,debug,كلود|",
+            "gx-agent-vibe-ai|agents|Vibe AI playbook: fast UI-first app building — sketch screens, generate, refine in small loops. (فايب)|vibe ai,vibe coding,vibe,ui,فايب|",
+            "gx-agent-vibe-ai-checklist|agents|Vibe AI step checklist: prompt, preview, tighten design, wire data, then harden. (فايب)|vibe ai,checklist,steps,فايب|",
+            "gx-agent-vibe-ai-review|agents|Vibe AI review pass: check generated UI for dead buttons, hardcoded text and missing states. (فايب)|vibe ai,review,ui audit,فايب|",
+            "gx-agent-zai|agents|Z AI (GLM) playbook: strong coding-model workflow — spec, generate, run tests, iterate with short prompts. (زد إيه آي)|z ai,glm,zhipu,coding model,زد|",
+            "gx-agent-zai-checklist|agents|Z AI (GLM) step checklist: isolate the task, give the model file context, verify each output. (زد إيه آي)|z ai,glm,checklist,زد|",
+            "gx-agent-zai-review|agents|Z AI (GLM) review pass: verify generated code compiles, matches repo style and keeps behavior. (زد إيه آي)|z ai,glm,review,زد|",
+            "gx-agent-codex|agents|Codex playbook: sandboxed coding agent — define the task, let it run tests, audit the patch. (كودكس)|codex,openai agent,sandbox,كودكس|",
+            "gx-agent-cursor|agents|Cursor playbook: composer-style multi-file edits with rules files and careful diff review. (كيرسر)|cursor,composer,rules,ide,كيرسر|",
+            "gx-agent-aider|agents|Aider playbook: git-native pair programming — small asks, auto-commits, /run to verify. (أيدر)|aider,git,pair programming,أيدر|",
+            "gx-agent-copilot|agents|Copilot playbook: inline completion habits — accept small blocks, question anything large. (كوبايلوت)|copilot,completion,ide,كوبايلوت|",
+            "gx-agent-gemini-cli|agents|Gemini CLI playbook: terminal agent with big context — feed docs, ask for plans, verify edits. (جيميناي)|gemini cli,gemini,terminal agent,جيميناي|",
+            "gx-agent-windsurf|agents|Windsurf playbook: cascade flows — keep tasks scoped and review each cascade step. (ويندسيرف)|windsurf,cascade,ide,ويندسيرف|",
+            "gx-agent-cline|agents|Cline playbook: VS Code agent with tool approvals — approve reads freely, gate writes. (كلين)|cline,vs code agent,approvals,كلين|",
+            "gx-agent-devin|agents|Devin playbook: autonomous long tasks — give a crisp spec, checkpoints and a test suite. (ديفين)|devin,autonomous agent,long tasks,ديفين|",
+            "gx-agent-openhands|agents|OpenHands playbook: open-source autonomous agent — workspace setup, sandbox limits, review gates. (أوبن هاندز)|openhands,open source agent,أوبن هاندز|",
+            "gx-agent-mcp|agents|MCP playbook: connecting agents to tools via Model Context Protocol — servers, resources, safe permissions. (بروتوكول إم سي بي)|mcp,model context protocol,tools,servers,إم سي بي|",
+            "gx-agent-langchain|agents|LangChain agent playbook: chains, tools, memory and when an agent is overkill. (لانجتشين)|langchain,chains,memory,لانجتشين|",
+            "gx-agent-crewai|agents|CrewAI playbook: role-based multi-agent teams — planner, worker, reviewer hand-offs. (كرو إيه آي)|crewai,multi-agent,roles,كرو|",
+            "gx-agent-autogen|agents|AutoGen playbook: conversational multi-agent loops with human checkpoints. (أوتوجين)|autogen,multi-agent,loop,أوتوجين|",
+            "gx-agent-patterns|agents|Universal agent patterns that work across Claude Code, Vibe, Z AI and friends: plan, act, verify, repeat. (أنماط الوكلاء)|agents,patterns,universal,plan act verify,أنماط|",
+            "gx-agent-selection|agents|Choosing the right coding agent for the job: scope, autonomy level, review burden and cost. (اختيار الوكيل)|agents,selection,compare,choice,اختيار|",
+            "gx-agent-safety|agents|Agent safety checklist: sandboxing, secrets, destructive-action gates and review before push. (أمان الوكلاء)|agents,safety,security,permissions,أمان|",
+            "gx-agent-prompting|agents|Agent prompting guide: context to include, output shape to demand, and stopping loops. (توجيه الوكلاء)|agents,prompting,context,توجيه|",
+            "gx-agent-teamwork|agents|Running an agent team: planner builds steps, builders execute, reviewer blocks bad diffs. (فريق الوكلاء)|agents,team,orchestration,فريق|",
+            "gx-agent-memory|agents|Agent memory design: session scratchpad, long-term notes and what never to let the model forget. (ذاكرة الوكلاء)|agents,memory,long-term,context,ذاكرة|",
+            "gx-agent-evaluation|agents|Evaluating agent output: build a tiny test gauntlet and score every run the same way. (تقييم الوكلاء)|agents,evaluation,quality,score,تقييم|",
+            "gx-agent-integration|agents|Integrating agents with platforms: OAuth for user data, webhooks for events, least-privilege scopes. (ربط الوكلاء بالمنصات)|agents,integration,oauth,webhooks,ربط|",
+            "gx-agent-cost|agents|Agent cost control: cheap model triage, big model escalation and caching context. (تكلفة الوكلاء)|agents,cost,tokens,escalation,تكلفة|",
+            "gx-agent-debugging|agents|Debugging a misbehaving agent: replay traces, isolate the failing step, tighten the prompt. (إصلاح الوكلاء)|agents,debugging,trace,isolat,إصلاح|",
+            "gx-agent-ide-cli|agents|IDE vs CLI agents: when an inline copilot wins and when a terminal agent wins. (وكلاء البيئة والمحطة)|agents,ide,cli,comparison,مقارنة|",
+            "gx-agent-automation|agents|Agent automation playbook: scheduled runs, CI agents and unattended jobs with safe defaults. (أتمتة الوكلاء)|agents,automation,ci,schedule,أتمتة|",
+            "gx-agent-teaching|agents|Teaching your team to use agents: starter tasks, review culture and anti-patterns. (تعليم الوكلاء)|agents,teaching,onboarding,team,تعليم|"
+    }};
+
     static String[] all() {
         List<String> out = new ArrayList<>(9682);
         for (String r : C0.ROWS) out.add(r);
@@ -9800,6 +9839,7 @@ final class SkillCatalogExtra {
         for (String r : C22.ROWS) out.add(r);
         for (String r : C23.ROWS) out.add(r);
         for (String r : C24.ROWS) out.add(r);
+        for (String r : C25.ROWS) out.add(r);
         return out.toArray(new String[0]);
     }
 }

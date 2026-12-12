@@ -47,14 +47,19 @@ nav a:hover{color:var(--teal)}
 .hero h2 span{background:var(--grad);background-size:200% 200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
 @keyframes shine{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 .hero p{color:var(--dim);max-width:640px;margin:0 auto;font-size:16.5px;line-height:1.9}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px;padding:34px 0 10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 26px;
-  backdrop-filter:blur(14px);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s;
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px;padding:34px 0 10px;perspective:1100px}
+.card{background:linear-gradient(160deg,var(--card),rgba(13,20,26,.86));border:1px solid var(--line);border-radius:22px;padding:30px 26px;
+  backdrop-filter:blur(14px);transform-style:preserve-3d;position:relative;
+  transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s,border-color .4s;
   animation:rise .8s both}
 .card:nth-child(2){animation-delay:.12s}
 @keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
-.card:hover{transform:translateY(-8px);border-color:rgba(45,212,191,.55);box-shadow:0 18px 50px rgba(20,184,166,.22)}
-.card .ico{font-size:34px;margin-bottom:14px}
+.card:hover{transform:translateY(-8px) rotateX(3deg) rotateY(-3deg);border-color:rgba(45,212,191,.55);
+  box-shadow:0 26px 60px rgba(20,184,166,.28),0 8px 20px rgba(0,0,0,.35)}
+.card:hover .ico{transform:translateZ(38px) scale(1.12)}
+.card .ico{font-size:34px;margin-bottom:14px;display:inline-block;transition:transform .4s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 10px 16px rgba(45,212,191,.35))}
+.card:hover::after{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(45,212,191,.10) 48%,transparent 62%)}
 .card h3{font-size:20px;margin-bottom:10px}
 .card p{color:var(--dim);font-size:14.5px;line-height:1.9;margin-bottom:20px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 26px;border-radius:14px;
@@ -86,7 +91,6 @@ footer a{color:var(--teal);text-decoration:none}
     <div class="logo"><div class="mark">H</div><h1>HEROESGPT</h1></div>
     <nav>
       <a href="#download">تحميل</a>
-      <a href="#download">تحميل</a>
       <a href="https://github.com/m777m44/HeroesGPT" target="_blank" rel="noopener">GitHub</a>
     </nav>
   </header>
@@ -102,8 +106,8 @@ footer a{color:var(--teal);text-decoration:none}
     <div class="card">
       <div class="ico">📱</div>
       <h3>نسخة الهاتف — APK</h3>
-      <p>التطبيق الكامل: وكلاء أبطال، بناء APK، أتمتة Google Workspace (Drive / Gmail / Calendar)، تحديث داخلي يعرض التغييرات فقط.</p>
-      <a class="btn primary" href="https://github.com/m777m44/HeroesGPT/releases/download/v41.0.0/HeroesGPT-v41.0.0.apk">⬇️ تحميل HEROESGPT.APK</a>
+      <p>التطبيق الكامل: وكلاء أبطال، بناء APK، أتمتة Google Workspace عبر المحادثة (Drive / Gmail / Calendar)، تحديث داخلي يعرض التغييرات فقط.</p>
+      <a class="btn primary" href="https://github.com/m777m44/HeroesGPT/releases/download/v42.0.0/HeroesGPT-v42.0.0.apk">⬇️ تحميل HEROESGPT.APK</a>
       <a class="btn ghost" href="https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT.apk" style="margin-inline-start:10px">الرابط الدائم</a>
       <div class="meta">موقّع ومُتحقق منه · Android 8.0+ · تحديث تلقائي من داخل التطبيق</div>
     </div>
@@ -127,8 +131,9 @@ footer a{color:var(--teal);text-decoration:none}
   </section>
 
   <section class="changelog reveal">
-    <h3>✨ آخر إصدار — v41.0.0</h3>
+    <h3>✨ آخر إصدار — v42.0.0</h3>
     <ul>
+      <li><b>أُضيف:</b> أيقونات بحث حي وتفكير وفريق بجانب الموديلات، عدّاد خطوات وتيرمنال مباشر، وفقاعة عائمة بذاكرة</li>
       <li><b>أُضيف:</b> موقع رسمي لتحميل التطبيق، ومحدّث يعرض التغييرات الجديدة فقط</li>
       <li><b>تغيّر:</b> الاسم HEROESGPT، وتصغير التطبيق بنقل المصادر الكبيرة إلى تنزيل عند الطلب</li>
       <li><b>أُصلح:</b> تنظيف ملفات الإصدارات القديمة من المستودع</li>

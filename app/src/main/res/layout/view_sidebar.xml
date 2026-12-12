@@ -285,18 +285,9 @@
 
             <TextView
                 android:id="@+id/side_services"
-                android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:drawableStart="@drawable/ic_globe"
-                android:drawablePadding="12dp"
-                android:drawableTint="@color/text_dim"
-                android:gravity="center_vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp"
-                android:text="Accounts &amp; AI services"
-                android:textColor="@color/text_dim"
-                android:textSize="13sp" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <!-- Hidden in v18.0.0: Puter Keyless AI routed silently in background -->
             <TextView

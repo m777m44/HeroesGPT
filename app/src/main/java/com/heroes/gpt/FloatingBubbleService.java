@@ -373,6 +373,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         TextView newBtn = pillIcon("+");
         newBtn.setOnClickListener(v -> {
             contextLog.clear();
+            clearSavedConversation();
             chatContainer.removeAllViews();
             addAssistantBubble("New chat ready. Ask me to read this screen, control an app, search the web, write code, or build a Sketchware (.swb) project.");
         });
@@ -399,6 +400,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         card.addView(chatScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         addAssistantBubble("Hi! I'm floating over your screen. Tap 👁 below or ask anything — destructive actions always pause for your OK.");
+        restoreSavedConversation();
 
         // 60fps ThinkingView with sculpted "M" shatter/reassemble + color-cycling "Thinking"
         sheetThinking = new ThinkingView(this);
@@ -658,6 +660,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
 
     private void addUserBubble(String text) {
         if (chatContainer == null) return;
+        persistLog();
         int dp = BuddyTheme.dp(this, 1);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.END);
@@ -678,6 +681,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
 
     private void addAssistantBubble(String text) {
         if (chatContainer == null) return;
+        persistLog();
         int dp = BuddyTheme.dp(this, 1);
         TextView tv = new TextView(this);
         tv.setText(text);
@@ -692,6 +696,41 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         lp.bottomMargin = 8 * dp;
         chatContainer.addView(tv, lp);
         scrollBottom();
+    }
+
+    /** The bubble remembers its conversation across service restarts and sheet open/close. */
+    private static final String BUBBLE_LOG_PREFS = "bubble_log";
+
+    private void persistLog() {
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray();
+            synchronized (contextLog) {
+                for (String line : contextLog) arr.put(line);
+            }
+            getSharedPreferences(BUBBLE_LOG_PREFS, MODE_PRIVATE)
+                    .edit().putString("log", arr.toString()).apply();
+        } catch (Throwable ignored) { }
+    }
+
+    private void restoreSavedConversation() {
+        try {
+            String raw = getSharedPreferences(BUBBLE_LOG_PREFS, MODE_PRIVATE).getString("log", null);
+            if (raw == null || raw.isEmpty()) return;
+            org.json.JSONArray arr = new org.json.JSONArray(raw);
+            int from = Math.max(0, arr.length() - 40);
+            for (int i = from; i < arr.length(); i++) {
+                String line = arr.optString(i, "");
+                if (line.startsWith("User: ")) addUserBubble(line.substring(6));
+                else if (line.startsWith("Assistant: ")) addAssistantBubble(line.substring(11));
+                else addAssistantBubble(line);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    private void clearSavedConversation() {
+        try {
+            getSharedPreferences(BUBBLE_LOG_PREFS, MODE_PRIVATE).edit().remove("log").apply();
+        } catch (Throwable ignored) { }
     }
 
     private void addStepLine(String text) {
