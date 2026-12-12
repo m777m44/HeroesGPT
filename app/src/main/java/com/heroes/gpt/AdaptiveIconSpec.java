@@ -118,9 +118,9 @@ public final class AdaptiveIconSpec {
         if (!name.isEmpty()) sb.append(" for an app called \"").append(name.replace("\"", "")).append('"');
         sb.append(": ");
         sb.append(desc.isEmpty() ? "a simple, memorable symbol that fits the app's name" : desc);
-        sb.append(". One bold centered symbol, flat vector style, clean shapes, high contrast, "
-                + "on a plain single-color background that fills the whole square. "
-                + "No text, no letters, no border, no frame, no rounded corners, no drop shadow, no mockup.");
+        sb.append(". Follow the description's subject, style, colors and any requested lettering. "
+                + "Compose a single square Android launcher icon, keep the important subject centered "
+                + "with room for the adaptive icon mask; no phone mockup.");
         return sb.toString();
     }
 

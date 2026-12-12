@@ -253,6 +253,62 @@ public final class ProjectBuildSheet {
         body.addView(iconRow, irl);
         final IconCache iconCache = new IconCache();
         final boolean[] iconAsked = {false};
+        TextView galleryBtn = wideBtn(activity, "🎨 توليد حتى 10 أيقونات واختيار واحدة", false,
+                s2, s2, border, text);
+        body.addView(galleryBtn, topMargin(activity, 4));
+        galleryBtn.setOnClickListener(v -> {
+            final String name = appNameEd.getText().toString().trim();
+            final String description = iconEd.getText().toString().trim();
+            LinearLayout choices = new LinearLayout(activity);
+            choices.setOrientation(LinearLayout.VERTICAL);
+            TextView progress = new TextView(activity);
+            progress.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
+            progress.setText("جارٍ توليد الخيارات؛ قد تُطبّق رسوم أو حدود المزود…");
+            choices.addView(progress);
+            ScrollView galleryScroll = new ScrollView(activity);
+            galleryScroll.addView(choices);
+            AlertDialog gallery = new AlertDialog.Builder(activity).setTitle("اختر أيقونة التطبيق")
+                    .setView(galleryScroll).setNegativeButton("إغلاق", (d, w) -> {})
+                    .setNeutralButton("أحرف عامة بدلاً من صورة", (d, w) -> {
+                        AppIconGenerator.IconSet fallback = AppIconGenerator.drawn(name);
+                        iconCache.select(name, description, fallback);
+                        showIcon(activity, iconPreview, iconNote, fallback, 0);
+                    }).create();
+            gallery.show();
+            new Thread(() -> {
+                for (int i = 0; i < 10 && gallery.isShowing(); i++) {
+                    final int number = i + 1;
+                    try {
+                        AppIconGenerator.IconSet candidate = AppIconGenerator.generateCandidate(activity, name, description, i,
+                                line -> ui.post(() -> progress.setText("الخيار " + number + "/10: " + line)));
+                        ui.post(() -> {
+                            if (!gallery.isShowing()) return;
+                            LinearLayout row = new LinearLayout(activity);
+                            row.setGravity(Gravity.CENTER_VERTICAL);
+                            android.widget.ImageView image = new android.widget.ImageView(activity);
+                            image.setImageBitmap(candidate.preview);
+                            row.addView(image, new LinearLayout.LayoutParams(dp(activity, 72), dp(activity, 72)));
+                            TextView label = new TextView(activity);
+                            label.setPadding(dp(activity, 12), 0, 0, 0);
+                            label.setText("اختيار " + number + " · " + candidate.source + (candidate.note.isEmpty() ? "" : "\n" + candidate.note));
+                            row.addView(label);
+                            row.setOnClickListener(view -> {
+                                iconCache.select(name, description, candidate);
+                                showIcon(activity, iconPreview, iconNote, candidate, 0);
+                                gallery.dismiss();
+                            });
+                            choices.addView(row);
+                            progress.setText("تم توليد " + number + "/10؛ اضغط صورة للاختيار.");
+                        });
+                    } catch (Exception failure) {
+                        ui.post(() -> progress.setText("توقف التوليد بعد " + (number - 1) + " خيار. " + failure.getMessage()
+                                + "\nاختر صورة موجودة أو الأحرف العامة، أو أصلح الحصة/الدفع وأعد المحاولة."));
+                        break;
+                    }
+                }
+            }, "icon-gallery").start();
+        });
+
 
         body.addView(pkgEd);
         body.addView(repoEd);
@@ -459,13 +515,13 @@ public final class ProjectBuildSheet {
                         Thread.sleep(15000L);
                         if (!polling[0] || !dialog.isShowing()) break;
                         try {
-                            ProjectPackager.RunStatus rs = ProjectPackager.latestWorkflowRun(tok, targetRepo);
+                            ProjectPackager.RunStatus rs = ProjectPackager.workflowRunForCommit(tok, targetRepo,
+                                    useFast ? "android-build.yml" : "build-apk.yml", cr.commitSha);
                             if (rs != null) {
                                 if ("completed".equals(rs.status)) {
                                     polling[0] = false;
                                     if ("success".equals(rs.conclusion)) {
-                                        ui.post(() -> checkAndOfferApk(activity, ui, tok, targetRepo,
-                                                statusTv, postBox, ok, acc, acc2, s2, border));
+                                        ui.post(() -> statusTv.setText("✅ نجح البناء المرتبط بهذا التغيير. افحص Releases يدوياً؛ قد لا ينشر هذا المسار إصداراً."));
                                     } else {
                                         // v30: the build failed — read its log, repair, commit, watch again.
                                         ui.post(() -> {
@@ -478,8 +534,7 @@ public final class ProjectBuildSheet {
                                         ui.post(() -> {
                                             if (healed) {
                                                 statusTv.setTextColor(ok);
-                                                checkAndOfferApk(activity, ui, tok, targetRepo,
-                                                        statusTv, postBox, ok, acc, acc2, s2, border);
+                                                statusTv.setText("تم إرسال إصلاح للبناء؛ تحقق من تشغيله وإصداره على GitHub قبل تنزيل أي ملف.");
                                             } else {
                                                 statusTv.setTextColor(danger);
                                             }
@@ -655,7 +710,7 @@ public final class ProjectBuildSheet {
                 if (ra.apkUrl != null && !ra.apkUrl.isEmpty()) {
                     ui.post(() -> {
                         statusTv.setTextColor(ok);
-                        statusTv.setText("🎉 التطبيق APK جاهز ومنشور!\n"
+                        statusTv.setText("ℹ أحدث APK منشور (قد يكون إصداراً سابقاً؛ تحقق من التغيير قبل التنزيل):\n"
                                 + "• الإصدار: " + ra.tag + "\n"
                                 + "• الملف: " + ra.apkName + " (" + Updater.formatMb(ra.sizeBytes) + ")\n"
                                 + "• الرابط: " + ra.apkUrl);
@@ -670,7 +725,7 @@ public final class ProjectBuildSheet {
                     ui.post(() -> statusTv.setText("⏳ لم يُنشر APK بعد — حالة البناء: " + state + "\nحاول مجددًا بعد دقيقة."));
                 }
             } catch (Exception e) {
-                ui.post(() -> statusTv.setText("⏳ البناء ما زال قيد التشغيل على GitHub Actions (لم يُنشأ Release بعد)."));
+                ui.post(() -> statusTv.setText("⚠ تعذّر فحص الإصدار: " + e.getMessage() + "\nتحقق من الصلاحيات والشبكة وسجل Actions."));
             }
         }).start();
     }
@@ -982,13 +1037,17 @@ public final class ProjectBuildSheet {
         private AppIconGenerator.IconSet set;
 
         synchronized AppIconGenerator.IconSet get(Activity a, String name, String desc,
-                                                  AppIconGenerator.Progress p) {
+                                                  AppIconGenerator.Progress p) throws Exception {
             String k = name + "\n" + desc;
             if (set == null || !k.equals(key)) {
                 set = AppIconGenerator.generate(a, name, desc, p);
                 key = k;
             }
             return set;
+        }
+        synchronized void select(String name, String desc, AppIconGenerator.IconSet choice) {
+            key = name + "\n" + desc;
+            set = choice;
         }
     }
 
@@ -1004,9 +1063,7 @@ public final class ProjectBuildSheet {
             sb.append(AppLocale.t(a, "🎨 Adaptive icon ready · ", "🎨 الأيقونة المتكيفة جاهزة · ")).append(icon.source)
                     .append(" · ").append(files).append(AppLocale.t(a, " files in mipmap-*", " ملف في mipmap-*"));
         } else {
-            sb.append(AppLocale.t(a, "🎨 Icon made (", "🎨 صُنعت الأيقونة (")).append(icon.source)
-                    .append(AppLocale.t(a, "); this project is not an Android app, so it was not added.",
-                            ")؛ هذا المشروع ليس تطبيق Android لذلك لم تُضَف."));
+            sb.append(AppLocale.t(a, "🎨 Selected icon: ", "🎨 الأيقونة المختارة: ")).append(icon.source);
         }
         if (!icon.note.isEmpty()) sb.append("\n").append(icon.note);
         note.setText(sb.toString());

@@ -28,7 +28,7 @@ import java.util.Map;
  *   <li>Asks an image service for one square picture from the app's name and the user's
  *       description: DALL-E 3 when an OpenAI key is saved, Gemini when a Gemini key is saved,
  *       otherwise the keyless Pollinations service. Each one that fails hands over to the
- *       next; when none answers, an icon is drawn on the phone so a build is never blocked.</li>
+ *       next; if none answers, an error is reported and a generic initials icon is available only by explicit choice.</li>
  *   <li>Separates the picture into the three layers of an Android adaptive icon — foreground,
  *       background, monochrome — and scales them, the legacy icon and the round icon to all
  *       five densities.</li>
@@ -60,61 +60,42 @@ public final class AppIconGenerator {
 
     private static final int WORK = 512;
 
-    /** Generates the icon set. Never throws: the last resort is an icon drawn on the phone. */
-    public static IconSet generate(Context c, String appName, String description, Progress progress) {
+    /** Generates one real image; provider failure is never disguised as a matching icon. */
+    public static IconSet generate(Context c, String appName, String description, Progress progress) throws Exception {
+        return generateCandidate(c, appName, description, 0, progress);
+    }
+
+    /** A candidate rotates among configured image providers; the user's prompt is sent to each attempted provider. */
+    public static IconSet generateCandidate(Context c, String appName, String description, int index, Progress progress) throws Exception {
         String prompt = AdaptiveIconSpec.iconPrompt(appName, description);
-        StringBuilder skipped = new StringBuilder();
-        Bitmap picture = null;
-        String source = "";
-
-        String openAiKey = keyFor(c, "api.openai.com");
-        if (openAiKey != null) {
-            say(progress, "DALL-E 3…");
+        String open = keyFor(c, "api.openai.com");
+        String gemini = keyFor(c, "generativelanguage.googleapis.com");
+        java.util.List<String> providers = new java.util.ArrayList<>();
+        if (open != null) providers.add("DALL-E 3");
+        if (gemini != null) providers.add("Gemini");
+        providers.add("Pollinations");
+        StringBuilder errors = new StringBuilder();
+        for (int n = 0; n < providers.size(); n++) {
+            String provider = providers.get((index + n) % providers.size());
+            say(progress, provider + "…");
+            Bitmap picture = null;
             try {
-                picture = decode(fetchOpenAi(openAiKey, prompt));
-                source = "DALL-E 3";
-            } catch (Throwable t) {
-                skipped.append("DALL-E: ").append(reason(t)).append(". ");
-            }
-        }
-        String geminiKey = picture == null ? keyFor(c, "generativelanguage.googleapis.com") : null;
-        if (picture == null && geminiKey != null) {
-            say(progress, "Gemini Image…");
-            try {
-                picture = decode(fetchGemini(geminiKey, prompt));
-                source = "Gemini";
-            } catch (Throwable t) {
-                skipped.append("Gemini: ").append(reason(t)).append(". ");
-            }
-        }
-        if (picture == null) {
-            say(progress, "Pollinations…");
-            long seed = (appName + "|" + description).hashCode() & 0x7FFFFFFFL;
-            for (int attempt = 0; attempt < 2 && picture == null; attempt++) {
-                try {
-                    picture = decode(fetchPollinations(prompt, seed + attempt));
-                    source = "Pollinations";
-                } catch (Throwable t) {
-                    if (attempt == 1) skipped.append("Pollinations: ").append(reason(t)).append(". ");
-                }
-            }
-        }
-
-        IconSet out;
-        if (picture != null) {
-            try {
-                out = fromPicture(picture, source);
-            } catch (Throwable t) {
-                skipped.append("layers: ").append(reason(t)).append(". ");
-                out = drawn(appName);
+                long seed = (System.nanoTime() ^ ((long) index << 32)) & 0x7fffffffffffffffL;
+                byte[] bytes = "DALL-E 3".equals(provider) ? fetchOpenAi(open, prompt)
+                        : "Gemini".equals(provider) ? fetchGemini(gemini, prompt)
+                        : fetchPollinations(prompt, seed);
+                picture = decode(bytes);
+                IconSet out = fromPicture(picture, provider);
+                out.note = errors.toString().trim();
+                return out;
+            } catch (Exception failure) {
+                if (errors.length() > 0) errors.append(" · ");
+                errors.append(provider).append(": ").append(reason(failure));
             } finally {
-                picture.recycle();
+                if (picture != null) picture.recycle();
             }
-        } else {
-            out = drawn(appName);
         }
-        out.note = skipped.toString().trim();
-        return out;
+        throw new Exception("No image was generated. " + errors);
     }
 
     /** The icon set drawn on the phone: the app's initials on a gradient. */

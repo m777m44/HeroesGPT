@@ -5308,7 +5308,19 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void openHeroesEmulator(CodeArtifacts.Artifact focus) {
         HeroesEmulatorSheet.show(this, collectAllArtifacts(), focus, new HeroesEmulatorSheet.Callbacks() {
             @Override public void onAutoFixErrors(String errorReport) {
-                sendTextDirectly("أصلح هذه الأخطاء المكتشفة في المحاكي وأعد بناء الملفات كاملة بدون أخطاء:\n" + errorReport);
+                StringBuilder prompt = new StringBuilder("حلل تقرير التشغيل التالي وأصلح السبب في ملفات المشروع المتاحة. "
+                        + "اذكر الدليل والملفات المعدلة واختبارات التحقق وحدودها. إذا كان ملف أو مفسر مفقوداً، "
+                        + "اطلبه ولا تخترعه أو تكرر الأمر دون تحقق، ولا تدّع نجاح الاختبار دون تشغيله.\nتقرير الخطأ:\n")
+                        .append(errorReport).append("\nالملفات المتاحة (قد تكون مقتطعة):\n");
+                int budget = 16000;
+                for (CodeArtifacts.Artifact artifact : collectAllArtifacts()) {
+                    if (artifact == null || artifact.content == null || budget <= 0) continue;
+                    String part = artifact.content.substring(0, Math.min(artifact.content.length(), Math.min(4000, budget)));
+                    prompt.append("\n--- ").append(artifact.fileName).append(" ---\n").append(part);
+                    if (part.length() < artifact.content.length()) prompt.append("\n[مقتطع]");
+                    budget -= part.length();
+                }
+                sendTextDirectly(prompt.toString());
             }
             @Override public void onOpenEditor(List<CodeArtifacts.Artifact> allFiles, CodeArtifacts.Artifact f) {
                 openMahdiEditor(f);
@@ -5892,14 +5904,20 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     light ? 0xFF047857 : 0xFF6EE7B7, pillR, stroke);
             bDeploy.setOnClickListener(v -> triggerAutoDeployForMessage(msgPos, lastUserText, r));
             acts.addView(bDeploy);
-        } else {
-            TextView bUp = makeMiniCardBtn("🛠 ترقية/إصلاح ← 100",
-                    BuddyTheme.withAlpha(acc, 34),
-                    BuddyTheme.withAlpha(acc, 140), acc, pillR, stroke);
-            bUp.setOnClickListener(v -> sendTextDirectly(
-                    "طوّر هذا المشروع أكثر وأصلح أي خطأ أو نقص ليصل لتقييم 100/100 مثالي مع أنيميشن أسلس ومؤثرات أجمل."));
-            acts.addView(bUp);
         }
+        TextView bUp = makeMiniCardBtn("🛠 ترقية وإصلاح",
+                BuddyTheme.withAlpha(acc, 34), BuddyTheme.withAlpha(acc, 140), acc, pillR, stroke);
+        bUp.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+                .setTitle("ترقية وإصلاح المشروع")
+                .setItems(new String[]{"اقتراح ترقيات", "تحليل الأخطاء وإصلاحها", "الاثنان معاً"}, (dialog, which) -> {
+                    String task = which == 0 ? "اقترح ترقيات مرتبة حسب الأولوية دون الادعاء بتنفيذها"
+                            : which == 1 ? "حلل الأخطاء المتاحة وأصلح ما يمكن التحقق منه"
+                            : "اقترح ترقيات مرتبة وحلل الأخطاء المتاحة وأصلح ما يمكن التحقق منه";
+                    sendTextDirectly("المهمة: " + task + ".\nسياق الطلب: " + lastUserText
+                            + "\nراجع الملفات والأدلة المتاحة أولاً، وحدد الملفات المطلوبة الناقصة. "
+                            + "لا تخترع نتائج تشغيل؛ اذكر التغييرات والاختبارات التي نُفذت فعلاً والقيود المتبقية.");
+                }).show());
+        acts.addView(bUp);
         actScroll.addView(acts);
         host.addView(actScroll);
     }

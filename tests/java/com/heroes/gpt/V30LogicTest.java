@@ -370,7 +370,8 @@ public class V30LogicTest {
         check(bare.contains("android:icon=\"@mipmap/ic_launcher\""), "icon added to a bare application tag");
 
         String prompt = AdaptiveIconSpec.iconPrompt("Rocket Notes", "a blue rocket");
-        check(prompt.contains("a blue rocket") && prompt.toLowerCase().contains("no text"), "prompt keeps the description and forbids text");
+        check(prompt.contains("a blue rocket") && !prompt.toLowerCase().contains("no text"), "prompt preserves the requested style and lettering");
+        check(AdaptiveIconSpec.iconPrompt("App", "3D mascot with AI lettering").contains("3D mascot with AI lettering"), "requested text and 3D style retained");
         check(AdaptiveIconSpec.pollinationsUrl(prompt, 7).startsWith("https://"), "keyless image address is https");
         check("RN".equals(AdaptiveIconSpec.initials("Rocket Notes")), "initials");
         check(!AdaptiveIconSpec.initials("تطبيقي").isEmpty(), "initials of an Arabic name");

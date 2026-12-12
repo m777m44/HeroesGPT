@@ -593,7 +593,8 @@ public final class HeroesEmulatorSheet {
                     String why = r.stderr != null && !r.stderr.isEmpty() ? r.stderr : tailOf(r.stdout, 1200);
                     if (!why.isEmpty()) {
                         runtimeErrors.clear();
-                        runtimeErrors.add(f.fileName + ": " + why);
+                        runtimeErrors.add("file=" + f.fileName + " · engine=" + r.engine + " · exit=" + r.exitCode
+                                + "\n" + why + (r.installHint.isEmpty() ? "" : "\n" + r.installHint));
                         refreshErrUi.run();
                     }
                 }

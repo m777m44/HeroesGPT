@@ -31,7 +31,17 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           set -o pipefail
-          gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/release-build.log
+          if ! gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/release-build.log; then
+            python3 - <<'PYERR'
+          import pathlib
+          text = pathlib.Path('/tmp/release-build.log').read_text(errors='replace')
+          lines = text.splitlines()
+          matches = [i for i, line in enumerate(lines) if ' error:' in line or 'What went wrong' in line]
+          excerpts = '\n'.join('\n'.join(lines[max(0, i-1):i+5]) for i in matches[:8]) or '\n'.join(lines[-25:])
+          print('::error title=Release build failed::' + excerpts.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          PYERR
+            exit 1
+          fi
           APK="app/build/outputs/apk/release/app-release.apk"
           ls -la app/build/outputs/apk/release/
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"

@@ -270,7 +270,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
                     float dy = e.getRawY() - downRaw[1];
                     if (Math.hypot(dx, dy) > slop) moved[0] = true;
                     if (moved[0]) {
-                        bubbleParams.x = (int) (startPos[0] + dx);
+                        bubbleParams.x = Math.max(0, Math.min(dm.widthPixels - sz, (int) (startPos[0] + dx)));
                         bubbleParams.y = Math.max(40, Math.min(dm.heightPixels - sz - 40, (int) (startPos[1] + dy)));
                         try { wm.updateViewLayout(bubbleRoot, bubbleParams); } catch (Throwable ignored) {}
                     }
@@ -278,12 +278,6 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
                 case MotionEvent.ACTION_UP:
                     if (!moved[0]) {
                         expandSheet();
-                    } else {
-                        // Snap to nearest horizontal screen edge
-                        int margin = BuddyTheme.dp(this, 12);
-                        int mid = dm.widthPixels / 2;
-                        bubbleParams.x = (bubbleParams.x + sz / 2 < mid) ? margin : (dm.widthPixels - sz - margin);
-                        try { wm.updateViewLayout(bubbleRoot, bubbleParams); } catch (Throwable ignored) {}
                     }
                     return true;
             }
@@ -538,6 +532,13 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         LinearLayout.LayoutParams compLp = new LinearLayout.LayoutParams(-1, -2);
         compLp.setMargins(12 * dp, 0, 12 * dp, 12 * dp);
         card.addView(composer, compLp);
+        TextView resizeHandle = new TextView(this);
+        resizeHandle.setText("↘  سحب لتغيير الحجم");
+        resizeHandle.setTextColor(BuddyTheme.textDim(this));
+        resizeHandle.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        resizeHandle.setPadding(8 * dp, 2 * dp, 16 * dp, 8 * dp);
+        resizeHandle.setContentDescription("Resize floating panel");
+        card.addView(resizeHandle, new LinearLayout.LayoutParams(-1, 36 * dp));
 
         int w = Math.min(dm.widthPixels - 24 * dp, BuddyTheme.dp(this, 440));
         int h = (int) (dm.heightPixels * 0.62f);
@@ -549,11 +550,51 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
                 PixelFormat.TRANSLUCENT
         );
         sheetParams.dimAmount = 0.25f;
-        sheetParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        sheetParams.gravity = Gravity.TOP | Gravity.LEFT;
+        sheetParams.x = Math.max(0, (dm.widthPixels - w) / 2);
         sheetParams.y = 32 * dp;
         sheetParams.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
 
         sheetRoot = card;
+        final float[] dragDown = new float[2];
+        final int[] dragStart = new int[2];
+        titleView.setContentDescription("Move floating panel");
+        titleView.setOnTouchListener((v, e) -> {
+            if (sheetRoot == null || sheetParams == null) return false;
+            if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                dragDown[0] = e.getRawX(); dragDown[1] = e.getRawY();
+                dragStart[0] = sheetParams.x; dragStart[1] = sheetParams.y;
+                return true;
+            }
+            if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                DisplayMetrics bounds = getResources().getDisplayMetrics();
+                sheetParams.x = Math.max(0, Math.min(Math.max(0, bounds.widthPixels - sheetParams.width), dragStart[0] + (int) (e.getRawX() - dragDown[0])));
+                sheetParams.y = Math.max(0, Math.min(Math.max(0, bounds.heightPixels - sheetParams.height), dragStart[1] + (int) (e.getRawY() - dragDown[1])));
+                try { wm.updateViewLayout(sheetRoot, sheetParams); } catch (RuntimeException ignored) {}
+                return true;
+            }
+            return e.getAction() == MotionEvent.ACTION_UP;
+        });
+        final float[] resizeDown = new float[2];
+        final int[] resizeStart = new int[2];
+        resizeHandle.setOnTouchListener((v, e) -> {
+            if (sheetRoot == null || sheetParams == null) return false;
+            if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                resizeDown[0] = e.getRawX(); resizeDown[1] = e.getRawY();
+                resizeStart[0] = sheetParams.width; resizeStart[1] = sheetParams.height;
+                return true;
+            }
+            if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                DisplayMetrics bounds = getResources().getDisplayMetrics();
+                int maxW = Math.max(1, bounds.widthPixels - sheetParams.x);
+                int maxH = Math.max(1, bounds.heightPixels - sheetParams.y);
+                sheetParams.width = Math.min(maxW, Math.max(Math.min(260 * dp, maxW), resizeStart[0] + (int) (e.getRawX() - resizeDown[0])));
+                sheetParams.height = Math.min(maxH, Math.max(Math.min(320 * dp, maxH), resizeStart[1] + (int) (e.getRawY() - resizeDown[1])));
+                try { wm.updateViewLayout(sheetRoot, sheetParams); } catch (RuntimeException ignored) {}
+                return true;
+            }
+            return e.getAction() == MotionEvent.ACTION_UP;
+        });
         try {
             wm.addView(sheetRoot, sheetParams);
             BuddyGuard.ApprovalRequest pending = BuddyGuard.getPending();
