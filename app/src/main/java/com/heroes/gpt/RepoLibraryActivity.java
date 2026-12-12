@@ -1,6 +1,7 @@
 package com.heroes.gpt;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -106,6 +107,7 @@ public class RepoLibraryActivity extends Activity {
         int total = 0;
         long bytes = 0;
         int countProjects = 0;
+        java.util.Set<String> offered = new java.util.LinkedHashSet<>();
         for (int i = 0; i < projects.length(); i++) {
             JSONObject p = projects.optJSONObject(i);
             if (!includeProject(p)) continue;
@@ -113,6 +115,11 @@ public class RepoLibraryActivity extends Activity {
             total += p.optInt("count", 0);
             bytes += p.optLong("bytes", 0);
             String src = p.optString("source", "");
+            String bundle = p.optString("bundle", "");
+            if (!bundle.isEmpty() && offered.add(bundle)) {
+                Object[] vr = vaultRow(bundle);
+                if (vr != null) rows.add(vr);
+            }
             rows.add(new Object[]{"📦  " + p.optString("name", "?"),
                     src.isEmpty() ? (p.optInt("count", 0) + " ملفًا  ·  " + human(p.optLong("bytes", 0)))
                                   : (src + "  ·  " + p.optInt("count", 0) + " ملفًا  ·  " + human(p.optLong("bytes", 0))),
@@ -121,6 +128,42 @@ public class RepoLibraryActivity extends Activity {
         sub.setText(total + " ملفًا · " + human(bytes) + " · " + countProjects + " "
                 + getString(R.string.repo_projects_count));
         adapter.notifyDataSetChanged();
+    }
+
+    /** Download row for an externalized vault that is not on the device yet, or null when present. */
+    private Object[] vaultRow(String bundle) {
+        if (VaultStore.available(this, bundle)) return null;
+        return new Object[]{"⬇  " + bundle,
+                "تنزيل عند الطلب — المصادر الكبيرة خارج حزمة التطبيق لتصغير حجمه", T_VAULT + bundle};
+    }
+
+    private void downloadVault(String bundle) {
+        new AlertDialog.Builder(this)
+                .setTitle("تنزيل " + bundle)
+                .setMessage("هذه المصادر تُنزَّل مرة واحدة إلى ذاكرة التطبيق (خارج ملف التثبيت) لتصغير حجم التطبيق. المتابعة؟")
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton("تنزيل", (d, w) -> {
+                    Toast.makeText(this, "⬇ جارٍ التنزيل…", Toast.LENGTH_LONG).show();
+                    final long[] last = {0};
+                    new Thread(() -> {
+                        try {
+                            VaultStore.download(this, bundle, (read, total) -> {
+                                if (total > 0 && read - last[0] > 8 * 1024 * 1024) {
+                                    last[0] = read;
+                                    runOnUiThread(() -> Toast.makeText(this,
+                                            "⬇ " + (read * 100 / total) + "%", Toast.LENGTH_SHORT).show());
+                                }
+                            });
+                            runOnUiThread(() -> {
+                                Toast.makeText(this, "✓ اكتمل تنزيل " + bundle, Toast.LENGTH_SHORT).show();
+                                showRoot();
+                            });
+                        } catch (Exception e) {
+                            runOnUiThread(() -> Toast.makeText(this,
+                                    "فشل التنزيل: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                        }
+                    }, "vault-download").start();
+                }).show();
     }
 
     private void showLevel() {
@@ -166,6 +209,7 @@ public class RepoLibraryActivity extends Activity {
     private static final int T_DIR = 1;
     private static final int T_FILE = 2;
     private static final int T_PROJ = 3;
+    private static final int T_VAULT = 4;
 
     private void openRow(int pos) {
         if (pos < 0 || pos >= rows.size()) return;
@@ -176,7 +220,9 @@ public class RepoLibraryActivity extends Activity {
             return;
         }
         String tag = (String) row[2];
-        if (tag.startsWith(String.valueOf(T_PROJ))) {
+        if (tag.startsWith(String.valueOf(T_VAULT))) {
+            downloadVault(tag.substring(1));
+        } else if (tag.startsWith(String.valueOf(T_PROJ))) {
             try {
                 int idx = Integer.parseInt(tag.substring(1));
                 if (idx >= 0 && idx < projects.length()) {

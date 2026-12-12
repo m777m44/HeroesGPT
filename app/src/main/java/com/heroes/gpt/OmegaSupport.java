@@ -128,7 +128,7 @@ final class OmegaSupport {
     }
 
     static TarArchiveInputStream openBundle(Context c, String bundle) throws Exception {
-        InputStream in = c.getAssets().open("repos/" + bundle);
+        InputStream in = VaultStore.open(c, bundle);
         return new TarArchiveInputStream(new XZCompressorInputStream(in));
     }
 

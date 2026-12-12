@@ -100,22 +100,25 @@
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
 
-            <TextView
+            
+            <!-- v41.0.0: WORKSPACE section label hidden at the user's request --><TextView
                 android:id="@+id/side_workspace_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
                 android:paddingStart="10dp"
                 android:paddingTop="14dp"
                 android:paddingBottom="5dp"
                 android:text="WORKSPACE"
                 android:textColor="@color/text_faint"
                 android:textSize="10sp"
-                android:textStyle="bold" />
+                android:textStyle="bold" 
+                android:visibility="gone" />
 
-            <TextView
+            
+            <!-- v41.0.0: Chat sidebar row hidden at the user's request (the chat itself stays) --><TextView
                 android:id="@+id/side_chat"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
                 android:background="@drawable/bg_sidebar_selected"
                 android:drawableStart="@drawable/ic_chat"
                 android:drawablePadding="12dp"
@@ -125,7 +128,8 @@
                 android:paddingEnd="10dp"
                 android:text="Chat"
                 android:textColor="@color/text"
-                android:textSize="13.5sp" />
+                android:textSize="13.5sp" 
+                android:visibility="gone" />
 
             <!-- Hidden in v18.0.0: Programming tools merged automatically into HEROES AGENTS -->
             <TextView
@@ -134,10 +138,11 @@
                 android:layout_height="0dp"
                 android:visibility="gone" />
 
-            <TextView
+            
+            <!-- v41.0.0: All-history sidebar row hidden at the user's request --><TextView
                 android:id="@+id/side_chats"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
                 android:background="?android:attr/selectableItemBackground"
                 android:drawableStart="@drawable/ic_history"
                 android:drawablePadding="12dp"
@@ -147,7 +152,8 @@
                 android:paddingEnd="10dp"
                 android:text="All history"
                 android:textColor="@color/text_dim"
-                android:textSize="13.5sp" />
+                android:textSize="13.5sp" 
+                android:visibility="gone" />
 
             <!-- Projects button removed entirely in v18.0.0 -->
 
@@ -213,10 +219,11 @@
                 android:layout_height="0dp"
                 android:visibility="gone" />
 
-            <TextView
+            
+            <!-- v41.0.0: Archived sidebar row hidden at the user's request --><TextView
                 android:id="@+id/side_archived"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
                 android:background="?android:attr/selectableItemBackground"
                 android:drawableStart="@drawable/ic_archive"
                 android:drawablePadding="12dp"
@@ -226,7 +233,8 @@
                 android:paddingEnd="10dp"
                 android:text="Archived"
                 android:textColor="@color/text_dim"
-                android:textSize="13.5sp" />
+                android:textSize="13.5sp" 
+                android:visibility="gone" />
 
             <LinearLayout
                 android:layout_width="match_parent"

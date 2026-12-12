@@ -83,7 +83,7 @@ public final class VaultReference {
             if (best == 0 || !bundle.matches("(?:library|sanu7|titan|buddy|omega)-bundle\\.tar\\.xz")) return "";
             long deadline = SystemClock.elapsedRealtime() + MAX_SCAN_MS;
             try (TarArchiveInputStream tar = new TarArchiveInputStream(new LimitedScan(
-                    new XZCompressorInputStream(ctx.getAssets().open("repos/" + bundle)), deadline))) {
+                    new XZCompressorInputStream(VaultStore.open(ctx, bundle)), deadline))) {
                 TarArchiveEntry entry;
                 while (SystemClock.elapsedRealtime() < deadline && (entry = tar.getNextTarEntry()) != null) {
                     if (!bestPath.equals(entry.getName()) || !entry.isFile()) continue;
