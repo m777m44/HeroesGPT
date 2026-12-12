@@ -1,3 +1,39 @@
+# HEROESGPT v40.0 · HEROES ALL × BUDDY ANDROID
+
+**HEROESGPT** is a local autonomous AI phone-control agent, coder, and app builder
+for Android (Arabic + English). **v40.0** adds the **Google Workspace Automations**
+skill category and a tabbed Drive / Gmail / Calendar dashboard, and grows the
+catalogue to **10,000+ skills** while preserving 100% of the previous versions'
+capabilities.
+
+## What's new in v40.0
+
+- **Google Workspace Automations (`SkillCatalog.CAT_GWORKSPACE`):** a dedicated
+  category with 243 skills, including multi-step workflows the agents execute
+  through the existing `google_workspace` tool with per-write approval:
+  *email summary → Drive file* (`gws-email-summary-to-drive`), inbox digest,
+  Drive report, calendar brief, connect/disconnect guidance, and Google
+  sign-in error help (code 8 / code 10 → package + SHA-1 registration fix).
+- **10,033-skill catalogue (`SkillCatalogExtra`):** 9,682 generated
+  guidance playbooks across 206 topics × 47 variants (fundamentals, checklists,
+  best practices, troubleshooting, performance, security, teaching plans,
+  architecture notes, deployment runbooks, and more), split into nested chunk
+  classes because Java caps a single initializer at 64KB of bytecode.
+- **Tabbed Google Workspace dashboard (`GoogleWorkspaceSheet`):** Drive / Gmail /
+  Calendar tabs with one-tap native sign-in per service, icon-labelled file,
+  message and event lists, read-message-by-ID, create-Drive-file with approval,
+  and local disconnect.
+- **Honesty note:** the catalogue is text guidance for the agents, not 10,000
+  executable tools. Google data authorization still uses Play services
+  `AuthorizationClient`; error 8 is not verified fixed on a real device.
+
+## Download
+
+- **Signed production APK (`app-release.apk`):** [app-release.apk](https://github.com/m777m44/HeroesGPT/releases/download/v40.0.0/app-release.apk)
+- **Signed production APK (versioned):** [HeroesGPT-v40.0.0.apk](https://github.com/m777m44/HeroesGPT/releases/download/v40.0.0/HeroesGPT-v40.0.0.apk)
+- **Release:** [v40.0.0](https://github.com/m777m44/HeroesGPT/releases/tag/v40.0.0)
+- **Internal update manifest:** [`latest.json`](latest.json) (`versionCode 40`, `versionName 40.0.0`, `minSdk 26`, `targetSdk 34`).
+
 # HEROESGPT v12.0 · HEROES ALL × BUDDY ANDROID
 
 **HEROESGPT** is a local autonomous AI phone-control agent, coder, and app builder

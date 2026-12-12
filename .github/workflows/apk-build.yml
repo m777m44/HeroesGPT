@@ -142,7 +142,8 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Add focused build, cloud coding, mobile, design and verification playbooks; show enabled skills and references separately. These are guidance, not 10,000 executable tools.
+          - Google Workspace Automations: a dedicated skill category with multi-step Drive / Gmail / Calendar workflows, a tabbed Workspace dashboard, and sign-in error help (package + SHA-1). These are guidance and dashboards, not a guarantee that error 8 is fixed on every device.
+          - The skill catalogue now holds more than 10,000 entries (generated topic × variant playbooks plus curated workflows). They are text guidance for the agents, not 10,000 executable tools.
           - Preview web projects from their HTML entry and serve their linked text files, styles and JavaScript modules at a local preview origin; ambiguous paths are not guessed.
           - The phone preview is a WebView, not a native Android emulator. Native apps require an actual APK build, installation and device execution.
           - Add account setup instructions and a direct Google help link. Google data authorization still uses the official Play services API; error 8 and Google Cloud setup are not verified fixed.
@@ -189,8 +190,8 @@ jobs:
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
           data["notes"] = (
-              f"HEROESGPT v{ver}: قائمة موحدة للمهارات والمراجع وتحسين اختيار المهارات أثناء البناء. "
-              "المراجع نصوص وليست أدوات تنفيذ، ولم يثبت إصلاح خطأ Google 8."
+              f"HEROESGPT v{ver}: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، "
+              "وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
           )
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY

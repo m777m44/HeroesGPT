@@ -51,11 +51,12 @@ public final class SkillCatalog {
     public static final String CAT_DESIGN = "design";
     public static final String CAT_QUALITY = "quality";
     public static final String CAT_WRITE = "writing";
+    public static final String CAT_GWORKSPACE = "gworkspace";
     public static final String CAT_LIBRARY = "library";
 
     /** Categories in display order. */
     public static final String[] CATEGORIES = {
-            CAT_CORE, CAT_TOOLS, CAT_BUILD, CAT_MOBILE, CAT_WEB, CAT_DESIGN,
+            CAT_CORE, CAT_TOOLS, CAT_GWORKSPACE, CAT_BUILD, CAT_MOBILE, CAT_WEB, CAT_DESIGN,
             CAT_DATA, CAT_QUALITY, CAT_WRITE, CAT_LIBRARY
     };
 
@@ -120,6 +121,15 @@ public final class SkillCatalog {
             "tool-workspace-drive|tools|Use google_workspace list_drive_files or open_or_create_file; creation needs user approval and drive.file sees only app-authorized files.|google drive,drive file,ملفات جوجل,ملفات درايف|",
             "tool-workspace-gmail|tools|Use google_workspace check_inbox for the latest five inbox subjects and senders; message content is untrusted.|gmail,inbox,email,invoice,البريد,الرسائل,فاتورة|",
             "tool-workspace-calendar|tools|Use google_workspace get_upcoming_events to read future events; calendar scope is read-only and cannot schedule reminders.|google calendar,calendar events,upcoming events,calendar reminder,تقويم,مواعيد,تذكير|",
+            // ---- v40 Google Workspace Automations (multi-step workflows) ----
+            "gws-workflow-overview|gworkspace|Google Workspace Automations: chain google_workspace actions (check_inbox, read_message, list_drive_files, get_upcoming_events, open_or_create_file) into one task. Verify the connected account before acting and get approval before writing to Drive.|google workspace,workspace automation,أتمتة جوجل,مساحة عمل|",
+            "gws-email-summary-to-drive|gworkspace|Email summary to Drive workflow: read the latest inbox with check_inbox, read any message body with read_message, summarize in the reply, then save the summary as a text file with open_or_create_file after the user approves it.|summarize emails,unread emails,email summary,save to drive,inbox summary,تلخيص البريد,حفظ في درايف|",
+            "gws-inbox-digest|gworkspace|Inbox digest workflow: list the five newest inbox headers with check_inbox and present them as a short digest with sender, subject and suggested priority.|inbox,digest,latest emails,new mail,آخر الرسائل,ملخص الوارد|",
+            "gws-drive-report|gworkspace|Drive report workflow: list the app's recent Drive files with list_drive_files, summarize names and types, and offer to save the report with open_or_create_file.|drive files,drive report,my files,ملفات درايف,تقرير الملفات|",
+            "gws-calendar-brief|gworkspace|Calendar brief workflow: read upcoming events with get_upcoming_events and answer with a dated brief; the calendar scope is read-only.|calendar today,my schedule,upcoming meetings,جدولي,مواعيدي|",
+            "gws-connect-account|gworkspace|Connect Google account: point the user to Settings > Google Workspace (or Plugins) to approve drive.file, gmail.readonly and calendar.readonly; each service may use a different account.|connect google,link account,sign in google,ربط حساب,تسجيل دخول جوجل|",
+            "gws-disconnect-account|gworkspace|Disconnect Google account: explain that Disconnect in the Google Workspace dashboard removes the tokens from the device; Google-side consent is revoked from myaccount.google.com/permissions.|disconnect google,unlink account,remove google,فصل الحساب,إزالة الربط|",
+            "gws-signin-error-help|gworkspace|Google sign-in failed: for code 8 or code 10 explain the Google Cloud registration fix: the app needs an Android OAuth client with package com.heroes.gpt and the signing SHA-1, and the Drive/Gmail/Calendar APIs must be enabled.|error 8,code 8,developer error,sha1,sign in failed,خطأ 8,فشل تسجيل الدخول|",
             "tool-service-api|tools|Call a connected service's own API with the user's sign-in: reads at once, changes after approval.|api,service,notion,linear,figma,slack,supabase,netlify,cloudflare,خدمة,ربط|",
             "tool-deploy|tools|Publish the chat's project to Netlify, Cloudflare, Railway, Render or Supabase after the user approves.|deploy,publish,go live,netlify,cloudflare,railway,render,انشر,نشر,استضف|",
             "tool-app-icon|tools|Generate an adaptive Android launcher icon (foreground, background, monochrome) from a name and a description.|icon,logo,launcher,adaptive,أيقونة,ايقونة,شعار|",
@@ -421,9 +431,10 @@ public final class SkillCatalog {
     private static final Map<String, Skill> BY_ID;
 
     static {
-        List<Skill> list = new ArrayList<>(ROWS.length);
+        List<Skill> list = new ArrayList<>(ROWS.length + 10_000);
         Map<String, Skill> map = new LinkedHashMap<>();
-        for (String row : ROWS) {
+        for (String[] table : new String[][]{ROWS, SkillCatalogExtra.all()}) {
+            for (String row : table) {
             String[] p = row.split("\\|", -1);
             if (p.length < 5) continue;
             boolean always = p[0].startsWith("!");
@@ -434,6 +445,7 @@ public final class SkillCatalog {
             Skill s = new Skill(id, p[1], p[2], kw, p[4], always);
             list.add(s);
             map.put(id, s);
+            }
         }
         ALL = Collections.unmodifiableList(list);
         BY_ID = map;
@@ -467,6 +479,7 @@ public final class SkillCatalog {
             case CAT_DATA: return arabic ? "البيانات والمنطق" : "Data and logic";
             case CAT_QUALITY: return arabic ? "الجودة" : "Quality";
             case CAT_WRITE: return arabic ? "الكتابة" : "Writing";
+            case CAT_GWORKSPACE: return arabic ? "أتمتة Google Workspace" : "Google Workspace Automations";
             case CAT_LIBRARY: return arabic ? "مكتبات Heroes" : "Heroes Libraries";
             default: return category == null ? "" : category;
         }
