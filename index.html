@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEROESGPT — الموقع الرسمي والتحميل</title>
+<meta name="description" content="HEROESGPT: وكيل ذكاء اصطناعي كامل على هاتفك. نسخة ويب تعمل في المتصفح + تطبيق APK موقّع.">
+<style>
+:root{
+  --bg:#04101a; --bg2:#061826; --card:rgba(13,32,46,.72); --line:rgba(45,212,191,.22);
+  --teal:#2DD4BF; --cyan:#22D3EE; --mint:#5EEAD4; --text:#E7FBF7; --dim:#9CC8C0;
+  --grad:linear-gradient(120deg,#14B8A6 0%,#2DD4BF 30%,#22D3EE 60%,#5EEAD4 100%);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Segoe UI',Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;
+}
+/* animated aurora background */
+.aurora{position:fixed;inset:-40%;z-index:0;filter:blur(90px);opacity:.5;
+  background:
+    radial-gradient(40% 40% at 20% 30%,#14B8A6 0%,transparent 60%),
+    radial-gradient(35% 35% at 80% 20%,#22D3EE 0%,transparent 60%),
+    radial-gradient(45% 45% at 60% 80%,#0EA5E9 0%,transparent 60%),
+    radial-gradient(30% 30% at 30% 85%,#5EEAD4 0%,transparent 60%);
+  animation:drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift{
+  0%{transform:translate(0,0) scale(1) rotate(0deg)}
+  50%{transform:translate(4%,-3%) scale(1.08) rotate(6deg)}
+  100%{transform:translate(-4%,3%) scale(1.04) rotate(-5deg)}
+}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 20px}
+header{padding:26px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo .mark{width:44px;height:44px;border-radius:13px;background:var(--grad);display:grid;place-items:center;
+  font-weight:900;font-size:19px;color:#04222B;box-shadow:0 0 24px rgba(45,212,191,.55);animation:pulse 3.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 18px rgba(45,212,191,.45)}50%{box-shadow:0 0 34px rgba(45,212,191,.85)}}
+.logo h1{font-size:20px;letter-spacing:1.5px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav a{color:var(--dim);text-decoration:none;margin-inline-start:18px;font-size:14px;transition:color .25s}
+nav a:hover{color:var(--teal)}
+.hero{text-align:center;padding:64px 0 44px}
+.badge{display:inline-block;padding:7px 16px;border:1px solid var(--line);border-radius:999px;color:var(--teal);
+  font-size:13px;background:rgba(45,212,191,.08);backdrop-filter:blur(6px)}
+.hero h2{font-size:clamp(30px,6vw,52px);line-height:1.25;margin:22px 0 14px}
+.hero h2 span{background:var(--grad);background-size:200% 200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.hero p{color:var(--dim);max-width:640px;margin:0 auto;font-size:16.5px;line-height:1.9}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px;padding:34px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 26px;
+  backdrop-filter:blur(14px);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s;
+  animation:rise .8s both}
+.card:nth-child(2){animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.card:hover{transform:translateY(-8px);border-color:rgba(45,212,191,.55);box-shadow:0 18px 50px rgba(20,184,166,.22)}
+.card .ico{font-size:34px;margin-bottom:14px}
+.card h3{font-size:20px;margin-bottom:10px}
+.card p{color:var(--dim);font-size:14.5px;line-height:1.9;margin-bottom:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 26px;border-radius:14px;
+  font-weight:800;font-size:15px;text-decoration:none;transition:.3s;cursor:pointer;border:none}
+.btn.primary{background:var(--grad);background-size:200% 200%;color:#04222B;animation:shine 6s linear infinite}
+.btn.primary:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 12px 34px rgba(45,212,191,.45)}
+.btn.ghost{border:1.5px solid var(--line);color:var(--teal);background:rgba(45,212,191,.06)}
+.btn.ghost:hover{background:rgba(45,212,191,.15);transform:translateY(-2px)}
+.meta{margin-top:14px;font-size:12.5px;color:var(--dim)}
+.features{padding:40px 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.feat{background:rgba(13,32,46,.55);border:1px solid rgba(45,212,191,.14);border-radius:16px;padding:18px;font-size:14px;
+  color:var(--dim);transition:.3s}
+.feat:hover{border-color:rgba(45,212,191,.45);color:var(--text);transform:translateY(-4px)}
+.feat b{display:block;color:var(--teal);margin-bottom:6px;font-size:15px}
+.changelog{margin:46px 0 20px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;backdrop-filter:blur(12px)}
+.changelog h3{color:var(--teal);margin-bottom:14px;font-size:18px}
+.changelog ul{list-style:none;font-size:14px;color:var(--dim);line-height:2}
+.changelog ul b{color:var(--mint)}
+footer{padding:30px 0 44px;text-align:center;color:#5E8B84;font-size:13px}
+footer a{color:var(--teal);text-decoration:none}
+.reveal{opacity:0;transform:translateY(24px);transition:.7s cubic-bezier(.2,.8,.2,1)}
+.reveal.on{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="wrap">
+  <header>
+    <div class="logo"><div class="mark">H</div><h1>HEROESGPT</h1></div>
+    <nav>
+      <a href="#download">تحميل</a>
+      <a href="web/">نسخة الويب</a>
+      <a href="https://github.com/m777m44/HeroesGPT" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <span class="badge">⚡ فريق أبطال ذكاء اصطناعي — في هاتفك وفي متصفحك</span>
+    <h2>وكيل ذكاء اصطناعي كامل <span>يعمل أينما كنت</span></h2>
+    <p>برمجة، بناء تطبيقات، أتمتة Google Workspace، بحث، فريق وكلاء متعاون — أكثر من 10,000 مهارة.
+       اختر النسخة التي تناسبك: تعمل فورًا في المتصفح، أو ثبّتها على هاتفك بصيغة APK.</p>
+  </section>
+
+  <section class="cards" id="download">
+    <div class="card">
+      <div class="ico">🌐</div>
+      <h3>نسخة الويب — أونلاين</h3>
+      <p>تعمل مباشرة في أي متصفح بدون تثبيت: دردشة ذكية بمحركات مجانية بلا مفاتيح، واجهة عربية/إنجليزية متحركة وسلسة.</p>
+      <a class="btn primary" href="web/">🚀 افتح نسخة الويب</a>
+      <div class="meta">تعمل على الهاتف والحاسب · لا تحتاج تثبيتًا</div>
+    </div>
+    <div class="card">
+      <div class="ico">📱</div>
+      <h3>نسخة الهاتف — APK</h3>
+      <p>التطبيق الكامل: وكلاء أبطال، بناء APK، أتمتة Google Workspace (Drive / Gmail / Calendar)، تحديث داخلي يعرض التغييرات فقط.</p>
+      <a class="btn primary" href="https://github.com/m777m44/HeroesGPT/releases/download/v41.0.0/HeroesGPT-v41.0.0.apk">⬇️ تحميل HEROESGPT.APK</a>
+      <a class="btn ghost" href="https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT.apk" style="margin-inline-start:10px">الرابط الدائم</a>
+      <div class="meta">موقّع ومُتحقق منه · Android 8.0+ · تحديث تلقائي من داخل التطبيق</div>
+    </div>
+  </section>
+
+  <section class="features">
+    <div class="feat reveal"><b>🤖 فريق وكلاء</b>مخطط ← باني ← مراجع يعملون خلف الكواليس في كل مهمة</div>
+    <div class="feat reveal"><b>🧩 10,000+ مهارة</b>كتالوج يختار تلقائيًا المهارات المناسبة لكل طلب</div>
+    <div class="feat reveal"><b>📊 Google Workspace</b>تلخيص البريد وحفظه في Drive وموجز التقويم بموافقتك</div>
+    <div class="feat reveal"><b>🔄 تحديث ذكي</b>يعرض ما تغيّر فقط ثم يحدّث من الرابط الدائم</div>
+    <div class="feat reveal"><b>🎨 ثيمات وألوان</b>أكثر من 150 ثيمًا متحركًا بدرجات فيروزية وأكثر</div>
+    <div class="feat reveal"><b>🔐 خصوصية</b>المفاتيح مشفّرة AES-256-GCM على جهازك فقط</div>
+  </section>
+
+  <section class="changelog reveal">
+    <h3>✨ آخر إصدار — v41.0.0</h3>
+    <ul>
+      <li><b>أُضيف:</b> موقع رسمي + نسخة ويب تعمل في المتصفح، ومحدّث يعرض التغييرات الجديدة فقط</li>
+      <li><b>تغيّر:</b> الاسم HEROESGPT، وتصغير التطبيق بنقل المصادر الكبيرة إلى تنزيل عند الطلب</li>
+      <li><b>أُصلح:</b> تنظيف ملفات الإصدارات القديمة من المستودع</li>
+    </ul>
+  </section>
+
+  <footer>
+    HEROESGPT © 2026 · مفتوح المصدر على
+    <a href="https://github.com/m777m44/HeroesGPT" target="_blank" rel="noopener">GitHub</a>
+    · النسخة الإرشادية: المهارات نصوص توجيه للوكلاء وليست 10,000 أداة تنفيذية
+  </footer>
+</div>
+<script>
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('on'); }), {threshold:.15});
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

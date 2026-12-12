@@ -36,6 +36,7 @@ public class SourcePanelActivity extends Activity {
                 e.content = SourceFiles.readAsset(this, name);
                 entries.add(e);
             } catch (Exception ex) {
+                if (offerVaultDownload(name, ex)) return;
                 Toast.makeText(this, R.string.no_files_found, Toast.LENGTH_LONG).show();
                 finish();
                 return;
@@ -56,6 +57,40 @@ public class SourcePanelActivity extends Activity {
         // A vault file should open directly in the source viewer; only show
         // the intermediate one-row picker for multi-file run outputs.
         if (entries.size() == 1) openFullscreen(0);
+    }
+
+    /** When the failure is a missing on-demand vault, offer a one-tap download and reopen. */
+    private boolean offerVaultDownload(String assetPath, Exception cause) {
+        String message = cause == null || cause.getMessage() == null ? "" : cause.getMessage();
+        if (!message.startsWith("vault-missing:")) return false;
+        String bundle = message.substring("vault-missing:".length()).trim();
+        new AlertDialog.Builder(this)
+                .setTitle("تنزيل " + bundle)
+                .setMessage("مصادر الشيفرة الكبيرة تُنزَّل عند الطلب (خارج حزمة التطبيق) لتصغير الحجم. تنزيل الآن ثم فتح الملف؟")
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton("تنزيل", (d, w) -> {
+                    Toast.makeText(this, "⬇ جارٍ التنزيل…", Toast.LENGTH_LONG).show();
+                    new Thread(() -> {
+                        String error = null;
+                        try { VaultStore.download(this, bundle, null); }
+                        catch (Exception e) { error = e.getMessage(); }
+                        final String failure = error;
+                        runOnUiThread(() -> {
+                            if (failure != null) {
+                                Toast.makeText(this, "فشل التنزيل: " + failure, Toast.LENGTH_LONG).show();
+                                finish();
+                                return;
+                            }
+                            Intent retry = new Intent(this, SourcePanelActivity.class);
+                            retry.putExtra("mode", "repoasset");
+                            retry.putExtra("asset_path", assetPath);
+                            retry.putExtra("title", getIntent().getStringExtra("title"));
+                            finish();
+                            startActivity(retry);
+                        });
+                    }, "vault-download").start();
+                }).show();
+        return true;
     }
 
     private void buildPanel() {

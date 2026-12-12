@@ -54,6 +54,33 @@ public class Updater {
     private static final int MAX_REDIRECTS = 8;
     private static final String UA = "HeroesGPT-Updater/37.0.0";
 
+    /**
+     * v41: turns the manifest's added/changed/fixed arrays into a compact
+     * "what changed" text, so the update dialog shows only the delta since
+     * the installed build instead of a generic block of text.
+     */
+    public static String changelogText(org.json.JSONObject manifest, String fallback) {
+        if (manifest == null) return fallback == null ? "" : fallback;
+        StringBuilder sb = new StringBuilder();
+        appendSection(sb, manifest, "added", "\u2795 \u0623\u0636\u064a\u0641 / Added");
+        appendSection(sb, manifest, "changed", "\u270f \u062a\u063a\u064a\u064a\u0631 / Changed");
+        appendSection(sb, manifest, "fixed", "\u2713 \u0623\u0635\u0644\u062d / Fixed");
+        String text = sb.toString().trim();
+        if (text.isEmpty()) return fallback == null ? "" : fallback;
+        return (fallback == null || fallback.isEmpty() ? "" : fallback + "\n\n") + text;
+    }
+
+    private static void appendSection(StringBuilder sb, org.json.JSONObject manifest, String key, String title) {
+        org.json.JSONArray arr = manifest.optJSONArray(key);
+        if (arr == null || arr.length() == 0) return;
+        if (sb.length() > 0) sb.append('\n');
+        sb.append(title).append(':');
+        for (int i = 0; i < arr.length(); i++) {
+            String item = arr.optString(i, "").trim();
+            if (!item.isEmpty()) sb.append("\n\u2022 ").append(item);
+        }
+    }
+
     public static class Info {
         public int versionCode;
         public String versionName = "";
@@ -114,7 +141,7 @@ public class Updater {
                 i.versionName = o.optString("versionName", "").trim();
                 i.tag = o.optString("tag", "").trim();
                 if (i.tag.isEmpty() && !i.versionName.isEmpty()) i.tag = "v" + i.versionName;
-                i.notes = o.optString("notes", "");
+                i.notes = changelogText(o, o.optString("notes", ""));
                 String u = o.optString("apkUrl", "").trim();
                 if (u.isEmpty()) u = o.optString("apk", "").trim();
                 if (u.isEmpty()) u = o.optString("url", "").trim();

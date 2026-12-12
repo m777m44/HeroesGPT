@@ -136,7 +136,13 @@ public class SourceFiles {
         TarArchiveInputStream tar = null;
         long total = 0;
         try {
-            tar = new TarArchiveInputStream(new XZCompressorInputStream(c.getAssets().open(archivePath)));
+            java.io.InputStream vaultStream;
+            try {
+                vaultStream = c.getAssets().open(archivePath);
+            } catch (Exception missing) {
+                vaultStream = VaultStore.open(c, archivePath.replaceFirst("^repos/", ""));
+            }
+            tar = new TarArchiveInputStream(new XZCompressorInputStream(vaultStream));
             TarArchiveEntry entry;
             while ((entry = tar.getNextTarEntry()) != null && out.size() < maxEntries) {
                 String name = entry.getName();
@@ -181,7 +187,7 @@ public class SourceFiles {
                     TarArchiveInputStream tar = null;
                     try {
                         tar = new TarArchiveInputStream(new XZCompressorInputStream(
-                                c.getAssets().open("repos/" + bundle)));
+                                VaultStore.open(c, bundle)));
                         TarArchiveEntry entry;
                         while ((entry = tar.getNextTarEntry()) != null) {
                             if (wanted.equals(entry.getName()) && entry.isFile()) {

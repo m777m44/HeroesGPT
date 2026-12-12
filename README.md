@@ -1,10 +1,36 @@
-# HEROESGPT v40.0 · HEROES ALL × BUDDY ANDROID
+# HEROESGPT v41.0 · HEROES ALL × BUDDY ANDROID
 
 **HEROESGPT** is a local autonomous AI phone-control agent, coder, and app builder
-for Android (Arabic + English). **v40.0** adds the **Google Workspace Automations**
-skill category and a tabbed Drive / Gmail / Calendar dashboard, and grows the
-catalogue to **10,000+ skills** while preserving 100% of the previous versions'
-capabilities.
+for Android (Arabic + English). **v41.0** adds an official **website with a
+browser-based web version**, a **delta-changelog updater**, the **HEROESGPT**
+name (formerly MAHDI AI), and an **~84 MB smaller APK** via on-demand source
+vaults.
+
+## Official website & web version
+
+- **Landing page:** [https://m777m44.github.io/HeroesGPT/](https://m777m44.github.io/HeroesGPT/) — animated
+  turquoise/teal design, two download paths: the **web version** (opens in any
+  browser) and the signed **HEROESGPT.APK**.
+- **Web version:** [web/](web/index.html) — a light browser companion chat on
+  keyless free engines (Arabic/English, RTL/LTR). The native app remains the
+  full experience (agents, APK builder, Google Workspace automation).
+- The site is served by GitHub Pages from the repository root.
+
+## What's new in v41.0
+
+- **Delta-changelog updates (`Updater.changelogText`):** `latest.json` now
+  carries `added` / `changed` / `fixed` arrays and the update dialog shows only
+  what changed. Android still installs a full signed package (no partial
+  updates exist outside the Play Store); the app downloads only when
+  `versionCode` increases and reports only the delta.
+- **~84 MB smaller APK (on-demand vaults, `VaultStore`):** `library-`,
+  `sanu7-` and `omega-bundle.tar.xz` moved out of the APK into the repo's
+  `vaults/` folder and download on demand from the Vault screen with a
+  one-tap prompt and progress. `titan-` and `buddy-` vaults stay bundled.
+- **Renamed MAHDI AI → HEROESGPT** (`app_name`).
+- **Sidebar cleanup at the user's request:** WORKSPACE label, Chat, All history
+  and Archived rows are hidden (the chat itself is untouched).
+- **Repo slimming:** old versioned APKs removed from `apk/` (releases keep them).
 
 ## What's new in v40.0
 
@@ -29,10 +55,12 @@ capabilities.
 
 ## Download
 
-- **Signed production APK (`app-release.apk`):** [app-release.apk](https://github.com/m777m44/HeroesGPT/releases/download/v40.0.0/app-release.apk)
-- **Signed production APK (versioned):** [HeroesGPT-v40.0.0.apk](https://github.com/m777m44/HeroesGPT/releases/download/v40.0.0/HeroesGPT-v40.0.0.apk)
-- **Release:** [v40.0.0](https://github.com/m777m44/HeroesGPT/releases/tag/v40.0.0)
-- **Internal update manifest:** [`latest.json`](latest.json) (`versionCode 40`, `versionName 40.0.0`, `minSdk 26`, `targetSdk 34`).
+- **Official site (web version + APK):** [https://m777m44.github.io/HeroesGPT/](https://m777m44.github.io/HeroesGPT/)
+- **Signed production APK (`app-release.apk`):** [app-release.apk](https://github.com/m777m44/HeroesGPT/releases/download/v41.0.0/app-release.apk)
+- **Signed production APK (versioned):** [HeroesGPT-v41.0.0.apk](https://github.com/m777m44/HeroesGPT/releases/download/v41.0.0/HeroesGPT-v41.0.0.apk)
+- **Permanent mirror:** [HeroesGPT.apk](https://github.com/m777m44/HeroesGPT/raw/main/apk/HeroesGPT.apk)
+- **Release:** [v41.0.0](https://github.com/m777m44/HeroesGPT/releases/tag/v41.0.0)
+- **Internal update manifest:** [`latest.json`](latest.json) (`versionCode 41`, `versionName 41.0.0`, `minSdk 26`, `targetSdk 34`).
 
 # HEROESGPT v12.0 · HEROES ALL × BUDDY ANDROID
 

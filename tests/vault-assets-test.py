@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Check that a representative indexed source can actually be read from its bundle."""
+"""Vault layout: bundled vaults readable, externalized vaults present in vaults/ only.
+
+v41.0.0 keeps titan + buddy bundles inside the APK and ships library, sanu7
+and omega vaults outside it (downloaded on demand) to keep the APK small.
+"""
 import json
 import pathlib
 import tarfile
@@ -11,7 +15,13 @@ match = [(p, f) for p in index['projects'] for f in p['files'] if f['path'] == w
 assert len(match) == 1
 project, entry = match[0]
 assert 0 < entry['size'] <= 12 * 1024
-with tarfile.open(root / project['bundle'], 'r|xz') as archive:
+
+BUNDLED = {'titan-bundle.tar.xz', 'buddy-bundle.tar.xz'}
+EXTERNAL = {'library-bundle.tar.xz', 'sanu7-bundle.tar.xz', 'omega-bundle.tar.xz'}
+
+assert project['bundle'] in EXTERNAL, project['bundle']
+repo_root = pathlib.Path(__file__).resolve().parent.parent
+with tarfile.open(repo_root / 'vaults' / project['bundle'], 'r|xz') as archive:
     for member in archive:
         if member.name == wanted:
             assert member.isfile() and member.size == entry['size']
@@ -19,5 +29,11 @@ with tarfile.open(root / project['bundle'], 'r|xz') as archive:
             assert archive.extractfile(member).read().decode('utf-8').strip()
             break
     else:
-        raise AssertionError('indexed source missing from bundle')
-print('Vault index and representative bundle source verified')
+        raise AssertionError('indexed source missing from external vault')
+
+present = {p.name for p in root.glob('*-bundle.tar.xz')}
+assert present == BUNDLED, f'assets must hold exactly the bundled vaults, found {present}'
+vaults = {p.name for p in (repo_root / 'vaults').glob('*-bundle.tar.xz')}
+assert EXTERNAL <= vaults, f'external vaults missing from vaults/: {EXTERNAL - vaults}'
+assert not (BUNDLED & vaults), 'bundled vaults must not be duplicated in vaults/'
+print(f'Vault index verified; {sorted(BUNDLED)} bundled, {sorted(EXTERNAL)} external in vaults/')
