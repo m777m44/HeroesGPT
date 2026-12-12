@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v42.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v42.0.0/HeroesGPT-v42.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v42.0.0.apk",
-  "sha256": "",
+  "sha256": "46ab26e56e977c411e080262f1ec41c56931900af2fb92cb22c49832bb5cd0d2",
   "added": [
     "أيقونات سريعة بجانب اختيار الموديلات: بحث حي 🌐 وتفكير عميق ✦ وفريق تلقائي 🤝 (ساطعة عند التفعيل وباهتة عند الإيقاف) — Material Icons",
     "المهارات والإضافات والأدوات أصبحت داخل لوحة اختيار الموديلات في مكان واحد",
@@ -20,5 +20,5 @@
   "fixed": [
     "إزالة زر الحسابات والخدمات وبطاقة Google Workspace من الإعدادات حسب الطلب (الأتمتة تبقى متاحة عبر المحادثة)"
   ],
-  "notes": "HEROESGPT v42.0.0: شريط إدخال أسرع بأيقونات مادية، لوحة موديلات موحّدة، عدّاد خطوات وتيرمنال مباشر، فقاعة عائمة بذاكرة، و34 مهارة وكلاء جديدة."
+  "notes": "HEROESGPT v42.0.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
 }
