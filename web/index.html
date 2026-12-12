@@ -51,6 +51,7 @@ button.send:disabled{opacity:.55;cursor:wait;animation:none}
 <header>
   <div class="brand"><div class="mark">H</div><h1>HEROESGPT Web</h1></div>
   <div class="hdr-actions">
+    <button class="pill" id="verBtn" type="button" title="حالة التزامن مع نسخة الهاتف">⏳ تحميل الإصدار…</button>
     <button class="pill" id="langBtn" type="button">English</button>
     <a class="pill" style="text-decoration:none" href="https://github.com/m777m44/HeroesGPT/releases/download/v41.0.0/HeroesGPT-v41.0.0.apk">⬇ APK</a>
   </div>
@@ -92,6 +93,42 @@ function applyLang(){
     : "This browser version is a light companion: keyless free chat. The full app (agents, APK builder, Google Workspace) is the phone version.";
 }
 document.getElementById('langBtn').onclick = () => { ar = !ar; applyLang(); };
+
+/* ---- Same-update pipeline as the phone app: this page reads the very same
+   latest.json the Android updater reads. Every commit to main redeploys this
+   page (GitHub Pages) with the matching version, so web and APK stay in sync. */
+const verBtn = document.getElementById('verBtn');
+function showVersion(v){
+  verBtn.textContent = '⚡ v' + (v.versionName || '?') + ' — متزامن مع الهاتف';
+}
+function showChangelog(v){
+  const secs = [['added','➕ أُضيف'],['changed','✏️ تغيّر'],['fixed','✓ أُصلح']];
+  let html = '<b>HEROESGPT v' + esc(v.versionName||'') + '</b> — نفس ملف التحديث الذي يستخدمه تطبيق الهاتف (latest.json).\n';
+  for (const [key, title] of secs){
+    const items = (v[key]||[]).filter(x => x && String(x).trim());
+    if (!items.length) continue;
+    html += '\n\n<b>' + title + ':</b>';
+    for (const it of items) html += '\n• ' + esc(String(it));
+  }
+  const note = v.notes ? '\n\n' + esc(v.notes) : '';
+  add('sys', html + note);
+}
+verBtn.onclick = async () => {
+  try { showChangelog(await (await fetch('../latest.json?t=' + Date.now())).json()); }
+  catch (e) { add('sys', 'تعذّر قراءة ملف التحديث المشترك latest.json'); }
+};
+(async () => {
+  try {
+    const v = await (await fetch('../latest.json?t=' + Date.now())).json();
+    showVersion(v);
+    const seen = localStorage.getItem('heroes_seen_version');
+    if (seen && seen !== String(v.versionCode)) {
+      add('sys', '🔄 نسخة الويب حُدّثت تلقائيًا إلى v' + v.versionName + ' — متزامنة مع APK. اضغط زر الإصدار أعلى الشاشة لعرض التغييرات.');
+      showChangelog(v);
+    }
+    localStorage.setItem('heroes_seen_version', String(v.versionCode));
+  } catch (e) { verBtn.textContent = 'v؟'; }
+})();
 
 const ENGINES = [
   {name:"Pollinations", call: async (sys, msgs) => {
