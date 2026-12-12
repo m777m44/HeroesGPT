@@ -154,20 +154,13 @@ public final class SkillsSheet {
         final Runnable updateSub = () -> {
             int enabledReferences = 0;
             for (SkillLibrary.Entry e : references) if (!referencesOff.contains(e.name)) enabledReferences++;
-            if (!referencesLoaded[0]) {
-                sub.setText(arabic
-                        ? ("مفعّل " + SkillCatalog.enabledCount(off) + " من " + SkillCatalog.size() + " مهارة · جارٍ تحميل المراجع")
-                        : (SkillCatalog.enabledCount(off) + " of " + SkillCatalog.size() + " skills on · loading references"));
-            } else {
-                int enabledSkills = SkillCatalog.enabledCount(off);
-                int total = SkillCatalog.size() + references.size();
-                int enabledTotal = enabledSkills + enabledReferences;
-                sub.setText(arabic
-                        ? ("مفعّل " + enabledTotal + "/" + total + " عنصرًا · " + enabledSkills + "/"
-                            + SkillCatalog.size() + " مهارة و" + enabledReferences + "/" + references.size() + " مرجع")
-                        : (enabledTotal + "/" + total + " entries on · " + enabledSkills + "/"
-                            + SkillCatalog.size() + " skills and " + enabledReferences + "/" + references.size() + " references"));
-            }
+            int enabledSkills = SkillCatalog.enabledCount(off);
+            String skills = arabic ? (enabledSkills + " مهارة مفعّلة") : (enabledSkills + " skills enabled");
+            String refs = !referencesLoaded[0]
+                    ? (arabic ? "جارٍ تحميل المراجع" : "loading references")
+                    : (arabic ? (enabledReferences + " مرجع مفعّل") : (enabledReferences + " references enabled"));
+            sub.setText(skills + " · " + refs + (auto.isChecked() ? ""
+                    : (arabic ? " · التلقائي متوقف" : " · automatic off")));
         };
         updateSub.run();
         TextView note = new TextView(act);
@@ -362,7 +355,8 @@ public final class SkillsSheet {
 
         auto.setOnChangeListener((view, checked) -> {
             Stores.setSetting(act, KEY_AUTO, checked ? "1" : "0");
-            list.setAlpha(checked ? 1f : 0.45f);
+            list.animate().alpha(checked ? 1f : 0.45f).setDuration(180).start();
+            updateSub.run();
             if (onChanged != null) onChanged.run();
         });
         list.setAlpha(autoMode(act) ? 1f : 0.45f);

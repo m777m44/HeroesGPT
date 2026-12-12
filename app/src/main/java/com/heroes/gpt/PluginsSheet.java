@@ -333,6 +333,15 @@ public final class PluginsSheet {
                     "اختر أحد حسابات Google الموجودة على هذا الهاتف ثم وافق على الصلاحية. "
                             + "لا شيء تكتبه أو تلصقه داخل التطبيق.")));
             box.addView(note(act, AppLocale.isArabic(act) ? p.descAr : p.descEn));
+            box.addView(note(act, AppLocale.t(act,
+                    "1. Add your Google account to Android. 2. Tap below and approve the requested access. "
+                            + "Google Play services and a registered Android OAuth client are required.",
+                    "١. أضف حساب Google إلى Android. ٢. اضغط الزر ووافق على الصلاحيات المطلوبة. "
+                            + "تحتاج العملية إلى خدمات Google Play وتسجيل عميل Android OAuth للتطبيق.")));
+            box.addView(button(act, AppLocale.t(act, "Google account setup help ↗", "شرح إضافة حساب Google ↗"), false, v -> {
+                if (!AuthBrowser.open(act, "https://support.google.com/android/answer/7664951"))
+                    toast(act, AppLocale.t(act, "No browser available", "لا يوجد متصفح متاح"));
+            }));
             box.addView(button(act, AppLocale.t(act, "Sign in with Google", "تسجيل الدخول عبر Google"), true, v -> {
                 if (ref[0] != null) ref[0].dismiss();
                 try {

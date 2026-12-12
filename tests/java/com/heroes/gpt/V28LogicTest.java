@@ -105,6 +105,9 @@ public class V28LogicTest {
             if (!s.tool.isEmpty()) check(AutoTools.isKnown(s.tool), "tool of " + s.id + ": " + s.tool);
         }
         check(SkillCatalog.inCategory(SkillCatalog.CAT_LIBRARY).size() == 125, "one skill per Heroes Library");
+        check(SkillCatalog.byId("build-project-entry") != null, "entrypoint playbook exists");
+        check(containsId(SkillCatalog.autoSelect("find project entrypoint", null, 8), "build-project-entry"), "entrypoint guidance selected");
+        check(SkillCatalog.byId("cloud-code-scope") != null, "cloud coding guidance exists");
         check(SkillCatalog.byId("tool-mahdi-editor") != null, "editor skill");
         check(SkillCatalog.byId("tool-app-emulator") != null, "emulator skill");
         check(SkillCatalog.byId("tool-linux-sandbox") != null, "linux skill");
