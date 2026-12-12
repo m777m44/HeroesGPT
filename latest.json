@@ -1,10 +1,10 @@
 {
-  "versionCode": 34,
-  "versionName": "34.0.0",
-  "tag": "v34.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v34.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v34.0.0/HeroesGPT-v34.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v34.0.0.apk",
-  "sha256": "a4d35a90a9299245a3c55c20f1cb14a5d59585c972a6c15576fd92c374a27cf6",
-  "notes": "HEROESGPT v34.0.0: تحسين تشخيص أخطاء الساندبوكس وحماية مسارات الملفات. لا تتوفر Docker في PRoot ولم يثبت إصلاح خطأ Google 8."
+  "versionCode": 35,
+  "versionName": "35.0.0",
+  "tag": "v35.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v35.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v35.0.0/HeroesGPT-v35.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v35.0.0.apk",
+  "sha256": "0f4a3b14ca1475ee4df647f8e53d08ef31eecf2a2a1bbef2a00ca59409b55025",
+  "notes": "HEROESGPT v35.0.0: قائمة موحدة للمهارات والمراجع وتحسين اختيار المهارات أثناء البناء. المراجع نصوص وليست أدوات تنفيذ، ولم يثبت إصلاح خطأ Google 8."
 }
