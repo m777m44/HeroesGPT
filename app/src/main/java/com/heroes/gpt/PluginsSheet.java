@@ -211,11 +211,11 @@ public final class PluginsSheet {
         dialog.show();
     }
 
-    static View pluginRow(Activity act, PluginCatalog.Plugin p, final Runnable onClick) {
+    static View pluginRow(Context act, PluginCatalog.Plugin p, final Runnable onClick) {
         return pluginRow(act, p, OAuthClient.isConnected(act, p.id), onClick);
     }
 
-    private static View pluginRow(Activity act, PluginCatalog.Plugin p, boolean on, final Runnable onClick) {
+    private static View pluginRow(Context act, PluginCatalog.Plugin p, boolean on, final Runnable onClick) {
         LinearLayout row = new LinearLayout(act);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);

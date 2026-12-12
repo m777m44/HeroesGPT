@@ -1,8 +1,10 @@
 package com.heroes.gpt;
 
 import android.view.View;
+import android.content.Context;
+import android.view.ContextThemeWrapper;
 import android.widget.LinearLayout;
-import androidx.test.core.app.ActivityScenario;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -13,8 +15,9 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public final class ConnectionsIntegrationTest {
     @Test public void switchOpensDetailsWithoutChangingConnection() {
-        try (ActivityScenario<ConsoleActivity> scenario = ActivityScenario.launch(ConsoleActivity.class)) {
-            scenario.onActivity(activity -> {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+                Context activity = new ContextThemeWrapper(
+                        InstrumentationRegistry.getInstrumentation().getTargetContext(), R.style.AppTheme);
                 String token = OAuthClient.token(activity, "slack");
                 String user = OAuthClient.user(activity, "slack");
                 String refresh = OAuthClient.refreshToken(activity, "slack");
@@ -45,7 +48,6 @@ public final class ConnectionsIntegrationTest {
                 } finally {
                     OAuthClient.saveToken(activity, "slack", token, user, refresh);
                 }
-            });
-        }
+        });
     }
 }
