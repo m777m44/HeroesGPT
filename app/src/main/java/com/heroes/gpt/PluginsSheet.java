@@ -63,8 +63,8 @@ public final class PluginsSheet {
         }
     }
 
-    /** Opacity of a connected service's icon, name and struck-through sign-in button. */
-    static final float CONNECTED_DIM = 0.55f;
+    /** A green connection state, independent of the theme’s accent colour. */
+    static final int CONNECTED_COLOR = 0xFF22C55E;
 
     /** Number of connected plugins, for the pill above the composer. */
     public static int connectedCount(Context c) {
@@ -129,7 +129,9 @@ public final class PluginsSheet {
         root.setPadding(dp(act, 16), dp(act, 10), dp(act, 16), dp(act, 14));
 
         final Runnable[] rebuild = new Runnable[1];
+        final ScrollView[] currentScroll = new ScrollView[1];
         rebuild[0] = () -> {
+            int oldScrollY = currentScroll[0] == null ? 0 : currentScroll[0].getScrollY();
             root.removeAllViews();
             int text = BuddyTheme.text(act);
             int dim = BuddyTheme.textDim(act);
@@ -142,15 +144,15 @@ public final class PluginsSheet {
             root.addView(handle, hlp);
 
             TextView title = new TextView(act);
-            title.setText(AppLocale.t(act, "Plugins", "الإضافات"));
+            title.setText(AppLocale.t(act, "Connections", "الاتصالات"));
             title.setTextColor(text);
             title.setTextSize(18f);
             title.setTypeface(BuddyTheme.sans(act), Typeface.BOLD);
             root.addView(title);
             TextView sub = new TextView(act);
             sub.setText(AppLocale.t(act,
-                    "Connect your accounts. Sign-in happens on each service's own page.",
-                    "اربط حساباتك. تسجيل الدخول يتم في صفحة كل خدمة نفسها."));
+                    "Manage saved connections. Access may expire or be revoked.",
+                    "إدارة الاتصالات المحفوظة. قد تنتهي الصلاحية أو تُسحب."));
             sub.setTextColor(dim);
             sub.setTextSize(12f);
             sub.setPadding(0, dp(act, 2), 0, dp(act, 10));
@@ -160,14 +162,28 @@ public final class PluginsSheet {
             scroll.setVerticalScrollBarEnabled(false);
             LinearLayout list = new LinearLayout(act);
             list.setOrientation(LinearLayout.VERTICAL);
-            for (final PluginCatalog.Plugin p : PluginCatalog.all()) {
-                list.addView(pluginRow(act, p, () -> showPlugin(act, p, host, () -> {
-                    rebuild[0].run();
-                    if (onChanged != null) onChanged.run();
-                })));
+            List<PluginCatalog.Plugin> connectedPlugins = new ArrayList<>();
+            List<PluginCatalog.Plugin> availablePlugins = new ArrayList<>();
+            for (PluginCatalog.Plugin p : PluginCatalog.all()) {
+                (OAuthClient.isConnected(act, p.id) ? connectedPlugins : availablePlugins).add(p);
+            }
+            for (boolean connected : new boolean[]{true, false}) {
+                List<PluginCatalog.Plugin> group = connected ? connectedPlugins : availablePlugins;
+                if (group.isEmpty()) continue;
+                list.addView(label(act, connected
+                        ? AppLocale.t(act, "CONNECTED", "متصل")
+                        : AppLocale.t(act, "AVAILABLE", "متاح")));
+                for (final PluginCatalog.Plugin p : group) {
+                    list.addView(pluginRow(act, p, connected, () -> showPlugin(act, p, host, () -> {
+                        rebuild[0].run();
+                        if (onChanged != null) onChanged.run();
+                    })));
+                }
             }
             scroll.addView(list);
+            currentScroll[0] = scroll;
             root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            if (oldScrollY > 0) scroll.post(() -> scroll.scrollTo(0, oldScrollY));
         };
         rebuild[0].run();
         // v30: a sign-in that ends in the browser tab redraws this list when the app is back.
@@ -190,17 +206,21 @@ public final class PluginsSheet {
             int h = (int) (act.getResources().getDisplayMetrics().heightPixels * 0.78f);
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, h);
             w.setGravity(Gravity.BOTTOM);
+            w.setWindowAnimations(R.style.ConnectionSheetAnimation);
         }
         dialog.show();
     }
 
-    private static View pluginRow(Activity act, PluginCatalog.Plugin p, final Runnable onClick) {
-        boolean on = OAuthClient.isConnected(act, p.id);
+    static View pluginRow(Context act, PluginCatalog.Plugin p, final Runnable onClick) {
+        return pluginRow(act, p, OAuthClient.isConnected(act, p.id), onClick);
+    }
+
+    private static View pluginRow(Context act, PluginCatalog.Plugin p, boolean on, final Runnable onClick) {
         LinearLayout row = new LinearLayout(act);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(act, 12), dp(act, 11), dp(act, 12), dp(act, 11));
-        row.setBackground(Glass.chip(act, dp(act, 16), on));
+        row.setBackground(Glass.chip(act, dp(act, 16), false));
         row.setMinimumHeight(dp(act, 56));
 
         TextView glyph = new TextView(act);
@@ -224,7 +244,7 @@ public final class PluginsSheet {
             String who = user.isEmpty() || "connected".equals(user) ? "" : " · " + user;
             String repo = "github".equals(p.id) ? Stores.setting(act, "gh_repo") : "";
             status.setText(AppLocale.t(act, "Connected", "متصل") + " ✅" + who + (repo.isEmpty() ? "" : " · " + repo));
-            status.setTextColor(GlowSwitch.ON_COLOR);
+            status.setTextColor(CONNECTED_COLOR);
         } else {
             status.setText(AppLocale.isArabic(act) ? p.descAr : p.descEn);
             status.setTextColor(BuddyTheme.textDim(act));
@@ -237,25 +257,18 @@ public final class PluginsSheet {
         clp.setMarginStart(dp(act, 12));
         row.addView(col, clp);
 
-        // v30: once a service is connected its sign-in button is struck through and switched
-        // off, and the card is dimmed. Tapping the card still opens its details (disconnect).
-        TextView action = new TextView(act);
-        action.setText(AppLocale.t(act, "Connect", "ربط"));
-        action.setTextSize(12f);
-        action.setTypeface(null, Typeface.BOLD);
-        action.setTextColor(on ? BuddyTheme.textFaint(act) : Color.WHITE);
-        action.setPadding(dp(act, 12), dp(act, 7), dp(act, 12), dp(act, 7));
-        action.setBackground(on
-                ? Glass.chip(act, dp(act, 99), false)
-                : BuddyTheme.gradientRound(BuddyTheme.accent(act), BuddyTheme.accent2(act), 0, dp(act, 99), 0));
-        if (on) {
-            action.setPaintFlags(action.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
-            action.setEnabled(false);
-            glyph.setAlpha(CONNECTED_DIM);
-            name.setAlpha(CONNECTED_DIM);
-            action.setAlpha(CONNECTED_DIM);
-        }
-        row.addView(action);
+        // This is an action, not an optimistic toggle: authentication and disconnection
+        // happen in the detail panel. The checked state changes only after storage changes.
+        GlowSwitch action = new GlowSwitch(act);
+        action.setOnColor(CONNECTED_COLOR);
+        action.setChecked(on);
+        action.setContentDescription(p.name + " · " + (on
+                ? AppLocale.t(act, "Connected, manage connection", "متصل، إدارة الاتصال")
+                : AppLocale.t(act, "Not connected, connect", "غير متصل، ربط")));
+        action.setOnClickListener(v -> onClick.run());
+        LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(dp(act, 52), dp(act, 48));
+        actionLp.setMarginStart(dp(act, 6));
+        row.addView(action, actionLp);
 
         row.setContentDescription(p.name + (on ? " · " + AppLocale.t(act, "Connected", "متصل") : ""));
         row.setOnClickListener(v -> onClick.run());
@@ -1047,6 +1060,7 @@ public final class PluginsSheet {
             w.setLayout((int) (dm.widthPixels * 0.92f), ViewGroup.LayoutParams.WRAP_CONTENT);
             w.setGravity(Gravity.CENTER);
             w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            w.setWindowAnimations(R.style.ConnectionPanelAnimation);
         }
         dialog.show();
         return dialog;

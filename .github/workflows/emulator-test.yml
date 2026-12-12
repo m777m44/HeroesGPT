@@ -496,7 +496,7 @@ jobs:
           grep -q "Google Play services" .ci-screens/30-v32-google-answer.xml; echo "v32_google_answer_without_play_services=$?" >> .ci-screens/checks.txt
           tap_text "Close"; sleep 3
           [ -n "$(adb shell pidof com.heroes.gpt | tr -d '\r')" ]; echo "v32_alive_after_google_button=$?" >> .ci-screens/checks.txt
-          # A connected Google service: "Connected ✅" with the account, dimmed card, Disconnect inside.
+          # A connected Google service: connected state and account, with Disconnect inside.
           demo32 google_on; sleep 5
           shot 31-v32-google-connected
           grep -q "Connected" .ci-screens/31-v32-google-connected.xml && grep -q "demo.user@gmail.com" .ci-screens/31-v32-google-connected.xml; echo "v32_google_connected_label=$?" >> .ci-screens/checks.txt
