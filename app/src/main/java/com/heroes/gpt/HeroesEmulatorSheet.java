@@ -18,7 +18,6 @@ import android.webkit.JsResult;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -76,12 +75,15 @@ public final class HeroesEmulatorSheet {
 
         final List<CodeArtifacts.Artifact> files = projectFiles == null ? new ArrayList<>() : new ArrayList<>(projectFiles);
         CodeArtifacts.Artifact chosen = focus;
-        if (chosen == null && !files.isEmpty()) {
-            chosen = files.get(0);
+        // Project preview starts at a real HTML entry, not whichever source file was last.
+        ProjectWebPreview initialProject = ProjectWebPreview.create(files, focus);
+        if (initialProject.entry() != null && (focus == null || !("html".equalsIgnoreCase(focus.ext)
+                || "htm".equalsIgnoreCase(focus.ext)))) {
             for (CodeArtifacts.Artifact a : files) {
-                if ("html".equals(a.ext) || "htm".equals(a.ext)) { chosen = a; break; }
+                if (a != null && initialProject.entry().equals(a.fileName)) { chosen = a; break; }
             }
         }
+        if (chosen == null && !files.isEmpty()) chosen = files.get(0);
         final CodeArtifacts.Artifact[] activeFile = {chosen};
         final List<String> runtimeErrors = new ArrayList<>();
         final StringBuilder consoleBuf = new StringBuilder();
@@ -127,7 +129,7 @@ public final class HeroesEmulatorSheet {
         hdr.addView(title);
 
         TextView errBadge = new TextView(activity);
-        errBadge.setText("✓ 0 أخطاء");
+        errBadge.setText("لم تُرصد أخطاء");
         errBadge.setTextColor(ok);
         errBadge.setTextSize(9.5f);
         errBadge.setTypeface(BuddyTheme.mono(activity), Typeface.BOLD);
@@ -152,6 +154,14 @@ public final class HeroesEmulatorSheet {
         hdr.addView(gap(activity, 4));
         hdr.addView(btnClose);
         root.addView(hdr);
+        TextView previewNotice = new TextView(activity);
+        previewNotice.setText(AppLocale.t(activity,
+                "Web preview · Native Android code needs a built APK and Android installation.",
+                "معاينة ويب · تطبيق Android الأصلي يحتاج بناء APK وتثبيته على Android."));
+        previewNotice.setTextColor(dim);
+        previewNotice.setTextSize(10f);
+        previewNotice.setPadding(dp(activity, 4), 0, dp(activity, 4), dp(activity, 4));
+        root.addView(previewNotice);
 
         // Mode & Viewport strip
         HorizontalScrollView barScroll = new HorizontalScrollView(activity);
@@ -421,7 +431,7 @@ public final class HeroesEmulatorSheet {
         final Runnable refreshErrUi = () -> {
             int n = runtimeErrors.size();
             if (n == 0) {
-                errBadge.setText("✓ 0 أخطاء");
+                errBadge.setText("لم تُرصد أخطاء");
                 errBadge.setTextColor(ok);
                 errBadge.setBackground(BuddyTheme.round(BuddyTheme.withAlpha(ok, 28), BuddyTheme.withAlpha(ok, 110), dp(activity, 99), st));
                 fixBanner.setVisibility(View.GONE);
@@ -438,6 +448,11 @@ public final class HeroesEmulatorSheet {
         // Load content into virtual phone screen
         final Runnable loadLiveScreen = () -> {
             screenHost.removeAllViews();
+            if (webRef[0] != null) {
+                webRef[0].stopLoading();
+                webRef[0].destroy();
+                webRef[0] = null;
+            }
             runtimeErrors.clear();
             consoleBuf.setLength(0);
             refreshErrUi.run();
@@ -447,14 +462,23 @@ public final class HeroesEmulatorSheet {
                 screenHost.addView(buildAndroidXmlPreview(activity, f.content, acc, border, txt, dim));
                 return;
             }
+            final ProjectWebPreview project = ProjectWebPreview.create(files, f);
             String html;
             if (f != null && "md".equals(f.ext)) {
                 String body = escHtml(f.content == null ? "" : f.content).replace("\n", "<br>");
                 html = "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
                         + "<style>body{background:#0d1018;color:#f1f5f9;font-family:sans-serif;padding:16px;line-height:1.7;}</style>"
                         + "</head><body>" + body + "</body></html>";
+            } else if (project.entry() != null) {
+                html = null; // served from the project below; relative modules and styles stay intact
             } else if (!files.isEmpty()) {
-                html = CodeArtifacts.mergeWebPreviewHtml(files, f);
+                String message = "ambiguous-entry".equals(project.error())
+                        ? AppLocale.t(activity, "Multiple entry files: select an HTML file; remove duplicate paths first.",
+                            "توجد ملفات تشغيل متعددة؛ اختر ملف HTML وأزل المسارات المكررة أولًا.")
+                        : AppLocale.t(activity, "No HTML entry found. Native Android projects require an APK build and installation.",
+                            "لم يُعثر على ملف HTML للتشغيل. مشاريع Android الأصلية تحتاج بناء APK وتثبيته.");
+                html = "<!DOCTYPE html><html><meta name='viewport' content='width=device-width'><body><p>"
+                        + escHtml(message) + "</p></body></html>";
             } else {
                 html = "<!DOCTYPE html><html dir='rtl'><head><meta charset='utf-8'></head>"
                         + "<body style='background:#0b0e18;color:#cbd5e1;font-family:sans-serif;display:grid;place-items:center;height:90vh;text-align:center'>"
@@ -491,13 +515,12 @@ public final class HeroesEmulatorSheet {
                     return true;
                 }
             });
-            wv.setWebViewClient(new WebViewClient());
-            String errHook = "<script>window.addEventListener('error',function(e){console.error((e.message||'Error')+' @L'+e.lineno);});"
-                    + "window.addEventListener('unhandledrejection',function(e){console.error('Promise: '+(e.reason||'?'));});</script>";
-            String finalHtml = html.contains("<head>")
-                    ? html.replaceFirst("<head>", "<head>" + errHook.replace("$", "\\$"))
-                    : (errHook + html);
-            wv.loadDataWithBaseURL("https://heroes.local/", finalHtml, "text/html", "UTF-8", null);
+            wv.setWebViewClient(new ProjectWebClient(project));
+            if (html == null) {
+                wv.loadUrl(ProjectWebClient.url(project.entry()));
+            } else {
+                wv.loadDataWithBaseURL("https://" + ProjectWebClient.HOST + "/", html, "text/html", "UTF-8", null);
+            }
             screenHost.addView(wv, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         };
@@ -522,7 +545,7 @@ public final class HeroesEmulatorSheet {
             styleTab(activity, tCon, tabMode[0] == 2, acc, acc2, s2, border, txt, st);
         };
 
-        tLive.setOnClickListener(v -> { tabMode[0] = 0; switchTabs.run(); });
+        tLive.setOnClickListener(v -> { tabMode[0] = 0; loadLiveScreen.run(); switchTabs.run(); });
         tRun.setOnClickListener(v -> { tabMode[0] = 1; switchTabs.run(); });
         tCon.setOnClickListener(v -> { tabMode[0] = 2; switchTabs.run(); });
         vFull.setOnClickListener(v -> { viewportMode[0] = "full"; applyViewport.run(); });

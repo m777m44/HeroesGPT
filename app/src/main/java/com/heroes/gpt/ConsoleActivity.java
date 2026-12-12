@@ -2425,8 +2425,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         boolean arSkills = AppLocale.isArabic(this);
         int onSkills = SkillCatalog.enabledCount(SkillsSheet.disabled(this));
         count.setText(arSkills
-                ? ("المهارات · " + onSkills + " من " + SkillCatalog.size() + " مفعّلة · تُختار تلقائيًا  ›")
-                : ("Skills · " + onSkills + " of " + SkillCatalog.size() + " on · picked automatically  ›"));
+                ? ("المهارات · " + onSkills + " مفعّلة · تُختار حسب الطلب  ›")
+                : ("Skills · " + onSkills + " enabled · selected per request  ›"));
         count.setMinHeight(dp(44));
         count.setGravity(Gravity.CENTER_VERTICAL);
         count.setOnClickListener(v -> { dialog.dismiss(); SkillsSheet.show(this, this::refreshPluginsPill); });

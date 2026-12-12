@@ -142,10 +142,10 @@ jobs:
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
           ### What's New in HEROESGPT ${TAG}
-          - Redesigned connections screen with green connected and red disconnected switches, grouped services and animated panels.
-          - Switches open connection details; authentication and disconnection must complete before the saved state changes. A saved connection is not a live provider health check.
-          - Google continues to use the native account chooser; browser authorization for other supported providers uses Custom Tabs. Google error 8 still needs real-device and Cloud configuration verification.
-          - Some providers require their own client configuration or an API token; the app does not impersonate an OAuth sign-in.
+          - Add focused build, cloud coding, mobile, design and verification playbooks; show enabled skills and references separately. These are guidance, not 10,000 executable tools.
+          - Preview web projects from their HTML entry and serve their linked text files, styles and JavaScript modules at a local preview origin; ambiguous paths are not guessed.
+          - The phone preview is a WebView, not a native Android emulator. Native apps require an actual APK build, installation and device execution.
+          - Add account setup instructions and a direct Google help link. Google data authorization still uses the official Play services API; error 8 and Google Cloud setup are not verified fixed.
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
           - [\`app-release.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk)
