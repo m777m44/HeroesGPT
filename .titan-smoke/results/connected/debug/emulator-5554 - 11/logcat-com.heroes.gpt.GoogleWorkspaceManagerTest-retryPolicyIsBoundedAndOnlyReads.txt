@@ -1,2 +1,0 @@
-12-12 12:08:54.959  2413  2434 I TestRunner: started: retryPolicyIsBoundedAndOnlyReads(com.heroes.gpt.GoogleWorkspaceManagerTest)
-12-12 12:08:54.961  2413  2434 I TestRunner: finished: retryPolicyIsBoundedAndOnlyReads(com.heroes.gpt.GoogleWorkspaceManagerTest)

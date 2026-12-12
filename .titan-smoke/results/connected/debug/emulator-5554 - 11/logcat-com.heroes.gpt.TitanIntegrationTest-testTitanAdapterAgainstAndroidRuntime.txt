@@ -1,9 +1,10 @@
-12-12 12:08:55.408  2413  2434 I TestRunner: started: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
-12-12 12:08:55.551  2413  2434 I com.heroes.gpt: Waiting for a blocking GC Alloc
-12-12 12:08:55.554  2413  2425 I com.heroes.gpt: Background young concurrent copying GC freed 122274(5797KB) AllocSpace objects, 51(67MB) LOS objects, 17% free, 116MB/140MB, paused 26us total 100.051ms
-12-12 12:08:55.554  2413  2434 I com.heroes.gpt: Starting a blocking GC Alloc
-12-12 12:08:56.210  2413  2434 I com.heroes.gpt: Waiting for a blocking GC Alloc
-12-12 12:08:56.213  2413  2434 I com.heroes.gpt: Starting a blocking GC Alloc
-12-12 12:08:56.213  2413  2434 I com.heroes.gpt: Starting a blocking GC Alloc
-12-12 12:08:56.220  2413  2434 I com.heroes.gpt: Alloc concurrent copying GC freed 79(27KB) AllocSpace objects, 3(48MB) LOS objects, 15% free, 131MB/155MB, paused 7us total 7.629ms
-12-12 12:08:56.296  2413  2434 I TestRunner: finished: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-06 21:39:49.614  2481  2501 I TestRunner: started: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-06 21:39:51.046  2481  2521 I com.heroes.gpt: Waiting for a blocking GC Alloc
+12-06 21:39:51.049  2481  2521 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:39:51.049  2481  2521 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:39:51.055  2481  2521 I com.heroes.gpt: Alloc concurrent copying GC freed 3(16KB) AllocSpace objects, 2(54MB) LOS objects, 16% free, 120MB/144MB, paused 7us total 6.544ms
+12-06 21:39:51.738  2481  2501 I com.heroes.gpt: Waiting for a blocking GC Alloc
+12-06 21:39:51.741  2481  2501 I com.heroes.gpt: Waiting for a blocking GC Alloc
+12-06 21:39:51.747  2481  2501 I com.heroes.gpt: WaitForGcToComplete blocked Alloc on ClassLinker for 8.594ms
+12-06 21:39:51.747  2481  2501 I com.heroes.gpt: Starting a blocking GC Alloc
+12-06 21:39:51.818  2481  2501 I TestRunner: finished: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)

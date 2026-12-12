@@ -1,16 +1,8 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuite name="com.heroes.gpt.ConnectionsIntegrationTest" tests="8" failures="0" errors="0" skipped="0" time="2.201" timestamp="2026-12-12T12:08:57" hostname="localhost">
+<testsuite tests="0" failures="0" errors="0" skipped="0" time="0.706" timestamp="2026-12-11T13:29:14" hostname="localhost">
   <properties>
     <property name="device" value="emulator-5554 - 11" />
     <property name="flavor" value="" />
     <property name="project" value=":app" />
   </properties>
-  <testcase name="switchOpensDetailsWithoutChangingConnection" classname="com.heroes.gpt.ConnectionsIntegrationTest" time="0.022" />
-  <testcase name="failuresDoNotReplayWritesOrRetryForbiddenReads" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.001" />
-  <testcase name="encryptedPreferencesMigrateLegacyWithoutPlaintext" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.067" />
-  <testcase name="driveInboxCalendarAndUpload" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.001" />
-  <testcase name="retryPolicyIsBoundedAndOnlyReads" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.0" />
-  <testcase name="servesEntryStylesAndModuleDependencies" classname="com.heroes.gpt.ProjectWebPreviewTest" time="0.375" />
-  <testcase name="referencesRespectSwitchAndAutoMode" classname="com.heroes.gpt.SkillsIntegrationTest" time="0.052" />
-  <testcase name="testTitanAdapterAgainstAndroidRuntime" classname="com.heroes.gpt.TitanIntegrationTest" time="0.884" />
 </testsuite>

@@ -1,2 +1,0 @@
-12-12 12:08:54.852  2413  2434 I TestRunner: started: failuresDoNotReplayWritesOrRetryForbiddenReads(com.heroes.gpt.GoogleWorkspaceManagerTest)
-12-12 12:08:54.856  2413  2434 I TestRunner: finished: failuresDoNotReplayWritesOrRetryForbiddenReads(com.heroes.gpt.GoogleWorkspaceManagerTest)
