@@ -53,11 +53,13 @@ public final class SkillCatalog {
     public static final String CAT_WRITE = "writing";
     public static final String CAT_GWORKSPACE = "gworkspace";
     public static final String CAT_LIBRARY = "library";
+    public static final String CAT_AGENTS = "agents";
+    public static final String CAT_ENGINEERING = "engineering";
 
     /** Categories in display order. */
     public static final String[] CATEGORIES = {
             CAT_CORE, CAT_TOOLS, CAT_GWORKSPACE, CAT_BUILD, CAT_MOBILE, CAT_WEB, CAT_DESIGN,
-            CAT_DATA, CAT_QUALITY, CAT_WRITE, CAT_LIBRARY
+            CAT_DATA, CAT_QUALITY, CAT_WRITE, CAT_LIBRARY, CAT_AGENTS, CAT_ENGINEERING
     };
 
     /** Rows: id | category | description | keywords (comma separated) | tool. A leading '!' on the id marks an always-on skill. */
@@ -481,6 +483,8 @@ public final class SkillCatalog {
             case CAT_WRITE: return arabic ? "الكتابة" : "Writing";
             case CAT_GWORKSPACE: return arabic ? "أتمتة Google Workspace" : "Google Workspace Automations";
             case CAT_LIBRARY: return arabic ? "مكتبات Heroes" : "Heroes Libraries";
+            case CAT_AGENTS: return arabic ? "وكلاء الذكاء الاصطناعي" : "AI Agents";
+            case CAT_ENGINEERING: return arabic ? "هندسة البرمجيات" : "Engineering";
             default: return category == null ? "" : category;
         }
     }
