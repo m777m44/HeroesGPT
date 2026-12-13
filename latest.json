@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v44.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v44.0.0/HeroesGPT-v44.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v44.0.0.apk",
-  "sha256": "3b750bb2428bb05901460392719c0729797c821d666136c39882f7ac42e40e7a",
+  "sha256": "5e209a0b95d4a7f8759597b826685b4d819609b090cc397dd9210f17811d20f1",
   "added": [
     "🛡 نقاط أمان Vibe (Checkpoints): لقطة تلقائية لملفات المشروع قبل أي تعديل من فريق هيروس — مع إمكانية التراجع بخطوة واحدة",
     "↩ تراجع تلقائي (Undo): إذا فشلت مراجعة الفريق بعد جولة الإصلاح الذاتي، يُسترجع المشروع لآخر حالة سليمة بدل تسليم نسخة معطوبة",
