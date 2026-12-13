@@ -831,7 +831,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         deepThinkEnabled = Orchestrator.MODE_DEEP.equals(Orchestrator.currentMode(this));
         webEnabled = "1".equals(Stores.setting(this, "web_enabled"));
         String savedTeam = Stores.setting(this, "team_mode");
-        if (!savedTeam.isEmpty()) teamMode = savedTeam;
+        if (!savedTeam.isEmpty()) {
+            // v43 migration: the four separate modes collapsed into one Heroes Team.
+            teamMode = HeroesAllAgent.TEAM_SOLO.equals(savedTeam) ? HeroesAllAgent.TEAM_SOLO : HeroesAllAgent.TEAM_HEROES;
+        }
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         String greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
         ((TextView) findViewById(R.id.con_greeting)).setText(greeting);
@@ -958,10 +961,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         View attachBtn = findViewById(R.id.con_attach);
         attachBtn.setOnClickListener(v -> showAttachSheet());
         BuddyTheme.attachInteractive(attachBtn, 0.91f);
-        View toolsBtn = findViewById(R.id.con_tools);
-        toolsBtn.setOnClickListener(v -> showToolsSheet());
-        BuddyTheme.attachInteractive(toolsBtn, 0.91f);
-        toolsBtn.setOnLongClickListener(v -> { toggleQuickTray(); return true; });
+        // v43: the filter/tune button is gone — tools live inside the model picker hub.
         findViewById(R.id.con_model).setOnClickListener(v -> showModelSheet());
         findViewById(R.id.con_send).setOnClickListener(v -> onSend());
         findViewById(R.id.con_stop).setOnClickListener(v -> onStopClicked());
@@ -1398,11 +1398,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             tv.setBackground(BuddyTheme.round(BuddyTheme.withAlpha(BuddyTheme.accent(this), 26),
                     BuddyTheme.withAlpha(BuddyTheme.accent(this), 95), dp(99), dp(1)));
             bar.setVisibility(View.VISIBLE);
-        }
-        ImageView toolsIv = findViewById(R.id.con_tools);
-        if (toolsIv != null) {
-            boolean anyOn = webEnabled || deepThinkEnabled || !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
-            toolsIv.setColorFilter(anyOn ? BuddyTheme.accent(this) : BuddyTheme.textDim(this));
         }
         syncQuickToggles();
     }
@@ -2898,13 +2893,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void cycleTeamMode() {
-        if (HeroesAllAgent.TEAM_SOLO.equals(teamMode)) teamMode = HeroesAllAgent.TEAM_LEADER;
-        else if (HeroesAllAgent.TEAM_LEADER.equals(teamMode)) teamMode = HeroesAllAgent.TEAM_PIPELINE;
-        else if (HeroesAllAgent.TEAM_PIPELINE.equals(teamMode)) teamMode = HeroesAllAgent.TEAM_CHECKER;
-        else teamMode = HeroesAllAgent.TEAM_SOLO;
+        // v43: all separate team modes are consolidated into one "فريق هيروس" (Heroes Team).
+        teamMode = HeroesAllAgent.TEAM_SOLO.equals(teamMode) ? HeroesAllAgent.TEAM_HEROES : HeroesAllAgent.TEAM_SOLO;
         Stores.setSetting(this, "team_mode", teamMode);
         updateTeamChipLabel();
-        Toast.makeText(this, "Team mode: " + HeroesAllAgent.teamLabel(teamMode), Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, HeroesAllAgent.TEAM_HEROES.equals(teamMode)
+                ? "🐝 فريق هيروس مفعّل — خلية متكاملة (بحث ← خطة ← بناء ← مراجعة ← اختبار)"
+                : "الوضع الفردي مفعّل", Toast.LENGTH_SHORT).show();
     }
 
     private void updateTeamChipLabel() {
@@ -4873,22 +4868,22 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 notifyDataSetChanged();
             });
 
-            // Live streaming unclosed-fence glowing Parchment Scroll indicator (zero raw code leak!)
+            // Live streaming terminal box: dark terminal chrome, mono type, folds into a
+            // Parchment card with name + size the moment the file completes.
             View streamCard = row.findViewById(R.id.msg_streaming_card);
             TextView streamTv = row.findViewById(R.id.msg_streaming_text);
             if (streamCard != null && streamTv != null) {
                 if (parsed != null && parsed.streamingFileName != null && !liveCardShown) {
                     int accS = BuddyTheme.accent(ConsoleActivity.this);
-                    int goldS = isLightTheme ? 0xFFB87B3E : 0xFFF2B880;
+                    int okS = BuddyTheme.ok(ConsoleActivity.this);
+                    int termBg = isLightTheme ? 0xFF10141A : 0xFF07070B;
+                    int termBorder = BuddyTheme.withAlpha(accS, 120);
                     streamCard.setVisibility(View.VISIBLE);
-                    streamCard.setBackground(BuddyTheme.cardGradient(
-                            isLightTheme ? 0xFFF9F4EC : 0xFF15121D,
-                            isLightTheme ? 0xFFF0E6D6 : 0xFF0A0A12,
-                            BuddyTheme.withAlpha(goldS, 145),
-                            dp(14), stroke));
+                    streamCard.setBackground(BuddyTheme.round(termBg, termBorder, dp(12), stroke));
+                    streamTv.setTypeface(BuddyTheme.mono(ConsoleActivity.this));
                     streamTv.setText(ParchmentCodePanel.liveStreamingLabel(
                             parsed.streamingFileName, parsed.streamingLines));
-                    streamTv.setTextColor(BuddyTheme.blend(accS, goldS, 0.55f));
+                    streamTv.setTextColor(BuddyTheme.blend(okS, accS, 0.35f));
                 } else {
                     streamCard.setVisibility(View.GONE);
                 }

@@ -477,6 +477,10 @@ public final class UniversalRunner {
             try (FileOutputStream fos = new FileOutputStream(tmp)) {
                 fos.write(code.getBytes(StandardCharsets.UTF_8));
             }
+            // exit=126 root cause: the temp script may lose its executable bit on some
+            // devices/filesystems. Force it before every run.
+            try { tmp.setExecutable(true, false); } catch (Throwable ignored) { }
+            try { java.lang.Runtime.getRuntime().exec(new String[]{"chmod", "755", tmp.getAbsolutePath()}); } catch (Throwable ignored) { }
             ProcessBuilder pb = new ProcessBuilder(binary, tmp.getAbsolutePath());
             pb.directory(dir);
             Process proc = pb.start();
@@ -522,9 +526,64 @@ public final class UniversalRunner {
     }
 
     private static Result runWandbox(String langKey, String fileName, String code, String stdin) {
+        Result first = runWandboxOnce(langKey, fileName, code, stdin, resolveWandboxCompiler(langKey));
+        if (!isWandboxServerFault(first)) return first;
+
+        // exit=126 + "OCI runtime error: crun: clone: Resource temporarily unavailable" is a
+        // Wandbox-side container failure, never a bug in the user's code. Retry once after a
+        // short backoff on the same compiler, then once more on an alternate compiler.
+        try { Thread.sleep(1500L); } catch (InterruptedException ignored) { }
+        Result retry = runWandboxOnce(langKey, fileName, code, stdin, resolveWandboxCompiler(langKey));
+        if (!isWandboxServerFault(retry)) {
+            retry.stderr = ("☁️ نجحت المحاولة الثانية بعد خطأ مؤقت في سيرفر Wandbox (OCI runtime / crun).\n"
+                    + (retry.stderr == null ? "" : retry.stderr)).trim();
+            return retry;
+        }
+        String alt = alternateWandboxCompiler(langKey);
+        if (alt != null && !alt.equals(resolveWandboxCompiler(langKey))) {
+            Result altRun = runWandboxOnce(langKey, fileName, code, stdin, alt);
+            if (!isWandboxServerFault(altRun)) {
+                altRun.stderr = ("☁️ نجح التشغيل على مترجم بديل (" + alt + ") بعد فشل سيرفر Wandbox الأساسي.\n"
+                        + (altRun.stderr == null ? "" : altRun.stderr)).trim();
+                return altRun;
+            }
+        }
+        first.stderr = ("❌ خطأ من سيرفر Wandbox نفسه وليس من كودك:\n"
+                + "ما الخطأ؟ فشل حاوية التنفيذ على السيرفر (OCI runtime error: crun: clone — Resource temporarily unavailable).\n"
+                + "لماذا؟ السيرفر مثقل مؤقتًا أو وصل لحد العمليات المسموح بها — لا علاقة له بملف " + fileName + ".\n"
+                + "أين؟ في بنية Wandbox السحابية (exit=126 من السيرفر).\n"
+                + "الحل: أُعيدت المحاولة تلقائيًا مرتين بمترجم بديل ولم ينجح — أعد المحاولة بعد قليل أو شغّل محليًا عبر المحاكي.\n"
+                + (first.stderr == null ? "" : first.stderr)).trim();
+        return first;
+    }
+
+    private static boolean isWandboxServerFault(Result r) {
+        if (r == null || r.ok) return false;
+        String s = (r.stderr == null ? "" : r.stderr) + " " + (r.stdout == null ? "" : r.stdout);
+        String lower = s.toLowerCase(java.util.Locale.ROOT);
+        return r.exitCode == 126 && (lower.contains("oci runtime") || lower.contains("crun")
+                || lower.contains("resource temporarily unavailable"));
+    }
+
+    private static String alternateWandboxCompiler(String langKey) {
+        String[] prefs = LANG_TO_WANDBOX.get(langKey);
+        if (prefs == null || prefs.length < 2) {
+            Map<String, String> map = cachedWandboxCompilers;
+            if (map != null && !map.isEmpty()) {
+                for (String name : map.keySet()) {
+                    if (name.contains("gcc") || name.contains("clang") || name.contains("python")
+                            || name.contains("node") || name.contains("php")) return name;
+                }
+            }
+            return null;
+        }
+        return prefs[prefs.length - 1];
+    }
+
+    private static Result runWandboxOnce(String langKey, String fileName, String code, String stdin,
+                                         String compiler) {
         Result r = new Result();
         r.engine = "Wandbox Cloud Sandbox (Keyless)";
-        String compiler = resolveWandboxCompiler(langKey);
         r.compiler = compiler;
 
         // Java on Wandbox uses prog.java -> avoid public class mismatch if not named prog/Main

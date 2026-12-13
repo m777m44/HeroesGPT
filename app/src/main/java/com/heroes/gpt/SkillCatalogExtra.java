@@ -9813,6 +9813,26 @@ final class SkillCatalogExtra {
     }; }
 
     /** Every generated row, in generation order. */
+    /** v43 — modern software-engineering standards: architecture, 3D UI, motion and haptics. */
+    private static final class C26 { static final String[] ROWS = {
+            "gx-eng-clean-architecture|engineering|Clean Architecture playbook: entities, use cases, adapters — and why the dependency rule wins. (معمارية نظيفة)|clean architecture,layers,dependency rule,hexagonal,معمارية|",
+            "gx-eng-mvvm|engineering|MVVM checklist: ViewModel state, one-way data flow, and what never belongs in a View. (نمط إم في في إم)|mvvm,viewmodel,state,architecture,نمط|",
+            "gx-eng-mvc|engineering|MVC done right: fat models are a smell — controller duties and view purity. (نمط إم في سي)|mvc,controller,model,architecture,نمط|",
+            "gx-eng-solid|engineering|SOLID principles in practice: one violation example per principle with its cure. (مبادئ سوليد)|solid,principles,design,oop,سوليد|",
+            "gx-eng-3d-ui|engineering|3D UI design guide: depth, elevation, parallax and tilt that respond to touch without gimmicks. (واجهات ثلاثية الأبعاد)|3d,depth,elevation,parallax,tilt,ثلاثي الأبعاد|",
+            "gx-eng-glassmorphism|engineering|Glassmorphism guide: blur, translucency, borders and contrast rules that keep text readable. (زجاجية)|glassmorphism,blur,translucency,ui,زجاجية|",
+            "gx-eng-neumorphism|engineering|Neumorphism checklist: soft shadows, accessible contrast and when not to use it. (نيومورفيزم)|neumorphism,soft ui,shadows,نيومورفيزم|",
+            "gx-eng-haptics|engineering|Haptic feedback patterns: when a vibration improves UX and how to keep it subtle. (اهتزاز لمسي)|haptics,vibration,touch feedback,اهتزاز|",
+            "gx-eng-60fps|engineering|60fps motion rules: keep every frame under 16ms — what to measure and what to avoid. (حركة سلسة)|60fps,performance,animation,jank,حركة|",
+            "gx-eng-motion-design|engineering|Motion design system: durations, easings and choreography for professional transitions. (تصميم الحركة)|motion,animation,easing,transitions,حركة|",
+            "gx-eng-dynamic-color|engineering|Dynamic theming: palette generation, contrast ratios and dark/light parity. (ألوان ديناميكية)|theming,color,palette,dark mode,ألوان|",
+            "gx-eng-api-design|engineering|API design checklist: naming, versioning, errors and pagination done consistently. (تصميم الواجهات البرمجية)|api,rest,design,versioning,واجهات|",
+            "gx-eng-testing-pyramid|engineering|Testing pyramid for shipped apps: unit, integration, UI — what ratio and what to test first. (هرم الاختبارات)|testing,unit tests,pyramid,qa,اختبارات|",
+            "gx-eng-zero-crash|engineering|Zero-crash discipline: defensive parsing, main-thread rules and crash-free rate targets. (صفر انهيار)|crash,stability,defensive,robustness,استقرار|",
+            "gx-eng-refactor-safe|engineering|Safe refactoring protocol: characterization tests, small steps, always-green builds. (إعادة هيكلة آمنة)|refactoring,safety,tests,green build,هيكلة|"
+    }; }
+
+    /** Every generated row, in generation order. */
     static String[] all() {
         List<String> out = new ArrayList<>(9682);
         for (String r : C0.ROWS) out.add(r);
@@ -9841,6 +9861,7 @@ final class SkillCatalogExtra {
         for (String r : C23.ROWS) out.add(r);
         for (String r : C24.ROWS) out.add(r);
         for (String r : C25.ROWS) out.add(r);
+        for (String r : C26.ROWS) out.add(r);
         return out.toArray(new String[0]);
     }
 }

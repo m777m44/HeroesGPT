@@ -270,6 +270,7 @@ public final class ArtifactPreviewSheet {
                         consoleStrip.setTextColor(rr.ok ? ok : danger);
                         consoleStrip.setText((rr.ok ? "✅ " : "❌ ") + rr.engine + " · " + rr.elapsedMs + "ms · exit=" + rr.exitCode
                                 + "\n" + SandboxRunUi.lastLines(rr.combinedOutput(), 7));
+                        if (!rr.ok) startSelfHeal(activity, artifact, currentText, consoleStrip, editorRef, ok, acc, danger, rebuildTabs);
                     });
                 }));
             }
@@ -520,6 +521,43 @@ public final class ArtifactPreviewSheet {
         if (editorRef[0] != null) {
             currentText[0] = editorRef[0].getText().toString();
         }
+    }
+
+    /**
+     * v43 — self-healing: when a run fails, the team analyzes, explains (what/why/where),
+     * fixes the code, and retests automatically — up to 3 rounds — without stopping.
+     */
+    private static void startSelfHeal(final Activity activity, final CodeArtifacts.Artifact artifact,
+                                      final String[] currentText, final TextView consoleStrip,
+                                      final EditText[] editorRef, final int ok, final int acc,
+                                      final int danger, final Runnable rebuildTabs) {
+        final String code = currentText[0];
+        consoleStrip.setTextColor(acc);
+        consoleStrip.setText("🩺 فريق هيروس يحلل الخطأ ويصلحه تلقائيًا…");
+        SelfHealing.heal(activity, artifact.fileName, artifact.ext, code, 3,
+                new SelfHealing.Loop() {
+                    @Override public void onProgress(String stageLine) {
+                        consoleStrip.post(() -> consoleStrip.setText(stageLine));
+                    }
+
+                    @Override public void onDone(boolean healed, String report, String fixedCode, int attempts) {
+                        consoleStrip.post(() -> {
+                            if (activity.isFinishing() || activity.isDestroyed()) return;
+                            if (healed) {
+                                currentText[0] = fixedCode;
+                                artifact.content = fixedCode;
+                                if (editorRef[0] != null) editorRef[0].setText(fixedCode);
+                                consoleStrip.setTextColor(ok);
+                                consoleStrip.setText("🩺 " + report);
+                                if (rebuildTabs != null) rebuildTabs.run();
+                            } else {
+                                consoleStrip.setTextColor(danger);
+                                consoleStrip.setMaxLines(12);
+                                consoleStrip.setText(SelfHealing.formatReport(report, null));
+                            }
+                        });
+                    }
+                });
     }
 
     private static void destroyWeb(WebView[] ref) {

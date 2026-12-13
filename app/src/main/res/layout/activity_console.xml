@@ -862,17 +862,6 @@
                         android:layout_height="1dp"
                         android:layout_weight="1" />
 
-                    <!-- Single unified smart tools toggle (Studio, Web Search, Deep Think, Team, APK, Skills) -->
-                    <ImageButton
-                        android:id="@+id/con_tools"
-                        style="@style/RefIconButton"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
-                        android:layout_marginEnd="2dp"
-                        android:contentDescription="Tools and modes"
-                        android:padding="6dp"
-                        android:src="@drawable/ic_tune" />
-
                     <ImageButton
                         android:id="@+id/con_mic"
                         style="@style/RefIconButton"

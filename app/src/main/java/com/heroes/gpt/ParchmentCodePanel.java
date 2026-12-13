@@ -536,13 +536,13 @@ public final class ParchmentCodePanel {
         return card;
     }
 
-    /** Formats a crisp live-streaming parchment card text without leaking raw JS/HTML code dumps. */
+    /** Formats a crisp live-streaming terminal card text without leaking raw JS/HTML code dumps. */
     public static String liveStreamingLabel(String fileName, int lines) {
         String clean = (fileName == null || fileName.trim().isEmpty()) ? "index.html" : CodeArtifacts.shortName(fileName);
-        if (lines <= 0) {
-            return "\uD83D\uDCDC جارٍ فتح لفافة " + clean + " وكتابة الكود…";
-        }
-        return "\uD83D\uDCDC جارٍ نقش " + clean + "  ·  " + lines + " سطر مكتوب…";
+        StringBuilder sb = new StringBuilder("● ● ●  TERMINAL\n$ heroes write ").append(clean);
+        if (lines > 0) sb.append("  ·  ").append(lines).append(" سطر");
+        sb.append(" …█");
+        return sb.toString();
     }
 
     private static String statsLabel(int lines, String szStr, boolean isExpanded) {
