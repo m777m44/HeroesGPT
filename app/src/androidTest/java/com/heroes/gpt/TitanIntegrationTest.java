@@ -136,15 +136,15 @@ public class TitanIntegrationTest {
         assertEquals("debug", HeroesDoctrine.modeFor("fix bug"));
         assertEquals("defend", HeroesDoctrine.modeFor("security"));
 
-        File big = TitanStore.safeFile("agent-test", "large.txt");
-        try (java.io.RandomAccessFile largeFile = new java.io.RandomAccessFile(big, "rw")) {
+        File oversized = TitanStore.safeFile("agent-test", "large.txt");
+        try (java.io.RandomAccessFile largeFile = new java.io.RandomAccessFile(oversized, "rw")) {
             largeFile.setLength(4_000_001L);
         }
         try {
             TitanTools.runNative(c, "agent-test", "replace", new JSONObject()
                     .put("path", "large.txt").put("old", "a").put("new", "b"), new JSONObject());
             fail("oversized replace should not truncate the file");
-        } catch (Exception expected) { assertEquals(4_000_001L, big.length()); }
+        } catch (Exception expected) { assertEquals(4_000_001L, oversized.length()); }
 
 
         TitanServer server = TitanServer.get(c);
