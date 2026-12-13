@@ -247,36 +247,43 @@ public final class HeroesAllAgent {
      */
     private static void runHeroesTeam(Context c, Provider p, String prompt, String ctx,
                                       List<String> steps, Callbacks cb) throws Exception {
-        emitStep(steps, cb, "· 🐝 فريق هيروس بدأ العمل (خلية متكاملة: بحث ← خطة ← بناء ← مراجعة ← اختبار)");
+        // v44.1: the Heroes doctrine (skill-heroes v5.0) is always on — mode picked automatically,
+        // roles attributed to the minds, and the debug/ship gates travel with the run.
+        String doctrine = "";
+        try { doctrine = HeroesDoctrine.activeBlock(prompt); } catch (Throwable ignored) { }
+        emitStep(steps, cb, "· 🐝 فريق هيروس بدأ العمل (عقيدة Heroes مفعّلة دائمًا: بحث ← خطة ← بناء ← مراجعة ← اختبار)");
         cb.onThinking("فريق هيروس · فهم الطلب", "🐝");
 
         String brief = callWithFallback(c, p,
-                "أنت «مفهم هيروس» في فريق هيروس. المستخدم يكتب بالعربية العامية أو الطويلة أحيانًا. "
+                "أنت «مِسبار» في فريق هيروس (عقيدة Heroes). المستخدم يكتب بالعربية العامية أو الطويلة أحيانًا. "
                         + "حوّل طلبه إلى برومبت تقني احترافي مقسم لأقسام واضحة:\n"
                         + "🎯 الهدف · 📋 المتطلبات · 🖥 الواجهة والتصميم (عصري 3D مع Glassmorphism لمسات تفاعلية) · "
                         + "⚙️ الوظائف والمنطق · 📦 المخرجات المتوقعة · ✅ معايير القبول.\n"
-                        + "إن كان الطلب غامضًا اختر التفسير الأكثر احتمالًا واذكر افتراضك بسطر واحد. لا تسأل أسئلة توقف العمل.",
+                        + "إن كان الطلب غامضًا اختر التفسير الأكثر احتمالًا واذكر افتراضك بسطر واحد. لا تسأل أسئلة توقف العمل."
+                        + doctrine,
                 (ctx == null ? "" : ctx + "\n\n") + "طلب المستخدم:\n" + prompt, null);
-        cb.onTeamUpdate("المفهم", "تحويل الطلب لبرومبت تقني · 15%", "#4F8BFF", brief);
-        emitStep(steps, cb, "· ✓ تم فهم الطلب وتحويله لبرومبت تقني (15%)");
+        cb.onTeamUpdate("«مِسبار» الفهم", "تحويل الطلب لبرومبت تقني · 15%", "#4F8BFF", brief);
+        emitStep(steps, cb, "· ✓ «مِسبار»: تم فهم الطلب وتحويله لبرومبت تقني (15%)");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
         cb.onThinking("فريق هيروس · بناء الخطة", "✦");
         String plan = callWithFallback(c, p,
-                "أنت «قائد فريق هيروس». من البرومبت التقني التالي، اكتب خطة عمل مرقمة قصيرة (4-8 خطوات) "
-                        + "لكل خطوة عنوان واضح. اكتبها بصيغة قائمة Markdown بسيطة، بالعربية إن كان الطلب عربيًا.",
+                "أنت «القائد صقر» مع «المخطط خُطّة» في فريق هيروس (عقيدة Heroes). من البرومبت التقني التالي، اكتب خطة عمل مرقمة قصيرة (4-8 خطوات) "
+                        + "لكل خطوة عنوان واضح ومعيار إنجاز. اكتبها بصيغة قائمة Markdown بسيطة، بالعربية إن كان الطلب عربيًا."
+                        + doctrine,
                 brief, null);
-        cb.onTeamUpdate("القائد", "خطة العمل · 30%", "#D77757", plan);
-        emitStep(steps, cb, "· ✓ خطة العمل جاهزة (30%)");
+        cb.onTeamUpdate("«القائد صقر» الخطة", "خطة العمل · 30%", "#D77757", plan);
+        emitStep(steps, cb, "· ✓ «القائد صقر»: خطة العمل جاهزة (30%)");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
         cb.onThinking("فريق هيروس · البحث والتصميم", "🔍");
         String design = callWithFallback(c, p,
-                "أنت «مهندس فريق هيروس» (Research & Architecture). نفّذ الجزء الأول من الخطة: "
-                        + "حدد الملفات والهيكل والمكونات والحالات الحدية بدقة، بأقل كلام ممكن.",
+                "أنت «المهندس رعد» مع «فنانة الأناقة لؤلؤ» في فريق هيروس (Research & Architecture). نفّذ الجزء الأول من الخطة: "
+                        + "حدد الملفات والهيكل والمكونات والحالات الحدية بدقة، ونظام ألوان منسق وحركة سلسة، بأقل كلام ممكن."
+                        + doctrine,
                 "الخطة:\n" + plan + "\n\nالبرومبت التقني:\n" + brief, null);
-        cb.onTeamUpdate("المهندس", "هيكل المشروع · 45%", "#9A7CFF", design);
-        emitStep(steps, cb, "· ✓ الهيكل والتصميم جاهزان (45%)");
+        cb.onTeamUpdate("«المهندس رعد» التصميم", "هيكل المشروع · 45%", "#9A7CFF", design);
+        emitStep(steps, cb, "· ✓ «المهندس رعد»: الهيكل والتصميم جاهزان (45%)");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
         cb.onThinking("فريق هيروس · نقطة أمان Vibe", "🛡");
@@ -300,23 +307,29 @@ public final class HeroesAllAgent {
 
         cb.onThinking("فريق هيروس · كتابة الكود", "💻");
         String built = callWithFallback(c, p,
-                "أنت «باني فريق هيروس» (Senior Builder). نفّذ باقي الخطة واكتب كل ملف كاملًا جاهزًا. "
+                "أنت «نُور وعَزم وشَغَف» في فريق هيروس (Senior Builder). نفّذ باقي الخطة واكتب كل ملف كاملًا جاهزًا. "
                         + "لكل ملف: ابدأ بسطر «## FILE: اسم_الملف» ثم الكود داخل مقطع ``` لغته صحيحة. "
                         + "التصميم عصري 3D تفاعلي (Glassmorphism، حركات سلسة 60fps، اهتزاز لمسي عند الأزرار). "
-                        + "اتبع Clean Architecture وافصل الطبقات. لا تترك TODO ولا كود ناقص أبدًا.",
+                        + "اتبع Clean Architecture وافصل الطبقات. لا تترك TODO ولا كود ناقص أبدًا."
+                        + doctrine,
                 "الخطة:\n" + plan + "\n\nالهيكل:\n" + design + "\n\nالبرومبت التقني:\n" + brief, null);
-        cb.onTeamUpdate("الباني", "كتابة الكود · 75%", "#3FB98A", "تمت كتابة ملفات المشروع");
-        emitStep(steps, cb, "· ✓ الكود كُتب بالكامل (75%)");
+        cb.onTeamUpdate("«نُور وعَزم» البناء", "كتابة الكود · 75%", "#3FB98A", "تمت كتابة ملفات المشروع");
+        emitStep(steps, cb, "· ✓ «نُور وعَزم وشَغَف»: الكود كُتب بالكامل (75%)");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
+
+        String gates = "";
+        try { gates = HeroesDoctrine.healingBlock(); } catch (Throwable ignored) { }
 
         cb.onThinking("فريق هيروس · المراجعة والاختبار", "🛡");
         String review = callWithFallback(c, p,
-                "أنت «مراجع فريق هيروس» (QA & Self-Healing). راجع كود الباني: أخطاء منطقية، ثغرات، "
-                        + "أجزاء ناقصة، وعدم مطابقة الخطة. أصلح كل ما تجد بنفسك وأخرج النسخة النهائية المصححة كاملة. "
-                        + "إن كان كل شيء سليمًا أخرجه كما هو. ثم اكتب في النهاية سطرًا واحدًا: «✅ اختبارات الفريق: نجحت».",
+                "أنت «حارس الجودة ميزان» مع «عين النقد مرآة» و«درع الأبطال حِصين» في فريق هيروس (QA & Self-Healing). "
+                        + "راجع كود الباني: أخطاء منطقية، ثغرات أمنية، أجزاء ناقصة، وعدم مطابقة الخطة. "
+                        + "أصلح كل ما تجد بنفسك وأخرج النسخة النهائية المصححة كاملة. "
+                        + "إن كان كل شيء سليمًا أخرجه كما هو. ثم اكتب في النهاية سطرًا واحدًا: «✅ اختبارات الفريق: نجحت»."
+                        + gates + doctrine,
                 "الخطة:\n" + plan + "\n\nكود الباني:\n" + built, cb::onDelta);
-        cb.onTeamUpdate("المراجع", "مراجعة واختبار · 100%", "#E0A43A", "✅ اجتاز الفحص والاختبار");
-        emitStep(steps, cb, "· ✓ فريق هيروس أكمل المهمة (100%)");
+        cb.onTeamUpdate("«ميزان ومرآة» المراجعة", "مراجعة واختبار · 100%", "#E0A43A", "✅ اجتاز الفحص والاختبار");
+        emitStep(steps, cb, "· ✓ «ميزان ومرآة وخاتم الأبطال»: فريق هيروس أكمل المهمة (100%)");
 
         // v44: vibe verify → self-heal → rollback loop. A failing result is never shipped as-is:
         // one deep repair pass first (what broke, why, where), then a checkpoint rollback if the
@@ -329,10 +342,11 @@ public final class HeroesAllAgent {
             String repaired = null;
             try {
                 repaired = callWithFallback(c, p,
-                        "أنت «مصلح فريق هيروس» (Self-Healing). الكود التالي لم يجتز المراجعة. اكتب تقريرًا قصيرًا عن كل خطأ: "
+                        "أنت «الدكتور تشخيص» في فريق هيروس (Self-Healing، عقيدة Heroes). الكود التالي لم يجتز المراجعة. اكتب تقريرًا قصيرًا عن كل خطأ: "
                                 + "١) ما هو الخطأ ٢) لماذا حدث (السبب الجذري) ٣) أين حدث (اسم الملف ورقم السطر). "
                                 + "ثم أصلح كل الخطأ بنفسك وأخرج النسخة النهائية الكاملة المصححة بنفس صيغة «## FILE: اسم_الملف» "
-                                + "ومقاطع الكود، واختم بسطر واحد بالضبط: «✅ اختبارات الفريق: نجحت». لا تختصر ولا تترك كودًا ناقصًا.",
+                                + "ومقاطع الكود، واختم بسطر واحد بالضبط: «✅ اختبارات الفريق: نجحت». لا تختصر ولا تترك كودًا ناقصًا."
+                                + gates + doctrine,
                         "الخطة:\n" + plan + "\n\nالكود الذي فشل:\n" + built, null);
             } catch (Throwable t) {
                 repaired = null;
@@ -489,6 +503,10 @@ public final class HeroesAllAgent {
                     .append(BuddyAccessibilityService.isConnected() ? "CONNECTED" : "OFF (tell the user to enable Accessibility in Settings if phone UI control is requested).")
                     .append("\nOnly call a tool when the user's request actually needs one; for normal chat or coding questions answer directly.");
         }
+        // v44.1: the Heroes doctrine is always on for solo runs too — identity, mindset, cycle.
+        try {
+            sb.append(HeroesDoctrine.activeBlock(null));
+        } catch (Throwable ignored) { }
         return sb.toString();
     }
 

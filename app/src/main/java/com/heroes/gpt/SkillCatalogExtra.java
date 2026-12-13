@@ -9834,7 +9834,14 @@ final class SkillCatalogExtra {
             "vibe-search-files|core|Search every project file for a word with search_files and get file names with line numbers, like grep. (بحث في ملفات المشروع)|search,find,grep,بحث,خطوط|",
             "vibe-verify-loop|quality|Plan, build, verify and repair in a loop; never ship a failing result while a checkpoint can restore the last good state. (حلقة تحقق)|verify,loop,repair,تحقق,إصلاح|",
             "vibe-self-heal-report|quality|On any failure, report what broke, why it happened and where (file and line), then fix and re-test automatically. (تشخيص وإصلاح ذاتي)|self healing,diagnose,error report,تشخيص,تقرير خطأ|",
-            "vibe-iterative-coding|core|Iterative vibe coding: small verified edits, a run after each change, and an undo point before every risky step. (برمجة تكرارية آمنة)|iterative,incremental,small edits,تدريجي,تكرار|"
+            "vibe-iterative-coding|core|Iterative vibe coding: small verified edits, a run after each change, and an undo point before every risky step. (برمجة تكرارية آمنة)|iterative,incremental,small edits,تدريجي,تكرار|",
+            "!heroes-doctrine|core|The Heroes doctrine (skill-heroes v5.0) is always on: start working at once, no filler, precision before speed, full delivery without compromises. (عقيدة هيروس دائمة)|heroes,doctrine,عقيدة,هيروس,هوية|",
+            "!heroes-creation-cycle|core|Follow the four-stage creation cycle on every build: تجلي (deep understanding) ← نسيج (plan and split) ← نفخ (complete code, no stubs) ← تمجيد (test, polish, deliver). (دورة الإبداع الأربع)|creation cycle,تجلي,نسيج,نفخ,تمجيد,دورة الإبداع|",
+            "heroes-team-roster|core|Attribute work to the Heroes minds: القائد صقر · المخطط خُطّة · المهندس رعد · فنانة الأناقة لؤلؤ · حارس الجودة ميزان · عين النقد مرآة · الدكتور تشخيص · درع الأبطال حِصين · خاتم الأبطال. (نواة هيروس)|صقر,خطة,رعد,لؤلؤ,ميزان,مرآة,عقول الفريق|",
+            "heroes-debug-protocol|quality|On any fault run the /debug protocol: diagnose (expected vs actual), isolate before editing, report what/why/where, numbered plan, fix, full re-test, harden with one lesson. (بروتوكول تشخيص هيروس)|debug protocol,تشخيص,عزل,إصلاح جذري|",
+            "heroes-ship-gate|quality|Before declaring done, run the /ship gate and rate every aspect (functional, structural, visual, security, performance, language); fix every needs-work item before delivery. (بوابة تسليم هيروس)|ship gate,بوابة التسليم,معايير القبول,جودة نهائية|",
+            "heroes-prompt-engineering|core|Turn a raw idea into a professional prompt: الدور · الهدف · السياق · المتطلبات · الصيغة · القيود · النجاح — with acceptance criteria and explicit negative constraints. (هندسة البرومبت)|prompt engineering,هندسة البرومبت,فكرة خام,قالب|",
+            "heroes-auto-mode|core|Pick the operating mode automatically from the request size, complexity and risk: solo, council, swarm, audit, defend, debug, polish, ship, learn. (اختيار الوضع تلقائيًا)|mode,auto mode,وضع التشغيل,سولو,مجلس,سرب|"
     }; }
 
     /** Every generated row, in generation order. */

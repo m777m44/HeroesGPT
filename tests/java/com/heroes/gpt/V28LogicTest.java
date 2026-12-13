@@ -121,7 +121,9 @@ public class V28LogicTest {
         List<SkillCatalog.Skill> game = SkillCatalog.autoSelect("اصنع لي لعبة سباق سيارات", null, 8);
         check(containsId(game, "game-dev-2d") && containsId(game, "game-physics"), "Arabic game request");
         check(containsId(game, "agent-planning"), "always-on skills included");
-        check(game.size() <= 8 + 3, "bounded selection");
+        int alwaysOn = 0;
+        for (SkillCatalog.Skill s : SkillCatalog.all()) if (s.always) alwaysOn++;
+        check(game.size() <= 8 + alwaysOn, "bounded selection");
 
         List<SkillCatalog.Skill> emu = SkillCatalog.autoSelect("run the app in the emulator please", null, 8);
         check(containsId(emu, "tool-app-emulator"), "emulator request");
