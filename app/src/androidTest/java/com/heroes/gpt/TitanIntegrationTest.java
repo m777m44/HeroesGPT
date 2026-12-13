@@ -121,6 +121,32 @@ public class TitanIntegrationTest {
         TitanStore.db().remove("blob");
         TitanStore.save();
 
+        // Agent bridge uses the explicitly named Titan project and fences file data.
+        File bridged = TitanStore.safeFile("agent-test", "hello.txt");
+        write(bridged, "bridge works".getBytes(StandardCharsets.UTF_8));
+        String agentRead = AgentTools.run(c, "titan_workspace", new JSONObject()
+                .put("operation", "read").put("project", "agent-test").put("path", "hello.txt"));
+        assertTrue(agentRead.contains("bridge works"));
+        assertTrue(agentRead.contains("TITAN_WORKSPACE"));
+        String escape = AgentTools.run(c, "titan_workspace", new JSONObject()
+                .put("operation", "read").put("project", "agent-test").put("path", "../db.json"));
+        assertTrue(escape.startsWith("Error:"));
+        assertTrue(InstalledReleaseNotes.forVersion(c, "45.0.0").contains("Titan"));
+        assertEquals("", InstalledReleaseNotes.forVersion(c, "44.1.0"));
+        assertEquals("debug", HeroesDoctrine.modeFor("fix bug"));
+        assertEquals("defend", HeroesDoctrine.modeFor("security"));
+
+        File big = TitanStore.safeFile("agent-test", "large.txt");
+        try (java.io.RandomAccessFile largeFile = new java.io.RandomAccessFile(big, "rw")) {
+            largeFile.setLength(4_000_001L);
+        }
+        try {
+            TitanTools.runNative(c, "agent-test", "replace", new JSONObject()
+                    .put("path", "large.txt").put("old", "a").put("new", "b"), new JSONObject());
+            fail("oversized replace should not truncate the file");
+        } catch (Exception expected) { assertEquals(4_000_001L, big.length()); }
+
+
         TitanServer server = TitanServer.get(c);
         server.start();
         base = server.baseUrl();
