@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v43.0.1/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v43.0.1/HeroesGPT-v43.0.1.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v43.0.1.apk",
-  "sha256": "",
+  "sha256": "4fe65968b4bbf323e42a565e96b07706376fe230194b41fced782cc984b010e5",
   "added": [
     "🐝 فريق هيروس: وضع فريق واحد موحّد — فهم الطلب ← خطة ← بناء ← مراجعة ← اختبار مع نسب تقدم لكل وكيل",
     "🧠 فهم العم العربية: تحويل الكلام العامي إلى برومبت تقني مقسم لأقسام (الهدف/المتطلبات/الواجهة/المنطق/معايير القبول)",
@@ -23,5 +23,5 @@
     "✅ إصلاح فشل الرفع HTTP 422 «Repository creation failed»: إن كان المستودع موجودًا على حسابك يُعاد استخدامه تلقائيًا بدل الفشل، والرسائل أصبحت واضحة",
     "بعد نجاح البناء يُجلب رابط APK ويُعرض تلقائيًا بدون تدخل"
   ],
-  "notes": "HEROESGPT v43.0.1: إصلاح جذري لمسار بناء APK ونشره على GitHub — القالب السريع ينشر Release، والمستودعات الموجودة تُعاد استخدامها بدل خطأ 422."
+  "notes": "HEROESGPT v43.0.1: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
 }
