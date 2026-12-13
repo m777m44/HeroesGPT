@@ -177,7 +177,7 @@ public final class AgentTools {
                 case "checkpoint_create": return checkpointCreate(c, args.optString("label", ""));
                 case "checkpoint_list": return checkpointList(c);
                 case "checkpoint_restore": return checkpointRestore(c, args.optString("id", ""));
-                case "search_files": return searchFiles(args.optString("query", args.optString("pattern", "")));
+                case "search_files": return searchFiles(c, args.optString("query", args.optString("pattern", "")));
                 default:
                     break;
             }
@@ -661,7 +661,7 @@ public final class AgentTools {
     }
 
     /** Literal, case-insensitive search across every chat project file, with line numbers. */
-    private static String searchFiles(String query) {
+    private static String searchFiles(Context c, String query) {
         String q = query == null ? "" : query.trim().toLowerCase(Locale.US);
         if (q.isEmpty()) return "Error: pass a query, e.g. search_files(query=\"onCreate\").";
         Map<String, String> files = chatFiles();
