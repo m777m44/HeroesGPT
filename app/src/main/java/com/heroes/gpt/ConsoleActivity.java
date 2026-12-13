@@ -251,6 +251,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         BuddyTheme.applyWindowBars(this);
         BuddyGuard.attachActivityUi(this);
         AgentTools.setProjectSource(projectSource);
+        AgentTools.setProjectSink(projectSink);
         if (auroraView != null) auroraView.setPaused(studioVisible);
         if (studioVisible && studioServer != null) {
             new Thread(() -> {
@@ -278,6 +279,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         messageActionsDialog = null;
         cancelActiveDeploys();
         AgentTools.clearProjectSource(projectSource);
+        AgentTools.clearProjectSink(projectSink);
         BuddyGuard.detachActivityUi(this);
         if (logoBreath != null) {
             logoBreath.cancel();
@@ -5168,6 +5170,34 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
         synchronized (out) {
             return new java.util.LinkedHashMap<>(out);
+        }
+    };
+
+    /** v44: the undo path of the vibe checkpoint loop — restore writes files back into this chat. */
+    private final AgentTools.ProjectSink projectSink = files -> {
+        final java.util.Map<String, String> incoming = files == null
+                ? new java.util.LinkedHashMap<>() : files;
+        Runnable apply = () -> {
+            try {
+                for (CodeArtifacts.Artifact a : collectAllArtifacts()) {
+                    if (a != null && a.fileName != null && incoming.containsKey(a.fileName)) {
+                        String content = incoming.get(a.fileName);
+                        if (content == null) continue;
+                        editedArtifacts.put(a.id, content);
+                        a.content = content;
+                        a.lines = CodeArtifacts.countLines(content);
+                        a.sizeBytes = content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                        workspaceContents.put(a.fileName, content);
+                    }
+                }
+                if (adapter != null) adapter.notifyDataSetChanged();
+                refreshProjectBar();
+            } catch (Throwable ignored) { }
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            apply.run();
+        } else {
+            ui.post(apply);
         }
     };
 

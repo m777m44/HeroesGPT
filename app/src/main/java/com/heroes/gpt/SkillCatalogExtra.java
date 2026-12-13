@@ -9829,7 +9829,12 @@ final class SkillCatalogExtra {
             "gx-eng-api-design|engineering|API design checklist: naming, versioning, errors and pagination done consistently. (تصميم الواجهات البرمجية)|api,rest,design,versioning,واجهات|",
             "gx-eng-testing-pyramid|engineering|Testing pyramid for shipped apps: unit, integration, UI — what ratio and what to test first. (هرم الاختبارات)|testing,unit tests,pyramid,qa,اختبارات|",
             "gx-eng-zero-crash|engineering|Zero-crash discipline: defensive parsing, main-thread rules and crash-free rate targets. (صفر انهيار)|crash,stability,defensive,robustness,استقرار|",
-            "gx-eng-refactor-safe|engineering|Safe refactoring protocol: characterization tests, small steps, always-green builds. (إعادة هيكلة آمنة)|refactoring,safety,tests,green build,هيكلة|"
+            "gx-eng-refactor-safe|engineering|Safe refactoring protocol: characterization tests, small steps, always-green builds. (إعادة هيكلة آمنة)|refactoring,safety,tests,green build,هيكلة|",
+            "vibe-checkpoint|core|Vibe checkpoints: save a snapshot of the project before edits and roll back in one step when a run fails, with checkpoint_create and checkpoint_restore. (نقاط أمان وتراجع)|checkpoint,undo,rollback,نقطة أمان,تراجع|",
+            "vibe-search-files|core|Search every project file for a word with search_files and get file names with line numbers, like grep. (بحث في ملفات المشروع)|search,find,grep,بحث,خطوط|",
+            "vibe-verify-loop|quality|Plan, build, verify and repair in a loop; never ship a failing result while a checkpoint can restore the last good state. (حلقة تحقق)|verify,loop,repair,تحقق,إصلاح|",
+            "vibe-self-heal-report|quality|On any failure, report what broke, why it happened and where (file and line), then fix and re-test automatically. (تشخيص وإصلاح ذاتي)|self healing,diagnose,error report,تشخيص,تقرير خطأ|",
+            "vibe-iterative-coding|core|Iterative vibe coding: small verified edits, a run after each change, and an undo point before every risky step. (برمجة تكرارية آمنة)|iterative,incremental,small edits,تدريجي,تكرار|"
     }; }
 
     /** Every generated row, in generation order. */

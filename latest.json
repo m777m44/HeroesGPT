@@ -1,27 +1,22 @@
 {
-  "versionCode": 44,
-  "versionName": "43.0.1",
-  "tag": "v43.0.1",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v43.0.1/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v43.0.1/HeroesGPT-v43.0.1.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v43.0.1.apk",
-  "sha256": "4fe65968b4bbf323e42a565e96b07706376fe230194b41fced782cc984b010e5",
+  "versionCode": 45,
+  "versionName": "44.0.0",
+  "tag": "v44.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v44.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v44.0.0/HeroesGPT-v44.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v44.0.0.apk",
+  "sha256": "pending-ci-sync",
   "added": [
-    "🐝 فريق هيروس: وضع فريق واحد موحّد — فهم الطلب ← خطة ← بناء ← مراجعة ← اختبار مع نسب تقدم لكل وكيل",
-    "🧠 فهم العم العربية: تحويل الكلام العامي إلى برومبت تقني مقسم لأقسام (الهدف/المتطلبات/الواجهة/المنطق/معايير القبول)",
-    "🖥 تيرمنال حي في المحادثة: صندوق مونو بأسلوب TERMINAL يعرض الملف أثناء كتابته ثم ينطوي تلقائيًا مع الاسم والحجم",
-    "🩺 الإصلاح الذاتي: تحليل كل خطأ (ماذا/لماذا/أين) وإصلاح الكود وإعادة الاختبار تلقائيًا حتى 3 جولات",
-    "🔧 حل جذري لخطأ Wandbox exit=126 (OCI runtime / crun): إعادة محاولة + مترجم بديل + تشخيص واضح، وchmod +x قبل كل تشغيل محلي",
-    "🧩 15 مهارة هندسية جديدة: Clean Architecture وMVVM وSOLID و3D UI وGlassmorphism و60fps وZero-Crash"
+    "🛡 نقاط أمان Vibe (Checkpoints): لقطة تلقائية لملفات المشروع قبل أي تعديل من فريق هيروس — مع إمكانية التراجع بخطوة واحدة",
+    "↩ تراجع تلقائي (Undo): إذا فشلت مراجعة الفريق بعد جولة الإصلاح الذاتي، يُسترجع المشروع لآخر حالة سليمة بدل تسليم نسخة معطوبة",
+    "🔍 أداة search_files: بحث حرفي في كل ملفات المشروع مع أرقام الأسطر (مثل grep) داخل المحادثة",
+    "🛠 أدوات checkpoint_create وcheckpoint_list وcheckpoint_restore كأدوات Function Calling كاملة لـHEROES AGENTS (الاسترجاع اليدوي يطلب موافقة)",
+    "✨ 5 مهارات Vibe جديدة: نقاط أمان، بحث الملفات، حلقة التحقق، تقرير الإصلاح الذاتي، والبرمجة التكرارية الآمنة"
   ],
   "changed": [
-    "حذف زر الفلتر من شريط الإدخال — الأدوات والوضعيات داخل لوحة الموديلات",
-    "الأوضاع الفريقية الأربعة السابقة دُمجت كلها في «فريق هيروس» (ترحيل تلقائي للإعدادات القديمة)"
+    "فريق هيروس أصبح يعمل بحلقة vibe كاملة: نقطة أمان ← بناء ← مراجعة ← إصلاح ذاتي عميق (ما الخطأ/لماذا/أين) ← إعادة اختبار ← تراجع عند الفشل"
   ],
   "fixed": [
-    "✅ البناء السريع (بدون Gradle) أصبح ينشر Release تلقائيًا — سابقًا كان يبني بنجاح ثم يقول «لم يُنشر APK بعد»",
-    "✅ إصلاح فشل الرفع HTTP 422 «Repository creation failed»: إن كان المستودع موجودًا على حسابك يُعاد استخدامه تلقائيًا بدل الفشل، والرسائل أصبحت واضحة",
-    "بعد نجاح البناء يُجلب رابط APK ويُعرض تلقائيًا بدون تدخل"
-  ],
-  "notes": "HEROESGPT v43.0.1: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
+    "✅ لا يُسلَّم مشروع فاشل أبدًا: فشل الفحص يطلق جولة إصلاح ثم تراجعًا تلقائيًا مع خطوات واضحة في المحادثة"
+  ]
 }

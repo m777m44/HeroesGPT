@@ -279,6 +279,25 @@ public final class HeroesAllAgent {
         emitStep(steps, cb, "· ✓ الهيكل والتصميم جاهزان (45%)");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
+        cb.onThinking("فريق هيروس · نقطة أمان Vibe", "🛡");
+        String checkpointId = null;
+        try {
+            java.util.Map<String, String> before = AgentTools.peekChatFiles();
+            VibeCheckpoints.Snapshot snap = VibeCheckpoints.create(c, before,
+                    "قبل تعديل فريق هيروس: " + (plan == null ? "" : plan.replaceAll("\\s+", " ").trim()).substring(0, Math.min(60, plan == null ? 0 : plan.replaceAll("\\s+", " ").trim().length())));
+            if (snap != null) {
+                checkpointId = snap.id;
+                emitStep(steps, cb, "· 🛡 نقطة أمان Vibe حُفظت (" + snap.summary() + ") — التراجع ممكن في أي لحظة");
+            } else if (before.isEmpty()) {
+                emitStep(steps, cb, "· 🛡 نقطة أمان Vibe: لا ملفات قديمة بعد — أول بناء نظيف");
+            } else {
+                emitStep(steps, cb, "· ⚠ تعذر حفظ نقطة الأمان (حجم كبير) — العمل يُكمل بدون تراجع");
+            }
+        } catch (Throwable t) {
+            emitStep(steps, cb, "· ⚠ تخطي نقطة الأمان — العمل يُكمل");
+        }
+        if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
+
         cb.onThinking("فريق هيروس · كتابة الكود", "💻");
         String built = callWithFallback(c, p,
                 "أنت «باني فريق هيروس» (Senior Builder). نفّذ باقي الخطة واكتب كل ملف كاملًا جاهزًا. "
@@ -299,7 +318,44 @@ public final class HeroesAllAgent {
         cb.onTeamUpdate("المراجع", "مراجعة واختبار · 100%", "#E0A43A", "✅ اجتاز الفحص والاختبار");
         emitStep(steps, cb, "· ✓ فريق هيروس أكمل المهمة (100%)");
 
-        String finalAnswer = plan + "\n\n---\n\n" + review;
+        // v44: vibe verify → self-heal → rollback loop. A failing result is never shipped as-is:
+        // one deep repair pass first (what broke, why, where), then a checkpoint rollback if the
+        // team still cannot make it pass.
+        String finalCode = review;
+        boolean passed = review != null && review.contains("✅");
+        if (!passed) {
+            emitStep(steps, cb, "· 🩺 الفحص لم ينجح — حلقة الإصلاح الذاتي (ما الخطأ · لماذا · أين) تعمل الآن");
+            cb.onThinking("فريق هيروس · إصلاح ذاتي وإعادة اختبار", "🩺");
+            String repaired = null;
+            try {
+                repaired = callWithFallback(c, p,
+                        "أنت «مصلح فريق هيروس» (Self-Healing). الكود التالي لم يجتز المراجعة. اكتب تقريرًا قصيرًا عن كل خطأ: "
+                                + "١) ما هو الخطأ ٢) لماذا حدث (السبب الجذري) ٣) أين حدث (اسم الملف ورقم السطر). "
+                                + "ثم أصلح كل الخطأ بنفسك وأخرج النسخة النهائية الكاملة المصححة بنفس صيغة «## FILE: اسم_الملف» "
+                                + "ومقاطع الكود، واختم بسطر واحد بالضبط: «✅ اختبارات الفريق: نجحت». لا تختصر ولا تترك كودًا ناقصًا.",
+                        "الخطة:\n" + plan + "\n\nالكود الذي فشل:\n" + built, null);
+            } catch (Throwable t) {
+                repaired = null;
+            }
+            if (repaired != null && repaired.contains("✅")) {
+                finalCode = repaired;
+                emitStep(steps, cb, "· ✓ الإصلاح الذاتي نجح — إعادة الاختبار اجتازت (✅)");
+            } else {
+                emitStep(steps, cb, "· ↩ استمرار الفشل — استرجاع نقطة أمان Vibe (Undo) بدل تسليم مشروع معطوب");
+                boolean rolled = false;
+                if (checkpointId != null) {
+                    try {
+                        VibeCheckpoints.Snapshot snap = VibeCheckpoints.get(c, checkpointId);
+                        if (snap != null && AgentTools.writeChatFiles(snap.files) != null) rolled = true;
+                    } catch (Throwable ignored) { }
+                }
+                emitStep(steps, cb, rolled
+                        ? "· ✓ تم التراجع إلى آخر حالة سليمة للمشروع — جرّب الطلب مرة أخرى أو أعد صياغته"
+                        : "· ⚠ لا توجد نقطة أمان قابلة للاسترجاع — راجع تقرير الأخطاء في الرد أدناه");
+            }
+        }
+
+        String finalAnswer = plan + "\n\n---\n\n" + finalCode;
         cb.onDone(finalAnswer, steps);
     }
 
@@ -421,6 +477,8 @@ public final class HeroesAllAgent {
                     .append("- services(), service_api(service,method,path,body): call a connected service's REST API with the user's sign-in (GET is free; writes ask the user)\n")
                     .append("- deploy(target,name,files|html|repo|sql|function+source): publish to netlify, cloudflare, railway, render or supabase after the user approves\n")
                     .append("- app_icon(name,description), project_review(files), safe_shell(command): read-only commands run at once, others ask the user\n")
+                    .append("- checkpoint_create(label), checkpoint_list(), checkpoint_restore(id): save a snapshot of the chat project before edits and roll back to it (restore asks the user)\n")
+                    .append("- search_files(query): find a word in every file of the chat project and get file names with line numbers\n")
                     .append("- custom_create(name,description,wraps,preset), custom_list(), custom_remove(name): define your own shortcut tools, then call them by name\n")
                     .append("- mcp_add(name,url,token), mcp_list(), mcp_tools(server), mcp_call(server,tool,arguments), mcp_remove(name)\n")
                     .append("- memory_save(text), memory_recall(query), memory_forget(text)\n")

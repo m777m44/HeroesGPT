@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -61,6 +62,44 @@ public final class AgentTools {
         if (projectSource == src) projectSource = null;
     }
 
+    /**
+     * v44: lets the tools write files back into the open chat — the undo path of the vibe
+     * checkpoint loop. Implementations must hop to the main thread themselves.
+     */
+    public interface ProjectSink {
+        /** Replaces the content of the given chat files (path → content). */
+        void write(Map<String, String> files);
+    }
+
+    private static volatile ProjectSink projectSink;
+
+    public static void setProjectSink(ProjectSink sink) { projectSink = sink; }
+
+    public static void clearProjectSink(ProjectSink sink) {
+        if (projectSink == sink) projectSink = null;
+    }
+
+    /** Read-only peek at the chat files, for the checkpoint loop in {@link HeroesAllAgent}. */
+    public static Map<String, String> peekChatFiles() {
+        return chatFiles();
+    }
+
+    /**
+     * Writes files back into the open chat without an approval dialog: it only restores a previous
+     * state of the same chat, so it risks nothing on the device. Returns the restored paths, or
+     * null when no chat sink is open.
+     */
+    public static List<String> writeChatFiles(Map<String, String> files) {
+        ProjectSink sink = projectSink;
+        if (sink == null || files == null || files.isEmpty()) return null;
+        try {
+            sink.write(files);
+            return new ArrayList<>(files.keySet());
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     private static Map<String, String> chatFiles() {
         ProjectSource src = projectSource;
         try {
@@ -100,6 +139,7 @@ public final class AgentTools {
             case "custom_create": case "custom_list": case "custom_remove":
             case "mcp_add": case "mcp_list": case "mcp_tools": case "mcp_call": case "mcp_remove":
             case "memory_save": case "memory_recall": case "memory_forget": case "project_review":
+            case "checkpoint_create": case "checkpoint_list": case "checkpoint_restore": case "search_files":
                 return true;
             default:
                 return false;
@@ -134,6 +174,10 @@ public final class AgentTools {
                 case "memory_recall": return memoryRecall(c, args.optString("query", ""));
                 case "memory_forget": return memoryForget(c, args.optString("text", args.optString("id", "")));
                 case "project_review": return projectReview(args);
+                case "checkpoint_create": return checkpointCreate(c, args.optString("label", ""));
+                case "checkpoint_list": return checkpointList(c);
+                case "checkpoint_restore": return checkpointRestore(c, args.optString("id", ""));
+                case "search_files": return searchFiles(args.optString("query", args.optString("pattern", "")));
                 default:
                     break;
             }
@@ -566,6 +610,81 @@ public final class AgentTools {
         if (text.isEmpty()) return "Error: no files to review. Pass files (path → content) or write the project in the chat first.";
         ProjectLint.Report rep = ProjectLint.review(text, new HashSet<>(text.keySet()));
         return rep.summary();
+    }
+
+    // ------------------------------------------------------------------ vibe checkpoints & search
+
+    /** Saves a snapshot of the chat project before the team edits it. */
+    private static String checkpointCreate(Context c, String label) {
+        Map<String, String> files = chatFiles();
+        if (files.isEmpty()) return "Error: the chat has no project files to checkpoint yet. Write or generate the files first.";
+        VibeCheckpoints.Snapshot snap = VibeCheckpoints.create(c, files, label);
+        if (snap == null) return "Error: could not save the checkpoint (nothing storable or too large).";
+        log(c, "checkpoint_create", snap.summary(), true);
+        return "✓ Checkpoint saved: " + snap.summary()
+                + "\nRestore it later with checkpoint_restore(id) if an edit goes wrong.";
+    }
+
+    /** Lists the saved checkpoints, newest first. */
+    private static String checkpointList(Context c) {
+        List<VibeCheckpoints.Snapshot> snaps = VibeCheckpoints.list(c);
+        if (snaps.isEmpty()) return "No checkpoints saved yet. Call checkpoint_create(label) before editing the project.";
+        StringBuilder out = new StringBuilder("Saved checkpoints (newest first):\n");
+        for (VibeCheckpoints.Snapshot s : snaps) out.append("- ").append(s.summary()).append('\n');
+        return out.toString();
+    }
+
+    /** Rolls the chat project back to a saved snapshot; asks the user first, like every undo. */
+    private static String checkpointRestore(Context c, String id) {
+        VibeCheckpoints.Snapshot snap = VibeCheckpoints.get(c, id);
+        if (snap == null) {
+            List<VibeCheckpoints.Snapshot> snaps = VibeCheckpoints.list(c);
+            if (snaps.isEmpty()) return "Error: no checkpoints exist. Save one first with checkpoint_create(label).";
+            StringBuilder hint = new StringBuilder("Error: no checkpoint \"").append(clip(id, 60))
+                    .append("\". Available ids:\n");
+            for (VibeCheckpoints.Snapshot s : snaps) hint.append("- ").append(s.id).append(" · ").append(s.label).append('\n');
+            return hint.toString();
+        }
+        BuddyGuard.Decision d = BuddyGuard.requestApproval("استرجاع نقطة أمان Vibe",
+                "سيتم إرجاع ملفات المشروع في هذه المحادثة إلى الحالة المحفوظة:\n" + snap.summary(),
+                null, "checkpoint_restore");
+        if (!d.isApproved()) {
+            log(c, "checkpoint_restore", "refused " + snap.id, false);
+            return "Restore cancelled by the user.";
+        }
+        List<String> restored = writeChatFiles(snap.files);
+        if (restored == null) return "Error: no open chat to restore into. Open the project chat and try again.";
+        log(c, "checkpoint_restore", "restored " + snap.id, true);
+        return "✓ Rolled back " + restored.size() + " files to checkpoint " + snap.id + " ("
+                + snap.label + ").\nFenced restored paths:\n" + BuddyUntrusted.fenced("RESTORED_FILES",
+                android.text.TextUtils.join("\n", restored));
+    }
+
+    /** Literal, case-insensitive search across every chat project file, with line numbers. */
+    private static String searchFiles(String query) {
+        String q = query == null ? "" : query.trim().toLowerCase(Locale.US);
+        if (q.isEmpty()) return "Error: pass a query, e.g. search_files(query=\"onCreate\").";
+        Map<String, String> files = chatFiles();
+        if (files.isEmpty()) return "Error: the chat has no project files to search yet.";
+        StringBuilder out = new StringBuilder();
+        int hits = 0;
+        for (Map.Entry<String, String> e : files.entrySet()) {
+            String content = e.getValue() == null ? "" : e.getValue();
+            String[] lines = content.split("\n", -1);
+            List<String> matched = new ArrayList<>();
+            for (int i = 0; i < lines.length && matched.size() < 12; i++) {
+                if (lines[i].toLowerCase(Locale.US).contains(q)) matched.add((i + 1) + ": " + clip(lines[i], 160));
+            }
+            if (!matched.isEmpty()) {
+                hits += matched.size();
+                out.append(e.getKey()).append('\n');
+                for (String m : matched) out.append("  ").append(m).append('\n');
+                if (out.length() > MAX_RESULT) break;
+            }
+        }
+        log(c, "search_files", q, true);
+        if (hits == 0) return "No matches for \"" + clip(q, 60) + "\" in " + files.size() + " files.";
+        return hits + " match(es) for \"" + clip(q, 60) + "\":\n" + BuddyUntrusted.fenced("SEARCH_RESULTS", out.toString());
     }
 
     // ------------------------------------------------------------------ shared
