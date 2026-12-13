@@ -45,9 +45,9 @@ jobs:
         run: |
           set -e
           rm -rf out && mkdir -p out/gen out/classes out/dex
-          MAN="AndroidManifest.xml"
+          MAN="./AndroidManifest.xml"
           if [ ! -f "$MAN" ]; then
-            MAN="$(find . -name AndroidManifest.xml -not -path './.git/*' | head -1)"
+            MAN="$(find . -name AndroidManifest.xml -not -path './.git/*' -not -path './app/*' | head -1)"
           fi
           [ -n "$MAN" ] && [ -f "$MAN" ] || { echo "❌ مفيش AndroidManifest.xml"; exit 1; }
           ROOT="$(dirname "$MAN")"
