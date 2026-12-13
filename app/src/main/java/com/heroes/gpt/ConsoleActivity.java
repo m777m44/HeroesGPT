@@ -834,8 +834,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         webEnabled = "1".equals(Stores.setting(this, "web_enabled"));
         String savedTeam = Stores.setting(this, "team_mode");
         if (!savedTeam.isEmpty()) {
-            // v43 migration: the four separate modes collapsed into one Heroes Team.
-            teamMode = HeroesAllAgent.TEAM_SOLO.equals(savedTeam) ? HeroesAllAgent.TEAM_SOLO : HeroesAllAgent.TEAM_HEROES;
+            // v44.3: chat is a first-class section now; unknown old values default to auto.
+            if (HeroesAllAgent.TEAM_SOLO.equals(savedTeam) || HeroesAllAgent.TEAM_CHAT.equals(savedTeam)
+                    || HeroesAllAgent.TEAM_HEROES.equals(savedTeam)) {
+                teamMode = savedTeam;
+            } else {
+                teamMode = HeroesAllAgent.TEAM_HEROES;
+            }
         }
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         String greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -2381,13 +2386,17 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             r2lp.topMargin = dp(6);
             row2.setLayoutParams(r2lp);
             boolean teamOn = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
-            TextView btnTeam = makeToolTile("🤝 " + (teamOn ? HeroesAllAgent.teamLabel(teamMode) : "فريق تلقائي"),
+            String teamName = HeroesAllAgent.TEAM_CHAT.equals(teamMode) ? "💬 دردشة"
+                    : (teamOn ? "⚡ تلقائي 💬💻" : "⚡ تلقائي");
+            TextView btnTeam = makeToolTile("🤝 " + teamName,
                     teamOn ? BuddyTheme.withAlpha(acc, 45) : s2,
                     teamOn ? acc : br, teamOn ? acc : txt, r, st);
             btnTeam.setOnClickListener(v -> {
                 cycleTeamMode();
                 boolean on = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
-                btnTeam.setText("🤝 " + (on ? HeroesAllAgent.teamLabel(teamMode) : "فريق تلقائي"));
+                String after = HeroesAllAgent.TEAM_CHAT.equals(teamMode) ? "💬 دردشة"
+                        : (on ? "⚡ تلقائي 💬💻" : "⚡ تلقائي");
+                btnTeam.setText("🤝 " + after);
                 btnTeam.setTextColor(on ? acc : txt);
                 btnTeam.setBackground(BuddyTheme.round(
                         on ? BuddyTheme.withAlpha(acc, 45) : s2,
@@ -2895,13 +2904,21 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void cycleTeamMode() {
-        // v43: all separate team modes are consolidated into one "فريق هيروس" (Heroes Team).
-        teamMode = HeroesAllAgent.TEAM_SOLO.equals(teamMode) ? HeroesAllAgent.TEAM_HEROES : HeroesAllAgent.TEAM_SOLO;
+        // v44.3: three sections in one toggle — auto (chat instant + code deep), chat only, solo.
+        if (HeroesAllAgent.TEAM_HEROES.equals(teamMode)) {
+            teamMode = HeroesAllAgent.TEAM_CHAT;
+        } else if (HeroesAllAgent.TEAM_CHAT.equals(teamMode)) {
+            teamMode = HeroesAllAgent.TEAM_SOLO;
+        } else {
+            teamMode = HeroesAllAgent.TEAM_HEROES;
+        }
         Stores.setSetting(this, "team_mode", teamMode);
         updateTeamChipLabel();
         Toast.makeText(this, HeroesAllAgent.TEAM_HEROES.equals(teamMode)
-                ? "🐝 فريق هيروس مفعّل — خلية متكاملة (بحث ← خطة ← بناء ← مراجعة ← اختبار)"
-                : "الوضع الفردي مفعّل", Toast.LENGTH_SHORT).show();
+                ? "⚡ تلقائي: 💬 دردشة فورية + 💻 برمجة عميقة بفريق هيروس"
+                : (HeroesAllAgent.TEAM_CHAT.equals(teamMode)
+                        ? "💬 قسم الدردشة فقط — رد فوري مبثوث"
+                        : "الوضع الفردي مفعّل"), Toast.LENGTH_SHORT).show();
     }
 
     private void updateTeamChipLabel() {

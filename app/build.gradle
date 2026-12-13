@@ -26,8 +26,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        versionCode 47
-        versionName "44.2.0"
+        versionCode 48
+        versionName "44.3.0"
     }
 
     buildTypes {
