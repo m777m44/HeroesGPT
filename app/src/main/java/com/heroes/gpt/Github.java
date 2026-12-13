@@ -86,8 +86,33 @@ public class Github {
         body.put("description", desc == null ? "" : desc);
         body.put("private", priv);
         body.put("auto_init", true);
-        JSONObject o = new JSONObject(send("POST", "/user/repos", token, body.toString(), 201));
-        return o.optString("full_name", "");
+        try {
+            JSONObject o = new JSONObject(send("POST", "/user/repos", token, body.toString(), 201));
+            return o.optString("full_name", "");
+        } catch (HttpException e) {
+            if (e.code == 422) {
+                // "Repository creation failed" almost always means the name already exists on
+                // this account (the API hides that in errors[], which friendly() drops).
+                // Probe the repo directly and reuse it instead of failing the whole build.
+                String login = validateToken(token);
+                if (login != null && !login.isEmpty() && repoExists(token, login + "/" + name)) {
+                    return login + "/" + name;
+                }
+                throw new HttpException(422, "تعذّر إنشاء المستودع \"" + name
+                        + "\" — الاسم غير صالح أو محجوز على حسابك. جرّب اسمًا مختلفًا (أحرف إنجليزية وأرقام وشرطات فقط).");
+            }
+            throw e;
+        }
+    }
+
+    /** True when GET /repos/{full} answers 200. */
+    public static boolean repoExists(String token, String fullName) {
+        try {
+            getRaw("/repos/" + fullName, token);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** GET that must answer with a JSON array (folder listings, repository lists, run lists). */
@@ -820,7 +845,17 @@ public class Github {
         // Only the server's own sentence is shown, never the raw response.
         if (t.trim().startsWith("{")) {
             try {
-                String m = new JSONObject(t).optString("message", "");
+                JSONObject o = new JSONObject(t);
+                String m = o.optString("message", "");
+                org.json.JSONArray errs = o.optJSONArray("errors");
+                if (errs != null) {
+                    StringBuilder extra = new StringBuilder();
+                    for (int i = 0; i < errs.length() && extra.length() < 160; i++) {
+                        String em = errs.optJSONObject(i) == null ? "" : errs.optJSONObject(i).optString("message", "");
+                        if (!em.isEmpty()) extra.append(extra.length() == 0 ? "" : " · ").append(em);
+                    }
+                    if (extra.length() > 0) m = (m.isEmpty() ? "" : m + " — ") + extra;
+                }
                 t = m;
             } catch (Exception ignored) {
                 t = "";

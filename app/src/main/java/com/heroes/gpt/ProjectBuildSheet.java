@@ -521,7 +521,10 @@ public final class ProjectBuildSheet {
                                 if ("completed".equals(rs.status)) {
                                     polling[0] = false;
                                     if ("success".equals(rs.conclusion)) {
-                                        ui.post(() -> statusTv.setText("✅ نجح البناء المرتبط بهذا التغيير. افحص Releases يدوياً؛ قد لا ينشر هذا المسار إصداراً."));
+                                        // v43: the build now publishes a Release itself — fetch it
+                                        // immediately instead of telling the user to look around.
+                                        ui.post(() -> statusTv.setText("✅ نجح البناء. جارٍ جلب APK المُنشر…"));
+                                        checkAndOfferApk(activity, ui, tok, targetRepo, statusTv, postBox, ok, acc, acc2, s2, border);
                                     } else {
                                         // v30: the build failed — read its log, repair, commit, watch again.
                                         ui.post(() -> {
