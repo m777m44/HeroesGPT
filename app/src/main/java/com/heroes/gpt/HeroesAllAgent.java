@@ -493,6 +493,8 @@ public final class HeroesAllAgent {
                     .append("- app_icon(name,description), project_review(files), safe_shell(command): read-only commands run at once, others ask the user\n")
                     .append("- checkpoint_create(label), checkpoint_list(), checkpoint_restore(id): save a snapshot of the chat project before edits and roll back to it (restore asks the user)\n")
                     .append("- search_files(query): find a word in every file of the chat project and get file names with line numbers\n")
+                    .append("- free_llm_apis(query): the bundled directory of LLM APIs with free tiers (provider, base URL, models, rate limits); always tell the user to check the provider's docs — quotas change\n")
+                    .append("- dev_hub(), dev_hub(domain): 40 curated developer-domain guides (learning paths + selected resources) from the bundled developers hub\n")
                     .append("- custom_create(name,description,wraps,preset), custom_list(), custom_remove(name): define your own shortcut tools, then call them by name\n")
                     .append("- mcp_add(name,url,token), mcp_list(), mcp_tools(server), mcp_call(server,tool,arguments), mcp_remove(name)\n")
                     .append("- memory_save(text), memory_recall(query), memory_forget(text)\n")

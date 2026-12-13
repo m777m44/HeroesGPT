@@ -9841,7 +9841,10 @@ final class SkillCatalogExtra {
             "heroes-debug-protocol|quality|On any fault run the /debug protocol: diagnose (expected vs actual), isolate before editing, report what/why/where, numbered plan, fix, full re-test, harden with one lesson. (بروتوكول تشخيص هيروس)|debug protocol,تشخيص,عزل,إصلاح جذري|",
             "heroes-ship-gate|quality|Before declaring done, run the /ship gate and rate every aspect (functional, structural, visual, security, performance, language); fix every needs-work item before delivery. (بوابة تسليم هيروس)|ship gate,بوابة التسليم,معايير القبول,جودة نهائية|",
             "heroes-prompt-engineering|core|Turn a raw idea into a professional prompt: الدور · الهدف · السياق · المتطلبات · الصيغة · القيود · النجاح — with acceptance criteria and explicit negative constraints. (هندسة البرومبت)|prompt engineering,هندسة البرومبت,فكرة خام,قالب|",
-            "heroes-auto-mode|core|Pick the operating mode automatically from the request size, complexity and risk: solo, council, swarm, audit, defend, debug, polish, ship, learn. (اختيار الوضع تلقائيًا)|mode,auto mode,وضع التشغيل,سولو,مجلس,سرب|"
+            "heroes-auto-mode|core|Pick the operating mode automatically from the request size, complexity and risk: solo, council, swarm, audit, defend, debug, polish, ship, learn. (اختيار الوضع تلقائيًا)|mode,auto mode,وضع التشغيل,سولو,مجلس,سرب|",
+            "free-llm-apis|tools|Find a free-tier LLM API for any integration: search the bundled directory of 18+ providers (Gemini, Groq, Cloudflare, NVIDIA, OpenRouter…) with base URLs, models and rate limits via the free_llm_apis tool. (واجهات ذكاء اصطناعي مجانية)|free api,free tier,llm api,gemini,groq,openrouter,api مجانية,ذكاء اصطناعي|",
+            "dev-hub-domains|core|Consult the bundled 40-domain developer hub for a learning path and curated resources in any field: frontend, backend, mobile, llm-engineering, devops and more, via the dev_hub tool. (مكتبة مجالات المطورين)|developer hub,learning path,resources,مسار تعلم,موارد,مجالات|",
+            "dev-sandbox-tools|build|Run bundled Python tools in the Linux sandbox, like the usernames-maker, and adapt small utilities instead of rewriting them from scratch. (أدوات جاهزة في الصندوق)|sandbox tool,python tool,username generator,أداة جاهزة,أسماء مستخدمين|"
     }; }
 
     /** Every generated row, in generation order. */

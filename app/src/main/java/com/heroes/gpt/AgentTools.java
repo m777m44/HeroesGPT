@@ -140,6 +140,7 @@ public final class AgentTools {
             case "mcp_add": case "mcp_list": case "mcp_tools": case "mcp_call": case "mcp_remove":
             case "memory_save": case "memory_recall": case "memory_forget": case "project_review":
             case "checkpoint_create": case "checkpoint_list": case "checkpoint_restore": case "search_files":
+            case "free_llm_apis": case "dev_hub":
                 return true;
             default:
                 return false;
@@ -178,6 +179,10 @@ public final class AgentTools {
                 case "checkpoint_list": return checkpointList(c);
                 case "checkpoint_restore": return checkpointRestore(c, args.optString("id", ""));
                 case "search_files": return searchFiles(c, args.optString("query", args.optString("pattern", "")));
+                case "free_llm_apis": return FreeApis.searchApis(c, args.optString("query", args.optString("provider", "")));
+                case "dev_hub": return args.has("domain") && !args.optString("domain", "").trim().isEmpty()
+                        ? FreeApis.hubDomain(c, args.optString("domain"))
+                        : FreeApis.hubDomains(c);
                 default:
                     break;
             }
