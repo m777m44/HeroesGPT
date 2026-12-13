@@ -141,12 +141,22 @@ jobs:
           - **SHA-256:** \`${APK_SHA256}\`
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
-          ### What's New in HEROESGPT ${TAG}
-          - Google Workspace Automations: a dedicated skill category with multi-step Drive / Gmail / Calendar workflows, a tabbed Workspace dashboard, and sign-in error help (package + SHA-1). These are guidance and dashboards, not a guarantee that error 8 is fixed on every device.
-          - The skill catalogue now holds more than 10,000 entries (generated topic × variant playbooks plus curated workflows). They are text guidance for the agents, not 10,000 executable tools.
-          - Preview web projects from their HTML entry and serve their linked text files, styles and JavaScript modules at a local preview origin; ambiguous paths are not guessed.
-          - The phone preview is a WebView, not a native Android emulator. Native apps require an actual APK build, installation and device execution.
-          - Add account setup instructions and a direct Google help link. Google data authorization still uses the official Play services API; error 8 and Google Cloud setup are not verified fixed.
+          EOF
+          python3 - "$VERSION" >> "$NOTES_FILE" <<'PYNOTES'
+          import json, pathlib, sys
+          notes = json.loads(pathlib.Path('app/src/main/assets/release-notes.json').read_text(encoding='utf-8'))
+          if notes.get('versionName') != sys.argv[1]:
+              raise SystemExit('Embedded release notes version mismatch')
+          print("\n### What's new")
+          for key, title in [('added', 'Added'), ('changed', 'Changed'), ('fixed', 'Fixed')]:
+              items = notes.get(key, [])
+              if items:
+                  print(f'\n**{title}**')
+                  for item in items:
+                      print(f'- {item}')
+          PYNOTES
+          cat >> "$NOTES_FILE" <<EOF
+
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
           - [\`app-release.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk)
@@ -189,10 +199,12 @@ jobs:
           data["apkUrlNamed"] = f"https://github.com/{repo}/releases/download/{tag}/HeroesGPT-{tag}.apk"
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
-          data["notes"] = (
-              f"HEROESGPT v{ver}: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، "
-              "وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
-          )
+          notes = json.loads(pathlib.Path('app/src/main/assets/release-notes.json').read_text(encoding='utf-8'))
+          if notes.get('versionName') != ver:
+              raise SystemExit('Embedded release notes version mismatch')
+          for key in ('added', 'changed', 'fixed'):
+              data[key] = notes.get(key, [])
+          data['notes'] = ''
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
             git config user.name "github-actions[bot]"

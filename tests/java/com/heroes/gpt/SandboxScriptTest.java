@@ -71,6 +71,10 @@ public final class SandboxScriptTest {
         yes(advice.contains("Docker") && advice.contains("./launch_sandbox.sh") && advice.contains("/workspace"), "Docker and missing file diagnosed");
         yes(!SandboxDiagnostics.explain(127, "npm: command not found").contains("Docker"), "generic failure is not misdiagnosed");
         eq("", SandboxDiagnostics.explain(1, log));
+        String permission = SandboxDiagnostics.explain(126, "./run.sh: Permission denied");
+        yes(permission.contains("صلاحيات") && permission.contains("noexec") && permission.contains("لم يُعَد"), "126 explains permission uncertainty without retries");
+        String cloud = SandboxDiagnostics.explain(126, "OCI runtime error: crun");
+        yes(cloud.contains("محتمل") && !cloud.contains("أُعيدت المحاولة"), "cloud failure is not reported as repaired");
     }
 
     private static void resolvConf() {

@@ -222,24 +222,26 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void showVersionNotesOnce() {
         String current = Updater.currentVersionName(this);
         String seen = Stores.setting(this, "last_version_seen");
-        Stores.setSetting(this, "last_version_seen", current);
-        if (seen.isEmpty() || seen.equals(current)) return;
+        if (seen.isEmpty()) {
+            // First install: establish a baseline rather than claiming an update occurred.
+            Stores.setSetting(this, "last_version_seen", current);
+            return;
+        }
+        if (seen.equals(current)) return;
+        if (Updater.compareVersionNames(current, seen) <= 0) {
+            Stores.setSetting(this, "last_version_seen", current);
+            return;
+        }
+        String notes = InstalledReleaseNotes.forVersion(this, current);
+        if (notes.isEmpty()) {
+            // Do not display notes for a different version; allow another attempt later.
+            return;
+        }
         ThemeWrapper.dialog(this)
-                .setTitle(AppLocale.t(this,
-                        "Updated to HEROESGPT v" + current,
-                        "تم التحديث إلى HEROESGPT v" + current))
-                .setMessage(AppLocale.t(this,
-                        "• Network: when the phone's DNS cannot find a server, the app now asks Cloudflare (1.1.1.1) and Google (8.8.8.8) and connects by address, with the certificate still checked.\n"
-                                + "• A provider that times out or cannot be found is retried 3 times (after 1 s, 2 s, 4 s) before the next one, then set aside for the session. If every provider fails on the network, the whole round is repeated up to 3 times instead of ending the build.\n"
-                                + "• Offline: a task now waits for the connection and continues by itself when it is back. The notification keeps its Stop button.\n"
-                                + "• Google Drive, Gmail and Google Calendar: one \"Sign in with Google\" button that opens the phone's account list. The Client ID and Client secret fields are gone.\n"
-                                + "• If a task ended because the phone stayed offline, you get a notice when the connection returns.",
-                        "• الشبكة: عندما لا يجد DNS الهاتف الخادم، يسأل التطبيق الآن Cloudflare (1.1.1.1) و Google (8.8.8.8) ويتصل بالعنوان مباشرة مع بقاء فحص الشهادة.\n"
-                                + "• المزوّد الذي تنتهي مهلته أو لا يُعثر عليه يُعاد 3 مرات (بعد 1 ث، 2 ث، 4 ث) قبل الانتقال للتالي، ثم يُستبعد لبقية الجلسة. وإن فشلت كل المزوّدات بسبب الشبكة تُعاد الجولة كلها حتى 3 مرات بدل إنهاء البناء.\n"
-                                + "• بدون إنترنت: تنتظر المهمة عودة الاتصال وتكمل تلقائيًا. زر «إغلاق» باقٍ في الإشعار.\n"
-                                + "• Google Drive و Gmail و Google Calendar: زر واحد «تسجيل الدخول عبر Google» يفتح قائمة حسابات الهاتف. حُذف حقلا Client ID و Client secret.\n"
-                                + "• إن انتهت مهمة لأن الهاتف بقي بلا إنترنت، يصلك إشعار عند عودة الاتصال."))
-                .setPositiveButton(AppLocale.t(this, "Let's go ✦", "انطلق ✦"), null)
+                .setTitle(AppLocale.t(this, "What's new · v" + current, "الجديد في الإصدار · v" + current))
+                .setMessage(notes)
+                .setPositiveButton(AppLocale.t(this, "Close", "إغلاق"), null)
+                .setOnDismissListener(d -> Stores.setSetting(this, "last_version_seen", current))
                 .show();
     }
 

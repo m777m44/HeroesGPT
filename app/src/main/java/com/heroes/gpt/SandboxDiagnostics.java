@@ -31,25 +31,16 @@ final class SandboxDiagnostics {
         return result.toString();
     }
 
-    /**
-     * exit=126: the file could not be executed. Two distinct root causes:
-     *  - a Wandbox/cloud container failure (OCI runtime / crun: clone) — server-side, transient;
-     *  - a missing executable bit or interpreter permission locally — fixed by chmod +x.
-     */
+    /** exit=126 has several causes; report evidence without claiming an automatic fix. */
     static String explain126(String output) {
-        String text = output == null ? "" : output;
-        String lower = text.toLowerCase(Locale.ROOT);
-        StringBuilder result = new StringBuilder("exit=126: تعذّر تنفيذ الملف.");
-        if (lower.contains("oci runtime") || lower.contains("crun") || lower.contains("clone:")
-                || lower.contains("resource temporarily unavailable")) {
-            result.append(" السبب الجذري: فشل حاوية التنفيذ على السيرفر السحابي نفسه (OCI runtime / crun: clone — Resource temporarily unavailable) — السيرفر مثقل أو وصل لحد العمليات، وليس خطأ في كودك. أُعيدت المحاولة تلقائيًا بمترجم بديل؛ إن تكرر فانتظر قليلًا أو شغّل محليًا.");
-            return result.toString();
-        }
-        if (lower.contains("permission denied") || lower.contains("not executable")) {
-            result.append(" السبب الجذري: الملف فقد صلاحية التنفيذ (chmod +x) أو المفسّر غير مسموح له. الفريق يضبط الصلاحيات تلقائيًا قبل كل تشغيل؛ إن تكرر فشغّل الملف عبر المحاكي المحلي.");
-            return result.toString();
-        }
-        result.append(" تحقق من سطر الشيبانغ (#!/…) وصلاحيات التنفيذ؛ الفريق يطبّق chmod 755 تلقائيًا قبل كل تشغيل.");
+        String lower = (output == null ? "" : output).toLowerCase(Locale.ROOT);
+        StringBuilder result = new StringBuilder("exit=126: تعذّر تنفيذ الأمر.");
+        if (lower.contains("oci runtime") || lower.contains("crun"))
+            result.append(" يشير السجل إلى فشل محتمل في حاوية المزود؛ تحقق من سجل الخدمة قبل إعادة المحاولة.");
+        else if (lower.contains("permission denied") || lower.contains("not executable"))
+            result.append(" تحقق من صلاحيات الملف والمفسّر ونظام الملفات. قد يكون القرص محمّلاً بخيار noexec؛ لا يكفي chmod دائماً.");
+        else result.append(" تحقق من صلاحيات التنفيذ، وسطر المفسّر، ومعمارية الملف ونظام الملفات.");
+        result.append(" لم يُعَد تشغيل الأمر تلقائياً لتجنب تكرار آثاره.");
         return result.toString();
     }
 }

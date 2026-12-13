@@ -221,8 +221,8 @@ final class TitanTools {
         File base = TitanStore.workspace(project);
         File target = TitanStore.safeFile(project, rel);
         if (!target.isFile()) throw new Exception("File not found: " + rel);
-        String text = new String(readFileBytes(target, (int) Math.min(target.length(), 4_000_000L)),
-                StandardCharsets.UTF_8);
+        if (target.length() > 4_000_000L) throw new Exception("File is too large to edit safely");
+        String text = new String(readFileBytes(target, (int) target.length()), StandardCharsets.UTF_8);
         int idx = text.indexOf(oldStr);
         if (idx < 0) throw new Exception("Exact target snippet not found in " + rel);
         boolean all = args.optBoolean("all", false);
