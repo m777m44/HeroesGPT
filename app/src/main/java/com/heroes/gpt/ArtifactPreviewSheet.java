@@ -191,6 +191,7 @@ public final class ArtifactPreviewSheet {
         root.addView(consoleStrip, clp);
 
         final Runnable[] renderRef = {null};
+        final Runnable[] rebuildRef = {null};
         Runnable rebuildTabs = () -> {
             tabRow.removeAllViews();
             if (hasPreview) {
@@ -270,11 +271,12 @@ public final class ArtifactPreviewSheet {
                         consoleStrip.setTextColor(rr.ok ? ok : danger);
                         consoleStrip.setText((rr.ok ? "✅ " : "❌ ") + rr.engine + " · " + rr.elapsedMs + "ms · exit=" + rr.exitCode
                                 + "\n" + SandboxRunUi.lastLines(rr.combinedOutput(), 7));
-                        if (!rr.ok) startSelfHeal(activity, artifact, currentText, consoleStrip, editorRef, ok, acc, danger, rebuildTabs);
+                        if (!rr.ok) startSelfHeal(activity, artifact, currentText, consoleStrip, editorRef, ok, acc, danger, rebuildRef);
                     });
                 }));
             }
         };
+        rebuildRef[0] = rebuildTabs;
 
         renderRef[0] = () -> {
             destroyWeb(webRef);
@@ -530,7 +532,7 @@ public final class ArtifactPreviewSheet {
     private static void startSelfHeal(final Activity activity, final CodeArtifacts.Artifact artifact,
                                       final String[] currentText, final TextView consoleStrip,
                                       final EditText[] editorRef, final int ok, final int acc,
-                                      final int danger, final Runnable rebuildTabs) {
+                                      final int danger, final Runnable[] rebuildRef) {
         final String code = currentText[0];
         consoleStrip.setTextColor(acc);
         consoleStrip.setText("🩺 فريق هيروس يحلل الخطأ ويصلحه تلقائيًا…");
@@ -549,7 +551,7 @@ public final class ArtifactPreviewSheet {
                                 if (editorRef[0] != null) editorRef[0].setText(fixedCode);
                                 consoleStrip.setTextColor(ok);
                                 consoleStrip.setText("🩺 " + report);
-                                if (rebuildTabs != null) rebuildTabs.run();
+                                if (rebuildRef != null && rebuildRef[0] != null) rebuildRef[0].run();
                             } else {
                                 consoleStrip.setTextColor(danger);
                                 consoleStrip.setMaxLines(12);
