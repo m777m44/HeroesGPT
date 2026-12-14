@@ -1,19 +1,23 @@
 {
-  "versionCode": 48,
-  "versionName": "44.3.0",
-  "tag": "v44.3.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v44.3.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v44.3.0/HeroesGPT-v44.3.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v44.3.0.apk",
-  "sha256": "991cb51e605cebf64fd7a8658b9287489f0e27ebacf40a4a22de0037fa667e46",
+  "versionCode": 49,
+  "versionName": "45.0.0",
+  "tag": "v45.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v45.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v45.0.0/HeroesGPT-v45.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v45.0.0.apk",
+  "sha256": "pending-ci-sync",
   "added": [
-    "⚡ قسم الدردشة الجديد: تحية أو سؤال يُجاب فورًا في نداء واحد مبثوث مباشرة — بلا انتظار فريق ولا أدوات (كان يمر سابقًا على 5 مراحل كاملة)",
-    "💻 قسم البرمجة: فريق هيروس الكامل بالعقيدة، لكن أسرع ~40% بعد دمج 5 مراحل في 3 نداءات (الفهم+الخطة في واحد · الهيكل+البناء في واحد · المراجعة)",
-    "🧭 زر الأوضاع صار قسمين واضحين مع تلقائي ذكي: ⚡ تلقائي 💬💻 (يصنّف رسالتك ويوجهها للقسم الأنسب) ← 💬 دردشة ← ⚙️ فردي",
-    "🛡 نقاط الأمان والتراجع والإصلاح الذاتي كلها محفوظة في قسم البرمجة كما هي"
+    "🐋 دمج DSH كامل (DeepSeek Harness) من مستودعات ccch1mneyyy الخمسة: محرك محلي + وصول عن بُعد + سوق إضافات + طرفية + سطر حالة",
+    "🐧 dsh_engine: جلسات DSH محليًا داخل صندوق لينكس (PRoot) مع جسر dsh-go وإصلاح ذاتي تلقائي للأخطاء exit=126/127",
+    "🔗 dsh_remote_pair / dsh_remote_call: اقتران مشفّر مع حاسوبك (ds-harness-remote) وتفويض مهام DSH/CodeX/Claude Code عبر RPC آمن ببصمة هوية",
+    "🛒 سوق الإضافات: كتالوج dsh-go-market (122 إضافة) بأوفلاين + تحديث مباشر وتحقق سياسة (الإصدارات المحظورة تُرفض) وتثبيت بضغطة",
+    "🐳 طرفية DSH: رأس الحوت البكسلي، عدّاد TPS حي، أفكار متدفقة، وزر تراجع (Esc×2) من dsh-TUI",
+    "⚡ سطر الحالة الحي (working-activity): الأداة الحالية · الوقت المنقضي · tok/s · آخر فكرة — أسفل الدردشة مباشرة",
+    "🔐 تخزين مشفّر (EncryptedSharedPreferences) لكل رموز الاقتران والأجهزة",
+    "🛡 خدمة أمامية تجعل جلسة DSH حية في الخلفية بلا قتل"
   ],
   "changed": [
-    "التوجيه التلقائي: أي رسالة قصيرة بلا نية برمجة تُجاب في قسم الدردشة الفوري؛ أفعال البناء (ابنِ/اصنع/تطبيق…) تفتح قسم البرمجة تلقائيًا"
+    "زر أدوات لوحة السريع يضيف «🐳 طرفية DSH» و«🛒 سوق الإضافات»؛ فريق هيروس يعرف أدوات DSH السبع الجديدة و8 مهارات دمج جديدة"
   ],
   "fixed": [
     "✅ لا يُسلَّم مشروع فاشل أبدًا: فشل الفحص يطلق جولة إصلاح ثم تراجعًا تلقائيًا مع خطوات واضحة في المحادثة"
