@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v52.1.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v52.1.0/HeroesGPT-v52.1.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v52.1.0.apk",
-  "sha256": "pending-ci-sync",
+  "sha256": "e6867a5fab211c8b6fc188335304e5c2dfb41f70afdad57a0c0d420b0b68be6d",
   "added": [
     "📊 لوحة تقدم حية كاملة (HEROES AGENTS): نسبة إنجاز كل مرحلة تتحرك مباشرة بتدرجات بنفسجية متحركة وميض وإشارة ✓ — مع نسبة إجمالية أعلى اللوحة",
     "🟢 شريط المرحلة النشطة يتسلق تلقائيًا ويُظهر جولات التقييم والتشغيل لحظة بلحظة"
@@ -18,5 +18,5 @@
     "🔍 حجم التحديث يُعرض الآن بدقة منزلتين (مثل 17.48 MB) ليظهر الحجم الحقيقي الفعلي لكل إصدار — الرقم حي ويُزامن من CI، ليس ثابتًا"
   ],
   "notes": "HEROESGPT v52.1.0: لوحة تقدم حية بنِسَب لكل مرحلة + تسريع البث + دقة الحجم منزلتين.",
-  "sizeBytes": 0
+  "sizeBytes": 18339435
 }
