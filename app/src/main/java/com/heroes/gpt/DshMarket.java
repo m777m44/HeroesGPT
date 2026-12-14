@@ -50,7 +50,11 @@ final class DshMarket {
         } catch (Exception ignored) {
         }
         if (!seenLive) {
-            for (JSONObject p : snapshot(c)) out.put(p);
+            JSONArray snap = snapshot(c);
+            for (int i = 0; i < snap.length(); i++) {
+                JSONObject p = snap.optJSONObject(i);
+                if (p != null) out.put(p);
+            }
         }
         return out;
     }
