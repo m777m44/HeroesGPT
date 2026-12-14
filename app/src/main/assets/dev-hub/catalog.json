@@ -2760,6 +2760,29 @@
         "system-design",
         "technical-writing"
       ]
+    },
+    {
+      "slug": "free-web-hosting",
+      "title": "Free PHP hosting (2026)",
+      "family": "Ship and operate",
+      "summary": "Compare the 10 free PHP/MySQL web hosts of 2026: storage, bandwidth, PHP and MySQL limits, SSL and signup requirements, with a pick-by-use-case guide.",
+      "prerequisites": [
+        "Basic PHP and FTP/file-manager familiarity.",
+        "A small project to deploy."
+      ],
+      "learn": [
+        "Compare providers on PHP version, MySQL limits and SSL before signing up.",
+        "Deploy a single index.php, verify PHP version, then remove phpinfo.",
+        "Connect MySQL with PDO prepared statements.",
+        "Back up the database regularly — free plans leave backups to you."
+      ],
+      "resources": [
+        "https://www.infinityfree.com/",
+        "https://byet.host/",
+        "https://aeonfree.com/",
+        "https://googiehost.com/",
+        "https://heliohost.org/"
+      ]
     }
   ]
 }

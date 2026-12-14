@@ -1,21 +1,25 @@
 {
-  "versionCode": 51,
-  "versionName": "45.2.0",
-  "tag": "v45.2.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v45.2.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v45.2.0/HeroesGPT-v45.2.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v45.2.0.apk",
+  "versionCode": 52,
+  "versionName": "50.0.0",
+  "tag": "v50.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v50.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v50.0.0/HeroesGPT-v50.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v50.0.0.apk",
   "sha256": "pending-ci-sync",
   "added": [
-    "🌐 دعم تشغيل خادم Titan (dark.ps) على سيرفر بعنوان IP عام أو نطاق أو عبر https — لا 403 بعد اليوم",
-    "⚙️ متغير البيئة DARKPS_WEBUI_HOSTS للسماح بنطاقات/عناوين مخصصة صراحة (مثال: DARKPS_WEBUI_HOSTS=example.com:8765)"
+    "📱 قدرات Buddy للهاتف مدمجة (مستوحاة من buddy-android): buddy_device لحالة الجهاز الحقيقية (بطارية/تخزين/ذاكرة)، buddy_phone لفتح التطبيقات والمنبّه والمؤقّت والحافظة — كل خطوة ببوابة موافقة",
+    "🔁 الروتينات: buddy_routine يحفظ خطوات مهمة ويعيد تشغيلها بثوانٍ — الخطوات مقيّدة بقائمة آمنة وخطوات الهاتف تعيد طلب الموافقة كل مرة",
+    "👤 حسابات الوكيل: agent_signup ينشئ حسابًا على سيرفر Titan/الوكيل (POST /api/auth/signup) — حسابان كحد أقصى لكل IP، كلمة المرور 8+ وتُحفظ مشفّرة AES-256 على جهازك فقط قبل أي اتصال",
+    "🛡️ سيرفر Titan: مسار /api/auth/signup مع حد 2 حساب لكل IP ومنع تكرار البريد — تسجيل الدخول إلزامي قبل أي استخدام (كما كان)",
+    "🌐 دليل استضافة PHP المجانية (10 مزوّدين 2026) كمجال جديد: dev_hub(domain=free-web-hosting)",
+    "🧩 12 مهارة Buddy جديدة في الكتالوج: أشكال الفرق، المتصفح الخلفي، قواعد الإشعارات، جسر الحاسوب، أدوات الهاتف كـMCP والمزيد"
   ],
   "changed": [
-    "حزمة Titan المدمجة (titan-bundle) أعيد بناؤها بالرقعتين — بلا أي تغيير على بقية 1222 ملفًا"
+    "حزمة Titan أعيد بناؤها بنظام الحسابات (auth.py + server.py) — 1222 ملفًا بلا أي فقدان",
+    "كتالوج المهارات يتضمن الآن فئة Buddy v50 كاملة"
   ],
   "fixed": [
-    "🔁 تكرار الإجابة مرتين في دردشة Titan: الإجابة النهائية لم تعد تظهر مزدوجة عندما يعيد النموذج صياغتها بعد التحويل لملاحظة",
-    "🚫 رفض الوصول 403 كاملًا عند فتح واجهة Titan من سيرفر IP عام/نطاق — فحص المضيف أصبح يقبل أي IP رقمي بنفس المنفذ وأصل https مع بقاء الحماية ضد النطاقات الغريبة"
+    "فحص شامل: بنية الحزمة مُتحقق منها ملفًا-ملفًا مقابل الإصدار السابق (صفر ملفات مفقودة أو زائدة)، ولا مفاتيح أو بيانات اختبار داخلها"
   ],
-  "notes": "HEROESGPT v45.2.0: إصلاحا Titan — منع تكرار الإجابة في محرك الدردشة، ودعم كامل للسيرفرات ذات IP العام/النطاقات عبر https. الحماية كما هي: كوكي HttpOnly SameSite=Strict وتسجيل دخول."
+  "notes": "HEROESGPT v50.0.0: قفزة كبرى — قدرات Buddy للتحكم في الهاتف بموافقات، روتينات قابلة لإعادة التشغيل، حسابات وكيل بحد 2/IP مع كلمة مرور إلزامية، ودليل استضافة مجانية. كل شيء بأدوات حقيقية وبوابات أمان."
 }

@@ -9878,8 +9878,25 @@ final class SkillCatalogExtra {
         for (String r : C25.ROWS) out.add(r);
         for (String r : C26.ROWS) out.add(r);
         for (String r : C27.ROWS) out.add(r);
+        for (String r : C28.ROWS) out.add(r);
         return out.toArray(new String[0]);
     }
+
+    /** v50 — Buddy phone-agent capabilities (inspired by buddy-android, Apache-2.0), agent accounts and the free-hosting guide. */
+    private static final class C28 { static final String[] ROWS = {
+        "buddy-phone-control|tools|Real phone actions with an approval dialog on every step: buddy_phone(action=open_app,set_alarm,set_timer,clipboard_read,clipboard_write) — nothing leaves the app without the user's OK. (التحكم في الهاتف)|phone control,open app,alarm,timer,clipboard,تحكم,هاتف,منبه,حافظة|",
+        "buddy-device|tools|Read real device status before heavy agent work: buddy_device() returns model, Android version, battery, free storage and free memory. (حالة الجهاز)|device status,battery,storage,memory,بطارية,تخزين,ذاكرة,الجهاز|",
+        "buddy-teams|tools|Team shapes the phone agent plays: leader + workers, pipeline, doer + checker — map them onto the Heroes team (Leader/Builder/Reviewer) and pick the shape per task. (أشكال فريق الوكلاء)|team shapes,leader,workers,pipeline,checker,فريق,قائد,خط إنتاج|",
+        "buddy-routines|tools|Save a task as a replayable routine: buddy_routine(action=save,name,steps) with whitelisted safe steps; run it later with buddy_routine(action=run,name) in seconds. (الروتينات)|routines,replay,steps,automation,روتين,خطوات,أتمتة|",
+        "buddy-background-browser|tools|Work inside web pages without taking over the screen: open a background browser tab, mark what needs the user (sign-in, captcha) and never type their passwords. (المتصفح الخلفي)|background browser,web automation,captcha,متصفح,خلفية,ويب|",
+        "buddy-approval-gates|tools|Approval gates before anything is sent, posted, bought or deleted: Approve, Deny or Change — the same gate powers buddy_phone and agent signups. (بوابات الموافقة)|approval,approve,deny,change,gate,موافقة,بوابة,إذن|",
+        "buddy-background-mode|tools|Let the agent work on a hidden virtual screen while the user keeps using the phone: set up wireless debugging once, watch progress live in the chat. (الوضع الخلفي)|background,virtual display,wireless debugging,خلفية,شاشة خفية,لاسلكي|",
+        "buddy-desktop-bridge|tools|Bring chats, cards and files to the user's computer browser straight from the phone over a private tunnel — no account, no server; SSH commands on the PC each ask first. (جسر الحاسوب)|desktop,tailscale,ssh,remote browser,حاسوب,نفق,عن بعد|",
+        "buddy-mcp-phone-tools|tools|The phone tools double as a local MCP server: external agent sessions (Claude Code, Codex, OpenCode) can call the same guarded phone actions over JSON-RPC. (أدوات الهاتف كـMCP)|mcp,phone tools,json-rpc,external agents,أدوات,خادم,هاتف|",
+        "buddy-notifications|tools|Act on notifications with rules: when a chosen app posts a matching notification, reply or run a step — with the user's OK, a countdown, or instantly. (قواعد الإشعارات)|notifications,rules,auto reply,إشعارات,قواعد,رد تلقائي|",
+        "agent-accounts|tools|Register the user on their agent/Titan server before connecting: agent_signup(host,email,password) calls POST /api/auth/signup — max 2 accounts per IP, password 8+ chars, stored encrypted on the device only. (حسابات الوكيل)|signup,account,register,password,per ip,حساب,تسجيل,كلمة مرور,عن IP|",
+        "free-web-hosting|web|The 10 free PHP web hosts of 2026 with storage, bandwidth, PHP/MySQL limits and signup requirements: dev_hub(domain=free-web-hosting) — specs are provider-published and change often, so verify before recommending. (استضافة مجانية)|hosting,php,mysql,free hosting,ssl,استضافة,مجانية,php hosting|"
+}; }
 
     /** v45 — DSH (DeepSeek Harness) integration playbooks: local engine, remote host, market. */
     private static final class C27 { static final String[] ROWS = {
