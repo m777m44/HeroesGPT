@@ -1,0 +1,733 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:copyLatestJson
+> Task :app:preBuild
+> Task :app:preDebugBuild
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:javaPreCompileDebug
+> Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+
+> Task :app:processDebugMainManifest
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/AndroidManifest.xml:56:9-41 Warning:
+	android:extractNativeLibs should not be specified in this source AndroidManifest.xml file. See https://d.android.com/guide/topics/manifest/application-element#extractNativeLibs for more information.
+The AGP Upgrade Assistant can remove the attribute from the AndroidManifest.xml file and update the build file accordingly. See https://d.android.com/studio/build/agp-upgrade-assistant for more information.
+
+> Task :app:processDebugManifest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:desugarDebugFileDependencies
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:processDebugManifestForPackage
+> Task :app:checkDebugDuplicateClasses
+> Task :app:compressDebugAssets
+> Task :app:mergeDebugStartupProfile
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugNativeLibs
+> Task :app:stripDebugDebugSymbols
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:processDebugResources
+> Task :app:mergeDebugJavaResource
+> Task :app:mergeExtDexDebug
+
+> Task :app:compileDebugJavaWithJavac
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1890: error: cannot find symbol
+        boolean returningToRun = busy && runMessages != null
+                                         ^
+  symbol:   variable runMessages
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1891: error: cannot find symbol
+                && runChatId != null && runChatId.equals(chat.id);
+                   ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1891: error: cannot find symbol
+                && runChatId != null && runChatId.equals(chat.id);
+                                        ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1897: error: cannot assign a value to final variable messages
+            messages = runMessages;
+            ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1897: error: cannot find symbol
+            messages = runMessages;
+                       ^
+  symbol:   variable runMessages
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1899: error: cannot find symbol
+            if (!busy) { runMessages = null; runChatId = null; }
+                         ^
+  symbol:   variable runMessages
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1899: error: cannot find symbol
+            if (!busy) { runMessages = null; runChatId = null; }
+                                             ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1900: error: cannot assign a value to final variable messages
+            messages = new ArrayList<>();
+            ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1939: error: cannot find symbol
+        return !busy || (runChatId != null && runChatId.equals(currentChatId));
+                         ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1939: error: cannot find symbol
+        return !busy || (runChatId != null && runChatId.equals(currentChatId));
+                                              ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1944: error: cannot find symbol
+        List<String[]> live = runMessages;
+                              ^
+  symbol:   variable runMessages
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1959: error: cannot find symbol
+        runChatId = currentChatId;
+        ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1960: error: cannot find symbol
+        runMessages = messages;
+        ^
+  symbol:   variable runMessages
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1961: error: cannot find symbol
+        LiveRuns.setActive(runChatId);
+                           ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1966: error: cannot find symbol
+        if (runMessages == null || runMessages != messages
+            ^
+  symbol:   variable runMessages
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1966: error: cannot find symbol
+        if (runMessages == null || runMessages != messages
+                                   ^
+  symbol:   variable runMessages
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1967: error: cannot find symbol
+                || runChatId == null || !runChatId.equals(currentChatId)) {
+                   ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1967: error: cannot find symbol
+                || runChatId == null || !runChatId.equals(currentChatId)) {
+                                         ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1968: error: cannot find symbol
+            runChatId = currentChatId;
+            ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1969: error: cannot find symbol
+            runMessages = messages;
+            ^
+  symbol:   variable runMessages
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1971: error: cannot find symbol
+        LiveRuns.setActive(runChatId);
+                           ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1976: error: cannot find symbol
+        if (runOnScreen()) planByPos.put(idx, plan); else runPlanBg.put(idx, plan);
+                                                          ^
+  symbol:   variable runPlanBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1981: error: cannot find symbol
+        runPlanBg.remove(idx);
+        ^
+  symbol:   variable runPlanBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1985: error: cannot find symbol
+        if (runOnScreen()) reasoningByPos.put(idx, value); else runReasonBg.put(idx, value);
+                                                                ^
+  symbol:   variable runReasonBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1989: error: cannot find symbol
+        if (runOnScreen()) evalByPos.put(idx, report); else runEvalBg.put(idx, report);
+                                                            ^
+  symbol:   variable runEvalBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1993: error: cannot find symbol
+        if (runOnScreen()) searchByPos.put(idx, results); else runSearchBg.put(idx, results);
+                                                               ^
+  symbol:   variable runSearchBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1997: error: cannot find symbol
+        if (runOnScreen()) deployByPos.put(idx, state); else runDeployBg.put(idx, state);
+                                                             ^
+  symbol:   variable runDeployBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2002: error: cannot find symbol
+        planByPos.putAll(runPlanBg);
+                         ^
+  symbol:   variable runPlanBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2003: error: cannot find symbol
+        reasoningByPos.putAll(runReasonBg);
+                              ^
+  symbol:   variable runReasonBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2004: error: cannot find symbol
+        evalByPos.putAll(runEvalBg);
+                         ^
+  symbol:   variable runEvalBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2005: error: cannot find symbol
+        searchByPos.putAll(runSearchBg);
+                           ^
+  symbol:   variable runSearchBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2006: error: cannot find symbol
+        deployByPos.putAll(runDeployBg);
+                           ^
+  symbol:   variable runDeployBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2010: error: cannot find symbol
+        if (busy || queuedSends.isEmpty()) return;
+                    ^
+  symbol:   variable queuedSends
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2011: error: cannot find symbol
+        QueuedSend next = queuedSends.poll();
+        ^
+  symbol:   class QueuedSend
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2011: error: cannot find symbol
+        QueuedSend next = queuedSends.poll();
+                          ^
+  symbol:   variable queuedSends
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2013: error: cannot find symbol
+        if (suppressedChatId != null && suppressedChatId.equals(next.chatId)) {
+            ^
+  symbol:   variable suppressedChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2013: error: cannot find symbol
+        if (suppressedChatId != null && suppressedChatId.equals(next.chatId)) {
+                                        ^
+  symbol:   variable suppressedChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2037: error: cannot find symbol
+        if (chatId != null && chatId.equals(suppressedChatId)) return;
+                                            ^
+  symbol:   variable suppressedChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2747: error: cannot find symbol
+        queuedSends.clear();
+        ^
+  symbol:   variable queuedSends
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2748: error: cannot find symbol
+        suppressedChatId = runChatId;
+        ^
+  symbol:   variable suppressedChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2748: error: cannot find symbol
+        suppressedChatId = runChatId;
+                           ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2749: error: cannot find symbol
+        runMessages = null;
+        ^
+  symbol:   variable runMessages
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2750: error: cannot find symbol
+        runChatId = null;
+        ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2753: error: cannot assign a value to final variable messages
+        messages = new ArrayList<>();
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2757: error: cannot find symbol
+        runReasonBg.clear();
+        ^
+  symbol:   variable runReasonBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2758: error: cannot find symbol
+        runPlanBg.clear();
+        ^
+  symbol:   variable runPlanBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2759: error: cannot find symbol
+        runEvalBg.clear();
+        ^
+  symbol:   variable runEvalBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2760: error: cannot find symbol
+        runSearchBg.clear();
+        ^
+  symbol:   variable runSearchBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2761: error: cannot find symbol
+        runDeployBg.clear();
+        ^
+  symbol:   variable runDeployBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2793: error: cannot find symbol
+        if (busy && runMessages != null) {
+                    ^
+  symbol:   variable runMessages
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2795: error: cannot find symbol
+            runPlanBg.putAll(planByPos);
+            ^
+  symbol:   variable runPlanBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2796: error: cannot find symbol
+            runReasonBg.putAll(reasoningByPos);
+            ^
+  symbol:   variable runReasonBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2797: error: cannot find symbol
+            runEvalBg.putAll(evalByPos);
+            ^
+  symbol:   variable runEvalBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2798: error: cannot find symbol
+            runSearchBg.putAll(searchByPos);
+            ^
+  symbol:   variable runSearchBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2799: error: cannot find symbol
+            runDeployBg.putAll(deployByPos);
+            ^
+  symbol:   variable runDeployBg
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2801: error: cannot find symbol
+        if (!busy) { runMessages = null; runChatId = null; }
+                     ^
+  symbol:   variable runMessages
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2801: error: cannot find symbol
+        if (!busy) { runMessages = null; runChatId = null; }
+                                         ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2802: error: cannot assign a value to final variable messages
+        messages = new ArrayList<>();
+        ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2839: error: cannot find symbol
+            queuedSends.add(new QueuedSend(currentChatId, text, atts));
+                                ^
+  symbol:   class QueuedSend
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2839: error: cannot find symbol
+            queuedSends.add(new QueuedSend(currentChatId, text, atts));
+            ^
+  symbol:   variable queuedSends
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2987: error: cannot find symbol
+        final String runId = runChatId;
+                             ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:3567: error: cannot find symbol
+        final String finChat = (!b && was) ? runChatId : null;
+                                             ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:3804: error: cannot find symbol
+        final String runId = runChatId;
+                             ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:3884: error: cannot find symbol
+        final String runId = runChatId;
+                             ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:5931: error: cannot find symbol
+        String convKey = (runChatId != null && !runChatId.trim().isEmpty())
+                          ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:5931: error: cannot find symbol
+        String convKey = (runChatId != null && !runChatId.trim().isEmpty())
+                                                ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:5932: error: cannot find symbol
+                ? runChatId : ("session_" + Math.max(0, liveTarget().size()));
+                  ^
+  symbol:   variable runChatId
+  location: class ConsoleActivity
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+67 errors
+
+> Task :app:compileDebugJavaWithJavac FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1797278242973.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/HeroesGPT/HeroesGPT/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugJavaWithJavac' (registered by plugin 'com.android.internal.application').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1890: error: cannot find symbol
+          boolean returningToRun = busy && runMessages != null
+                                           ^
+    symbol:   variable runMessages
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1891: error: cannot find symbol
+                  && runChatId != null && runChatId.equals(chat.id);
+                     ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1891: error: cannot find symbol
+                  && runChatId != null && runChatId.equals(chat.id);
+                                          ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1897: error: cannot assign a value to final variable messages
+              messages = runMessages;
+              ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1897: error: cannot find symbol
+              messages = runMessages;
+                         ^
+    symbol:   variable runMessages
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1899: error: cannot find symbol
+              if (!busy) { runMessages = null; runChatId = null; }
+                           ^
+    symbol:   variable runMessages
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1899: error: cannot find symbol
+              if (!busy) { runMessages = null; runChatId = null; }
+                                               ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1900: error: cannot assign a value to final variable messages
+              messages = new ArrayList<>();
+              ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1939: error: cannot find symbol
+          return !busy || (runChatId != null && runChatId.equals(currentChatId));
+                           ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1939: error: cannot find symbol
+          return !busy || (runChatId != null && runChatId.equals(currentChatId));
+                                                ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1944: error: cannot find symbol
+          List<String[]> live = runMessages;
+                                ^
+    symbol:   variable runMessages
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1959: error: cannot find symbol
+          runChatId = currentChatId;
+          ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1960: error: cannot find symbol
+          runMessages = messages;
+          ^
+    symbol:   variable runMessages
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1961: error: cannot find symbol
+          LiveRuns.setActive(runChatId);
+                             ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1966: error: cannot find symbol
+          if (runMessages == null || runMessages != messages
+              ^
+    symbol:   variable runMessages
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1966: error: cannot find symbol
+          if (runMessages == null || runMessages != messages
+                                     ^
+    symbol:   variable runMessages
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1967: error: cannot find symbol
+                  || runChatId == null || !runChatId.equals(currentChatId)) {
+                     ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1967: error: cannot find symbol
+                  || runChatId == null || !runChatId.equals(currentChatId)) {
+                                           ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1968: error: cannot find symbol
+              runChatId = currentChatId;
+              ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1969: error: cannot find symbol
+              runMessages = messages;
+              ^
+    symbol:   variable runMessages
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1971: error: cannot find symbol
+          LiveRuns.setActive(runChatId);
+                             ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1976: error: cannot find symbol
+          if (runOnScreen()) planByPos.put(idx, plan); else runPlanBg.put(idx, plan);
+                                                            ^
+    symbol:   variable runPlanBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1981: error: cannot find symbol
+          runPlanBg.remove(idx);
+          ^
+    symbol:   variable runPlanBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1985: error: cannot find symbol
+          if (runOnScreen()) reasoningByPos.put(idx, value); else runReasonBg.put(idx, value);
+                                                                  ^
+    symbol:   variable runReasonBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1989: error: cannot find symbol
+          if (runOnScreen()) evalByPos.put(idx, report); else runEvalBg.put(idx, report);
+                                                              ^
+    symbol:   variable runEvalBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1993: error: cannot find symbol
+          if (runOnScreen()) searchByPos.put(idx, results); else runSearchBg.put(idx, results);
+                                                                 ^
+    symbol:   variable runSearchBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:1997: error: cannot find symbol
+          if (runOnScreen()) deployByPos.put(idx, state); else runDeployBg.put(idx, state);
+                                                               ^
+    symbol:   variable runDeployBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2002: error: cannot find symbol
+          planByPos.putAll(runPlanBg);
+                           ^
+    symbol:   variable runPlanBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2003: error: cannot find symbol
+          reasoningByPos.putAll(runReasonBg);
+                                ^
+    symbol:   variable runReasonBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2004: error: cannot find symbol
+          evalByPos.putAll(runEvalBg);
+                           ^
+    symbol:   variable runEvalBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2005: error: cannot find symbol
+          searchByPos.putAll(runSearchBg);
+                             ^
+    symbol:   variable runSearchBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2006: error: cannot find symbol
+          deployByPos.putAll(runDeployBg);
+                             ^
+    symbol:   variable runDeployBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2010: error: cannot find symbol
+          if (busy || queuedSends.isEmpty()) return;
+                      ^
+    symbol:   variable queuedSends
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2011: error: cannot find symbol
+          QueuedSend next = queuedSends.poll();
+          ^
+    symbol:   class QueuedSend
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2011: error: cannot find symbol
+          QueuedSend next = queuedSends.poll();
+                            ^
+    symbol:   variable queuedSends
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2013: error: cannot find symbol
+          if (suppressedChatId != null && suppressedChatId.equals(next.chatId)) {
+              ^
+    symbol:   variable suppressedChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2013: error: cannot find symbol
+          if (suppressedChatId != null && suppressedChatId.equals(next.chatId)) {
+                                          ^
+    symbol:   variable suppressedChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2037: error: cannot find symbol
+          if (chatId != null && chatId.equals(suppressedChatId)) return;
+                                              ^
+    symbol:   variable suppressedChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2747: error: cannot find symbol
+          queuedSends.clear();
+          ^
+    symbol:   variable queuedSends
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2748: error: cannot find symbol
+          suppressedChatId = runChatId;
+          ^
+    symbol:   variable suppressedChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2748: error: cannot find symbol
+          suppressedChatId = runChatId;
+                             ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2749: error: cannot find symbol
+          runMessages = null;
+          ^
+    symbol:   variable runMessages
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2750: error: cannot find symbol
+          runChatId = null;
+          ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2753: error: cannot assign a value to final variable messages
+          messages = new ArrayList<>();
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2757: error: cannot find symbol
+          runReasonBg.clear();
+          ^
+    symbol:   variable runReasonBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2758: error: cannot find symbol
+          runPlanBg.clear();
+          ^
+    symbol:   variable runPlanBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2759: error: cannot find symbol
+          runEvalBg.clear();
+          ^
+    symbol:   variable runEvalBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2760: error: cannot find symbol
+          runSearchBg.clear();
+          ^
+    symbol:   variable runSearchBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2761: error: cannot find symbol
+          runDeployBg.clear();
+          ^
+    symbol:   variable runDeployBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2793: error: cannot find symbol
+          if (busy && runMessages != null) {
+                      ^
+    symbol:   variable runMessages
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2795: error: cannot find symbol
+              runPlanBg.putAll(planByPos);
+              ^
+    symbol:   variable runPlanBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2796: error: cannot find symbol
+              runReasonBg.putAll(reasoningByPos);
+              ^
+    symbol:   variable runReasonBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2797: error: cannot find symbol
+              runEvalBg.putAll(evalByPos);
+              ^
+    symbol:   variable runEvalBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2798: error: cannot find symbol
+              runSearchBg.putAll(searchByPos);
+              ^
+    symbol:   variable runSearchBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2799: error: cannot find symbol
+              runDeployBg.putAll(deployByPos);
+              ^
+    symbol:   variable runDeployBg
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2801: error: cannot find symbol
+          if (!busy) { runMessages = null; runChatId = null; }
+                       ^
+    symbol:   variable runMessages
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2801: error: cannot find symbol
+          if (!busy) { runMessages = null; runChatId = null; }
+                                           ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2802: error: cannot assign a value to final variable messages
+          messages = new ArrayList<>();
+          ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2839: error: cannot find symbol
+              queuedSends.add(new QueuedSend(currentChatId, text, atts));
+                                  ^
+    symbol:   class QueuedSend
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2839: error: cannot find symbol
+              queuedSends.add(new QueuedSend(currentChatId, text, atts));
+              ^
+    symbol:   variable queuedSends
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:2987: error: cannot find symbol
+          final String runId = runChatId;
+                               ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:3567: error: cannot find symbol
+          final String finChat = (!b && was) ? runChatId : null;
+                                               ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:3804: error: cannot find symbol
+          final String runId = runChatId;
+                               ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:3884: error: cannot find symbol
+          final String runId = runChatId;
+                               ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:5931: error: cannot find symbol
+          String convKey = (runChatId != null && !runChatId.trim().isEmpty())
+                            ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:5931: error: cannot find symbol
+          String convKey = (runChatId != null && !runChatId.trim().isEmpty())
+                                                  ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/ConsoleActivity.java:5932: error: cannot find symbol
+                  ? runChatId : ("session_" + Math.max(0, liveTarget().size()));
+                    ^
+    symbol:   variable runChatId
+    location: class ConsoleActivity
+  Note: Some input files use or override a deprecated API.
+  Note: Recompile with -Xlint:deprecation for details.
+  Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
+  Note: Recompile with -Xlint:unchecked for details.
+  67 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 38s
+31 actionable tasks: 31 executed
