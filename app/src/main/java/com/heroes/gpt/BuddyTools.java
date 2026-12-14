@@ -208,10 +208,13 @@ public final class BuddyTools {
                 JSONObject root = new JSONObject(p.getString("routines", "{}"));
                 if (root.length() == 0) return "لا روتينات محفوظة بعد. احفظ واحدًا بـ buddy_routine(action=save,name,steps).";
                 StringBuilder b = new StringBuilder("الروتينات المحفوظة:\n");
-                for (String name : root.keySet())
+                java.util.Iterator<String> it = root.keys();
+                while (it.hasNext()) {
+                    String name = it.next();
                     b.append("- ").append(name).append(" (")
                             .append(root.optJSONArray(name) == null ? 0 : root.optJSONArray(name).length())
                             .append(" خطوة)\n");
+                }
                 return b.toString().trim();
             }
             if ("remove".equals(action)) {
