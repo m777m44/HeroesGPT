@@ -5949,7 +5949,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         Toast.makeText(ConsoleActivity.this,
                                 "🚀 تم نشر APK بنجاح: " + state.apkName, Toast.LENGTH_LONG).show();
                     }
-                });
+                }));
         activeDeployHandles.put(msgPos, handle);
     }
 
