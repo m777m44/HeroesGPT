@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v45.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v45.0.0/HeroesGPT-v45.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v45.0.0.apk",
-  "sha256": "pending-ci-sync",
+  "sha256": "b0642e8c403dc15282d035c34c4e21276a78117698b1be0c628ef7668ee46d41",
   "added": [
     "🐋 دمج DSH كامل (DeepSeek Harness) من مستودعات ccch1mneyyy الخمسة: محرك محلي + وصول عن بُعد + سوق إضافات + طرفية + سطر حالة",
     "🐧 dsh_engine: جلسات DSH محليًا داخل صندوق لينكس (PRoot) مع جسر dsh-go وإصلاح ذاتي تلقائي للأخطاء exit=126/127",
@@ -22,5 +22,5 @@
   "fixed": [
     "✅ لا يُسلَّم مشروع فاشل أبدًا: فشل الفحص يطلق جولة إصلاح ثم تراجعًا تلقائيًا مع خطوات واضحة في المحادثة"
   ],
-  "notes": "HEROESGPT v44.3.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
+  "notes": "HEROESGPT v45.0.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
 }
