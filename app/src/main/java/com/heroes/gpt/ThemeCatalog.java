@@ -23,6 +23,10 @@ public final class ThemeCatalog {
 
     /** Rows: id | name | Arabic name | family | default mode | accent1 | accent2 | accent3 | optional dark background. */
     private static final String[] ROWS = {
+            "antigem_amber_dark|AntiGem Amber|عنبر AntiGem|AntiGem|dark|D97706|B45309|F59E0B|181816",
+            "antigem_amber_light|AntiGem Day|نهار AntiGem|AntiGem|light|D97706|B45309|F59E0B|",
+            "antigem_violet|AntiGem Violet|بنفسج AntiGem|AntiGem|dark|A78BFA|8B5CF6|C4B5FD|14102B",
+            "antigem_obsidian|AntiGem Obsidian|أوبسيديان AntiGem|AntiGem|dark|F59E0B|D97706|B45309|111111",
             "nature_emerald_forest|Emerald Forest|غابة زمردية|Nature|dark|10B981|34D399|A3E635|",
             "nature_morning_mist|Morning Mist|ضباب الصباح|Nature|dark|7DD3FC|A7F3D0|E0F2FE|",
             "nature_autumn_leaves|Autumn Leaves|أوراق الخريف|Nature|dark|EA580C|F59E0B|B45309|",
@@ -224,6 +228,7 @@ public final class ThemeCatalog {
     public static String familyTitle(String family, boolean arabic) {
         if (!arabic || family == null) return family == null ? "" : family;
         switch (family) {
+            case "AntiGem": return "أسلوب AntiGem";
             case "Nature": return "الطبيعة";
             case "Ocean": return "المحيط";
             case "Sunset": return "الغروب";

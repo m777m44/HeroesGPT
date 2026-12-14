@@ -274,7 +274,7 @@ final class TitanStore {
             File f = dbFile();
             if (!f.exists()) return new JSONObject();
             if (f.length() > 64L * 1024 * 1024) {
-                throw new java.io.IOException("Titan database is too large to open safely");
+                throw new java.io.IOException("HEROES database is too large to open safely");
             }
             byte[] data = new byte[(int) f.length()];
             try (FileInputStream in = new FileInputStream(f)) {
@@ -294,7 +294,7 @@ final class TitanStore {
     private static byte[] readWhole(File f) throws Exception {
         long length = f.length();
         if (length > 64L * 1024 * 1024) {
-            throw new java.io.IOException("Titan database is too large to open safely");
+            throw new java.io.IOException("HEROES database is too large to open safely");
         }
         return readBytes(f, length);
     }
@@ -534,7 +534,7 @@ final class TitanStore {
     static byte[] openPtb2Backup(byte[] blob, String passphrase) throws Exception {
         if (blob == null || blob.length < 48
                 || blob[0] != 'P' || blob[1] != 'T' || blob[2] != 'B' || blob[3] != '2') {
-            throw new Exception("Not a Titan PTB2 backup");
+            throw new Exception("Not a HEROES PTB2 backup");
         }
         byte[] aad = Arrays.copyOfRange(blob, 0, 20);
         byte[] salt = Arrays.copyOfRange(blob, 4, 20);

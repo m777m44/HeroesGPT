@@ -59,7 +59,7 @@ final class TitanVault {
                     android.system.Os.chmod(f.getAbsolutePath(), 0600);
                 } catch (Throwable ignored) { }
             }
-            if (master.length != 32) throw new IllegalStateException("Titan master key is damaged");
+            if (master.length != 32) throw new IllegalStateException("HEROES master key is damaged");
             dataKey = hmac(master, "data");
             macKey = hmac(master, "mac");
             return dataKey;
@@ -100,10 +100,10 @@ final class TitanVault {
     static byte[] openDatabase(Context c, byte[] blob) throws Exception {
         masterKey(c);
         if (blob == null || blob.length < MAGIC.length + 12 + 16) {
-            throw new IllegalArgumentException("Titan database is truncated");
+            throw new IllegalArgumentException("HEROES database is truncated");
         }
         for (int i = 0; i < MAGIC.length; i++) {
-            if (blob[i] != MAGIC[i]) throw new IllegalArgumentException("Unknown Titan database format");
+            if (blob[i] != MAGIC[i]) throw new IllegalArgumentException("Unknown HEROES database format");
         }
         byte[] nonce = Arrays.copyOfRange(blob, MAGIC.length, MAGIC.length + 12);
         byte[] encrypted = Arrays.copyOfRange(blob, MAGIC.length + 12, blob.length);

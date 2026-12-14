@@ -251,7 +251,7 @@ public final class BuddyTools {
         }
     }
 
-    /** v50 — agent accounts: POST /api/auth/signup on the user's Titan/agent server. */
+    /** v50 — agent accounts: POST /api/auth/signup on the user's HEROES/agent server. */
     public static String agentSignup(Context c, JSONObject args) {
         String host = args.optString("host", "").trim();
         String email = args.optString("email", "").trim().toLowerCase(Locale.US);

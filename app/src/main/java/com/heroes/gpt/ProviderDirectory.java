@@ -51,9 +51,9 @@ public final class ProviderDirectory {
                         + " وdeepseek-v4.1-flash-free وmimo-v2.6-flash-free وnemotron وmuse-spark عبر /responses)."
                         + " الاستخدام بلا مفتاح قد يواجه حد 429 FreeUsageLimitError؛ يمكن إضافة OPENCODE_API_KEY مجانًا.",
                 "https://opencode.ai/zen", NATIVE, true));
-        out.add(new Entry("Titan — Cloudflare Workers AI Playground",
+        out.add(new Entry("HEROES — Cloudflare Workers AI Playground",
                 "مدمج · WebSocket بلا مفتاح",
-                "محرّك Titan الأصلي المدمج من dark-ps/Titan عبر بث WebSocket مباشر إلى"
+                "محرّك HEROES الأصلي المدمج من dark-ps/Titan عبر بث WebSocket مباشر إلى"
                         + " playground.ai.cloudflare.com لنماذج glm-4.7-flash وglm-5.2"
                         + " ونماذج @cf/* مثل Llama 3.3 70B وQwen 2.5 Coder 32B وDeepSeek R1 Distill.",
                 "https://playground.ai.cloudflare.com", NATIVE, true));

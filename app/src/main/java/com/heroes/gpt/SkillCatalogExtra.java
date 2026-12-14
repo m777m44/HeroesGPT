@@ -9879,8 +9879,24 @@ final class SkillCatalogExtra {
         for (String r : C26.ROWS) out.add(r);
         for (String r : C27.ROWS) out.add(r);
         for (String r : C28.ROWS) out.add(r);
+        for (String r : C29.ROWS) out.add(r);
         return out.toArray(new String[0]);
     }
+
+    /** v51 — AntiGem capability playbooks (studied from github.com/antigem, GPL code not copied): agents, rootfs, termux, mini-apps, cloud sign-in. */
+    private static final class C29 { static final String[] ROWS = {
+        "antigem-agents|tools|Run coding agents the AntiGem way: one chat can host Antigravity, Claude Code, OpenCode, Codex or DeepSeek Harness — pick the agent per chat and switch without losing the thread. (وكلاء AntiGem)|antigem,antigravity,claude code,opencode,codex,وكلاء,أنتي جيم|",
+        "antigem-rootfs|tools|A prebuilt Linux rootfs (rootfs-v2) ships clang, python, node and git preinstalled in the phone's Linux environment — build real projects with no setup, self-healing chmod/apt on failure. (الجذر الجاهز)|rootfs,bootstrap,clang,python,node,git,جذر,لينكس|",
+        "antigem-termux|tools|Full Termux terminal access as a shared environment: the agent installs packages, runs builds and serves previews from the same shell the user keeps. (تيرمنكس الكامل)|termux,terminal,packages,shell,تيرمنكس,طرفية|",
+        "antigem-mini-apps|tools|Mini apps run inside the chat: small HTML/JS tools with a documented SDK (miniapp-sdk) the agent can build and the user can install in one tap. (التطبيقات المصغرة)|mini apps,widget,sdk,html,تطبيقات مصغرة,أدوات|",
+        "antigem-plugins|tools|The plugin system adds browser MCP and skills at runtime: official plugins live in a catalog, community ones ask before install and are reviewed before running. (الإضافات)|plugins,mcp,browser,extension,إضافات,متصفح|",
+        "antigem-cloud-signin|tools|Official Google sign-in, AntiGem style: the browser opens Google's own accounts.google.com OAuth page with consent, the app never sees the password, and the signed-in account is shown with plan usage and sign-out. (دخول جوجل الرسمي)|google,sign in,oauth,accounts.google.com,consent,دخول,جوجل,رسمي|",
+        "antigem-model-usage|tools|The model picker shows 5-hour and weekly plan usage next to each model, so the user always knows what a plan has left before switching. (استهلاك الخطة)|model picker,usage,quota,plan,استهلاك,حصة,نموذج|",
+        "antigem-pc-bridge|tools|AntiGem for PC mirrors the chat on a computer as a VS Code extension or a browser page, and the phone's agent can drive both — connect over the shared pairing code. (جسر الحاسوب)|pc,vscode,extension,pairing,حاسوب,اقتران|",
+        "antigem-pets|tools|The pets store: companions the user collects that react to build results — a light gamification layer the agent can mention when a build succeeds. (متجر الحيوانات)|pets,store,gamification,حيوانات,متجر|",
+        "antigem-languages|tools|The app ships a full i18n language repo (20+ languages): the agent answers in the user's language and new translations land as data, not code. (اللغات)|i18n,languages,translation,لغات,ترجمة|",
+        "freemodels-catalog|tools|Free no-key model endpoints ready to connect: Pollinations (default, no key), LLM7.io (no key), OpenCode Zen free models, plus freemodel.in, Groq, Cerebras, ModelScope, SiliconFlow and Z AI free tiers from the Providers screen presets. (الموديلات المجانية)|free models,no key,1m tokens,freemodel,llm7,موديلات مجانية,بلا مفتاح|"
+}; }
 
     /** v50 — Buddy phone-agent capabilities (inspired by buddy-android, Apache-2.0), agent accounts and the free-hosting guide. */
     private static final class C28 { static final String[] ROWS = {
@@ -9894,7 +9910,7 @@ final class SkillCatalogExtra {
         "buddy-desktop-bridge|tools|Bring chats, cards and files to the user's computer browser straight from the phone over a private tunnel — no account, no server; SSH commands on the PC each ask first. (جسر الحاسوب)|desktop,tailscale,ssh,remote browser,حاسوب,نفق,عن بعد|",
         "buddy-mcp-phone-tools|tools|The phone tools double as a local MCP server: external agent sessions (Claude Code, Codex, OpenCode) can call the same guarded phone actions over JSON-RPC. (أدوات الهاتف كـMCP)|mcp,phone tools,json-rpc,external agents,أدوات,خادم,هاتف|",
         "buddy-notifications|tools|Act on notifications with rules: when a chosen app posts a matching notification, reply or run a step — with the user's OK, a countdown, or instantly. (قواعد الإشعارات)|notifications,rules,auto reply,إشعارات,قواعد,رد تلقائي|",
-        "agent-accounts|tools|Register the user on their agent/Titan server before connecting: agent_signup(host,email,password) calls POST /api/auth/signup — max 2 accounts per IP, password 8+ chars, stored encrypted on the device only. (حسابات الوكيل)|signup,account,register,password,per ip,حساب,تسجيل,كلمة مرور,عن IP|",
+        "agent-accounts|tools|Register the user on their agent/HEROES server before connecting: agent_signup(host,email,password) calls POST /api/auth/signup — max 2 accounts per IP, password 8+ chars, stored encrypted on the device only. (حسابات الوكيل)|signup,account,register,password,per ip,حساب,تسجيل,كلمة مرور,عن IP|",
         "free-web-hosting|web|The 10 free PHP web hosts of 2026 with storage, bandwidth, PHP/MySQL limits and signup requirements: dev_hub(domain=free-web-hosting) — specs are provider-published and change often, so verify before recommending. (استضافة مجانية)|hosting,php,mysql,free hosting,ssl,استضافة,مجانية,php hosting|"
 }; }
 

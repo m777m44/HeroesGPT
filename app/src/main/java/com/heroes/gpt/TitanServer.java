@@ -653,7 +653,7 @@ final class TitanServer {
         if (p.equals("/api/auth/setup") && req.method.equals("POST")) {
             if (admin.optBoolean("created")) throw new ApiError("Admin already exists", 409);
             if (!TitanStore.secureEquals(req.headers.get("x-token"), setupToken)) {
-                throw new ApiError("Open the link printed by Titan to create the admin", 403);
+                throw new ApiError("Open the link printed by HEROES to create the admin", 403);
             }
             JSONObject b = jsonBody(req);
             String email = b.optString("email").trim().toLowerCase(Locale.US);
@@ -824,7 +824,7 @@ final class TitanServer {
                         .put("kind", "cloudflare")
                         .put("base_url", "wss://playground.ai.cloudflare.com")
                         .put("api_key", "")
-                        .put("label", "Titan Cloudflare Playground (No Key)")
+                        .put("label", "HEROES Cloudflare Playground (No Key)")
                         .put("headers", new JSONObject())
                         .put("no_key", true));
             }
@@ -1091,7 +1091,7 @@ final class TitanServer {
     private JSONObject boot() throws Exception {
         JSONArray running = new JSONArray();
         for (Map.Entry<String, TitanRun> e : runs.entrySet()) if (!e.getValue().done) running.put(e.getKey());
-        return new JSONObject().put("engine", new JSONObject().put("ready", true).put("detail", "HEROESGPT native Titan adapter"))
+        return new JSONObject().put("engine", new JSONObject().put("ready", true).put("detail", "HEROESGPT native HEROES adapter"))
                 .put("models", listModels()).put("local", localModels()).put("projects", listProjects())
                 .put("running", running).put("default_model", TitanStore.db().optString("default_model"))
                 .put("link", new JSONObject().put("model_py", true).put("api_dir", true)
@@ -1139,7 +1139,7 @@ final class TitanServer {
     private JSONArray presets() throws Exception {
         String[][] rows = {
                 {"opencode_zen", "OpenCode Zen / Mobile (Free)", "openai", "https://opencode.ai/zen/v1", "0"},
-                {"titan_cloudflare", "Titan Cloudflare Playground (Free)", "cloudflare", "wss://playground.ai.cloudflare.com", "0"},
+                {"titan_cloudflare", "HEROES Cloudflare Playground (Free)", "cloudflare", "wss://playground.ai.cloudflare.com", "0"},
                 {"kilo", "Kilo AI Gateway (Free)", "openai", "https://api.kilo.ai/api/gateway", "0"},
                 {"pollinations", "Pollinations AI (Free)", "openai", "https://text.pollinations.ai/openai", "0"},
                 {"llm7", "LLM7 (Free)", "openai", "https://api.llm7.io/v1", "0"},
@@ -1421,7 +1421,7 @@ final class TitanServer {
             try { p = localProvider(model); }
             catch (Exception e) { throw new ApiError(e.getMessage()); }
         }
-        String answer = chatModel(p, "You are Titan. Reply clearly and concisely.", b.optString("prompt", "Say hi in one sentence."));
+        String answer = chatModel(p, "You are HEROES. Reply clearly and concisely.", b.optString("prompt", "Say hi in one sentence."));
         return new JSONObject().put("text", answer).put("thinking", "")
                 .put("seconds", (System.currentTimeMillis() - start) / 1000.0);
     }
@@ -1949,7 +1949,7 @@ final class TitanServer {
         JSONArray out = new JSONArray();
         for (String[] bt : TitanTools.BUILTIN_CATALOG) {
             out.put(new JSONObject().put("name", bt[0]).put("description", bt[1])
-                    .put("doc", "Titan · native Android").put("custom", false));
+                    .put("doc", "HEROES · native Android").put("custom", false));
         }
         for (OmegaTools.Tool t : OmegaTools.tools()) {
             out.put(new JSONObject().put("name", t.id).put("description", t.description)
@@ -1957,7 +1957,7 @@ final class TitanServer {
         }
         for (JSONObject t : TitanStore.objects(TitanStore.arr(TitanStore.db(), "custom_tools"))) {
             out.put(new JSONObject().put("name", t.optString("name"))
-                    .put("description", t.optString("description", "Custom Titan tool"))
+                    .put("description", t.optString("description", "Custom HEROES tool"))
                     .put("doc", "Custom tool").put("custom", true));
         }
         return out;
@@ -2050,7 +2050,7 @@ final class TitanServer {
                 if (!s.isEmpty()) return s;
             }
         }
-        return "Custom Titan tool";
+        return "Custom HEROES tool";
     }
 
     private JSONArray mcpCatalog() throws Exception {
@@ -2799,7 +2799,7 @@ final class TitanServer {
             Api.CancelScope scope = Api.openCancelScope();
             cancelScope = scope;
             try {
-                emitStatus("Titan is thinking…");
+                emitStatus("HEROES is thinking…");
                 JSONObject chat = getChat(chatId);
                 String project = chat.optString("project", "");
                 String model = chat.optString("model");
@@ -3116,7 +3116,7 @@ final class TitanServer {
 
         private String systemPrompt(JSONObject chat) {
             StringBuilder sb = new StringBuilder();
-            sb.append("You are Titan, an autonomous software engineering and research agent inside HEROESGPT on Android. ")
+            sb.append("You are HEROES, an autonomous software engineering and research agent inside HEROESGPT on Android. ")
                     .append("You are calm, direct, thorough, and exact. You have a real app-private project workspace ")
                     .append("(project: '").append(chat.optString("project", "default")).append("') ")
                     .append("and native Android tools. Never claim a file edit, command, or search succeeded unless a tool result proves it. ")
@@ -3126,7 +3126,7 @@ final class TitanServer {
                     .append("(or a fenced ```tool JSON block). To ask the user a clarifying question, respond ONLY with:\n")
                     .append("ASK: <your question>\n")
                     .append("When finished, answer normally (optionally prefixed with FINAL:).\n\n")
-                    .append("Core Titan native tools:\n");
+                    .append("Core HEROES native tools:\n");
             for (String[] row : TitanTools.BUILTIN_CATALOG) {
                 sb.append("- ").append(row[0]).append(": ").append(row[1]).append('\n');
             }

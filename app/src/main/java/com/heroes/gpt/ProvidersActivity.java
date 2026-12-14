@@ -38,6 +38,12 @@ public class ProvidersActivity extends Activity {
             "SambaNova — مجاني",
             "OpenCode Zen — Nemotron 3.5 مجاني",
             "OpenCode Zen — Big Pickle مجاني",
+            "FreeModel — نماذج مجانية (1M+ توكن)",
+            "LLM7.io — مجاني بلا مفتاح",
+            "Z AI — GLM مجاني",
+            "ModelScope — مجاني (2000 نداء يوميًا)",
+            "SiliconFlow — نماذج مجانية",
+            "Kilo Code — بوابة مجانية",
             "DeepSeek",
             "مخصص"
     };
@@ -58,6 +64,12 @@ public class ProvidersActivity extends Activity {
             "https://api.sambanova.ai/v1",
             "https://opencode.ai/zen/v1",
             "https://opencode.ai/zen/v1",
+            "https://freemodel.in/v1",
+            "https://api.llm7.io/v1",
+            "https://open.bigmodel.cn/api/paas/v4",
+            "https://api-inference.modelscope.cn/v1",
+            "https://api.siliconflow.cn/v1",
+            "https://api.kilo.ai/api/gateway",
             "https://api.deepseek.com",
             ""
     };
@@ -78,10 +90,16 @@ public class ProvidersActivity extends Activity {
             "Meta-Llama-3.3-70B-Instruct",
             "nemotron-3.5-super-vl-free",
             "big-pickle",
+            "",
+            "",
+            "glm-4.7-flash",
+            "Qwen/Qwen2.5-7B-Instruct",
+            "Qwen/Qwen2.5-7B-Instruct",
+            "",
             "deepseek-chat",
             ""
     };
-    private static final boolean[] PRESET_NOKEY = {true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
+    private static final boolean[] PRESET_NOKEY = {true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false};
 
     private static final String[] PRESET_KEYURLS = {
             "https://enter.pollinations.ai/?ref=classic",
@@ -100,6 +118,12 @@ public class ProvidersActivity extends Activity {
             "https://cloud.sambanova.ai/apis",
             "https://opencode.ai/auth",
             "https://opencode.ai/auth",
+            "https://freemodel.in",
+            "https://llm7.io",
+            "https://open.bigmodel.cn/usercenter/apikeys",
+            "https://modelscope.cn/my/myaccesstoken",
+            "https://cloud.siliconflow.cn/account/ak",
+            "https://kilo.ai/settings",
             "https://platform.deepseek.com/api_keys",
             ""
     };
