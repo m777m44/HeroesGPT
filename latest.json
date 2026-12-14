@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v50.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v50.0.0/HeroesGPT-v50.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v50.0.0.apk",
-  "sha256": "pending-ci-sync",
+  "sha256": "10e5d9bd5ac7f20948f0ce5232e29fcd1e850813cc99be366291f7762a8f60bb",
   "added": [
     "📱 قدرات Buddy للهاتف مدمجة (مستوحاة من buddy-android): buddy_device لحالة الجهاز الحقيقية (بطارية/تخزين/ذاكرة)، buddy_phone لفتح التطبيقات والمنبّه والمؤقّت والحافظة — كل خطوة ببوابة موافقة",
     "🔁 الروتينات: buddy_routine يحفظ خطوات مهمة ويعيد تشغيلها بثوانٍ — الخطوات مقيّدة بقائمة آمنة وخطوات الهاتف تعيد طلب الموافقة كل مرة",
@@ -21,5 +21,5 @@
   "fixed": [
     "فحص شامل: بنية الحزمة مُتحقق منها ملفًا-ملفًا مقابل الإصدار السابق (صفر ملفات مفقودة أو زائدة)، ولا مفاتيح أو بيانات اختبار داخلها"
   ],
-  "notes": "HEROESGPT v50.0.0: قفزة كبرى — قدرات Buddy للتحكم في الهاتف بموافقات، روتينات قابلة لإعادة التشغيل، حسابات وكيل بحد 2/IP مع كلمة مرور إلزامية، ودليل استضافة مجانية. كل شيء بأدوات حقيقية وبوابات أمان."
+  "notes": "HEROESGPT v50.0.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
 }
