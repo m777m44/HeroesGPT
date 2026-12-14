@@ -26,8 +26,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        versionCode 49
-        versionName "45.0.0"
+        versionCode 50
+        versionName "45.1.0"
     }
 
     buildTypes {
@@ -72,3 +72,11 @@ dependencies {
     implementation 'org.tukaani:xz:1.9'
     implementation 'org.apache.commons:commons-compress:1.26.2'
 }
+
+// v45.1: bundle the release changelog (latest.json) into the APK so the
+// "updated to vX" dialog always shows the real added/changed/fixed delta.
+tasks.register('copyLatestJson', Copy) {
+    from rootProject.file('latest.json')
+    into file('src/main/assets')
+}
+tasks.named('preBuild') { dependsOn tasks.named('copyLatestJson') }

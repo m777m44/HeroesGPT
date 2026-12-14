@@ -226,23 +226,40 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         String seen = Stores.setting(this, "last_version_seen");
         Stores.setSetting(this, "last_version_seen", current);
         if (seen.isEmpty() || seen.equals(current)) return;
+        // v45.1: the update dialog shows the real delta of the installed release,
+        // read from the bundled latest.json (added / changed / fixed) — never a
+        // hardcoded note from an older version.
+        org.json.JSONObject manifest = bundledLatestJson();
+        String fallback = AppLocale.t(this,
+                "See the release page for what changed in this version.",
+                "راجع صفحة الإصدار لمعرفة تغييرات هذه النسخة.");
+        String message = Updater.changelogText(manifest, fallback);
+        String notesVersion = manifest == null ? "" : manifest.optString("versionName", "");
+        if (!notesVersion.isEmpty() && !notesVersion.equals(current)) {
+            message = AppLocale.t(this,
+                    "Release notes for v" + notesVersion + ":",
+                    "ملاحظات الإصدار v" + notesVersion + ":") + "\n\n" + message;
+        }
         ThemeWrapper.dialog(this)
                 .setTitle(AppLocale.t(this,
                         "Updated to HEROESGPT v" + current,
                         "تم التحديث إلى HEROESGPT v" + current))
-                .setMessage(AppLocale.t(this,
-                        "• Network: when the phone's DNS cannot find a server, the app now asks Cloudflare (1.1.1.1) and Google (8.8.8.8) and connects by address, with the certificate still checked.\n"
-                                + "• A provider that times out or cannot be found is retried 3 times (after 1 s, 2 s, 4 s) before the next one, then set aside for the session. If every provider fails on the network, the whole round is repeated up to 3 times instead of ending the build.\n"
-                                + "• Offline: a task now waits for the connection and continues by itself when it is back. The notification keeps its Stop button.\n"
-                                + "• Google Drive, Gmail and Google Calendar: one \"Sign in with Google\" button that opens the phone's account list. The Client ID and Client secret fields are gone.\n"
-                                + "• If a task ended because the phone stayed offline, you get a notice when the connection returns.",
-                        "• الشبكة: عندما لا يجد DNS الهاتف الخادم، يسأل التطبيق الآن Cloudflare (1.1.1.1) و Google (8.8.8.8) ويتصل بالعنوان مباشرة مع بقاء فحص الشهادة.\n"
-                                + "• المزوّد الذي تنتهي مهلته أو لا يُعثر عليه يُعاد 3 مرات (بعد 1 ث، 2 ث، 4 ث) قبل الانتقال للتالي، ثم يُستبعد لبقية الجلسة. وإن فشلت كل المزوّدات بسبب الشبكة تُعاد الجولة كلها حتى 3 مرات بدل إنهاء البناء.\n"
-                                + "• بدون إنترنت: تنتظر المهمة عودة الاتصال وتكمل تلقائيًا. زر «إغلاق» باقٍ في الإشعار.\n"
-                                + "• Google Drive و Gmail و Google Calendar: زر واحد «تسجيل الدخول عبر Google» يفتح قائمة حسابات الهاتف. حُذف حقلا Client ID و Client secret.\n"
-                                + "• إن انتهت مهمة لأن الهاتف بقي بلا إنترنت، يصلك إشعار عند عودة الاتصال."))
+                .setMessage(message)
                 .setPositiveButton(AppLocale.t(this, "Let's go ✦", "انطلق ✦"), null)
                 .show();
+    }
+
+    /** The changelog manifest bundled into the APK by the copyLatestJson gradle task. */
+    private org.json.JSONObject bundledLatestJson() {
+        try (java.io.InputStream in = getAssets().open("latest.json")) {
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            return new org.json.JSONObject(bo.toString("UTF-8"));
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     @Override

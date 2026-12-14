@@ -1,26 +1,20 @@
 {
-  "versionCode": 49,
-  "versionName": "45.0.0",
-  "tag": "v45.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v45.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v45.0.0/HeroesGPT-v45.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v45.0.0.apk",
-  "sha256": "b0642e8c403dc15282d035c34c4e21276a78117698b1be0c628ef7668ee46d41",
+  "versionCode": 50,
+  "versionName": "45.1.0",
+  "tag": "v45.1.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v45.1.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v45.1.0/HeroesGPT-v45.1.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v45.1.0.apk",
+  "sha256": "pending-ci-sync",
   "added": [
-    "🐋 دمج DSH كامل (DeepSeek Harness) من مستودعات ccch1mneyyy الخمسة: محرك محلي + وصول عن بُعد + سوق إضافات + طرفية + سطر حالة",
-    "🐧 dsh_engine: جلسات DSH محليًا داخل صندوق لينكس (PRoot) مع جسر dsh-go وإصلاح ذاتي تلقائي للأخطاء exit=126/127",
-    "🔗 dsh_remote_pair / dsh_remote_call: اقتران مشفّر مع حاسوبك (ds-harness-remote) وتفويض مهام DSH/CodeX/Claude Code عبر RPC آمن ببصمة هوية",
-    "🛒 سوق الإضافات: كتالوج dsh-go-market (122 إضافة) بأوفلاين + تحديث مباشر وتحقق سياسة (الإصدارات المحظورة تُرفض) وتثبيت بضغطة",
-    "🐳 طرفية DSH: رأس الحوت البكسلي، عدّاد TPS حي، أفكار متدفقة، وزر تراجع (Esc×2) من dsh-TUI",
-    "⚡ سطر الحالة الحي (working-activity): الأداة الحالية · الوقت المنقضي · tok/s · آخر فكرة — أسفل الدردشة مباشرة",
-    "🔐 تخزين مشفّر (EncryptedSharedPreferences) لكل رموز الاقتران والأجهزة",
-    "🛡 خدمة أمامية تجعل جلسة DSH حية في الخلفية بلا قتل"
+    "📜 نافذة «تم التحديث» صارت حية: تعرض تلقائيًا ما أُضيف وغُيّر وأُصلح في كل إصدار جديد (من latest.json) بدل النص الثابت القديم",
+    "🔁 النسخة داخل التطبيق تتحدث تلقائيًا مع كل بناء عبر مهمة copyLatestJson — لا نصوص يدوية بعد اليوم"
   ],
   "changed": [
-    "زر أدوات لوحة السريع يضيف «🐳 طرفية DSH» و«🛒 سوق الإضافات»؛ فريق هيروس يعرف أدوات DSH السبع الجديدة و8 مهارات دمج جديدة"
+    "نافذة ملاحظات الإصدار تُبنى من أقسام ➕ أُضيف / ✏ تغيير / ✓ أصلحت الخاصة بكل إصدار"
   ],
   "fixed": [
-    "✅ لا يُسلَّم مشروع فاشل أبدًا: فشل الفحص يطلق جولة إصلاح ثم تراجعًا تلقائيًا مع خطوات واضحة في المحادثة"
+    "النافذة كانت تعرض ملاحظات قديمة ثابتة من إصدار سابق مهما تقدم التطبيق"
   ],
-  "notes": "HEROESGPT v45.0.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
+  "notes": "HEROESGPT v44.3.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
 }
