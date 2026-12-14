@@ -177,9 +177,9 @@ jobs:
             cp "$SRC" apk/HeroesGPT.apk
             cp "$SRC" "apk/HeroesGPT-v${VERSION}.apk"
             cp "$SRC" "apk/HeroesGPT-v${SHORT_VERSION}.apk"
-            python3 - "$APK_SHA256" "$VERSION" "$VCODE" "$TAG" "$GITHUB_REPOSITORY" <<'PY'
+            python3 - "$APK_SHA256" "$VERSION" "$VCODE" "$TAG" "$GITHUB_REPOSITORY" "$APK_SIZE" <<'PY'
           import json, sys, pathlib
-          sha, ver, vcode, tag, repo = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5]
+          sha, ver, vcode, tag, repo, apk_size = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5], int(sys.argv[6])
           p = pathlib.Path("latest.json")
           data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
           data["versionCode"] = vcode
@@ -189,10 +189,11 @@ jobs:
           data["apkUrlNamed"] = f"https://github.com/{repo}/releases/download/{tag}/HeroesGPT-{tag}.apk"
           data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
           data["sha256"] = sha
-          data["notes"] = (
-              f"HEROESGPT v{ver}: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، "
-              "وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
-          )
+          # v52.0.1: the manifest carries the NEW update's exact download size so the
+          # in-app update prompt always shows the real size of this release.
+          data["sizeBytes"] = apk_size
+          if not data.get("notes"):
+              data["notes"] = f"HEROESGPT v{ver}"
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
             git config user.name "github-actions[bot]"

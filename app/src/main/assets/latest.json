@@ -1,17 +1,13 @@
 {
-  "versionCode": 54,
-  "versionName": "52.0.0",
-  "tag": "v52.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v52.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v52.0.0/HeroesGPT-v52.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v52.0.0.apk",
+  "versionCode": 55,
+  "versionName": "52.0.1",
+  "tag": "v52.0.1",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v52.0.1/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v52.0.1/HeroesGPT-v52.0.1.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v52.0.1.apk",
   "sha256": "pending-ci-sync",
   "added": [
-    "🫧 ترقية الفقاعة العائمة: إغلاق بالسحب لأسفل على ❌ مع صاعقة رعد بنفسجية (#9D4EDD) + اهتزاز",
-    "📐 تحجيم حر للفقاعة من 4 حواف و4 زوايا بمقابض لمس وحدود آمنة",
-    "⬇️ التصغير إلى أيقونة يحافظ على المحادثة كاملة — العودة تعيد نفس الرسائل والبث فورًا",
-    "🧲 التصاق مغناطيسي بحواف الشاشة + حلقة تقدم بنفسجية حية أثناء عمل الوكلاء + قائمة سريعة بالضغط المطول",
-    "🟢 شارة حية في قائمة المحادثات للمحادثات التي تعمل في الخلفية"
+    "🗑️ أيقونة مسح فوري بجوار «المحادثات الأخيرة» — ضغطة واحدة تمسح كل المحادثات المفتوحة حاليًا"
   ],
   "changed": [
     "🧵 تنقل حر بين المحادثات أثناء التشغيل — أُزيل قيد «انتظر انتهاء الطلب الحالي…» نهائيًا",
@@ -19,8 +15,8 @@
     "🧹 زر «مسح المحادثة» الحالي أصبح «مسح جميع المحادثات الأخيرة» مع تأكيد زجاجي"
   ],
   "fixed": [
-    "🛡️ إصلاح انهيار JSON في GitHub (JSONArray→JSONObject) بمحلل آمن لكل الردود",
-    "✅ اختبارات JVM كاملة نجحت + فحص أقواس سليم لكل الملفات المعدّلة"
+    "📦 نافذة التحديث تعرض الآن حجم التحديث الجديد الحقيقي بمسمّى واضح «⬇️ حجم التحديث الجديد» — يُزامنه CI في latest.json ويُجلب من GitHub API أو HEAD تلقائيًا"
   ],
-  "notes": "HEROESGPT v52.0.0: تنقل حر متعدد المحادثات + فقاعة عائمة بمستوى جديد (صاعقة بنفسجية، تحجيم من 8 جهات، تصغير يحفظ المحادثة) + إصلاحات أمان JSON."
+  "notes": "HEROESGPT v52.0.1: زر مسح فوري لكل المحادثات المفتوحة + عرض حجم التحديث الجديد بدقة في نافذة التحديث.",
+  "sizeBytes": 0
 }

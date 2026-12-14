@@ -1757,6 +1757,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         List<Stores.SavedChat> chats = Stores.activeChats(this);
         TextView count = findViewById(R.id.side_recents_count);
         if (count != null) count.setText(chats.size() + AppLocale.t(this, " saved", " محفوظة"));
+        // v52.0.1: one tap on the trash icon clears every chat currently open in the list.
+        TextView clearAll = findViewById(R.id.side_recents_clear);
+        if (clearAll != null) {
+            clearAll.setVisibility(chats.isEmpty() ? View.GONE : View.VISIBLE);
+            clearAll.setOnClickListener(v -> clearAllRecentChats());
+        }
         if (chats.isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText(AppLocale.t(this,
