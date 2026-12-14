@@ -77,7 +77,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private static final Pattern FILE_PATTERN = Pattern.compile(
             "(?i)\\b([A-Za-z0-9_\\- ]{1,48}\\.(?:txt|md|java|kt|py|js|ts|html|css|xml|json|cpp|c|sh|gradle))\\b");
 
-    private final List<String[]> messages = new ArrayList<>(); // {role: user|ai, text, meta}
+    private List<String[]> messages = new ArrayList<>(); // {role: user|ai, text, meta}
     private final Set<Integer> expandedThoughts = new HashSet<>();
     private final Map<Integer, String> reasoningByPos = new HashMap<>();
     private final Set<String> expandedArtifacts = new HashSet<>();
@@ -140,6 +140,30 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private boolean lastWasTeam = false;
     private final List<Attachment> pendingAttachments = new ArrayList<>();
     private String currentChatId = null;
+    // v52: the active run is bound to the chat it was sent from, so the user can open any
+    // other chat while it keeps working in the background.
+    private String runChatId = null;
+    private List<String[]> runMessages = null;
+    private final java.util.concurrent.ConcurrentLinkedQueue<QueuedSend> queuedSends =
+            new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private final Map<Integer, PlanParser.Plan> runPlanBg = new HashMap<>();
+    private final Map<Integer, String> runReasonBg = new HashMap<>();
+    private final java.util.Map<Integer, HeroesAgentsEngine.EvaluationReport> runEvalBg = new java.util.HashMap<>();
+    private final java.util.Map<Integer, List<SearchEngines.Result>> runSearchBg = new java.util.HashMap<>();
+    private final java.util.Map<Integer, AutoDeployManager.DeployState> runDeployBg = new java.util.HashMap<>();
+    private volatile String suppressedChatId = null;
+
+    /** A send waiting for the current run to end; it starts automatically afterwards. */
+    private static final class QueuedSend {
+        final String chatId;
+        final String text;
+        final List<Attachment> files;
+        QueuedSend(String chatId, String text, List<Attachment> files) {
+            this.chatId = chatId;
+            this.text = text;
+            this.files = files;
+        }
+    }
     private String section = "chat";
     private SwipeDrawerLayout drawerLayout;
     private AuroraBackgroundView auroraView;
