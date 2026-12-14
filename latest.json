@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v51.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v51.0.0/HeroesGPT-v51.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v51.0.0.apk",
-  "sha256": "pending-ci-sync",
+  "sha256": "f311eb7b4e43b744efdb7dddf3b973dc545377a0003147765f07deb04b6c7f2f",
   "added": [
     "🎨 عائلة ثيمات AntiGem بألوان antigem الحقيقية: عنبر داكن/فاتح + بنفسجي + أوبسيديان",
     "🌟 11 مهارة AntiGem جديدة: الوكلاء المتعددون، الجذر الجاهز rootfs-v2 (clang/python/node/git)، تيرمنكس، التطبيقات المصغرة، الإضافات، جسر الحاسوب، الحيوانات، اللغات",
@@ -19,5 +19,5 @@
   "fixed": [
     "فحص شامل قبل النشر: اختبارات JVM كاملة نجحت، وترجمة 10,130 مهارة سليمة"
   ],
-  "notes": "HEROESGPT v51.0.0: دمج أسلوب AntiGem — ثيمات بألوانها الحقيقية، مهاراتها، موديلات مجانية كثيرة (بعضها بلا مفتاح)، وعلامة HEROES في كل مكان. ملاحظة: ضع مفتاح FreeModel من داخل التطبيق (Providers) — لا يُخزَّن في الكود."
+  "notes": "HEROESGPT v51.0.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
 }
