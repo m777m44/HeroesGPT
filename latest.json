@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v45.2.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v45.2.0/HeroesGPT-v45.2.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v45.2.0.apk",
-  "sha256": "pending-ci-sync",
+  "sha256": "3e2786f675072bc0389a24f1239dc4e633a4c9e4a1fb46b8a5203c29b15cef0a",
   "added": [
     "🌐 دعم تشغيل خادم Titan (dark.ps) على سيرفر بعنوان IP عام أو نطاق أو عبر https — لا 403 بعد اليوم",
     "⚙️ متغير البيئة DARKPS_WEBUI_HOSTS للسماح بنطاقات/عناوين مخصصة صراحة (مثال: DARKPS_WEBUI_HOSTS=example.com:8765)"
@@ -17,5 +17,5 @@
     "🔁 تكرار الإجابة مرتين في دردشة Titan: الإجابة النهائية لم تعد تظهر مزدوجة عندما يعيد النموذج صياغتها بعد التحويل لملاحظة",
     "🚫 رفض الوصول 403 كاملًا عند فتح واجهة Titan من سيرفر IP عام/نطاق — فحص المضيف أصبح يقبل أي IP رقمي بنفس المنفذ وأصل https مع بقاء الحماية ضد النطاقات الغريبة"
   ],
-  "notes": "HEROESGPT v45.2.0: إصلاحا Titan — منع تكرار الإجابة في محرك الدردشة، ودعم كامل للسيرفرات ذات IP العام/النطاقات عبر https. الحماية كما هي: كوكي HttpOnly SameSite=Strict وتسجيل دخول."
+  "notes": "HEROESGPT v45.2.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
 }
