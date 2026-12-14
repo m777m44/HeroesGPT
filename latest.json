@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v52.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v52.0.0/HeroesGPT-v52.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v52.0.0.apk",
-  "sha256": "pending-ci-sync",
+  "sha256": "b4d97670f370d1edbcc35f61b63cc0442f15d064f095bb12b41d7c782354b233",
   "added": [
     "🫧 ترقية الفقاعة العائمة: إغلاق بالسحب لأسفل على ❌ مع صاعقة رعد بنفسجية (#9D4EDD) + اهتزاز",
     "📐 تحجيم حر للفقاعة من 4 حواف و4 زوايا بمقابض لمس وحدود آمنة",
@@ -22,5 +22,5 @@
     "🛡️ إصلاح انهيار JSON في GitHub (JSONArray→JSONObject) بمحلل آمن لكل الردود",
     "✅ اختبارات JVM كاملة نجحت + فحص أقواس سليم لكل الملفات المعدّلة"
   ],
-  "notes": "HEROESGPT v52.0.0: تنقل حر متعدد المحادثات + فقاعة عائمة بمستوى جديد (صاعقة بنفسجية، تحجيم من 8 جهات، تصغير يحفظ المحادثة) + إصلاحات أمان JSON."
+  "notes": "HEROESGPT v52.0.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
 }
