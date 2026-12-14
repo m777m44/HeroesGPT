@@ -185,6 +185,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
         BuddyGuard.attachActivityUi(this);
         BuddyMcpServer.ensureStarted(this);
+        ViewGroup statusHost = findViewById(R.id.con_dsh_status);
+        if (statusHost != null) statusHost.addView(DshStatusLine.view(this));
         buddyPool.execute(() -> BuddyEnvManager.extractBundledScripts(this));
         // HEROES HUB (130-repo Vault) & HEROES Core Tools run silently & autonomously in the background!
         HeroesBackgroundEngine.warmUpAsync(this);
@@ -1240,6 +1242,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 {"bubble", "💬 الفقاعة العائمة"},
                 {"project_files", "📁 ملفات المشروع"},
                 {"linux", "🐧 Linux / GGUF"},
+                {"dsh_terminal", "🐳 طرفية DSH"},
+                {"dsh_market", "🛒 سوق الإضافات"},
                 {"export", "📤 تصدير المحادثة"},
                 {"swb", "📦 مشروع .swb"},
                 {"theme", "🎨 24 ثيم"}
@@ -1300,6 +1304,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             case "project_files": openFileExplorer(null); break;
             case "omega": startActivity(new Intent(this, OmegaActivity.class)); break;
             case "linux": startActivity(new Intent(this, BuddyControlActivity.class)); break;
+            case "dsh_terminal": DshTerminalSheet.show(this); break;
+            case "dsh_market": DshMarketSheet.show(this); break;
             case "vault": startActivity(new Intent(this, RepoLibraryActivity.class)); break;
             case "export": exportCurrentChat(); break;
             case "swb": showAppBuilderPicker(); break;

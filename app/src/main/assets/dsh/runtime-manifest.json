@@ -1,0 +1,14 @@
+{
+  "runtimeRevision": "r16-heroes",
+  "dshVersion": "0.3.0-rc.1",
+  "nodeVersion": "24.22.3",
+  "pnpmVersion": "11.28.5",
+  "bridgePath": "/opt/dsh-go/dsh-go-bridge",
+  "bootTemplate": "#!/bin/sh\n# dsh-go bridge boot (HeroesGPT port)\necho '[dsh-go-bridge] ready on Heroes Linux Sandbox'\nwhich node npm git 2>/dev/null || echo '[dsh-go-bridge] toolchain incomplete — self-heal will install'\n",
+  "selfHeal": {
+    "exit126": "chmod +x dsh-go/boot.sh",
+    "exit127": "apk add <missing binary>",
+    "npmMissing": "apk add nodejs npm",
+    "dockerForbidden": "rewrite to proot/sandbox toolchain"
+  }
+}

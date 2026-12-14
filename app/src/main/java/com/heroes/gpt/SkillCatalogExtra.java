@@ -9877,6 +9877,19 @@ final class SkillCatalogExtra {
         for (String r : C24.ROWS) out.add(r);
         for (String r : C25.ROWS) out.add(r);
         for (String r : C26.ROWS) out.add(r);
+        for (String r : C27.ROWS) out.add(r);
         return out.toArray(new String[0]);
     }
+
+    /** v45 — DSH (DeepSeek Harness) integration playbooks: local engine, remote host, market. */
+    private static final class C27 { static final String[] ROWS = {
+        "dsh-engine|tools|Run a DeepSeek Harness (DSH) session on the phone: dsh_engine(action=exec,script) stages the dsh-go bridge into the Linux sandbox and self-heals exit 126 (chmod) and 127 (apk add) automatically. (محرك DSH المحلي)|dsh,deepseek harness,harness,proot,sandbox,محرك,تيرمنال|",
+        "dsh-remote-pair|tools|Pair HeroesGPT with a PC or server running DeepSeek Harness, CodeX or Claude Code: dsh_remote_pair(code) with the desktop pairing code, then confirm the identity fingerprint with the user. (اقتران الوصول عن بعد)|dsh remote,pairing,remote host,qr,p2p,اقتران,عن بعد|",
+        "dsh-remote-call|tools|Delegate work to the paired host over the secure RPC: dsh_remote_call(host,method,params) with session.send, fs.read/write, shell.exec or status.get; writes ask the user first. (نداء المضيف عن بعد)|rpc,remote call,session,shell.exec,نداء,جلسة|",
+        "dsh-market|tools|Browse and install DSH plugins from the market with policy verification: dsh_market(action=search, install, verify) — official packages trusted, blocked versions refused. (سوق الإضافات)|plugin,market,dsh plugin,install,marketplace,سوق,إضافة|",
+        "dsh-status-line|tools|Explain the live status line: current tool, elapsed seconds, tokens-per-second gauge and the streaming thought tail, powered by working-activity semantics. (سطر الحالة الحي)|status line,tps,working activity,gauge,سطر الحالة,الوقت|",
+        "dsh-terminal|tools|Open the whale terminal sheet: pixel-whale header, live TPS gauge, streaming thoughts and the double-Esc-style rewind button. (التيرمنال الطافي)|terminal,tui,whale,rewind,streaming,طرفية,تراجع|",
+        "dsh-security|tools|DSH security checklist: pairing tickets expire, fingerprints must match on both screens, tokens live in encrypted storage, and host refusals (rpc.error) are surfaced verbatim. (أمان DSH)|security,token,fingerprint,encrypted,أمان,بصمة|",
+        "dsh-plugins-review|tools|Review a DSH plugin before install: name, version, summary, category and the policy verdict; community packages deserve a read of their summary first. (مراجعة الإضافة)|plugin review,verify,policy,community,مراجعة,تحقق|"
+}; }
 }

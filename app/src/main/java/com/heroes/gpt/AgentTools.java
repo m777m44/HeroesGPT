@@ -141,6 +141,8 @@ public final class AgentTools {
             case "memory_save": case "memory_recall": case "memory_forget": case "project_review":
             case "checkpoint_create": case "checkpoint_list": case "checkpoint_restore": case "search_files":
             case "free_llm_apis": case "dev_hub":
+            case "dsh_status": case "dsh_engine": case "dsh_remote_pair": case "dsh_remote_call":
+            case "dsh_remote_hosts": case "dsh_market":
                 return true;
             default:
                 return false;
@@ -153,6 +155,16 @@ public final class AgentTools {
      * @return the tool's answer, or null when {@code name} is neither a hidden tool nor a custom tool
      */
     public static String run(Context c, String name, JSONObject args) {
+        long t0 = System.currentTimeMillis();
+        DshStatusLine.begin(name);
+        String res = runInner(c, name, args);
+        boolean ok = res != null && !res.startsWith("Error:")
+                && !res.startsWith("rpc.error") && !res.contains("فشل");
+        DshStatusLine.end(name, ok, System.currentTimeMillis() - t0);
+        return res;
+    }
+
+    private static String runInner(Context c, String name, JSONObject args) {
         String n = name == null ? "" : name.trim().toLowerCase(Locale.US);
         if (args == null) args = new JSONObject();
         try {
@@ -183,6 +195,12 @@ public final class AgentTools {
                 case "dev_hub": return args.has("domain") && !args.optString("domain", "").trim().isEmpty()
                         ? FreeApis.hubDomain(c, args.optString("domain"))
                         : FreeApis.hubDomains(c);
+                case "dsh_status": return dshStatus(c);
+                case "dsh_engine": return dshEngine(c, args);
+                case "dsh_remote_pair": return dshRemotePair(c, args.optString("code", args.optString("scan", args.optString("ticket", ""))));
+                case "dsh_remote_call": return dshRemoteCall(c, args);
+                case "dsh_remote_hosts": return DshRemote.hostsLine(c);
+                case "dsh_market": return dshMarket(c, args);
                 default:
                     break;
             }
@@ -666,6 +684,68 @@ public final class AgentTools {
     }
 
     /** Literal, case-insensitive search across every chat project file, with line numbers. */
+    // ------------------------------------------------------------------ DSH (DeepSeek Harness)
+
+    private static String dshStatus(Context c) {
+        StringBuilder sb = new StringBuilder(DshEngine.statusLine(c));
+        sb.append("\n\n— الوصول عن بُعد —\n").append(DshRemote.hostsLine(c));
+        sb.append("\n— السوق — ").append(DshMarket.installedLine(c));
+        return sb.toString();
+    }
+
+    private static String dshEngine(Context c, JSONObject args) {
+        String action = args.optString("action", "status");
+        if ("status".equals(action)) return DshEngine.statusLine(c);
+        if ("prepare".equals(action)) return DshEngine.ensureRuntime(c);
+        if ("stop".equals(action)) {
+            DshForegroundService.stop(c);
+            return DshEngine.exec(c, "stop", "");
+        }
+        String script = args.optString("script", args.optString("command", ""));
+        DshForegroundService.start(c, "جلسة DSH تعمل");
+        return DshEngine.exec(c, action.isEmpty() ? "exec" : action, script);
+    }
+
+    private static String dshRemotePair(Context c, String code) {
+        if (code.isEmpty()) {
+            return "مرّر رمز الاقتران من سطح المكتب (dshgo://pair#ticket=… أو رابط الخادم).\n"
+                    + DshRemote.hostsLine(c);
+        }
+        return DshRemote.pair(c, code);
+    }
+
+    private static String dshRemoteCall(Context c, JSONObject args) {
+        String method = args.optString("method", "session.send");
+        if (!DshRemote.methodAllowed(method)) {
+            return "طريقة غير مسموحة: " + method + " — المسموح: session.create, session.send, "
+                    + "fs.read, fs.write, shell.exec, terminal.stream, status.get";
+        }
+        String params = args.optString("params", "{}");
+        return DshRemote.call(c, args.optString("host", ""), method,
+                params == null || params.trim().isEmpty() ? "{}" : params);
+    }
+
+    private static String dshMarket(Context c, JSONObject args) {
+        String action = args.optString("action", "search");
+        String query = args.optString("query", args.optString("name", ""));
+        switch (action) {
+            case "list": return DshMarket.search(c, "");
+            case "installed": return DshMarket.installedLine(c);
+            case "install": return query.isEmpty() ? "مرّر name الإضافة." : DshMarket.install(c, query);
+            case "verify": {
+                JSONArray all = DshMarket.catalog(c);
+                for (int i = 0; i < all.length(); i++) {
+                    JSONObject p = all.optJSONObject(i);
+                    if (p != null && query.equals(p.optString("name", ""))) {
+                        return query + ": " + DshMarket.verify(c, p);
+                    }
+                }
+                return "لم أجد " + query + " في الكتالوج.";
+            }
+            default: return DshMarket.search(c, query);
+        }
+    }
+
     private static String searchFiles(Context c, String query) {
         String q = query == null ? "" : query.trim().toLowerCase(Locale.US);
         if (q.isEmpty()) return "Error: pass a query, e.g. search_files(query=\"onCreate\").";
