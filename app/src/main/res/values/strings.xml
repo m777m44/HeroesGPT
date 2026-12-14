@@ -294,6 +294,12 @@
     <string name="con_regen">🔄 إعادة التوليد</string>
     <string name="con_save_session">💾 حفظ الجلسة</string>
     <string name="con_clear">🗑 مسح المحادثة</string>
+    <string name="con_clear_all">🧹 مسح جميع المحادثات الأخيرة</string>
+    <string name="console_queued">⏳ أُضيفت للطابور — ستنطلق تلقائيًا بعد انتهاء الطلب الحالي</string>
+    <string name="con_clear_all_title">مسح جميع المحادثات الأخيرة؟</string>
+    <string name="con_clear_all_msg">سيتم حذف جميع المحادثات المحفوظة نهائيًا (النشطة والمؤرشفة) وإيقاف أي مهمة قيد التشغيل. لا يمكن التراجع.</string>
+    <string name="con_clear_all_ok">مسح الكل</string>
+    <string name="con_clear_all_done">تم مسح جميع المحادثات الأخيرة</string>
     <string name="settings_title">⚙️ الإعدادات</string>
     <string name="settings_mode_set">تم تعيين وضع التفكير: %1$s</string>
     <string name="con_team_note">عمل الفريق الداخلي: مخطط ← باني ← مراجع</string>

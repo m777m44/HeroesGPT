@@ -87,7 +87,7 @@ public class Github {
         body.put("private", priv);
         body.put("auto_init", true);
         try {
-            JSONObject o = new JSONObject(send("POST", "/user/repos", token, body.toString(), 201));
+            JSONObject o = safeObj(send("POST", "/user/repos", token, body.toString(), 201));
             return o.optString("full_name", "");
         } catch (HttpException e) {
             if (e.code == 422) {
@@ -415,11 +415,12 @@ public class Github {
     private static String[] getRef(String token, String repo, String branch) throws Exception {
         HttpEntity ref = getRaw("/repos/" + repo + "/git/ref/heads/" + encode(branch), token);
         if (ref.code >= 400) throw new HttpException(ref.code, friendly(ref.code, ref.body));
-        String commitSha = new JSONObject(ref.body).getJSONObject("object").optString("sha", "");
+        JSONObject refObj = safeObj(ref.body).optJSONObject("object");
+        String commitSha = refObj == null ? "" : refObj.optString("sha", "");
         if (commitSha.isEmpty()) throw new Exception("GitHub returned an empty branch commit SHA");
         HttpEntity commit = getRaw("/repos/" + repo + "/git/commits/" + commitSha, token);
         if (commit.code >= 400) throw new HttpException(commit.code, friendly(commit.code, commit.body));
-        JSONObject tree = new JSONObject(commit.body).optJSONObject("tree");
+        JSONObject tree = safeObj(commit.body).optJSONObject("tree");
         String treeSha = tree == null ? "" : tree.optString("sha", "");
         if (treeSha.isEmpty()) throw new Exception("GitHub returned an empty base tree SHA");
         return new String[]{commitSha, treeSha};
@@ -633,13 +634,29 @@ public class Github {
         return e;
     }
 
+    /**
+     * v52: parses any GitHub response body without throwing when the payload is a JSON
+     * array (list endpoints) or malformed — the historic
+     * "JSONArray cannot be converted to JSONObject" crash source.
+     */
+    private static JSONObject safeObj(String body) {
+        try {
+            if (body == null || body.trim().isEmpty()) return new JSONObject();
+            String t = body.trim();
+            if (t.startsWith("[")) return new JSONObject().put("_array", true);
+            return new JSONObject(t);
+        } catch (Throwable ignored) {
+            return new JSONObject();
+        }
+    }
+
     private static JSONObject get(String path, String token, int expected) throws Exception {
         HttpEntity e = getRaw(path, token);
         if (expected != 0 && e.code != expected && e.code < 400) {
             throw new Exception("HTTP " + e.code);
         }
         if (e.code >= 400) throw new HttpException(e.code, friendly(e.code, e.body));
-        return e.body.isEmpty() ? new JSONObject() : new JSONObject(e.body);
+        return safeObj(e.body);
     }
 
     private static String sendNoretry(String method, String path, String token, String body)

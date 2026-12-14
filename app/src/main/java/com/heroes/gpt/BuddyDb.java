@@ -140,6 +140,13 @@ public final class BuddyDb extends SQLiteOpenHelper {
         return new String[]{"", ""};
     }
 
+    /** v52: removes every session row (used by "clear all recent chats"). */
+    public void clearAllSessions() {
+        try {
+            getWritableDatabase().delete("sessions", null, null);
+        } catch (Throwable ignored) {}
+    }
+
     public void deleteSession(String id) {
         try {
             getWritableDatabase().delete("sessions", "id=?", new String[]{id});

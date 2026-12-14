@@ -724,6 +724,16 @@ public class Stores {
         return sc;
     }
 
+    /** v52: wipes every saved chat (active + archived) from disk. */
+    public static void clearAllChats(Context c) {
+        File[] files = chatsDir(c).listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (f.getName().endsWith(".json")) f.delete();
+            }
+        }
+    }
+
     public static void deleteChat(Context c, String id) {
         new File(chatsDir(c), id + ".json").delete();
     }
