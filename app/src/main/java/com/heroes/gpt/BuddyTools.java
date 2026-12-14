@@ -1,7 +1,7 @@
 package com.heroes.gpt;
 
 import android.app.ActivityManager;
-import android.app.AlarmClock;
+import android.provider.AlarmClock;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
