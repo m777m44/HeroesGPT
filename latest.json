@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v52.0.1/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v52.0.1/HeroesGPT-v52.0.1.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v52.0.1.apk",
-  "sha256": "pending-ci-sync",
+  "sha256": "13695d4b1b9c5438492186275814479d3c2719151941551755085ee6cb645984",
   "added": [
     "🗑️ أيقونة مسح فوري بجوار «المحادثات الأخيرة» — ضغطة واحدة تمسح كل المحادثات المفتوحة حاليًا"
   ],
@@ -18,5 +18,5 @@
     "📦 نافذة التحديث تعرض الآن حجم التحديث الجديد الحقيقي بمسمّى واضح «⬇️ حجم التحديث الجديد» — يُزامنه CI في latest.json ويُجلب من GitHub API أو HEAD تلقائيًا"
   ],
   "notes": "HEROESGPT v52.0.1: زر مسح فوري لكل المحادثات المفتوحة + عرض حجم التحديث الجديد بدقة في نافذة التحديث.",
-  "sizeBytes": 0
+  "sizeBytes": 18333575
 }
