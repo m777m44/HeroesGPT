@@ -1929,6 +1929,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             if (!busy) { runMessages = null; runChatId = null; }
             messages = new ArrayList<>();
         }
+        hideAgentDashboard();
         expandedThoughts.clear();
         resetMessageViewState();
         parsedCache.clear();
@@ -1960,6 +1961,89 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         updateSectionUi();
         adapter.notifyDataSetChanged();
         scrollChat();
+    }
+
+    // ===== v52.1.0: live agent progress dashboard =====
+
+    private ProgressDashboardView agentDash;
+    private int dashStageIdx = -1;
+
+    /** Creates (or recreates) the live dashboard just above the team panel. */
+    private void startAgentDashboard(String[] stageNames) {
+        ui.post(() -> {
+            try {
+                View teamPanel = findViewById(R.id.con_team_panel);
+                if (teamPanel == null) return;
+                ViewGroup parent = (ViewGroup) teamPanel.getParent();
+                if (parent == null) return;
+                if (agentDash != null) parent.removeView(agentDash);
+                agentDash = new ProgressDashboardView(this);
+                agentDash.setStages(stageNames);
+                int idx = parent.indexOfChild(teamPanel);
+                parent.addView(agentDash, Math.max(0, idx));
+                agentDash.setAlpha(0f);
+                agentDash.animate().alpha(1f).setDuration(260).start();
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
+    private void dashStage(int idx, String detail) {
+        ui.post(() -> {
+            if (agentDash != null) {
+                dashStageIdx = idx;
+                agentDash.setActiveStage(idx, detail);
+            }
+        });
+    }
+
+    private void dashFraction(int idx, float fraction) {
+        ui.post(() -> {
+            if (agentDash != null) agentDash.setStageFraction(idx, fraction);
+        });
+    }
+
+    private void dashSync(String[] titles, int active) {
+        ui.post(() -> {
+            if (agentDash != null) {
+                String[] cur = agentDash.stageNames();
+                if (cur == null || cur.length != (titles == null ? 0 : titles.length)) {
+                    agentDash.setStages(titles);
+                }
+                dashStageIdx = active;
+                agentDash.setActiveStage(active, null);
+            }
+        });
+    }
+
+    private void finishAgentDashboard(boolean ok) {
+        ui.post(() -> {
+            final ProgressDashboardView dash = agentDash;
+            agentDash = null;
+            if (dash == null) return;
+            if (ok) dash.completeAll();
+            dash.postDelayed(() -> {
+                dash.animate().alpha(0f).setDuration(320).withEndAction(() -> {
+                    try {
+                        ViewGroup p = (ViewGroup) dash.getParent();
+                        if (p != null) p.removeView(dash);
+                    } catch (Throwable ignored) {
+                    }
+                }).start();
+            }, 2400L);
+        });
+    }
+
+    private void hideAgentDashboard() {
+        ui.post(() -> {
+            if (agentDash == null) return;
+            try {
+                ViewGroup p = (ViewGroup) agentDash.getParent();
+                if (p != null) p.removeView(agentDash);
+            } catch (Throwable ignored) {
+            }
+            agentDash = null;
+        });
     }
 
     // ===== v52: free navigation while a run is active =====
@@ -2830,6 +2914,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
         if (!busy) { runMessages = null; runChatId = null; }
         messages = new ArrayList<>();
+        hideAgentDashboard();
         expandedThoughts.clear();
         resetMessageViewState();
         reasoningByPos.clear();
@@ -3838,12 +3923,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         final String provider = agent.providerId;
         new Thread(() -> {
             final String[][] titlesBox = {RepoAgent.stepTitles(ar, RepoAgent.ciWatch(this))};
+            startAgentDashboard(titlesBox[0]);
             RepoAgent.Result r;
             try {
                 r = RepoAgent.run(this, repo, request, provider, new RepoAgent.Listener() {
                     @Override public void onStep(String[] titles, int active) {
                         titlesBox[0] = titles;
                         ui.post(() -> {
+                            dashSync(titles, active);
                             if (ph >= 0 && ph < runList.size()) {
                                 putPlan(ph, PlanParser.fromStages(titles, active, false));
                                 if (adapter != null) liveNotify();
@@ -3887,6 +3974,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 + " · " + elapsed(startedAt);
                     }
                 }
+                finishAgentDashboard(res.ok);
                 endThinking();
                 if (adapter != null) liveNotify();
                 liveScroll();
@@ -3966,7 +4054,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 ui.post(this::askBackgroundPermissionsOnce);
                 List<CodeArtifacts.Artifact> existing = collectAllArtifacts();
                 String priorCtx = buildChatContext(text + extraContext.toString());
-                HeroesAgentsEngine.runAutonomousBuild(
+                startAgentDashboard(PlanParser.buildStages(AppLocale.isArabic(this)));
+            HeroesAgentsEngine.runAutonomousBuild(
                         this,
                         text + extraContext.toString(),
                         agent.providerId,
@@ -3984,6 +4073,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                                 stage, false));
                                         if (adapter != null) liveNotify();
                                     }
+                                    if (stage >= 0) dashStage(stage, detail);
                                     ThinkingView th = findViewById(R.id.con_thinking);
                                     if (th != null) th.start(stageTitle, glyph);
                                     if (stepsTv != null) {
@@ -4010,6 +4100,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                                                  int round, int maxRounds, String liveMarkdown) {
                                 ui.post(() -> {
                                     cancelPendingLive();
+                                    if (maxRounds > 0) {
+                                        dashFraction(Math.max(0, dashStageIdx), (float) round / maxRounds);
+                                    }
                                     if (ph >= 0 && ph < runList.size()) {
                                         if (liveMarkdown != null && !liveMarkdown.isEmpty()) {
                                             runList.get(ph)[1] = liveMarkdown;
@@ -4044,6 +4137,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                         if (!combinedReason.trim().isEmpty()) putReason(ph, combinedReason.trim());
                                         if (report != null) putEval(ph, report);
                                     }
+                                    finishAgentDashboard(true);
                                     endThinking();
                                     liveNotify();
                                     refreshProjectBar();
@@ -4069,6 +4163,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                         }
                                         if (fullTrace != null && !fullTrace.isEmpty()) putReason(ph, fullTrace);
                                     }
+                                    finishAgentDashboard(false);
                                     endThinking();
                                     liveNotify();
                                     liveScroll();
@@ -4706,7 +4801,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             pendingLiveIdx = idx;
             if (liveQueued) return;
             liveQueued = true;
-            wait = Math.max(0L, 70L - (android.os.SystemClock.uptimeMillis() - lastLiveApplyMs));
+            wait = Math.max(0L, 55L - (android.os.SystemClock.uptimeMillis() - lastLiveApplyMs));
         }
         ui.postDelayed(this::applyLiveUpdate, wait);
     }

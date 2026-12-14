@@ -633,7 +633,7 @@ public class Updater {
 
     public static String formatMb(long bytes) {
         if (bytes <= 0) return "0 MB";
-        return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+        return String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0));
     }
 
     private static String read(InputStream is) throws Exception {

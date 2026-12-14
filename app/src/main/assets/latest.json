@@ -1,22 +1,22 @@
 {
-  "versionCode": 55,
-  "versionName": "52.0.1",
-  "tag": "v52.0.1",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v52.0.1/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v52.0.1/HeroesGPT-v52.0.1.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v52.0.1.apk",
+  "versionCode": 56,
+  "versionName": "52.1.0",
+  "tag": "v52.1.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v52.1.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v52.1.0/HeroesGPT-v52.1.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v52.1.0.apk",
   "sha256": "pending-ci-sync",
   "added": [
-    "🗑️ أيقونة مسح فوري بجوار «المحادثات الأخيرة» — ضغطة واحدة تمسح كل المحادثات المفتوحة حاليًا"
+    "📊 لوحة تقدم حية كاملة (HEROES AGENTS): نسبة إنجاز كل مرحلة تتحرك مباشرة بتدرجات بنفسجية متحركة وميض وإشارة ✓ — مع نسبة إجمالية أعلى اللوحة",
+    "🟢 شريط المرحلة النشطة يتسلق تلقائيًا ويُظهر جولات التقييم والتشغيل لحظة بلحظة"
   ],
   "changed": [
-    "🧵 تنقل حر بين المحادثات أثناء التشغيل — أُزيل قيد «انتظر انتهاء الطلب الحالي…» نهائيًا",
-    "⏳ الإرسال أثناء انشغال الوكيل يُضاف للطابور وينطلق تلقائيًا بعد انتهاء الجلسة الحالية",
-    "🧹 زر «مسح المحادثة» الحالي أصبح «مسح جميع المحادثات الأخيرة» مع تأكيد زجاجي"
+    "⚡ تسريع بث الردود الحية (تحديث أسرع للشاشة أثناء التوليد)",
+    "🎨 توحيد الأنيميشن والانتقالات لسلاسة أدق في لوحة الوكيل"
   ],
   "fixed": [
-    "📦 نافذة التحديث تعرض الآن حجم التحديث الجديد الحقيقي بمسمّى واضح «⬇️ حجم التحديث الجديد» — يُزامنه CI في latest.json ويُجلب من GitHub API أو HEAD تلقائيًا"
+    "🔍 حجم التحديث يُعرض الآن بدقة منزلتين (مثل 17.48 MB) ليظهر الحجم الحقيقي الفعلي لكل إصدار — الرقم حي ويُزامن من CI، ليس ثابتًا"
   ],
-  "notes": "HEROESGPT v52.0.1: زر مسح فوري لكل المحادثات المفتوحة + عرض حجم التحديث الجديد بدقة في نافذة التحديث.",
+  "notes": "HEROESGPT v52.1.0: لوحة تقدم حية بنِسَب لكل مرحلة + تسريع البث + دقة الحجم منزلتين.",
   "sizeBytes": 0
 }
