@@ -1,20 +1,21 @@
 {
-  "versionCode": 50,
-  "versionName": "45.1.0",
-  "tag": "v45.1.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v45.1.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v45.1.0/HeroesGPT-v45.1.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v45.1.0.apk",
-  "sha256": "8c63aa002dd2edd1188e691356fb43078d08669ae09eb91da58a3c869dd347cf",
+  "versionCode": 51,
+  "versionName": "45.2.0",
+  "tag": "v45.2.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v45.2.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v45.2.0/HeroesGPT-v45.2.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v45.2.0.apk",
+  "sha256": "pending-ci-sync",
   "added": [
-    "📜 نافذة «تم التحديث» صارت حية: تعرض تلقائيًا ما أُضيف وغُيّر وأُصلح في كل إصدار جديد (من latest.json) بدل النص الثابت القديم",
-    "🔁 النسخة داخل التطبيق تتحدث تلقائيًا مع كل بناء عبر مهمة copyLatestJson — لا نصوص يدوية بعد اليوم"
+    "🌐 دعم تشغيل خادم Titan (dark.ps) على سيرفر بعنوان IP عام أو نطاق أو عبر https — لا 403 بعد اليوم",
+    "⚙️ متغير البيئة DARKPS_WEBUI_HOSTS للسماح بنطاقات/عناوين مخصصة صراحة (مثال: DARKPS_WEBUI_HOSTS=example.com:8765)"
   ],
   "changed": [
-    "نافذة ملاحظات الإصدار تُبنى من أقسام ➕ أُضيف / ✏ تغيير / ✓ أصلحت الخاصة بكل إصدار"
+    "حزمة Titan المدمجة (titan-bundle) أعيد بناؤها بالرقعتين — بلا أي تغيير على بقية 1222 ملفًا"
   ],
   "fixed": [
-    "النافذة كانت تعرض ملاحظات قديمة ثابتة من إصدار سابق مهما تقدم التطبيق"
+    "🔁 تكرار الإجابة مرتين في دردشة Titan: الإجابة النهائية لم تعد تظهر مزدوجة عندما يعيد النموذج صياغتها بعد التحويل لملاحظة",
+    "🚫 رفض الوصول 403 كاملًا عند فتح واجهة Titan من سيرفر IP عام/نطاق — فحص المضيف أصبح يقبل أي IP رقمي بنفس المنفذ وأصل https مع بقاء الحماية ضد النطاقات الغريبة"
   ],
-  "notes": "HEROESGPT v45.1.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
+  "notes": "HEROESGPT v45.2.0: إصلاحا Titan — منع تكرار الإجابة في محرك الدردشة، ودعم كامل للسيرفرات ذات IP العام/النطاقات عبر https. الحماية كما هي: كوكي HttpOnly SameSite=Strict وتسجيل دخول."
 }
