@@ -33,6 +33,40 @@ public final class PreviewRegressionTest {
         edited.content = "<html><body>EDITED</body></html>";
         String preview = CodeArtifacts.mergeWebPreviewHtml(Collections.singletonList(a), edited);
         check(preview.contains("EDITED") && !preview.contains("ORIGINAL"), "unsaved edit missing");
+        CodeArtifacts.Artifact prior = new CodeArtifacts.Artifact();
+        prior.fileName = "index.html"; prior.content = "A old";
+        CodeArtifacts.Artifact newer = new CodeArtifacts.Artifact();
+        newer.fileName = "index.html"; newer.content = "A new";
+        CodeArtifacts.Artifact oldOnly = new CodeArtifacts.Artifact();
+        oldOnly.fileName = "old.css"; oldOnly.content = "A style";
+        java.util.List<CodeArtifacts.Artifact> snapshot = ArtifactSnapshots.merge(
+                Arrays.asList(prior, oldOnly), Collections.singletonList(newer));
+        check(snapshot.size() == 2 && "A new".equals(snapshot.get(0).content),
+                "generated file supersedes originating snapshot");
+        newer.content = "B changed"; oldOnly.content = "B style";
+        check("A new".equals(snapshot.get(0).content) && "A style".equals(snapshot.get(1).content),
+                "deployment snapshots do not share mutable artifacts");
+
+        java.util.Set<String> expandedA = new java.util.HashSet<>();
+        java.util.Set<String> dismissedA = new java.util.HashSet<>();
+        java.util.Map<String, String> editsA = new java.util.HashMap<>();
+        java.util.List<String> namesA = new java.util.ArrayList<>();
+        java.util.Map<String, String> contentsA = new java.util.HashMap<>();
+        java.util.List<CodeArtifacts.Artifact> importsA = new java.util.ArrayList<>();
+        editsA.put("m1", "A secret"); contentsA.put("project.txt", "A content");
+        ProjectViewState chatA = ProjectViewState.capture(expandedA, dismissedA, editsA,
+                namesA, contentsA, importsA, false);
+        editsA.clear(); editsA.put("m1", "B secret");
+        contentsA.clear(); contentsA.put("project.txt", "B content");
+        ProjectViewState chatB = ProjectViewState.capture(expandedA, dismissedA, editsA,
+                namesA, contentsA, importsA, true);
+        chatA.restore(expandedA, dismissedA, editsA, namesA, contentsA, importsA);
+        check("A secret".equals(editsA.get("m1")) && "A content".equals(contentsA.get("project.txt")),
+                "returning to A restores only A project state");
+        chatB.restore(expandedA, dismissedA, editsA, namesA, contentsA, importsA);
+        check("B secret".equals(editsA.get("m1")) && "B content".equals(contentsA.get("project.txt")),
+                "returning to B restores only B project state");
+
         CodeArtifacts.Artifact root = new CodeArtifacts.Artifact();
         root.id = "root"; root.fileName = "web/index.html"; root.ext = "html"; root.content = "<script type='module' src='js/main.js'></script>";
         CodeArtifacts.Artifact moduleFile = new CodeArtifacts.Artifact();

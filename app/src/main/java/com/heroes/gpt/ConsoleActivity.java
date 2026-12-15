@@ -155,6 +155,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private volatile String suppressedChatId = null;
     // Restore requests made by a background run remain associated with its chat.
     private final Map<String, Map<String, String>> pendingProjectRestores = new HashMap<>();
+    private final Map<String, ProjectViewState> projectStateByChat = new HashMap<>();
 
     /** A send waiting for the current run to end; it starts automatically afterwards. */
     private static final class QueuedSend {
@@ -186,7 +187,20 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private int liveStepCount = 0;
     private final java.util.Map<Integer, HeroesAgentsEngine.EvaluationReport> evalByPos = new java.util.HashMap<>();
     private final java.util.Map<Integer, AutoDeployManager.DeployState> deployByPos = new java.util.HashMap<>();
-    private final java.util.Map<Integer, AutoDeployManager.DeployState> activeDeployHandles = new java.util.HashMap<>();
+    private static final class DeployKey {
+        final String chat;
+        final int position;
+        DeployKey(String chat, int position) { this.chat = chat; this.position = position; }
+        @Override public boolean equals(Object other) {
+            if (!(other instanceof DeployKey)) return false;
+            DeployKey key = (DeployKey) other;
+            return position == key.position && chat.equals(key.chat);
+        }
+        @Override public int hashCode() { return 31 * chat.hashCode() + position; }
+    }
+    private final Map<DeployKey, AutoDeployManager.DeployState> activeDeployHandles = new HashMap<>();
+    private final Map<DeployKey, Object> deployTokens = new HashMap<>();
+    private final Map<String, Map<Integer, AutoDeployManager.DeployState>> deployStatesByChat = new HashMap<>();
     private final java.util.Map<Integer, List<SearchEngines.Result>> searchByPos = new java.util.HashMap<>();
     private String activeSessionSeed = "chat_" + System.currentTimeMillis();
     private final java.util.List<CodeArtifacts.Artifact> importedArtifacts = new java.util.ArrayList<>();
@@ -1909,8 +1923,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         Api.CANCEL.set(true);
                     }
                     pendingProjectRestores.remove(chat.id);
+                    cancelDeploysForChat(chat.id);
                     Stores.deleteChat(this, chat.id);
                     if (chat.id.equals(currentChatId)) clearChat();
+                    projectStateByChat.remove(chat.id);
                     refreshRecents();
                     Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show();
                 })
@@ -1930,6 +1946,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         boolean returningToRun = busy && runMessages != null
                 && runChatId != null && runChatId.equals(chat.id);
         if (busy && !returningToRun && runOnScreen()) saveRunMaps();
+        saveProjectViewState();
         currentChatId = chat.id;
         activeSessionSeed = chat.id;
         section = "chat";
@@ -1944,12 +1961,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         resetMessageViewState();
         parsedCache.clear();
         parsedHashCache.clear();
+        restoreProjectViewState(chat.id);
         reasoningByPos.clear();
         evalByPos.clear();
         searchByPos.clear();
-        cancelActiveDeploys();
         deployByPos.clear();
         if (returningToRun) restoreRunMaps();
+        Map<Integer, AutoDeployManager.DeployState> chatDeploys = deployStatesByChat.get(chat.id);
+        if (chatDeploys != null) deployByPos.putAll(chatDeploys);
         boolean restored = returningToRun;
         if (!returningToRun && chat.messages != null && !chat.messages.isEmpty()) {
             try {
@@ -2803,6 +2822,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         try { Api.CANCEL.set(true); } catch (Throwable ignored) { }
         queuedSends.clear();
         pendingProjectRestores.clear();
+        projectStateByChat.clear();
         suppressedChatId = runChatId;
         runMessages = null;
         runChatId = null;
@@ -2826,6 +2846,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         expandedArtifacts.clear();
         dismissedArtifacts.clear();
         editedArtifacts.clear();
+        workspaceFiles.clear();
+        workspaceContents.clear();
         parsedCache.clear();
         parsedHashCache.clear();
         evalByPos.clear();
@@ -2847,7 +2869,27 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 : "All recent chats cleared", Toast.LENGTH_SHORT).show();
     }
 
+    /** Keep temporary file edits and workspace views attached to their originating chat. */
+    private void saveProjectViewState() {
+        if (currentChatId == null || currentChatId.isEmpty()) return;
+        projectStateByChat.put(currentChatId, ProjectViewState.capture(expandedArtifacts,
+                dismissedArtifacts, editedArtifacts, workspaceFiles, workspaceContents,
+                importedArtifacts, projectBarDismissed));
+    }
+
+    private void restoreProjectViewState(String chatId) {
+        expandedArtifacts.clear(); dismissedArtifacts.clear(); editedArtifacts.clear();
+        workspaceFiles.clear(); workspaceContents.clear(); importedArtifacts.clear();
+        projectBarDismissed = false;
+        ProjectViewState state = projectStateByChat.get(chatId);
+        if (state == null) return;
+        state.restore(expandedArtifacts, dismissedArtifacts, editedArtifacts,
+                workspaceFiles, workspaceContents, importedArtifacts);
+        projectBarDismissed = state.projectBarDismissed;
+    }
+
     private void clearChat() {
+        saveProjectViewState();
         if (busy && runMessages != null && runOnScreen()) {
             // Do not copy an unrelated visible chat's cards into the background run.
             saveRunMaps();
@@ -2866,11 +2908,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         expandedArtifacts.clear();
         dismissedArtifacts.clear();
         editedArtifacts.clear();
+        workspaceFiles.clear();
+        workspaceContents.clear();
         parsedCache.clear();
         parsedHashCache.clear();
         evalByPos.clear();
         searchByPos.clear();
-        cancelActiveDeploys();
         deployByPos.clear();
         importedArtifacts.clear();
         projectBarDismissed = false;
@@ -4024,7 +4067,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         // These inputs belong to the originating chat, even if navigation occurs while
         // attachments or web results are being read on the worker thread.
         final List<String[]> contextSnapshot = ChatMemory.snapshot(runList);
-        final List<CodeArtifacts.Artifact> artifactSnapshot = collectAllArtifacts();
+        final List<CodeArtifacts.Artifact> artifactSnapshot = ArtifactSnapshots.merge(collectAllArtifacts(), null);
         final String sessionSeed = runId != null ? runId : activeSessionSeed;
         final String runSection = section;
         final PlanProgress buildProgress = new PlanProgress(PlanParser.buildStages(AppLocale.isArabic(this)));
@@ -4177,9 +4220,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                     persistConversation(runList, runId);
 
                                     // Automatically kick off GitHub Auto-Deploy + APK Build + Release at 100/100!
-                                    if (report != null && report.totalScore == 100
+                                    if (report != null && report.totalScore == 100 && runId != null
+                                            && !runId.equals(suppressedChatId) && !Api.CANCEL.get()
                                             && AutoDeployManager.isAutoDeployEnabled(ConsoleActivity.this)) {
-                                        triggerAutoDeployForMessage(ph, text, report);
+                                        List<CodeArtifacts.Artifact> generated = CodeArtifacts.parse(
+                                                finalMarkdown == null ? "" : finalMarkdown,
+                                                "deploy-" + runId).artifacts;
+                                        triggerAutoDeployForMessage(ph, text, report, runId,
+                                                ArtifactSnapshots.merge(artifactSnapshot, generated));
                                     }
                                 });
                             }
@@ -6125,40 +6173,60 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             if (ds != null) ds.cancelled.set(true);
         }
         activeDeployHandles.clear();
+        deployTokens.clear();
+        deployStatesByChat.clear();
     }
 
-    /** Launches automatic GitHub repo creation/push -> Actions APK build -> Release -> direct APK link. */
+    private void cancelDeploysForChat(String chatId) {
+        java.util.Iterator<Map.Entry<DeployKey, AutoDeployManager.DeployState>> it =
+                activeDeployHandles.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<DeployKey, AutoDeployManager.DeployState> entry = it.next();
+            if (!entry.getKey().chat.equals(chatId)) continue;
+            if (entry.getValue() != null) entry.getValue().cancelled.set(true);
+            deployTokens.remove(entry.getKey());
+            it.remove();
+        }
+        deployStatesByChat.remove(chatId);
+    }
+
+    /** Manual deployment uses the visible chat, not the most recently executed chat. */
     private void triggerAutoDeployForMessage(int msgPos, String goalPrompt,
                                              HeroesAgentsEngine.EvaluationReport report) {
-        AutoDeployManager.DeployState prior = activeDeployHandles.remove(msgPos);
+        String chatId = currentChatId != null ? currentChatId : activeSessionSeed;
+        triggerAutoDeployForMessage(msgPos, goalPrompt, report, chatId,
+                ArtifactSnapshots.merge(collectAllArtifacts(), null));
+    }
+
+    /** The deployment owns a fixed chat ID and immutable snapshot of that chat's files. */
+    private void triggerAutoDeployForMessage(int msgPos, String goalPrompt,
+                                             HeroesAgentsEngine.EvaluationReport report,
+                                             String chatId, List<CodeArtifacts.Artifact> allFiles) {
+        if (chatId == null || chatId.isEmpty() || allFiles == null || allFiles.isEmpty()) return;
+        final DeployKey key = new DeployKey(chatId, msgPos);
+        AutoDeployManager.DeployState prior = activeDeployHandles.remove(key);
         if (prior != null) prior.cancelled.set(true);
-
-        List<CodeArtifacts.Artifact> allFiles = collectAllArtifacts();
-        if (allFiles.isEmpty()) return;
-
-        String convKey = (runChatId != null && !runChatId.trim().isEmpty())
-                ? runChatId : ("session_" + Math.max(0, liveTarget().size()));
+        final Object token = new Object();
+        deployTokens.put(key, token);
         String suggestedTitle = (report != null && report.suggestedRepoSlug != null && !report.suggestedRepoSlug.isEmpty())
                 ? report.suggestedRepoSlug : ProjectPackager.englishRepoSlug(null, goalPrompt, allFiles);
         int score = report != null ? report.totalScore : 100;
 
         AutoDeployManager.DeployState handle = AutoDeployManager.launch(
-                this,
-                convKey,
-                suggestedTitle,
-                goalPrompt != null ? goalPrompt : lastUserText,
-                allFiles,
-                score,
+                this, chatId, suggestedTitle, goalPrompt, allFiles, score,
                 state -> ui.post(() -> {
-                    putDeploy(msgPos, state);
-                    if (runOnScreen() && adapter != null) adapter.notifyDataSetChanged();
-                    if (state.phase == AutoDeployManager.Phase.DONE && runOnScreen()) {
-                        liveScroll();
+                    if (deployTokens.get(key) != token) return;
+                    deployStatesByChat.computeIfAbsent(chatId, ignored -> new HashMap<>()).put(msgPos, state);
+                    if (!chatId.equals(currentChatId)) return;
+                    deployByPos.put(msgPos, state);
+                    if (adapter != null) adapter.notifyDataSetChanged();
+                    if (state.phase == AutoDeployManager.Phase.DONE) {
+                        scrollChat();
                         Toast.makeText(ConsoleActivity.this,
                                 "🚀 تم نشر APK بنجاح: " + state.apkName, Toast.LENGTH_LONG).show();
                     }
                 }));
-        activeDeployHandles.put(msgPos, handle);
+        activeDeployHandles.put(key, handle);
     }
 
     /** Inline quick dialog allowing user to save a GitHub Token & immediately resume Auto-Deploy. */
