@@ -3,6 +3,7 @@ package com.heroes.gpt;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -10,6 +11,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.util.Set;
@@ -48,6 +50,7 @@ public final class PlanCardView {
         StringBuilder sig = new StringBuilder(key).append(folded ? "|f|" : "|o|")
                 .append(light ? 'l' : 'd').append(BuddyTheme.accent(c)).append('|');
         for (PlanParser.Step s : plan.steps) sig.append(s.state).append(s.title.hashCode()).append(',');
+        sig.append('|').append(plan.activeDetail == null ? "" : plan.activeDetail);
         String signature = sig.toString();
         host.setVisibility(View.VISIBLE);
         if (signature.equals(host.getTag())) return;
@@ -79,23 +82,16 @@ public final class PlanCardView {
         header.addView(icon);
 
         TextView title = new TextView(c);
-        title.setText(AppLocale.t(c, "Plan", "الخطة"));
+        title.setText(AppLocale.t(c, "Plan & agent progress · HEROES AGENTS",
+                "الخطة وتقدم الوكلاء · HEROES AGENTS"));
         title.setTextColor(text);
-        title.setTextSize(15f);
+        title.setTextSize(13f);
         title.setTypeface(BuddyTheme.sansBold(c));
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMarginStart(BuddyTheme.dp(c, 8));
         header.addView(title, tlp);
 
         int done = plan.completed();
-        TextView count = new TextView(c);
-        count.setText(AppLocale.isArabic(c)
-                ? ("اكتمل " + done + " من " + plan.total())
-                : (done + " of " + plan.total() + " complete"));
-        count.setTextColor(plan.isComplete() ? GREEN : dim);
-        count.setTextSize(12.5f);
-        header.addView(count);
-
         TextView chevron = new TextView(c);
         chevron.setText(folded ? "⌄" : "⌃");
         chevron.setTextColor(dim);
@@ -113,6 +109,17 @@ public final class PlanCardView {
         });
         card.addView(header);
 
+        TextView summary = new TextView(c);
+        summary.setText(AppLocale.isArabic(c)
+                ? (plan.completedPercent() + "% · اكتمل " + done + " من " + plan.total() + " خطوات")
+                : (plan.completedPercent() + "% · " + done + " of " + plan.total() + " steps complete"));
+        summary.setTextColor(plan.isComplete() ? GREEN : dim);
+        summary.setTextSize(12f);
+        summary.setPadding(0, BuddyTheme.dp(c, 4), 0, BuddyTheme.dp(c, 4));
+        card.addView(summary);
+        card.addView(progress(c, plan.completedPercent(), false, accent),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, BuddyTheme.dp(c, 5)));
+
         if (!folded) {
             for (PlanParser.Step s : plan.steps) {
                 LinearLayout row = new LinearLayout(c);
@@ -127,6 +134,15 @@ public final class PlanCardView {
                 dlp.topMargin = d;
                 row.addView(dot, dlp);
 
+                LinearLayout stepBody = new LinearLayout(c);
+                stepBody.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                vlp.setMarginStart(BuddyTheme.dp(c, 10));
+                row.addView(stepBody, vlp);
+
+                LinearLayout labelRow = new LinearLayout(c);
+                labelRow.setGravity(Gravity.TOP);
                 TextView tv = new TextView(c);
                 tv.setText(s.title);
                 tv.setTextSize(14f);
@@ -140,10 +156,29 @@ public final class PlanCardView {
                 } else {
                     tv.setTextColor(BuddyTheme.blend(text, dim, 0.35f));
                 }
-                LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                vlp.setMarginStart(BuddyTheme.dp(c, 10));
-                row.addView(tv, vlp);
+                labelRow.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                TextView amount = new TextView(c);
+                amount.setText(s.state == PlanParser.DONE ? "100%" : s.state == PlanParser.ACTIVE
+                        ? AppLocale.t(c, "In progress", "جارية") : "0%");
+                amount.setTextColor(s.state == PlanParser.ACTIVE ? accent : dim);
+                amount.setTextSize(11f);
+                amount.setPadding(BuddyTheme.dp(c, 8), 0, 0, 0);
+                labelRow.addView(amount);
+                stepBody.addView(labelRow);
+                LinearLayout.LayoutParams barLayout = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, BuddyTheme.dp(c, 4));
+                barLayout.topMargin = BuddyTheme.dp(c, 4);
+                stepBody.addView(progress(c, s.state == PlanParser.DONE ? 100 : 0,
+                        s.state == PlanParser.ACTIVE, s.state == PlanParser.DONE ? GREEN : accent), barLayout);
+                if (s.state == PlanParser.ACTIVE && plan.activeDetail != null
+                        && !plan.activeDetail.trim().isEmpty()) {
+                    TextView detail = new TextView(c);
+                    detail.setText(plan.activeDetail);
+                    detail.setTextSize(11f);
+                    detail.setTextColor(dim);
+                    detail.setPadding(0, BuddyTheme.dp(c, 4), 0, 0);
+                    stepBody.addView(detail);
+                }
                 card.addView(row, rlp);
             }
         }
@@ -152,6 +187,20 @@ public final class PlanCardView {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.bottomMargin = BuddyTheme.dp(c, 8);
         host.addView(card, clp);
+    }
+
+    /** Active steps are indeterminate: we do not invent a percentage. */
+    private static ProgressBar progress(Context c, int percent, boolean indeterminate, int color) {
+        ProgressBar bar = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setIndeterminate(indeterminate);
+        if (indeterminate) bar.setIndeterminateTintList(ColorStateList.valueOf(color));
+        else {
+            bar.setProgressTintList(ColorStateList.valueOf(color));
+            bar.setProgress(percent);
+        }
+        bar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return bar;
     }
 
     /** The state mark of one step. */

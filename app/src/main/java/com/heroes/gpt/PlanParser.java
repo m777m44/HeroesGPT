@@ -38,6 +38,8 @@ public final class PlanParser {
         public final List<Step> steps = new ArrayList<>();
         /** Reply text without the plan block and without step markers. */
         public String body = "";
+        /** Current activity reported by the running agent, not a completion estimate. */
+        public String activeDetail = "";
 
         public int total() { return steps.size(); }
 
@@ -45,6 +47,11 @@ public final class PlanParser {
             int n = 0;
             for (Step s : steps) if (s.state == DONE) n++;
             return n;
+        }
+
+        /** Percentage of steps explicitly marked done, not an estimate of elapsed work. */
+        public int completedPercent() {
+            return steps.isEmpty() ? 0 : (int) ((long) completed() * 100 / steps.size());
         }
 
         public boolean isComplete() { return !steps.isEmpty() && completed() == steps.size(); }

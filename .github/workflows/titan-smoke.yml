@@ -105,12 +105,11 @@ jobs:
           if [ "$TEST_RC" -ne 0 ]; then exit 1; fi
           if grep -Eq 'fatal_crashes=[1-9]|titan_ui_boot=1' .titan-smoke/checks.txt; then exit 1; fi
           exit 0
-      - name: Commit Titan smoke artifacts
+      - name: Upload smoke artifacts
         if: always()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f .titan-smoke || true
-          git commit -m "test: Titan integration smoke artifacts [skip ci]" || true
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push origin HEAD:"${GITHUB_REF_NAME}" || true
+        uses: actions/upload-artifact@v4
+        with:
+          name: titan-smoke-results
+          path: .titan-smoke/
+          include-hidden-files: true
+          if-no-files-found: ignore

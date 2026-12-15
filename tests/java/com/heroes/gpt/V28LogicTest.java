@@ -36,6 +36,8 @@ public class V28LogicTest {
         check(p.steps.get(1).state == PlanParser.ACTIVE, "step 2 active");
         check(p.steps.get(2).state == PlanParser.TODO, "step 3 waiting");
         check(p.completed() == 1 && !p.isComplete(), "1 of 3");
+        check(p.completedPercent() == 33, "percentage counts completed steps only");
+        check(new PlanParser.Plan().completedPercent() == 0, "empty plan percent");
         check(p.activeIndex() == 1, "active index");
         check(!p.body.contains("[STEP") && !p.body.contains("[PLAN]"), "protocol removed from body");
         check(p.body.contains("Design text") && p.body.contains("Building"), "work text kept");
@@ -84,6 +86,24 @@ public class V28LogicTest {
         check(PlanParser.buildStageIndex("🛠 إصلاح تلقائي للأخطاء (جولة 1/2)…") == 4, "fix stage");
         check(PlanParser.buildStageIndex("🔄 الترقية التلقائية إلى 100/100 (جولة 1/3)…") == 5, "perfect stage");
         check(PlanParser.buildStageIndex("something else") == -1, "unknown stage");
+        PlanProgress tracked = new PlanProgress(new String[]{"one", "optional", "three"});
+        tracked.activate(0, "architect");
+        check(tracked.plan().completedPercent() == 0 && tracked.plan().activeIndex() == 0,
+                "active stage has no invented percentage");
+        tracked.activate(2, "builder");
+        check(tracked.plan().completed() == 1 && tracked.plan().steps.get(1).state == PlanParser.TODO,
+                "unvisited optional stage stays pending");
+        tracked.finish(false);
+        check(tracked.plan().completed() == 1 && tracked.plan().activeIndex() == -1,
+                "failed stage not marked complete");
+        tracked.activate(2, "retry");
+        tracked.finish(true);
+        check(tracked.plan().completedPercent() == 66 && tracked.plan().steps.get(1).state == PlanParser.TODO,
+                "completed pipeline does not complete unvisited stages");
+        PlanParser.Plan persisted = PlanParser.parse(tracked.plan().toBlock(), true);
+        check(persisted.completed() == 2 && persisted.steps.get(1).state == PlanParser.TODO,
+                "honest status survives serialisation");
+
         PlanParser.Plan st = PlanParser.fromStages(stages, 2, false);
         check(st.completed() == 2 && st.activeIndex() == 2, "fromStages");
         check(PlanParser.fromStages(stages, 0, true).isComplete(), "fromStages all done");

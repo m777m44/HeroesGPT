@@ -1936,7 +1936,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             if (!busy) { runMessages = null; runChatId = null; }
             messages = new ArrayList<>();
         }
-        hideAgentDashboard();
         expandedThoughts.clear();
         resetMessageViewState();
         parsedCache.clear();
@@ -1969,89 +1968,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         updateSectionUi();
         adapter.notifyDataSetChanged();
         scrollChat();
-    }
-
-    // ===== v52.1.0: live agent progress dashboard =====
-
-    private ProgressDashboardView agentDash;
-    private int dashStageIdx = -1;
-
-    /** Creates (or recreates) the live dashboard just above the team panel. */
-    private void startAgentDashboard(String[] stageNames) {
-        ui.post(() -> {
-            try {
-                View teamPanel = findViewById(R.id.con_team_panel);
-                if (teamPanel == null) return;
-                ViewGroup parent = (ViewGroup) teamPanel.getParent();
-                if (parent == null) return;
-                if (agentDash != null) parent.removeView(agentDash);
-                agentDash = new ProgressDashboardView(this);
-                agentDash.setStages(stageNames);
-                int idx = parent.indexOfChild(teamPanel);
-                parent.addView(agentDash, Math.max(0, idx));
-                agentDash.setAlpha(0f);
-                agentDash.animate().alpha(1f).setDuration(260).start();
-            } catch (Throwable ignored) {
-            }
-        });
-    }
-
-    private void dashStage(int idx, String detail) {
-        ui.post(() -> {
-            if (agentDash != null) {
-                dashStageIdx = idx;
-                agentDash.setActiveStage(idx, detail);
-            }
-        });
-    }
-
-    private void dashFraction(int idx, float fraction) {
-        ui.post(() -> {
-            if (agentDash != null) agentDash.setStageFraction(idx, fraction);
-        });
-    }
-
-    private void dashSync(String[] titles, int active) {
-        ui.post(() -> {
-            if (agentDash != null) {
-                String[] cur = agentDash.stageNames();
-                if (cur == null || cur.length != (titles == null ? 0 : titles.length)) {
-                    agentDash.setStages(titles);
-                }
-                dashStageIdx = active;
-                agentDash.setActiveStage(active, null);
-            }
-        });
-    }
-
-    private void finishAgentDashboard(boolean ok) {
-        ui.post(() -> {
-            final ProgressDashboardView dash = agentDash;
-            agentDash = null;
-            if (dash == null) return;
-            if (ok) dash.completeAll();
-            dash.postDelayed(() -> {
-                dash.animate().alpha(0f).setDuration(320).withEndAction(() -> {
-                    try {
-                        ViewGroup p = (ViewGroup) dash.getParent();
-                        if (p != null) p.removeView(dash);
-                    } catch (Throwable ignored) {
-                    }
-                }).start();
-            }, 2400L);
-        });
-    }
-
-    private void hideAgentDashboard() {
-        ui.post(() -> {
-            if (agentDash == null) return;
-            try {
-                ViewGroup p = (ViewGroup) agentDash.getParent();
-                if (p != null) p.removeView(agentDash);
-            } catch (Throwable ignored) {
-            }
-            agentDash = null;
-        });
     }
 
     // ===== v52: free navigation while a run is active =====
@@ -2105,8 +2021,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void removePlan(int idx) {
-        planByPos.remove(idx);
-        runPlanBg.remove(idx);
+        if (runOnScreen()) planByPos.remove(idx); else runPlanBg.remove(idx);
     }
 
     private void putReason(int idx, String value) {
@@ -2932,7 +2847,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
         if (!busy) { runMessages = null; runChatId = null; }
         messages = new ArrayList<>();
-        hideAgentDashboard();
         expandedThoughts.clear();
         resetMessageViewState();
         reasoningByPos.clear();
@@ -3152,11 +3066,15 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
         final Provider prefProvider = chosen;
         final long startedAt = System.currentTimeMillis();
-        final String[] aiMsg = new String[]{"ai", "", ""};
-        final boolean[] added = {false};
-        // v54: live global checklist (works with and without Heroes Team) built from the steps.
-        final java.util.List<String> planSteps = new ArrayList<>();
-        final int[] planIdx = {-1};
+        final String[] aiMsg = new String[]{"ai", "Thinking…", ""};
+        runList.add(aiMsg);
+        final boolean[] streamed = {false};
+        // Tool event messages are status lines, not evidence of completed tasks.
+        final PlanProgress buddyProgress = new PlanProgress(new String[]{
+                AppLocale.t(this, "Process request", "تنفيذ الطلب")});
+        buddyProgress.activate(0, "HEROES AGENTS");
+        putPlan(runList.indexOf(aiMsg), buddyProgress.plan());
+        liveNotify();
 
         buddyPool.execute(() -> HeroesAllAgent.run(this, prefProvider, prompt, ctxStr, mode, true,
                 new HeroesAllAgent.Callbacks() {
@@ -3168,7 +3086,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             String line = stepLine == null ? "" : stepLine.trim();
                             boolean fileOp = line.matches("(?i).*(file|ملف|write|كتاب|creat|إنشاء|patch|edit.*file).*");
                             activeStepsLog.append(fileOp ? "📝 " : "▸ ").append(line);
-                            if (stepsTv != null) {
+                            if (stepsTv != null && runOnScreen()) {
                                 String tail = activeStepsLog.length() > 600
                                         ? activeStepsLog.substring(activeStepsLog.length() - 600) : activeStepsLog.toString();
                                 int nl = tail.indexOf('\n');
@@ -3177,27 +3095,27 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 stepsTv.setText("⏳ الخطوة " + liveStepCount + "\n" + tail);
                                 stepsTv.setVisibility(View.VISIBLE);
                             }
-                            // v54: global live plan checklist with strikethrough on done steps.
-                            if (line.length() > 3) {
-                                String shortStep = line.length() > 42 ? line.substring(0, 42) + "…" : line;
-                                if (planSteps.size() >= 8) planSteps.remove(planSteps.size() - 1);
-                                planSteps.add(0, shortStep);
-                                if (planSteps.size() > 1) planIdx[0] = planIdx[0] < 0 ? 1 : Math.min(planIdx[0] + 1, planSteps.size() - 1);
-                                else planIdx[0] = 0;
-                                int ph = runList.indexOf(aiMsg);
-                                if (ph >= 0) {
-                                    putPlan(ph, PlanParser.fromStages(
-                                            planSteps.toArray(new String[0]), planIdx[0], false));
-                                    liveNotify();
-                                }
+                            int ph = runList.indexOf(aiMsg);
+                            if (ph >= 0) {
+                                buddyProgress.activate(0, line);
+                                putPlan(ph, buddyProgress.plan());
+                                liveNotify();
                             }
                         });
                     }
                     @Override public void onThinking(String statusLabel, String glyph) {
                         TaskService.update(statusLabel);
                         ui.post(() -> {
-                            ThinkingView th = findViewById(R.id.con_thinking);
-                            if (th != null) th.start(statusLabel, glyph);
+                            int ph = runList.indexOf(aiMsg);
+                            if (ph >= 0) {
+                                buddyProgress.activate(0, statusLabel);
+                                putPlan(ph, buddyProgress.plan());
+                                liveNotify();
+                            }
+                            if (runOnScreen()) {
+                                ThinkingView th = findViewById(R.id.con_thinking);
+                                if (th != null) th.start(statusLabel, glyph);
+                            }
                         });
                     }
                     @Override public void onTeamUpdate(String member, String role, String colorHex, String snippet) {
@@ -3206,18 +3124,22 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             if (shortSnip.length() > 95) shortSnip = shortSnip.substring(0, 95) + "…";
                             if (teamPanelLog.length() > 0) teamPanelLog.append("\n");
                             teamPanelLog.append("● ").append(member).append(" (").append(role).append("): ").append(shortSnip);
-                            if (teamLog != null) teamLog.setText(teamPanelLog.toString());
-                            if (teamPanel != null) teamPanel.setVisibility(View.VISIBLE);
+                            if (runOnScreen()) {
+                                if (teamLog != null) teamLog.setText(teamPanelLog.toString());
+                                if (teamPanel != null) teamPanel.setVisibility(View.VISIBLE);
+                            }
                         });
                     }
                     @Override public void onDelta(String chunk) {
                         if (chunk == null || chunk.isEmpty()) return;
                         ui.post(() -> {
-                            if (!added[0]) {
-                                added[0] = true;
-                                runList.add(aiMsg);
-                                ThinkingView th = findViewById(R.id.con_thinking);
-                                if (th != null) th.stop();
+                            if (!streamed[0]) {
+                                aiMsg[1] = "";
+                                streamed[0] = true;
+                                if (runOnScreen()) {
+                                    ThinkingView th = findViewById(R.id.con_thinking);
+                                    if (th != null) th.stop();
+                                }
                             }
                             aiMsg[1] += chunk;
                             liveNotify();
@@ -3226,7 +3148,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     }
                     @Override public void onDone(String finalAnswer, List<String> steps) {
                         ui.post(() -> {
-                            endThinking();
                             StringBuilder stepTrace = new StringBuilder();
                             if (steps != null && !steps.isEmpty()) {
                                 for (String s : steps) stepTrace.append(s).append("\n");
@@ -3239,20 +3160,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             aiMsg[1] = body;
                             aiMsg[2] = currentModelLabel() + " · " + elapsed(startedAt)
                                     + (steps != null && !steps.isEmpty() ? " · " + steps.size() + " steps" : "");
-                            if (!added[0]) {
-                                runList.add(aiMsg);
-                                added[0] = true;
-                            }
                             int idx = runList.indexOf(aiMsg);
                             if (idx >= 0 && !combinedReason.trim().isEmpty()) {
                                 putReason(idx, combinedReason.trim());
                             }
-                            if (idx >= 0 && !planSteps.isEmpty()) {
-                                putPlan(idx, PlanParser.fromStages(
-                                        planSteps.toArray(new String[0]),
-                                        Math.max(0, planSteps.size() - 1), true));
+                            if (idx >= 0) {
+                                buddyProgress.finish(true);
+                                removePlan(idx);
+                                aiMsg[1] = buddyProgress.plan().toBlock() + "\n" + body;
                             }
-                            if (stepsTv != null) stepsTv.setVisibility(View.GONE);
+                            endThinking();
+                            if (stepsTv != null && runId != null && runId.equals(currentChatId))
+                                stepsTv.setVisibility(View.GONE);
                             liveNotify();
                             refreshProjectBar();
                             liveScroll();
@@ -3261,11 +3180,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     }
                     @Override public void onError(String message) {
                         ui.post(() -> {
+                            int idx = runList.indexOf(aiMsg);
+                            buddyProgress.finish(false);
+                            if (idx >= 0) {
+                                removePlan(idx);
+                                aiMsg[1] = buddyProgress.plan().toBlock() + "\n⚠️ " + message;
+                            }
                             endThinking();
-                            if (stepsTv != null) stepsTv.setVisibility(View.GONE);
-                            runList.add(new String[]{"ai", "⚠️ " + message});
+                            if (stepsTv != null && runId != null && runId.equals(currentChatId))
+                                stepsTv.setVisibility(View.GONE);
                             liveNotify();
                             liveScroll();
+                            persistConversation(runList, runId);
                         });
                     }
                 }));
@@ -3990,14 +3916,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         final String provider = agent.providerId;
         new Thread(() -> {
             final String[][] titlesBox = {RepoAgent.stepTitles(ar, RepoAgent.ciWatch(this))};
-            startAgentDashboard(titlesBox[0]);
             RepoAgent.Result r;
             try {
                 r = RepoAgent.run(this, repo, request, provider, new RepoAgent.Listener() {
                     @Override public void onStep(String[] titles, int active) {
                         titlesBox[0] = titles;
                         ui.post(() -> {
-                            dashSync(titles, active);
                             if (ph >= 0 && ph < runList.size()) {
                                 putPlan(ph, PlanParser.fromStages(titles, active, false));
                                 if (adapter != null) liveNotify();
@@ -4041,7 +3965,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 + " · " + elapsed(startedAt);
                     }
                 }
-                finishAgentDashboard(res.ok);
                 endThinking();
                 if (adapter != null) liveNotify();
                 liveScroll();
@@ -4074,6 +3997,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         final List<CodeArtifacts.Artifact> artifactSnapshot = collectAllArtifacts();
         final String sessionSeed = runId != null ? runId : activeSessionSeed;
         final String runSection = section;
+        final PlanProgress buildProgress = new PlanProgress(PlanParser.buildStages(AppLocale.isArabic(this)));
         final TextView stepsTv = findViewById(R.id.con_steps_strip);
         new Thread(() -> {
             StringBuilder trace = new StringBuilder();
@@ -4128,7 +4052,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 List<CodeArtifacts.Artifact> existing = artifactSnapshot;
                 String priorCtx = ChatMemory.build(contextSnapshot, text + extraContext.toString(),
                         ChatMemory.DEFAULT_BUDGET);
-                startAgentDashboard(PlanParser.buildStages(AppLocale.isArabic(this)));
             HeroesAgentsEngine.runAutonomousBuild(
                         this,
                         text + extraContext.toString(),
@@ -4142,17 +4065,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 ui.post(() -> {
                                     int stage = PlanParser.buildStageIndex(stageTitle);
                                     if (stage >= 0 && ph >= 0 && ph < runList.size()) {
-                                        putPlan(ph, PlanParser.fromStages(
-                                                PlanParser.buildStages(AppLocale.isArabic(ConsoleActivity.this)),
-                                                stage, false));
+                                        buildProgress.activate(stage, stageTitle + (detail == null || detail.isEmpty()
+                                                ? "" : " — " + detail));
+                                        putPlan(ph, buildProgress.plan());
                                         if (adapter != null) liveNotify();
                                     }
-                                    if (stage >= 0) dashStage(stage, detail);
-                                    ThinkingView th = findViewById(R.id.con_thinking);
-                                    if (th != null) th.start(stageTitle, glyph);
-                                    if (stepsTv != null) {
-                                        stepsTv.setText(stageTitle + " — " + detail);
-                                        stepsTv.setVisibility(View.VISIBLE);
+                                    if (runOnScreen()) {
+                                        ThinkingView th = findViewById(R.id.con_thinking);
+                                        if (th != null) th.start(stageTitle, glyph);
+                                        if (stepsTv != null) {
+                                            stepsTv.setText(stageTitle + " — " + detail);
+                                            stepsTv.setVisibility(View.VISIBLE);
+                                        }
                                     }
                                 });
                             }
@@ -4174,9 +4098,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                                                  int round, int maxRounds, String liveMarkdown) {
                                 ui.post(() -> {
                                     cancelPendingLive();
-                                    if (maxRounds > 0) {
-                                        dashFraction(Math.max(0, dashStageIdx), (float) round / maxRounds);
-                                    }
                                     if (ph >= 0 && ph < runList.size()) {
                                         if (liveMarkdown != null && !liveMarkdown.isEmpty()) {
                                             runList.get(ph)[1] = liveMarkdown;
@@ -4197,13 +4118,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                     cancelPendingLive();
                                     if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                                     if (ph >= 0 && ph < runList.size()) {
-                                        // v28: every stage is done; the plan is stored with the reply
-                                        // so the card is still there when the chat is reopened.
-                                        PlanParser.Plan donePlan = PlanParser.fromStages(
-                                                PlanParser.buildStages(AppLocale.isArabic(ConsoleActivity.this)),
-                                                0, true);
+                                        // Optional stages that never ran remain pending, even after completion.
+                                        buildProgress.finish(true);
                                         removePlan(ph);
-                                        runList.get(ph)[1] = donePlan.toBlock() + "\n"
+                                        runList.get(ph)[1] = buildProgress.plan().toBlock() + "\n"
                                                 + (finalMarkdown == null ? "" : finalMarkdown);
                                         if (runList.get(ph).length > 2) runList.get(ph)[2] = metaLine;
                                         String combinedReason = (trace.length() > 0 ? trace.toString().trim() + "\n" : "")
@@ -4211,7 +4129,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                         if (!combinedReason.trim().isEmpty()) putReason(ph, combinedReason.trim());
                                         if (report != null) putEval(ph, report);
                                     }
-                                    finishAgentDashboard(true);
                                     endThinking();
                                     liveNotify();
                                     refreshProjectBar();
@@ -4231,13 +4148,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                     cancelPendingLive();
                                     if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                                     if (ph >= 0 && ph < runList.size()) {
-                                        runList.get(ph)[1] = "⚠️ " + message;
+                                        buildProgress.finish(false);
+                                        removePlan(ph);
+                                        runList.get(ph)[1] = buildProgress.plan().toBlock() + "\n⚠️ " + message;
                                         if (runList.get(ph).length > 2) {
                                             runList.get(ph)[2] = "HEROES AGENTS · " + elapsed(startedAt);
                                         }
                                         if (fullTrace != null && !fullTrace.isEmpty()) putReason(ph, fullTrace);
                                     }
-                                    finishAgentDashboard(false);
                                     endThinking();
                                     liveNotify();
                                     liveScroll();
