@@ -2,6 +2,9 @@ package com.heroes.gpt;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * v54 (Buddy parity): in-app event tunnel for agent helpers running inside the HEROES Linux
@@ -33,6 +36,7 @@ public final class AgentEventBus {
     private static final Object LOCK = new Object();
     private static final Deque<Event> RECENT = new ArrayDeque<>();
     private static volatile Listener listener;
+    private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
 
     private AgentEventBus() { }
 
@@ -46,16 +50,42 @@ public final class AgentEventBus {
             while (RECENT.size() > 200) RECENT.removeFirst();
         }
         Listener l = listener;
-        if (l != null) {
-            try {
-                l.onEvent(e);
-            } catch (Throwable ignored) { }
-        }
+        if (l != null) deliver(l, e);
+        for (Listener subscriber : LISTENERS) if (subscriber != l) deliver(subscriber, e);
         return true;
     }
 
     public static void setListener(Listener l) {
         listener = l;
+    }
+
+    /** Independent listeners can be removed without detaching another screen. */
+    public static void addListener(Listener l) {
+        if (l != null) LISTENERS.addIfAbsent(l);
+    }
+
+    public static void removeListener(Listener l) {
+        if (l != null) LISTENERS.remove(l);
+    }
+
+    private static void deliver(Listener l, Event event) {
+        try { l.onEvent(event); } catch (Throwable ignored) { }
+    }
+
+    /** Empty session IDs never match: unscoped events are not a conversation's events. */
+    public static boolean belongsTo(Event event, String session) {
+        return event != null && session != null && !session.trim().isEmpty()
+                && session.equals(event.session);
+    }
+
+    /** Recent events for one exact session, newest last. */
+    public static Event[] recent(String session) {
+        if (session == null || session.trim().isEmpty()) return new Event[0];
+        List<Event> events = new ArrayList<>();
+        synchronized (LOCK) {
+            for (Event event : RECENT) if (belongsTo(event, session)) events.add(event);
+        }
+        return events.toArray(new Event[0]);
     }
 
     /** Last events (newest last), for screens that just opened. */

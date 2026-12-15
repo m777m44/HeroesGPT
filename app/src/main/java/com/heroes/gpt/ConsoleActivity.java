@@ -207,7 +207,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             CrashCatcher.showErrorScreen(this, t);
             return;
         }
-        AgentEventBus.setListener(agentEventListener);
+        AgentEventBus.addListener(agentEventListener);
         BuddyGuard.attachActivityUi(this);
         BuddyMcpServer.ensureStarted(this);
         ViewGroup statusHost = findViewById(R.id.con_dsh_status);
@@ -317,7 +317,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     @Override
     protected void onDestroy() {
-        AgentEventBus.setListener(null);
+        AgentEventBus.removeListener(agentEventListener);
         MessageActionsSheet.dismissNow(messageActionsDialog);
         messageActionsDialog = null;
         cancelActiveDeploys();
@@ -3076,7 +3076,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         putPlan(runList.indexOf(aiMsg), buddyProgress.plan());
         liveNotify();
 
-        buddyPool.execute(() -> HeroesAllAgent.run(this, prefProvider, prompt, ctxStr, mode, true,
+        buddyPool.execute(() -> HeroesAllAgent.run(this, prefProvider, prompt, ctxStr, mode, true, runId,
                 new HeroesAllAgent.Callbacks() {
                     @Override public void onStep(String stepLine) {
                         TaskService.update(stepLine);
@@ -3236,12 +3236,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     /** v54: live buddy-run events from the PRoot agents, surfaced on the console. */
     private final AgentEventBus.Listener agentEventListener = e -> ui.post(() -> {
         try {
-            if (e == null || e.payload == null || e.payload.isEmpty()) return;
-            if (e.type == null) return;
+            if (!busy || !AgentEventBus.belongsTo(e, runChatId)) return;
+            if (e.payload == null || e.payload.isEmpty() || e.type == null) return;
             String line = "[buddy-run · " + e.type + "] " + e.payload.replace('\n', ' ').trim();
             if (line.length() > 160) line = line.substring(0, 160) + "…";
             TaskService.update(line);
-            if (stepsTvVisibleNow()) {
+            if (runOnScreen() && stepsTvVisibleNow()) {
                 TextView strip = findViewById(R.id.con_steps_strip);
                 if (strip != null) {
                     strip.setTypeface(BuddyTheme.mono(this));
