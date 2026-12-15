@@ -91,17 +91,17 @@ public final class HeroesCloudBridge {
             new AgentEngine("cline", "Cline Plan & Act", "📐",
                     "تخطيط + تنفيذ + مراجعة فروقات + تشغيل أوامر الطرفية بأمان",
                     "Apache-2.0", "cloud-cli", "nvidia/nemotron-3-ultra-550b-a55b:free", 0xFF06B6D4),
-            new AgentEngine("goose", "Goose Autonomous", "🪿",
-                    "وكيل Linux Foundation متعدد الأدوات ويدعم 70+ إضافة MCP",
+            new AgentEngine("goose", "Goose Autonomous", "🦆",
+                    "وكيل \u2066Linux Foundation\u2069 متعدد الأدوات ويدعم 70+ إضافة \u2066MCP\u2069",
                     "Apache-2.0", "cloud-cli", "baidu/ernie-5.5-flash-preview:free", 0xFFF59E0B),
             new AgentEngine("mini", "Mini-SWE Agent", "🔬",
                     "وكيل خفيف فائق التركيز لحل الأعطال والباقات البرمجية بدقة",
                     "MIT", "cloud-cli", "nvidia/nemotron-3.5-lightning:free", 0xFFEC4899),
             new AgentEngine("crush", "Crush Multi-Model", "💎",
-                    "تبديل ذكي بين النماذج أثناء الجلسة مع دعم LSP وMCP",
+                    "تبديل ذكي بين النماذج أثناء الجلسة مع دعم \u2066LSP\u2069 و \u2066MCP\u2069",
                     "FSL-MIT", "cloud-cli", "kilo-auto/free", 0xFFA855F7),
             new AgentEngine("continue", "Continue Dev CLI", "♾️",
-                    "وكيل مراجعة وبناء مستمر للمشاريع وملفات CI/CD",
+                    "وكيل مراجعة وبناء مستمر للمشاريع وملفات \u2066CI/CD\u2069",
                     "Apache-2.0", "cloud-cli", "recursive/flint-v1.1:free", 0xFF14B8A6),
             new AgentEngine("pi", "Pi Coding Agent", "🥧",
                     "وكيل برمجي سريع وخفيف لتنفيذ مهام البناء والاختبار",
@@ -111,13 +111,13 @@ public final class HeroesCloudBridge {
                     "MIT", "cloud-cli", "kilo-auto/free", 0xFF3B82F6),
             // MH-Agent multi-runtime targets integrated from m777m44/Gpt.Nader.heroes
             new AgentEngine("mh-claude-code", "Claude Code Runtime", "🧠",
-                    "جسر MH-Agent لوكيل Claude Code (محلي/بعيد + MCP + أذونات تفاعلية)",
+                    "جسر \u2066MH-Agent\u2069 لوكيل \u2066Claude Code\u2069 (محلي/بعيد · \u2066MCP\u2069 · أذونات تفاعلية)",
                     "MH-Agent", "mh-runtime", "claude-sonnet-4-6", 0xFFD97757),
             new AgentEngine("mh-antigravity", "Antigravity 2.0", "🚀",
-                    "جسر MH-Agent لمحرك Antigravity (تدفّق stream-json + فحص أخطاء)",
+                    "جسر \u2066MH-Agent\u2069 لمحرك \u2066Antigravity\u2069 (تدفّق \u2066stream-json\u2069 · فحص أخطاء)",
                     "MH-Agent", "mh-runtime", "kilo-auto/free", 0xFF818CF8),
             new AgentEngine("mh-adb-lan", "ADB & LAN Remote", "📡",
-                    "ربط MH-Agent عبر ADB اللاسلكي أو خادم OpenCode على الشبكة المحلية",
+                    "ربط \u2066MH-Agent\u2069 عبر \u2066ADB\u2069 اللاسلكي أو خادم \u2066OpenCode\u2069 على الشبكة المحلية",
                     "MH-Agent", "mh-runtime", "http://127.0.0.1:4096/v1", 0xFF22C55E)
     );
 
@@ -566,8 +566,16 @@ public final class HeroesCloudBridge {
                     ui.post(() -> {
                         runBtn.setEnabled(true);
                         runBtn.setAlpha(1f);
-                        statusTv.setTextColor(danger);
-                        statusTv.setText("❌ " + e.getMessage());
+                        String rawErr = e.getMessage() == null ? "" : e.getMessage();
+                        if (Github.NO_CHANGES.equals(rawErr) || rawErr.contains("NO_CHANGES")) {
+                            statusTv.setTextColor(acc);
+                            statusTv.setText("ℹ️ " + AppLocale.t(activity,
+                                    "No file changes were needed — runner files are already up to date on GitHub.",
+                                    "لا توجد تغييرات جديدة — ملفات المحرك محدّثة مسبقًا في مستودع \u2066GitHub\u2069."));
+                        } else {
+                            statusTv.setTextColor(danger);
+                            statusTv.setText("❌ " + rawErr);
+                        }
                     });
                 }
             }).start();

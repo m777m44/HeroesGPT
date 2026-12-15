@@ -141,11 +141,11 @@ public final class ProgressDashboardView extends View {
         float pad = dp(12);
 
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(0x1A9D4EDD);
+        paint.setColor(0xD80E1019);
         canvas.drawRoundRect(0, 0, w, getHeight(), dp(18), dp(18), paint);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(dp1);
-        paint.setColor(0x339D4EDD);
+        paint.setColor(0x669D4EDD);
         canvas.drawRoundRect(dp1, dp1, w - dp1, getHeight() - dp1, dp(17), dp(17), paint);
 
         float y = pad;
@@ -156,14 +156,14 @@ public final class ProgressDashboardView extends View {
         paint.setStyle(Paint.Style.FILL);
         paint.setTextSize(dp(12.5f));
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        int rainbow = blend(0xFF9D4EDD, 0xFFC77DFF, 0.5f + 0.5f * (float) Math.sin(phase / 620.0));
+        int rainbow = blend(0xFFB388FF, 0xFFE0B0FF, 0.5f + 0.5f * (float) Math.sin(phase / 620.0));
         paint.setColor(rainbow);
         canvas.drawText("⚡ لوحة تقدم الوكلاء · HEROES AGENTS", pad, y + dp(11), paint);
 
         String pctTxt = done ? "✓ 100%" : pct + "%";
         paint.setTextAlign(Paint.Align.RIGHT);
         paint.setTextSize(dp(13.5f));
-        paint.setColor(done ? 0xFF2EC4B6 : 0xFFC77DFF);
+        paint.setColor(done ? 0xFF4CE0D2 : 0xFFE0B0FF);
         canvas.drawText(pctTxt, w - pad, y + dp(12), paint);
         paint.setTextAlign(Paint.Align.LEFT);
 
@@ -179,7 +179,7 @@ public final class ProgressDashboardView extends View {
             paint.setTextSize(dp(10.8f));
             paint.setTypeface(Typeface.create(Typeface.DEFAULT,
                     isActive ? Typeface.BOLD : Typeface.NORMAL));
-            paint.setColor(finished ? 0xFF8F8FA0 : isActive ? 0xFFF2F2F8 : 0xFFA8A8BC);
+            paint.setColor(finished ? 0xFFC2C2D4 : isActive ? 0xFFFFFFFF : 0xFFD4D4E4);
             String label = (finished ? "✓ " : isActive ? "▸ " : "  ") + names[i];
             if (label.length() > 44) label = label.substring(0, 44) + "…";
             canvas.drawText(label, pad, y + dp(9), paint);
@@ -187,7 +187,7 @@ public final class ProgressDashboardView extends View {
             paint.setTextAlign(Paint.Align.RIGHT);
             paint.setTextSize(dp(10.2f));
             paint.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
-            paint.setColor(finished ? 0xFF2EC4B6 : isActive ? stageColor(i) : 0xFF77778A);
+            paint.setColor(finished ? 0xFF4CE0D2 : isActive ? stageColor(i) : 0xFFA4A4BA);
             canvas.drawText(Math.round(p * 100) + "%", w - pad, y + dp(9), paint);
             paint.setTextAlign(Paint.Align.LEFT);
 

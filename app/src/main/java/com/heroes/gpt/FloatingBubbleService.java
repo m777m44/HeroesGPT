@@ -624,7 +624,9 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
             contextLog.clear();
             clearSavedConversation();
             chatContainer.removeAllViews();
-            addAssistantBubble("New chat ready. Ask me to read this screen, control an app, search the web, write code, or build a Sketchware (.swb) project.");
+            addAssistantBubble(AppLocale.t(this,
+                    "New chat ready. Ask me to read this screen, control an app, search the web, write code, or build a Sketchware (.swb) project.",
+                    "محادثة جديدة جاهزة. اطلب مني قراءة الشاشة، التحكم بتطبيق، البحث، كتابة كود، أو بناء مشروع \u2066.swb\u2069."));
         });
         header.addView(newBtn, iconLp(dp));
 
@@ -648,7 +650,9 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         chatScroll.addView(chatContainer, new FrameLayout.LayoutParams(-1, -2));
         card.addView(chatScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        addAssistantBubble("Hi! I'm floating over your screen. Tap 👁 below or ask anything — destructive actions always pause for your OK.");
+        addAssistantBubble(AppLocale.t(this,
+                "Hi! I'm floating over your screen. Tap 👁 below or ask anything — destructive actions always pause for your OK.",
+                "مرحبًا! أنا أطفو فوق شاشتك. اضغط 👁 بالأسفل أو اسأل أي شيء — الإجراءات الحساسة تتوقف دائمًا بانتظار موافقتك."));
         restoreSavedConversation();
 
         // 60fps ThinkingView with sculpted "M" shatter/reassemble + color-cycling "Thinking"
@@ -665,7 +669,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         approvalBox.setVisibility(View.GONE);
 
         TextView badge = new TextView(this);
-        badge.setText("NEEDS YOUR OK");
+        badge.setText(AppLocale.t(this, "NEEDS YOUR OK", "يتطلب موافقتك"));
         badge.setTextColor(BuddyTheme.approveBlue(this));
         badge.setTextSize(10.5f);
         badge.setLetterSpacing(0.10f);
@@ -702,7 +706,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         btnRow.setGravity(Gravity.CENTER_VERTICAL);
 
         approvalDeny = new TextView(this);
-        approvalDeny.setText("Deny");
+        approvalDeny.setText(AppLocale.t(this, "Deny", "رفض"));
         approvalDeny.setTextColor(0xFFF09990);
         approvalDeny.setTextSize(13f);
         approvalDeny.setTypeface(BuddyTheme.sans(this), android.graphics.Typeface.BOLD);
@@ -713,7 +717,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         btnRow.addView(approvalDeny, dlp);
 
         approvalChange = new TextView(this);
-        approvalChange.setText("Change");
+        approvalChange.setText(AppLocale.t(this, "Change", "تعديل"));
         approvalChange.setTextColor(BuddyTheme.text(this));
         approvalChange.setTextSize(12.5f);
         approvalChange.setGravity(Gravity.CENTER);
@@ -724,7 +728,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         btnRow.addView(approvalChange, clp);
 
         approvalApprove = new TextView(this);
-        approvalApprove.setText("Approve");
+        approvalApprove.setText(AppLocale.t(this, "Approve", "موافقة"));
         approvalApprove.setTextColor(Color.WHITE);
         approvalApprove.setTextSize(13f);
         approvalApprove.setTypeface(BuddyTheme.sans(this), android.graphics.Typeface.BOLD);
@@ -741,9 +745,9 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         LinearLayout quick = new LinearLayout(this);
         quick.setOrientation(LinearLayout.HORIZONTAL);
         quick.setPadding(12 * dp, 2 * dp, 12 * dp, 6 * dp);
-        quick.addView(quickChip("👁 Read screen", () -> sendPrompt("Read what is on my screen right now and summarize it.")));
-        quick.addView(quickChip("🔔 Notifs", () -> sendPrompt("Check my recent notifications.")));
-        quick.addView(quickChip("⬇ Minimize", this::minimizeSheet));
+        quick.addView(quickChip(AppLocale.t(this, "👁 Read screen", "👁 قراءة الشاشة"), () -> sendPrompt("Read what is on my screen right now and summarize it.")));
+        quick.addView(quickChip(AppLocale.t(this, "🔔 Notifs", "🔔 الإشعارات"), () -> sendPrompt("Check my recent notifications.")));
+        quick.addView(quickChip(AppLocale.t(this, "⬇ Hide", "⬇ إخفاء"), this::minimizeSheet));
         card.addView(quick);
 
         // Bottom composer pill matching Buddy screenshots
@@ -754,7 +758,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         composer.setBackground(BuddyTheme.round(BuddyTheme.surface(this), BuddyTheme.border(this), 26 * dp, dp));
 
         inputEdit = new EditText(this);
-        inputEdit.setHint("Ask Heroes All…");
+        inputEdit.setHint(AppLocale.t(this, "Ask Heroes All…", "اسأل \u2066Heroes All\u2069…"));
         inputEdit.setHintTextColor(BuddyTheme.textFaint(this));
         inputEdit.setTextColor(BuddyTheme.text(this));
         inputEdit.setTextSize(14f);

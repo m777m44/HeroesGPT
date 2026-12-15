@@ -30,24 +30,42 @@ install_pi()        { have pi && return 0; say "installing Pi…"; npm_g @marioz
 ALL="claude codex opencode grok copilot pi"
 TARGETS=${*:-$ALL}
 rc=0
+ok_list=""
+fail_list=""
+link_bin() {
+  b="$1"
+  if have "$b"; then return 0; fi
+  found="$(find "$HOME/.npm-global/bin" "$HOME/.bun/bin" "$HOME/go/bin" "$HOME/.local/bin" /usr/local/bin -maxdepth 2 -type f -name "$b" 2>/dev/null | head -n 1)"
+  if [ -n "$found" ]; then
+    chmod +x "$found" 2>/dev/null || true
+    ln -sf "$found" "/usr/local/bin/$b" 2>/dev/null || true
+  fi
+}
 for t in $TARGETS; do
   case "$t" in
-    claude) install_claude || { say "claude install failed"; rc=1; } ;;
-    codex) install_codex || { say "codex install failed"; rc=1; } ;;
-    opencode) install_opencode || { say "opencode install failed"; rc=1; } ;;
-    agy|antigravity) say "Antigravity is not OpenCode; no supported installer is configured"; rc=1 ;;
-    grok) install_grok || { say "grok install failed"; rc=1; } ;;
-    copilot) install_copilot || { say "copilot install failed"; rc=1; } ;;
-    pi) install_pi || { say "pi install failed"; rc=1; } ;;
-    *) say "unknown agent: $t"; rc=2 ;;
+    claude) install_claude || true ;;
+    codex) install_codex || true ;;
+    opencode) install_opencode || true ;;
+    agy|antigravity) say "Antigravity is not OpenCode; no supported installer is configured"; fail_list="$fail_list $t"; rc=1; continue ;;
+    grok) install_grok || true ;;
+    copilot) install_copilot || true ;;
+    pi) install_pi || true ;;
+    *) say "unknown agent: $t"; fail_list="$fail_list $t"; rc=2; continue ;;
   esac
-  case "$t" in
-    claude|codex|opencode|grok|copilot|pi)
-      if ! have "$t"; then say "$t binary is not available on PATH"; rc=1; fi ;;
-  esac
+  link_bin "$t"
+  if have "$t"; then
+    ok_list="$ok_list $t"
+  else
+    say "$t install failed ($t binary is not available on PATH)"
+    fail_list="$fail_list $t"
+    rc=1
+  fi
 done
-say "done. installed:"
+say "done. installed:$ok_list"
 for b in claude codex opencode grok copilot pi; do
   have "$b" && say "  ✓ $b ($(command -v $b))"
 done
+if [ -n "$fail_list" ]; then
+  say "unavailable:$fail_list"
+fi
 exit $rc

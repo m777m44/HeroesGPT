@@ -1810,8 +1810,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             textBox.addView(title);
 
             TextView meta = new TextView(this);
-            meta.setText("agents".equals(chat.mode) ? "Agent Heroes team"
-                    : "code".equals(chat.mode) ? "Programming session" : "Chat session");
+            meta.setText("agents".equals(chat.mode) ? AppLocale.t(this, "Agent Heroes team", "فريق أبطال الوكلاء")
+                    : "code".equals(chat.mode) ? AppLocale.t(this, "Programming session", "جلسة برمجة")
+                    : AppLocale.t(this, "Chat session", "جلسة محادثة"));
             meta.setTextColor(getColor(R.color.text_faint));
             meta.setTextSize(10);
             meta.setPadding(0, dp(2), 0, 0);
@@ -3124,8 +3125,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         teamPanelLog.setLength(0);
         if (stepsTv != null) { stepsTv.setText(""); stepsTv.setVisibility(View.GONE); }
         if (!HeroesAllAgent.TEAM_SOLO.equals(teamMode) && teamPanel != null) {
-            teamTitle.setText("TEAM PANEL · " + HeroesAllAgent.teamLabel(teamMode));
-            teamLog.setText("Starting specialists…");
+            teamTitle.setText(AppLocale.t(this, "TEAM PANEL · ", "لوحة الفريق · ") + HeroesAllAgent.teamLabel(teamMode));
+            teamLog.setText(AppLocale.t(this, "Starting specialists…", "جارٍ تشغيل المختصين…"));
             teamPanel.setVisibility(View.VISIBLE);
         }
 
@@ -5306,6 +5307,15 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             boolean isLightTheme = BuddyTheme.isLight(ConsoleActivity.this);
             body.setText(showInlineM ? "" : formatChatProse(bodyText, BuddyTheme.accent(ConsoleActivity.this), isLightTheme));
             body.setTextColor(textCol);
+            if (!showInlineM && bodyText != null && !bodyText.trim().isEmpty()) {
+                int aiGlassBg = BuddyTheme.withAlpha(surfCol, isLightTheme ? 232 : 206);
+                body.setBackground(BuddyTheme.round(aiGlassBg,
+                        BuddyTheme.withAlpha(borderCol, isLightTheme ? 210 : 185),
+                        dp(16), stroke));
+                body.setPadding(dp(12), dp(10), dp(12), dp(10));
+            } else {
+                body.setBackground(null);
+            }
             // Long answers fold to a few lines; never while this answer is still streaming.
             TextView aiFold = row.findViewById(R.id.msg_ai_fold);
             styleFoldToggle(aiFold);
@@ -5324,14 +5334,23 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
             String reasonText = reasoningByPos.get(position);
             boolean hasReason = reasonText != null && !reasonText.isEmpty();
-            thought.setText(hasReason ? "Thought process · tap to expand" : "Thought process");
+            thought.setText(hasReason
+                    ? AppLocale.t(ConsoleActivity.this, "Thought process · tap to expand", "عملية التفكير · اضغط للعرض")
+                    : AppLocale.t(ConsoleActivity.this, "Thought process", "عملية التفكير"));
             thought.setTextColor(hasReason ? BuddyTheme.accent(ConsoleActivity.this) : faintCol);
             thought.setVisibility(showInlineM ? View.GONE : View.VISIBLE);
-            reasoning.setText(hasReason ? reasonText : "No hidden reasoning trace was emitted for this reply.");
+            reasoning.setText(hasReason ? reasonText
+                    : AppLocale.t(ConsoleActivity.this,
+                    "No hidden reasoning trace was emitted for this reply.",
+                    "لا يوجد مسار تفكير مخفي لهذا الرد."));
             reasoning.setTextColor(dimCol);
             reasoning.setBackground(BuddyTheme.round(surfCol, borderCol, dp(12), stroke));
             reasoning.setVisibility(expandedThoughts.contains(position) ? View.VISIBLE : View.GONE);
-            body.setVisibility(showInlineM || bodyText == null || bodyText.trim().isEmpty() ? View.GONE : View.VISIBLE);
+            if (isPlaceholder || showInlineM) {
+                body.setVisibility(View.GONE);
+            } else {
+                body.setVisibility(bodyText == null || bodyText.trim().isEmpty() ? View.GONE : View.VISIBLE);
+            }
             thought.setOnClickListener(v -> {
                 if (expandedThoughts.contains(position)) expandedThoughts.remove(position);
                 else expandedThoughts.add(position);
@@ -5506,6 +5525,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             TextView actRun = row.findViewById(R.id.msg_act_run);
             if (actCopy != null) {
                 actCopy.setVisibility(isPlaceholder ? View.GONE : View.VISIBLE);
+                actCopy.setText(AppLocale.t(ConsoleActivity.this, "Copy", "نسخ"));
                 actCopy.setTextColor(dimCol);
                 actCopy.setBackground(BuddyTheme.round(surfCol, borderCol, pillR, stroke));
                 BuddyTheme.attachInteractive(actCopy, 0.92f);
@@ -5522,6 +5542,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             }
             if (actShare != null) {
                 actShare.setVisibility(isPlaceholder ? View.GONE : View.VISIBLE);
+                actShare.setText(AppLocale.t(ConsoleActivity.this, "Share", "مشاركة"));
                 actShare.setTextColor(dimCol);
                 actShare.setBackground(BuddyTheme.round(surfCol, borderCol, pillR, stroke));
                 BuddyTheme.attachInteractive(actShare, 0.92f);
@@ -6097,7 +6118,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 }
 
                 @Override public void updateDrawState(android.text.TextPaint ds) {
-                    ds.setColor(accentCol);
+                    int linkCol = BuddyTheme.isLight(ConsoleActivity.this)
+                            ? accentCol
+                            : BuddyTheme.blend(accentCol, 0xFF7DD3FC, 0.48f);
+                    ds.setColor(linkCol);
                     ds.setUnderlineText(true);
                 }
             }, m.start(), end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

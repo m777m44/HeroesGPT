@@ -45,8 +45,13 @@ public final class OpCodeRunner {
         String script =
                 "HEROES_OC_TASK=$(cat);\n" +
                 "if ! command -v opencode >/dev/null 2>&1; then\n" +
-                "  echo \"[heroes] OpenCode غير مثبّت بعد — محاولة تثبيت سريعة…\"\n" +
-                "  heroes-agents-install opencode || { echo \"" + UNAVAILABLE + "\"; exit 3; }\n" +
+                "  echo \"[heroes] OpenCode غير مثبّت بعد — محاولة تثبيت تلقائية سريعة…\"\n" +
+                "  if command -v heroes-agents-install >/dev/null 2>&1; then\n" +
+                "    heroes-agents-install opencode || { echo \"" + UNAVAILABLE + ": تعذّر تثبيت OpenCode تلقائيًا (نفّذ heroes-agents-install opencode من الطرفية أو اختر مزودًا سحابيًا)\"; exit 127; }\n" +
+                "  else\n" +
+                "    echo \"" + UNAVAILABLE + ": أداة OpenCode غير مثبتة بعد داخل بيئة Linux.\"\n" +
+                "    exit 127\n" +
+                "  fi\n" +
                 "fi\n" +
                 "opencode run \"$HEROES_OC_TASK\"\n" +
                 "exit $?\n";
