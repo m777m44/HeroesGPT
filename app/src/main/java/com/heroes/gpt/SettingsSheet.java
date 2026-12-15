@@ -295,14 +295,6 @@ public final class SettingsSheet {
                     dialog.dismiss();
                     act.startActivity(new Intent(act, SearchActivity.class));
                 }));
-        secAi.addView(divider(act, border));
-        secAi.addView(menuRow(act, "🌐",
-                AppLocale.t(act, "Accounts & AI Services", "الحسابات وخدمات الذكاء"),
-                AppLocale.t(act, "Keyless official sessions", "جلسات رسمية بدون مفاتيح"),
-                "Accounts & AI services", text, dim, dim, v -> {
-                    dialog.dismiss();
-                    act.startActivity(new Intent(act, ServicesActivity.class));
-                }));
         body.addView(secAi);
 
         // Section 2: GitHub, Build & Developer Tools (HEROESGPT Studio merged into HEROES AGENTS core!)
@@ -335,33 +327,6 @@ public final class SettingsSheet {
                 "Skills", text, dim, ok, v -> {
                     dialog.dismiss();
                     if (cb != null) cb.onOpenSkills();
-                }));
-        secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "📱",
-                AppLocale.t(act, "App permissions (Trust / Smart / Hard)", "أذونات التطبيقات (ثقة / ذكي / صارم)"),
-                AppLocale.t(act, "Per-app approval policy for phone control",
-                        "سياسة موافقة لكل تطبيق عند تحكّم الوكيل بالهاتف"),
-                "App Trust", text, dim, acc2, v -> {
-                    dialog.dismiss();
-                    showAppTrustManager(act);
-                }));
-        secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "🐧",
-                AppLocale.t(act, "Linux agents (Claude · Codex · OpenCode · Grok…)", "وكلاء لينكس (Claude · Codex · OpenCode · Grok…)"),
-                AppLocale.isArabic(act)
-                        ? "ثبّت وكلاء CLI داخل بيئة لينكس PRoot — يعملون عبر buddy-run ويبثّون مباشرة في المحادثة"
-                        : "Install on-phone CLI agents inside the PRoot Linux — they stream live via buddy-run",
-                "Linux Agents", text, dim, ok, v -> {
-                    dialog.dismiss();
-                    showLinuxAgentsInstaller(act);
-                }));
-        secDev.addView(divider(act, border));
-        secDev.addView(menuRow(act, "📂",
-                AppLocale.t(act, "Open File from Phone", "فتح ملف من الهاتف"),
-                AppLocale.t(act, "Inspect, edit or run any code file", "فحص وتعديل وتشغيل أي ملف كود"),
-                "Open File", text, dim, dim, v -> {
-                    dialog.dismiss();
-                    if (cb != null) cb.onOpenFile();
                 }));
         // The Source Vault library is no longer a separate screen here: it keeps working in
         // the background for HEROES AGENTS (see HeroesBackgroundEngine).
@@ -447,36 +412,12 @@ public final class SettingsSheet {
                     dialog.dismiss();
                     act.startActivity(new Intent(act, UpdateActivity.class));
                 }));
-        secSys.addView(divider(act, border));
-        secSys.addView(menuRow(act, "💾",
-                AppLocale.t(act, "Save Conversation", "حفظ المحادثة"),
-                AppLocale.t(act, "Persist to encrypted local history", "حفظ في السجل المحلي المشفّر"),
-                "Save session", text, dim, dim, v -> {
-                    dialog.dismiss();
-                    if (cb != null) cb.onSaveSession();
-                }));
-        secSys.addView(divider(act, border));
-        secSys.addView(menuRow(act, "📤",
-                AppLocale.t(act, "Export Markdown", "تصدير Markdown"),
-                AppLocale.t(act, "Share or copy entire thread", "مشاركة أو نسخ المحادثة كاملة"),
-                "Export chat", text, dim, dim, v -> {
-                    dialog.dismiss();
-                    if (cb != null) cb.onExportChat();
-                }));
-        secSys.addView(divider(act, border));
-        secSys.addView(menuRow(act, "🗑",
-                AppLocale.t(act, "Clear Current Chat", "مسح المحادثة الحالية"),
-                AppLocale.t(act, "Start fresh without losing saved history", "بدء محادثة جديدة دون فقدان المحفوظات"),
-                "Clear chat", danger, dim, danger, v -> {
-                    dialog.dismiss();
-                    if (cb != null) cb.onClearChat();
-                }));
         body.addView(secSys);
 
         // Quiet read-only background core footer
         TextView bgFoot = new TextView(act);
-        bgFoot.setText("● Background: " + HeroesBackgroundEngine.statusSummary()
-                + "\n© 2026 HEROESGPT · All rights reserved");
+        bgFoot.setText("● HEROES AGENTS: " + HeroesBackgroundEngine.statusSummary()
+                + "\n© 2026 HEROES AGENTS · All rights reserved");
         bgFoot.setTextColor(faint);
         bgFoot.setTextSize(9.5f);
         bgFoot.setTypeface(BuddyTheme.mono(act));

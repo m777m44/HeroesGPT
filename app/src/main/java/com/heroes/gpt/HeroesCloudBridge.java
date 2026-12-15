@@ -37,18 +37,17 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Integrated Cloud CLI Agents & Fast Gradle-less APK Engine from m777m44/Gpt.Nader.heroes
- * (heroes-src-1.0.0-bigprompt + MH-Agent multi-runtime catalog).
+ * Integrated Cloud CLI Agents & Fast Gradle-less APK Engine unified under HEROES AGENTS.
  *
  * Powers:
  *  - 11 autonomous CLI coding agents on GitHub Actions via bundled assets/engine/runner.py:
  *    OpenCode, Aider, OpenHands, Mini-SWE, Goose, Qwen Code, Cline, Crush, Pi, Continue, Xcode
- *  - 3 MH-Agent runtime targets (Claude Code, Antigravity, ADB/LAN Remote)
+ *  - 3 HEROES AGENTS runtime targets (Claude Code, Antigravity, ADB/LAN Remote)
  *  - Fast Gradle-less APK workflow (aapt2 + javac + d8 + zipalign + apksigner, ~25s build!)
- *  - Java source normalizer & javac error extractor (ported from Gpt.Nader.heroes Tools.java)
+ *  - Java source normalizer & javac error extractor (HEROES AGENTS Tools)
  *  - GitHub Actions failed job log inspector for automatic repair loops.
  *
- * © 2026 HEROESGPT. All rights reserved.
+ * © 2026 HEROES AGENTS. All rights reserved.
  */
 public final class HeroesCloudBridge {
 
@@ -109,16 +108,16 @@ public final class HeroesCloudBridge {
             new AgentEngine("xcode", "HEROES X-Code CLI", "🛠️",
                     "بناء تطبيقات وتقارير تلقائية وتنظيم البنية الهندسية",
                     "MIT", "cloud-cli", "kilo-auto/free", 0xFF3B82F6),
-            // MH-Agent multi-runtime targets integrated from m777m44/Gpt.Nader.heroes
+            // HEROES AGENTS multi-runtime targets unified inside one app
             new AgentEngine("mh-claude-code", "Claude Code Runtime", "🧠",
-                    "جسر \u2066MH-Agent\u2069 لوكيل \u2066Claude Code\u2069 (محلي/بعيد · \u2066MCP\u2069 · أذونات تفاعلية)",
-                    "MH-Agent", "mh-runtime", "claude-sonnet-4-6", 0xFFD97757),
+                    "جسر \u2066HEROES AGENTS\u2069 لوكيل \u2066Claude Code\u2069 (محلي/بعيد · \u2066MCP\u2069 · أذونات تفاعلية)",
+                    "HEROES AGENTS", "mh-runtime", "claude-sonnet-4-6", 0xFFD97757),
             new AgentEngine("mh-antigravity", "Antigravity 2.0", "🚀",
-                    "جسر \u2066MH-Agent\u2069 لمحرك \u2066Antigravity\u2069 (تدفّق \u2066stream-json\u2069 · فحص أخطاء)",
-                    "MH-Agent", "mh-runtime", "kilo-auto/free", 0xFF818CF8),
+                    "جسر \u2066HEROES AGENTS\u2069 لمحرك \u2066Antigravity\u2069 (تدفّق \u2066stream-json\u2069 · فحص أخطاء)",
+                    "HEROES AGENTS", "mh-runtime", "kilo-auto/free", 0xFF818CF8),
             new AgentEngine("mh-adb-lan", "ADB & LAN Remote", "📡",
-                    "ربط \u2066MH-Agent\u2069 عبر \u2066ADB\u2069 اللاسلكي أو خادم \u2066OpenCode\u2069 على الشبكة المحلية",
-                    "MH-Agent", "mh-runtime", "http://127.0.0.1:4096/v1", 0xFF22C55E)
+                    "ربط \u2066HEROES AGENTS\u2069 عبر \u2066ADB\u2069 اللاسلكي أو خادم \u2066OpenCode\u2069 على الشبكة المحلية",
+                    "HEROES AGENTS", "mh-runtime", "http://127.0.0.1:4096/v1", 0xFF22C55E)
     );
 
     private HeroesCloudBridge() {}
@@ -145,7 +144,7 @@ public final class HeroesCloudBridge {
     }
 
     /**
-     * Ported from m777m44/Gpt.Nader.heroes Tools.java:
+     * HEROES AGENTS Java source helper:
      * Normalizes generated Java source code package declaration so javac never fails
      * on missing/mismatched packages.
      */
@@ -162,7 +161,7 @@ public final class HeroesCloudBridge {
     }
 
     /**
-     * Ported from m777m44/Gpt.Nader.heroes Tools.java:
+     * HEROES AGENTS build helper:
      * Extracts crisp javac / aapt2 / d8 error lines from a verbose CI build log.
      */
     public static String extractBuildErrors(String log) {
@@ -316,7 +315,7 @@ public final class HeroesCloudBridge {
         return e;
     }
 
-    /** Clean interactive sheet to launch any of the 11 Heroes Cloud CLI agents + 3 MH-Agent runtimes. */
+    /** Clean interactive sheet to launch any of the 11 Heroes Cloud CLI agents + 3 HEROES AGENTS runtimes. */
     public static void showCloudAgentsSheet(Activity activity, String prefillTask, String preselectEngine) {
         if (activity == null || activity.isFinishing()) return;
         Dialog dlg = new Dialog(activity);
@@ -355,7 +354,7 @@ public final class HeroesCloudBridge {
         title.setTypeface(BuddyTheme.sans(activity), Typeface.BOLD);
         tCol.addView(title);
         TextView sub = new TextView(activity);
-        sub.setText("مدمج من Gpt.Nader.heroes + MH-Agent · يعمل على GitHub Actions بلا مفتاح");
+        sub.setText("مدمج بالكامل ضمن HEROES AGENTS · يعمل على GitHub Actions بلا مفتاح");
         sub.setTextColor(dim);
         sub.setTextSize(10.5f);
         sub.setTypeface(BuddyTheme.sans(activity));
@@ -465,9 +464,9 @@ public final class HeroesCloudBridge {
             body.addView(card);
         }
 
-        // MH-Agent local/remote section
+        // HEROES AGENTS local/remote section
         TextView mhLbl = new TextView(activity);
-        mhLbl.setText("بيئات MH-Agent المحلية والبعيدة (Claude Code · Antigravity · ADB/LAN):");
+        mhLbl.setText("بيئات HEROES AGENTS المحلية والبعيدة (Claude Code · Antigravity · ADB/LAN):");
         mhLbl.setTextColor(acc2);
         mhLbl.setTextSize(11f);
         mhLbl.setTypeface(BuddyTheme.sans(activity), Typeface.BOLD);
@@ -627,7 +626,7 @@ public final class HeroesCloudBridge {
     }
 
     public static String summaryLine() {
-        return ALL_ENGINES.size() + " وكيلًا (11 Cloud CLI + 3 MH-Agent)";
+        return ALL_ENGINES.size() + " وكيلًا (11 Cloud CLI + 3 HEROES AGENTS)";
     }
 
     @SuppressWarnings("unused")

@@ -111,7 +111,7 @@ public final class NexusCatalog {
                 "موجّه مجاني تلقائي بدون مفتاح · ~200 طلب/ساعة لكل IP",
                 true, false, true, 0));
 
-        // 1b) Gpt.Nader.heroes keyless Kilo Gateway v1 models (0 keys, 200 req/hr)
+        // 1b) HEROES AGENTS keyless Kilo Gateway v1 models (0 keys, 200 req/hr)
         out.add(m("nvidia/nemotron-3-ultra-550b-a55b:free", "HEROES · Kilo v1", KILO_V1_BASE,
                 "نادر/Kilo · NVIDIA Nemotron 3 Ultra 550B مجاني عملاق للبرمجة والوكلاء",
                 true, false, true, 262144));

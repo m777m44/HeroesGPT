@@ -63,14 +63,11 @@
         android:orientation="vertical"
         android:visibility="gone" />
 
-    <!-- v28: interactive Plan card (steps are checked off as the reply progresses) -->
+    <!-- Plan card removed in v58.0.0; kept as zero-size placeholder for view-ID safety -->
     <LinearLayout
         android:id="@+id/msg_plan_host"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="2dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginEnd="2dp"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:orientation="vertical"
         android:visibility="gone" />
 

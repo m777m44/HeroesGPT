@@ -158,7 +158,7 @@ public final class ProgressDashboardView extends View {
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         int rainbow = blend(0xFFB388FF, 0xFFE0B0FF, 0.5f + 0.5f * (float) Math.sin(phase / 620.0));
         paint.setColor(rainbow);
-        canvas.drawText("⚡ لوحة تقدم الوكلاء · HEROES AGENTS", pad, y + dp(11), paint);
+        canvas.drawText("⚡ HEROES AGENTS", pad, y + dp(11), paint);
 
         String pctTxt = done ? "✓ 100%" : pct + "%";
         paint.setTextAlign(Paint.Align.RIGHT);
