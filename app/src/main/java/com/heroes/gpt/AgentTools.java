@@ -172,6 +172,29 @@ public final class AgentTools {
         try {
             switch (n) {
                 case "titan_workspace": return titanWorkspace(c, args);
+                case "titan_list": return titanToolBridge(c, "list", args, false);
+                case "titan_delete": return titanToolBridge(c, "delete", args, true);
+                case "titan_move": return titanToolBridge(c, "move", args, true);
+                case "titan_grep": return titanToolBridge(c, "grep", args, false);
+                case "titan_shell": return titanToolBridge(c, "shell", args, true);
+                case "titan_sandbox": return titanToolBridge(c, "sandbox", args, false);
+                case "titan_download": return titanToolBridge(c, "download_file", args, true);
+                case "titan_web_search": return titanToolBridge(c, "web_search", args, false);
+                case "titan_web_fetch": return titanToolBridge(c, "web_fetch", args, false);
+                case "titan_github_search": return titanToolBridge(c, "github_search", args, false);
+                case "titan_github_repo": return titanToolBridge(c, "github_repo", args, false);
+                case "titan_hf_search": return titanToolBridge(c, "huggingface_search", args, false);
+                case "titan_xray": return titanToolBridge(c, "xray", args, false);
+                case "titan_sweep": return titanToolBridge(c, "sweep", args, false);
+                case "titan_snapshot": {
+                    String act = args.optString("action", "list").trim().toLowerCase(Locale.US);
+                    return titanToolBridge(c, "create".equals(act) ? "snapshot_create" : "snapshot_list", args, false);
+                }
+                case "titan_env": return titanToolBridge(c, "environment", args, false);
+                case "titan_skill_search": return titanToolBridge(c, "titan.skill.search", args, false);
+                case "titan_skill_read": return titanToolBridge(c, "titan.skill.read", args, false);
+                case "titan_mcp_list": return titanMcpList(c);
+                case "titan_mcp_call": return titanMcpCall(c, args);
                 case "services": return services(c);
                 case "service_api": return serviceApi(c, args);
                 case "google_workspace": return googleWorkspace(c, args);
@@ -255,6 +278,43 @@ public final class AgentTools {
         if (operation.equals("replace")) clean.put("old", a.optString("old", "")).put("new", a.optString("new", ""));
         TitanTools.ToolResult result = TitanTools.runNative(c, project, operation, clean, new JSONObject());
         return BuddyUntrusted.fenced("TITAN_WORKSPACE", clip(result.text, MAX_RESULT));
+    }
+
+    /** Unified bridge exposing all HEROES native backend tools (files, sandbox, shell, web, GitHub, HF, xray, sweep, skills). */
+    private static String titanToolBridge(Context c, String tool, JSONObject a, boolean needsApproval) throws Exception {
+        if (TitanStore.app() == null) TitanStore.init(c);
+        String project = a.optString("project", "default").trim();
+        if (project.isEmpty()) project = "default";
+        if (!project.equals(TitanStore.cleanProject(project, false))) {
+            return "Error: invalid project name.";
+        }
+        if (needsApproval) {
+            String details = "Project: " + project + "\nTool: " + tool + "\nArgs: " + clip(a.toString(), 2000);
+            BuddyGuard.Decision d = BuddyGuard.requestApproval("Run HEROES tool: " + tool, details, null, "titan_" + tool);
+            if (!d.isApproved()) return "Denied by user: " + d.note;
+        }
+        TitanServer srv = TitanServer.get(c);
+        TitanTools.ToolResult res = srv.invokeTool(project, tool, a);
+        return BuddyUntrusted.fenced("HEROES_TOOL_" + tool.toUpperCase(Locale.US).replace('.', '_'),
+                clip(res.text, MAX_RESULT));
+    }
+
+    private static String titanMcpList(Context c) {
+        if (TitanStore.app() == null) TitanStore.init(c);
+        JSONObject servers = TitanStore.obj(TitanStore.obj(TitanStore.db(), "mcp"), "servers");
+        return BuddyUntrusted.fenced("HEROES_MCP_SERVERS", clip(TitanTools.probeMcpServers(servers).toString(), MAX_RESULT));
+    }
+
+    private static String titanMcpCall(Context c, JSONObject a) throws Exception {
+        if (TitanStore.app() == null) TitanStore.init(c);
+        String server = a.optString("server", "").trim();
+        String tool = a.optString("tool", "").trim();
+        if (server.isEmpty() || tool.isEmpty()) return "Error: server and tool are required.";
+        JSONObject args = a.optJSONObject("arguments");
+        if (args == null) args = new JSONObject();
+        TitanServer srv = TitanServer.get(c);
+        TitanTools.ToolResult res = srv.invokeTool("default", "mcp." + server + "." + tool, args);
+        return BuddyUntrusted.fenced("HEROES_MCP_RESULT", clip(res.text, MAX_RESULT));
     }
 
     // ------------------------------------------------------------------ connected services

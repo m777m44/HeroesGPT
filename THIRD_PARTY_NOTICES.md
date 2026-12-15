@@ -43,6 +43,14 @@ Archives / assets:
 
 Upstream `LICENSE` and `webui/LICENSE` files are preserved verbatim inside `titan-bundle.tar.xz`. The `webui/` frontend assets (`static/app.js`, `static/app.css`, `index.html`, fonts, animations, translations) remain subject to the **DarkPs NonCommercial License 1.0** and are **not** relicensed under Apache-2.0 or commercial terms by HEROESGPT.
 
+### v56.0.0 HEROES Integration Changes (Apache-2.0 §4(b) & Ps-NC-1.0 notice)
+- Rebranded user-facing labels and localized UI strings (`app.js`, `i18/*.json`, `TitanWebHelper.java`, `ProviderDirectory.java`) from "Titan" to **HEROES** while preserving the required `Licensed under DarkPs/FanuonAI` credit and upstream licenses.
+- Added persistent background Foreground Service (`HeroesBackendService.java`), `/api/health`, and JSON-RPC 2.0 `/api/mcp/rpc` in `TitanServer.java`.
+- Expanded `AgentTools.java`, `BuddyMcpServer.java`, `AgentTeam.java`, and `HeroesAllAgent.java` with 20 unified workspace/web/GitHub/HF/sandbox/shell/xray/sweep/snapshot/MCP tools and autonomous tool execution loops.
+- Added `SandboxAutoFix.java` (`chmod +x` pre-pass, CRLF normalization, automatic `apk add` self-heal on `exit=127`, explicit interpreter retry, and Wandbox Cloud fallback on `exit=126`/PRoot failure), fixed `UniversalRunner.java` unwaited `chmod` race, and fixed `app/src/main/assets/linux/buddy-run` `shift 4` argument bug.
+- Added glassmorphic `WhatsNewSheet.java` displaying only the newly installed version's `added`/`changed`/`fixed` entries.
+- Upstream telemetry module `webui/static/feedback.js` (`dark.ps:9102`) is intentionally excluded.
+
 Runtime notes for Titan & external endpoints:
 - Titan's Cloudflare Playground WebSocket route connects to `wss://playground.ai.cloudflare.com`.
 - Optional remote interpreter tools (`sandbox` -> `https://runlet.codealong.live/execute`, `upload_catbox` -> `https://catbox.moe/user/api.php`) contact third-party public services only when explicitly invoked by the user/approved tool call.

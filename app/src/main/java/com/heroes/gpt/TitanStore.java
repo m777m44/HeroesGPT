@@ -34,7 +34,7 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Private persistent store for the Titan workspace, account, encrypted secrets vault
+ * Private persistent store for the HEROES workspace, account, encrypted secrets vault
  * (AES-256-GCM with per-device master.key), daily rotating backups, scrypt passwords,
  * and desktop-compatible PTB2 encrypted export archives.
  */

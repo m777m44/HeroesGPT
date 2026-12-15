@@ -4,17 +4,24 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * Agent Heroes — فريق وكلاء متخصصين يعملون بالتتابع.
- * كل وكيل يفكر ويخطط ضمن تخصصه ثم يسلّم عمله للوكيل التالي تلقائيًا.
- * يستخدم فقط المزودين المجانيين/بدون مفتاح، وينتقل بين المزودين عند الفشل.
+ * Agent Heroes — فريق وكلاء متخصصين يعملون بالتتابع مع حلقة تنفيذ أدوات تلقائية.
+ * كل وكيل يفكر ويستدعي أدوات HEROES (مساحة العمل، البحث، الصندوق الرملي، MCP، X-ray، Sweep)
+ * ثم يسلّم عمله الموثّق للوكيل التالي تلقائيًا.
  */
 public class AgentTeam {
 
     public static final String TEAM_NAME = "Agent Heroes";
+    private static final int MAX_TOOLS_PER_AGENT = 6;
+    private static final Pattern TAG_TOOL_PAT = Pattern.compile("<tool>\\s*(\\{.*?\\})\\s*</tool>", Pattern.DOTALL);
+    private static final Pattern LINE_TOOL_PAT = Pattern.compile("(?m)^\\s*TOOL:\\s*(\\{.+\\})\\s*$");
 
     public static class Agent {
         public final String id;
@@ -61,9 +68,44 @@ public class AgentTeam {
                 "أنت Rocket، مهندس DevOps ونشر. جهّز البناء والحزم والنشر والمراقبة، واكتب خطوات إطلاق عملية وآمنة وخطة تراجع عند الحاجة."));
         team.add(new Agent("quill", "✍️", "Quill", "كاتب تقني",
                 "أنت Quill، كاتب تقني. لخّص المنتج وطريقة استخدامه وتشغيله ونشره في توثيق واضح وأنيق، مع أسئلة شائعة وأمثلة عملية."));
-        team.add(new Agent("nexus", "💡", "Nexus", "قائد الفريق",
-                "أنت Nexus، قائد فريق Agent Heroes. اجمع أعمال كل الوكلاء في تسليم نهائي متكامل ومنظم: النتيجة، الملفات أو الكود، خطوات التشغيل والنشر، وما تم اختباره. أخرج أفضل نسخة نهائية للمستخدم."));
+        team.add(new Agent("nexus", "💡", "HEROES Lead", "قائد الفريق",
+                "أنت HEROES Lead، قائد فريق Agent Heroes. اجمع أعمال كل الوكلاء في تسليم نهائي متكامل ومنظم: النتيجة، الملفات أو الكود، خطوات التشغيل والنشر، وما تم اختباره فعليًا بالأدوات. أخرج أفضل نسخة نهائية للمستخدم."));
         return team;
+    }
+
+    private static String toolManifest() {
+        return "\n\nالأدوات الحية المتاحة لك عند الحاجة (أخرج سطرًا واحدًا فقط بصيغة <tool>{\"name\":\"...\",\"arguments\":{...}}</tool> ثم انتظر النتيجة؛ لا تدّعِ تشغيل أداة لم تستدعِها):\n"
+                + "- titan_workspace(operation: read|write|replace, project, path, content|old|new)\n"
+                + "- titan_list(project, path), titan_grep(project, query), titan_delete(project, path), titan_move(project, from, to)\n"
+                + "- titan_sandbox(language: python|javascript|cpp|java|bash|sh, code)\n"
+                + "- titan_shell(project, command), titan_web_search(query), titan_web_fetch(url)\n"
+                + "- titan_github_search(query), titan_github_repo(repo, path), titan_hf_search(query)\n"
+                + "- titan_xray(project), titan_sweep(project), titan_snapshot(project, action: create|list)\n"
+                + "- titan_skill_search(query), titan_skill_read(name), titan_env(), titan_mcp_list(), titan_mcp_call(server, tool, arguments)\n"
+                + "- search_web(query), project_review(files), memory_recall(query), memory_save(text)\n";
+    }
+
+    private static JSONObject parseToolCall(String reply) {
+        if (reply == null || reply.isEmpty()) return null;
+        try {
+            Matcher m = TAG_TOOL_PAT.matcher(reply);
+            String raw = null;
+            if (m.find()) raw = m.group(1);
+            if (raw == null) {
+                Matcher lm = LINE_TOOL_PAT.matcher(reply);
+                if (lm.find()) raw = lm.group(1);
+            }
+            if (raw == null) return null;
+            JSONObject obj = new JSONObject(raw);
+            String name = obj.optString("name", obj.optString("tool", "")).trim();
+            if (name.isEmpty()) return null;
+            JSONObject args = obj.optJSONObject("arguments");
+            if (args == null) args = obj.optJSONObject("args");
+            if (args == null) args = new JSONObject();
+            return new JSONObject().put("name", name).put("arguments", args);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     /** المزودون المجانيون فقط: لا مفتاح ولا رصيد مدفوع. */
@@ -120,28 +162,57 @@ public class AgentTeam {
                         + "\n\nأنت " + agent.name + " — " + agent.role + " في فريق " + TEAM_NAME + "."
                         + "\nالتخصص: " + agent.role + "."
                         + (handoff.length() == 0 ? "" : "\n\nأعمال الفريق السابقة:\n" + handoff)
-                        + "\n\nأنجز دورك الآن بجودة عالية وبإيجاز مركز (نحو 500–800 كلمة ما لم يتطلب الكود غير ذلك)،"
-                        + " ثم سلّم الناتج للوكيل التالي."
-                        + " استخدم لغة المستخدم، ولا تدّعي تنفيذ أدوات غير متاحة.";
+                        + toolManifest()
+                        + "\n\nأنجز دورك الآن بجودة عالية. إذا كان الطلب يتضمن بناء مشروع أو فحص ملفات أو اختبار كود، استخدم الأدوات المتاحة فعليًا (مع project=\"default\" عند عدم تحديد اسم). "
+                        + "عند الانتهاء قدّم ملخصك النهائي للوكيل التالي بلغة المستخدم.";
 
                 String output = null;
                 String lastError = null;
-                int attempts = Math.max(3, providers.size());
-                for (int attempt = 0; attempt < attempts && output == null; attempt++) {
-                    if (Api.CANCEL.get()) break;
-                    Provider provider = providers.get(attempt % providers.size());
-                    try {
-                        output = Api.chatLive(provider, agent.system, prompt, (header, partial) -> {
-                            String tail = partial == null ? "" : partial;
-                            if (tail.length() > 1800) tail = "…\n" + tail.substring(tail.length() - 1800);
-                            String shown = tail;
-                            UI.post(() -> listener.onAgentPartial(index, agent, shown));
-                        });
-                    } catch (Exception e) {
-                        if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) break;
-                        lastError = e.getMessage() == null ? "خطأ غير معروف" : e.getMessage();
-                        try { Thread.sleep(700L * (attempt + 1)); } catch (InterruptedException ignored) { }
+                StringBuilder toolTrace = new StringBuilder();
+                for (int step = 0; step <= MAX_TOOLS_PER_AGENT && !Api.CANCEL.get(); step++) {
+                    String stepReply = null;
+                    int attempts = Math.max(3, providers.size());
+                    for (int attempt = 0; attempt < attempts && stepReply == null; attempt++) {
+                        if (Api.CANCEL.get()) break;
+                        Provider provider = providers.get(attempt % providers.size());
+                        try {
+                            stepReply = Api.chatLive(provider, agent.system, prompt, (header, partial) -> {
+                                String tail = partial == null ? "" : partial;
+                                if (tail.length() > 1800) tail = "…\n" + tail.substring(tail.length() - 1800);
+                                String shown = (toolTrace.length() > 0 ? toolTrace + "\n" : "") + tail;
+                                UI.post(() -> listener.onAgentPartial(index, agent, shown));
+                            });
+                        } catch (Exception e) {
+                            if (String.valueOf(e.getMessage()).contains("GENERATION_STOPPED")) break;
+                            lastError = e.getMessage() == null ? "خطأ غير معروف" : e.getMessage();
+                            try { Thread.sleep(700L * (attempt + 1)); } catch (InterruptedException ignored) { }
+                        }
                     }
+                    if (stepReply == null || stepReply.trim().isEmpty()) {
+                        break;
+                    }
+                    JSONObject tc = step < MAX_TOOLS_PER_AGENT ? parseToolCall(stepReply) : null;
+                    if (tc == null) {
+                        output = (toolTrace.length() > 0 ? toolTrace + "\n\n" : "") + stepReply;
+                        break;
+                    }
+                    String tName = tc.optString("name");
+                    JSONObject tArgs = tc.optJSONObject("arguments");
+                    String tResult;
+                    try {
+                        tResult = BuddyMcpServer.executeTool(c, tName, tArgs);
+                    } catch (Throwable te) {
+                        tResult = "Error: " + (te.getMessage() == null ? te.getClass().getSimpleName() : te.getMessage());
+                    }
+                    if (tResult.length() > 4000) tResult = tResult.substring(0, 4000) + "\n…[truncated]";
+                    boolean toolOk = tResult != null && !tResult.startsWith("Error:") && !tResult.startsWith("Denied");
+                    toolTrace.append("🔧 ").append(tName).append(toolOk ? " ✓\n" : " ✗\n");
+                    final String progressShown = toolTrace.toString();
+                    UI.post(() -> listener.onAgentPartial(index, agent, progressShown));
+                    prompt += "\n\nاستدعاء أداة: " + tName + " " + (tArgs == null ? "{}" : tArgs.toString())
+                            + "\nنتيجة الأداة:\n" + tResult
+                            + "\n\nواصل بخطوة أداة أخرى إن لزم، أو قدّم ردك النهائي للوكيل التالي.";
+                    output = (toolTrace.length() > 0 ? toolTrace + "\n\n" : "") + stepReply;
                 }
 
                 final boolean ok = output != null && !output.trim().isEmpty();

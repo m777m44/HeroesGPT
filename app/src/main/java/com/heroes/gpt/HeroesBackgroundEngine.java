@@ -46,6 +46,10 @@ public final class HeroesBackgroundEngine {
                 } catch (Throwable ignored) {
                     coreToolsReady = false;
                 }
+                // 4) Pre-warm HEROES local backend store silently
+                try {
+                    TitanStore.init(app);
+                } catch (Throwable ignored) { }
             } catch (Throwable ignored) {
                 // Status below distinguishes failed initialization from an ongoing warmup.
             } finally {
@@ -85,9 +89,8 @@ public final class HeroesBackgroundEngine {
 
     /** Compact status text shown inside the Settings sheet's read-only system footer. */
     public static String statusSummary() {
-        return "Studio Core (Time Machine · Sweep · X-ray · Vault) · Agent Heroes (10) · Puter AI ("
-                + "Auto"
-                + ") · Keyless Search (" + SearchEngines.keylessCount() + ")"
-                + " · Hub (" + (hubReady ? indexedRepos + " projects" : (warmupFinished ? "Unavailable" : "Warming")) + ")";
+        return "HEROES Backend (" + HeroesBackendService.statusLine() + ") · Studio Core · Agent Heroes (10) · Keyless Search ("
+                + SearchEngines.keylessCount() + ") · Hub ("
+                + (hubReady ? indexedRepos + " projects" : (warmupFinished ? "Unavailable" : "Warming")) + ")";
     }
 }

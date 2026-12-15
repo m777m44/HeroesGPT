@@ -7,7 +7,7 @@ import java.util.Arrays;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-/** Small, dependency-free scrypt (RFC 7914) implementation for Titan backups. */
+/** Small, dependency-free scrypt (RFC 7914) implementation for HEROES encrypted backups. */
 final class Scrypt {
     private Scrypt() { }
 

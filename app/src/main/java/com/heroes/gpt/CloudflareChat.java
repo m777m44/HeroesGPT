@@ -18,11 +18,11 @@ import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
 /**
- * Titan's keyless Cloudflare Playground WebSocket transport.
+ * HEROES keyless Cloudflare Playground WebSocket transport.
  *
- * Ports api/Cloudflare.py to pure Java TLS WebSocket (RFC 6455) so Titan's
- * built-in Cloudflare models (glm-4.7-flash, glm-5.2, and @cf/* Workers AI
- * models) stream natively on Android without Python or API keys.
+ * Pure Java TLS WebSocket (RFC 6455) so HEROES built-in Cloudflare models
+ * (glm-4.7-flash, glm-5.2, and @cf/* Workers AI models) stream natively on
+ * Android without Python or API keys.
  */
 final class CloudflareChat {
     private static final String HOST = "playground.ai.cloudflare.com";

@@ -196,6 +196,9 @@ public final class SandboxScript {
         sb.append("  fi\n");
         sb.append("}\n");
         sb.append("heroes_ensure_agents ").append(shQuote(guestScriptPath)).append("\n");
+        // v56: guarantee executable bit on workspace scripts (.sh/.bash/.py) and the target script before running.
+        sb.append("find /workspace -maxdepth 3 -path /workspace/.heroes -prune -o -type f \\( -name '*.sh' -o -name '*.bash' -o -name '*.py' \\) -exec chmod +x {} + 2>/dev/null || true\n");
+        sb.append("chmod +x ").append(shQuote(guestScriptPath)).append(" 2>/dev/null || true\n");
         sb.append("cd /workspace || exit 97\n");
         sb.append("if command -v bash >/dev/null 2>&1; then\n");
         sb.append("  exec bash ").append(shQuote(guestScriptPath)).append("\n");

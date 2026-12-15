@@ -23,5 +23,12 @@ public class TaskRestartReceiver extends BroadcastReceiver {
                 TaskService.revive(context);
             } catch (Throwable ignored) { }
         }
+        if (HeroesBackendService.ACTION_REVIVE.equals(action)
+                || Intent.ACTION_BOOT_COMPLETED.equals(action)
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+            try {
+                HeroesBackendService.revive(context);
+            } catch (Throwable ignored) { }
+        }
     }
 }

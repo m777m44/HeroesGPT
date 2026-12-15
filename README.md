@@ -1,4 +1,22 @@
-# HEROESGPT v41.0 · HEROES ALL × BUDDY ANDROID
+# HEROESGPT v56.0 · HEROES UNIFIED AI OS & AUTONOMOUS AGENT ENGINE
+
+**HEROESGPT** is a local autonomous AI phone-control agent, coder, and app builder
+for Android (Arabic + English). **v56.0.0** deeply integrates the HEROES backend,
+JSON-RPC 2.0 MCP bridge, persistent background engine, automatic `exit=126` / `exit=127`
+sandbox self-healing with Wandbox Cloud fallback, autonomous multi-agent tool loops,
+unified HEROES branding, and a glassmorphic post-update "What's New" panel.
+
+## What's new in v56.0.0
+
+- **Persistent Background Engine (`HeroesBackendService`):** Sticky `dataSync` Foreground Service keeps the local HTTP backend and JSON-RPC 2.0 MCP server (`127.0.0.1:8765`) alive across screen changes and restarts, with a one-tap Stop button in the ongoing notification.
+- **Native JSON-RPC 2.0 MCP Bridge & Health API (`TitanServer`):** Added `GET /api/health` and `POST /api/mcp/rpc` (`initialize`, `ping`, `tools/list`, `tools/call`) alongside 20 new `titan_*` tools wired into `AgentTools`, `BuddyMcpServer`, `AgentTeam` (autonomous multi-step tool loop), and `HeroesAllAgent`.
+- **Sandbox `exit=126` / `exit=127` Auto-Fix & Wandbox Cloud Fallback (`SandboxAutoFix`):** Fixed the unwaited `chmod` race in `UniversalRunner`, added `.sh`/`.bash`/`.py` `chmod +x` pre-pass + CRLF stripping in `SandboxScript`/`LinuxSandbox`/`TitanTools`, upgraded `DshEngine`, fixed `buddy-run` `shift 4` argument handling with a pure-shell JSON fallback, and added automatic Wandbox Cloud fallback when PRoot fails (skipping scripts containing potential secrets).
+- **Glassmorphic Post-Update Panel (`WhatsNewSheet`):** Displays **only** the newly installed version's `added`/`changed`/`fixed` entries in Arabic RTL / English LTR after updating.
+- **Unified HEROES Branding & Glassmorphism:** Updated UI strings across all 23 locales, `app.js`, Java docs/labels, and `TitanWebHelper` glassmorphic styling while preserving upstream legal attribution in `THIRD_PARTY_NOTICES.md`.
+
+---
+
+## Previous highlight — v41.0 · HEROES ALL × BUDDY ANDROID
 
 **HEROESGPT** is a local autonomous AI phone-control agent, coder, and app builder
 for Android (Arabic + English). **v41.0** adds an official **website with a
