@@ -94,6 +94,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private final Set<String> collapsedPlans = new HashSet<>();
     /** v28: true while the chat list rests on its last row, so new text keeps it there. */
     private boolean chatPinnedToEnd = true;
+    private int scrollToEndGeneration;
+    private boolean scrollToEndAnimating;
     /** Per-message collapsed folders of the project file tree. */
     private final Map<String, Set<String>> treeCollapsedDirs = new HashMap<>();
     /** Messages whose whole project card is folded to its header. */
@@ -908,7 +910,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
         findViewById(R.id.con_menu).setOnClickListener(v -> openDrawer());
         setupPluginsBar();
-        setupScrollArrows();
+        setupScrollNavigation();
         setupTitleEditing();
         View settingsBtn = findViewById(R.id.con_btn_settings);
         if (settingsBtn != null) {
@@ -1687,6 +1689,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void showHome() {
+        cancelScrollToLatest();
         chatStarted = false;
         findViewById(R.id.con_home).setVisibility(View.VISIBLE);
         findViewById(R.id.con_list).setVisibility(View.GONE);
@@ -1937,6 +1940,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void openSavedChat(String id) {
         Stores.SavedChat chat = Stores.loadChat(this, id);
         if (chat == null) return;
+        cancelScrollToLatest();
+        chatPinnedToEnd = true;
         if ("agents".equals(chat.mode)) {
             Intent intent = new Intent(this, AgentHeroesActivity.class);
             intent.putExtra("chat_id", id);
@@ -2198,6 +2203,19 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         View view = LayoutInflater.from(this).inflate(R.layout.sheet_attach, null);
         Dialog dialog = makeSheet(view);
         view.findViewById(R.id.attach_close).setOnClickListener(v -> dialog.dismiss());
+        ((TextView) view.findViewById(R.id.attach_plugins)).setText(AppLocale.t(this, "Integrations", "الإضافات"));
+        ((TextView) view.findViewById(R.id.attach_skills)).setText(AppLocale.t(this, "Skills", "المهارات"));
+        ((TextView) view.findViewById(R.id.attach_files_heading)).setText(AppLocale.t(this, "Attach files / media", "إرفاق ملفات / وسائط"));
+        ((TextView) view.findViewById(R.id.attach_project_files)).setText(AppLocale.t(this, "Project files", "ملفات المشروع"));
+        ((TextView) view.findViewById(R.id.attach_project_preview)).setText(AppLocale.t(this, "Preview", "معاينة"));
+        ((TextView) view.findViewById(R.id.attach_project_build)).setText(AppLocale.t(this, "Build APK", "بناء APK"));
+        view.findViewById(R.id.attach_plugins).setOnClickListener(v -> { dialog.dismiss(); openPluginsSheet(); });
+        view.findViewById(R.id.attach_skills).setOnClickListener(v -> {
+            dialog.dismiss(); SkillsSheet.show(this, this::refreshPluginsPill);
+        });
+        view.findViewById(R.id.attach_project_files).setOnClickListener(v -> { dialog.dismiss(); openFileExplorer(null); });
+        view.findViewById(R.id.attach_project_preview).setOnClickListener(v -> { dialog.dismiss(); previewLatestProject(); });
+        view.findViewById(R.id.attach_project_build).setOnClickListener(v -> { dialog.dismiss(); openProjectBuildSheet(); });
         view.findViewById(R.id.attach_camera).setOnClickListener(v -> {
             dialog.dismiss();
             launchForResult(new Intent(MediaStore.ACTION_IMAGE_CAPTURE), REQ_CAMERA);
@@ -2889,6 +2907,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void clearChat() {
+        cancelScrollToLatest();
         saveProjectViewState();
         if (busy && runMessages != null && runOnScreen()) {
             // Do not copy an unrelated visible chat's cards into the background run.
@@ -2976,6 +2995,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     /** v52: binds a request to the chat it was written in, then routes it to the right engine. */
     private void routeSend(final String text, final List<Attachment> sentAttachments) {
+        cancelScrollToLatest();
         showChat();
         commitTitleEdit(true);
         chatPinnedToEnd = true;
@@ -4504,12 +4524,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         int surf = BuddyTheme.surface(this);
         int border = BuddyTheme.border(this);
         int acc = BuddyTheme.accent(this);
-        for (int id : new int[]{R.id.con_scroll_top, R.id.con_scroll_bottom}) {
-            ImageView arrow = findViewById(id);
-            if (arrow == null) continue;
-            arrow.setBackground(BuddyTheme.round(surf, BuddyTheme.withAlpha(acc, 120), dp(99), dp(1)));
+        ImageView arrow = findViewById(R.id.con_scroll_bottom);
+        if (arrow != null) {
+            arrow.setBackground(BuddyTheme.round(BuddyTheme.withAlpha(surf, 230),
+                    BuddyTheme.withAlpha(acc, 150), dp(99), dp(1)));
             arrow.setColorFilter(BuddyTheme.text(this));
-            arrow.setElevation(dp(3));
+            arrow.setElevation(dp(6));
         }
         if (plugins != null) {
             int n = PluginsSheet.connectedCount(this);
@@ -4541,64 +4561,79 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         refreshPluginsPill();
     }
 
-    /** Arrows that jump to the first / latest message; each fades in only when it is useful. */
-    private void setupScrollArrows() {
+    /** A single control for returning to the latest message after reading older content. */
+    private void setupScrollNavigation() {
         final ListView list = findViewById(R.id.con_list);
-        final View nav = findViewById(R.id.con_scroll_nav);
-        final View up = findViewById(R.id.con_scroll_top);
         final View down = findViewById(R.id.con_scroll_bottom);
-        if (list == null || nav == null || up == null || down == null) return;
-        up.setOnClickListener(v -> {
-            chatPinnedToEnd = false;
-            if (adapter != null && adapter.getCount() > 0) {
-                if (adapter.getCount() > 40) {
-                    list.setSelection(0);
-                } else {
-                    list.smoothScrollToPositionFromTop(0, 0, 220);
-                    // The smooth scroll stops early on rows taller than the screen: finish the jump.
-                    ui.postDelayed(() -> {
-                        if (chatPinnedToEnd || !list.canScrollVertically(-1)) return;
-                        list.smoothScrollBy(0, 0);
-                        list.setSelection(0);
-                        list.post(this::updateScrollArrows);
-                    }, 320L);
-                }
-            }
-        });
-        down.setOnClickListener(v -> {
-            chatPinnedToEnd = true;
-            scrollChat();
-        });
+        if (list == null || down == null) return;
+        down.setContentDescription(AppLocale.t(this, "Latest message", "آخر رسالة"));
+        down.setOnClickListener(v -> smoothScrollToLatest(list));
         list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
             @Override public void onScrollStateChanged(android.widget.AbsListView view, int state) {
                 if (state == SCROLL_STATE_TOUCH_SCROLL) {
-                    // The user took over: stop following the stream until they return to the end.
+                    // User input always supersedes an in-flight programmatic scroll.
+                    cancelScrollToLatest();
                     chatPinnedToEnd = false;
-                } else if (state == SCROLL_STATE_IDLE) {
+                } else if (state == SCROLL_STATE_IDLE && !scrollToEndAnimating) {
                     chatPinnedToEnd = !view.canScrollVertically(1);
                 }
-                updateScrollArrows();
+                updateScrollNavigation();
             }
 
             @Override public void onScroll(android.widget.AbsListView view, int first, int visible, int total) {
-                updateScrollArrows();
+                updateScrollNavigation();
             }
         });
     }
 
-    private void updateScrollArrows() {
+    private void cancelScrollToLatest() {
+        scrollToEndGeneration++;
+        scrollToEndAnimating = false;
+    }
+
+    private void smoothScrollToLatest(ListView list) {
+        if (!chatStarted || adapter == null || adapter.getCount() == 0) return;
+        final int generation = ++scrollToEndGeneration;
+        final List<String[]> visibleMessages = messages;
+        scrollToEndAnimating = true;
+        chatPinnedToEnd = true;
+        updateScrollNavigation();
+        // Scroll by screens, including inside a single very tall message row. A bounded
+        // fallback ensures extremely long lists eventually land at the actual bottom.
+        Runnable advance = new Runnable() {
+            int attempts;
+            @Override public void run() {
+                if (generation != scrollToEndGeneration) return;
+                if (!chatStarted || messages != visibleMessages || adapter == null || adapter.getCount() == 0) {
+                    scrollToEndAnimating = false;
+                    updateScrollNavigation();
+                    return;
+                }
+                if (!list.canScrollVertically(1)) {
+                    scrollToEndAnimating = false;
+                    chatPinnedToEnd = true;
+                    updateScrollNavigation();
+                    return;
+                }
+                if (attempts++ >= 12) {
+                    list.setSelectionFromTop(adapter.getCount() - 1, -1_000_000);
+                    scrollToEndAnimating = false;
+                    list.post(ConsoleActivity.this::updateScrollNavigation);
+                    return;
+                }
+                list.smoothScrollBy(Math.max(1, list.getHeight() * 2), 180);
+                list.postDelayed(this, 220L);
+            }
+        };
+        list.post(advance);
+    }
+
+    private void updateScrollNavigation() {
         ListView list = findViewById(R.id.con_list);
-        View nav = findViewById(R.id.con_scroll_nav);
-        View up = findViewById(R.id.con_scroll_top);
         View down = findViewById(R.id.con_scroll_bottom);
-        if (list == null || nav == null || up == null || down == null) return;
+        if (list == null || down == null) return;
         boolean chat = chatStarted && list.getVisibility() == View.VISIBLE && list.getCount() > 0;
-        // Never GONE: this is called from inside the list's layout pass, and a view that turns
-        // from GONE to VISIBLE there keeps a zero size until some later layout.
-        nav.setVisibility(chat ? View.VISIBLE : View.INVISIBLE);
-        if (!chat) return;
-        fadeArrow(up, list.canScrollVertically(-1));
-        fadeArrow(down, list.canScrollVertically(1));
+        fadeArrow(down, chat && !scrollToEndAnimating && list.canScrollVertically(1));
     }
 
     private void fadeArrow(final View arrow, boolean show) {
@@ -5152,12 +5187,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void scrollChat() {
-        if (!chatStarted) return;
+        if (!chatStarted || scrollToEndAnimating) return;
         ListView list = findViewById(R.id.con_list);
         if (list != null && adapter != null && adapter.getCount() > 0) {
             // v28: while a reply streams, do not pull the user back down after they scrolled up.
             if (busy && !chatPinnedToEnd) {
-                updateScrollArrows();
+                updateScrollNavigation();
                 return;
             }
             // A row taller than the screen must show its end, not its start.
@@ -5168,7 +5203,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         && !(busy && !chatPinnedToEnd) && list.canScrollVertically(1)) {
                     list.setSelectionFromTop(adapter.getCount() - 1, -1_000_000);
                 }
-                updateScrollArrows();
+                updateScrollNavigation();
             });
         }
     }
@@ -5740,29 +5775,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         return out;
     }
 
+    /** Project tools live in the + sheet, never in a second bar over the composer. */
     private void refreshProjectBar() {
         View bar = findViewById(R.id.con_project_bar);
-        if (bar == null) return;
-        if (!chatStarted || studioVisible || projectBarDismissed) {
-            bar.setVisibility(View.GONE);
-            return;
-        }
-        List<CodeArtifacts.Artifact> all = collectAllArtifacts();
-        if (all.isEmpty()) {
-            bar.setVisibility(View.GONE);
-            return;
-        }
-        bar.setVisibility(View.VISIBLE);
-        TextView cnt = findViewById(R.id.con_project_count);
-        if (cnt != null) {
-            cnt.setText("📁 " + all.size() + (all.size() == 1 ? " ملف جاهز" : " ملفات مدمجة"));
-        }
-        View prev = findViewById(R.id.con_project_preview);
-        if (prev != null) {
-            boolean hasPrev = false;
-            for (CodeArtifacts.Artifact a : all) if (a.previewable) { hasPrev = true; break; }
-            prev.setVisibility(hasPrev ? View.VISIBLE : View.GONE);
-        }
+        if (bar != null) bar.setVisibility(View.GONE);
     }
 
     private void previewLatestProject() {
