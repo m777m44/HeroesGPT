@@ -15,17 +15,16 @@ ensure_npm() {
   return 1
 }
 npm_g() { # npm_g <pkg> — try npm, then bun
-  ensure_npm || return 1
-  npm install -g "$1" >/dev/null 2>&1 && return 0
+  if ensure_npm && npm install -g "$1" >/dev/null 2>&1; then return 0; fi
   if have bun; then bun install -g "$1" >/dev/null 2>&1 && return 0; fi
   return 1
 }
 
 install_claude()    { have claude && return 0; say "installing Claude Code…"; npm_g @anthropic-ai/claude-code; }
 install_codex()     { have codex && return 0; say "installing Codex…"; npm_g @openai/codex; }
-install_opencode()  { have opencode && return 0; say "installing OpenCode…"; npm_g opencode-ai || npm_g @opencode/cli || npm_g opencode; }
+install_opencode()  { have opencode && return 0; say "installing OpenCode…"; npm_g opencode-ai; }
 install_grok()      { have grok && return 0; say "installing Grok Build…"; npm_g @vibe-kit/grok-cli || npm_g grok-cli; }
-install_copilot()   { [ -x "$HOME/.local/bin/copilot" ] && return 0; say "installing GitHub Copilot CLI…"; npm_g @github/copilot && ln -sf "$(command -v copilot)" "$HOME/.local/bin/copilot" 2>/dev/null; }
+install_copilot()   { have copilot && return 0; say "installing GitHub Copilot CLI…"; npm_g @github/copilot; }
 install_pi()        { have pi && return 0; say "installing Pi…"; npm_g @mariozechner/pi || npm_g pi-agent; }
 
 ALL="claude codex opencode grok copilot pi"
@@ -35,11 +34,16 @@ for t in $TARGETS; do
   case "$t" in
     claude) install_claude || { say "claude install failed"; rc=1; } ;;
     codex) install_codex || { say "codex install failed"; rc=1; } ;;
-    opencode|agy|antigravity) install_opencode || { say "opencode install failed"; rc=1; } ;;
+    opencode) install_opencode || { say "opencode install failed"; rc=1; } ;;
+    agy|antigravity) say "Antigravity is not OpenCode; no supported installer is configured"; rc=1 ;;
     grok) install_grok || { say "grok install failed"; rc=1; } ;;
     copilot) install_copilot || { say "copilot install failed"; rc=1; } ;;
     pi) install_pi || { say "pi install failed"; rc=1; } ;;
     *) say "unknown agent: $t"; rc=2 ;;
+  esac
+  case "$t" in
+    claude|codex|opencode|grok|copilot|pi)
+      if ! have "$t"; then say "$t binary is not available on PATH"; rc=1; fi ;;
   esac
 done
 say "done. installed:"

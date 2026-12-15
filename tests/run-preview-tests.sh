@@ -36,4 +36,5 @@ java -cp "$OUT" com.heroes.gpt.GatewayHttpTest
 java -cp "$OUT" com.heroes.gpt.SkillRankTest
 java -cp "$OUT" com.heroes.gpt.ReferencePolicyTest
 
+sh tests/cli-installer-test.sh
 echo "All JVM suites passed"

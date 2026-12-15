@@ -43,7 +43,7 @@ public final class SandboxScript {
             + "echo heroes-proot-\"\"ok";
 
     public static final String GUEST_PATH =
-            "/root/.npm-global/bin:/root/.bun/bin:/root/go/bin"
+            "/root/.npm-global/bin:/root/.bun/bin:/root/go/bin:/root/.local/bin"
             + ":/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
     /** Debian/Ubuntu package name -> Alpine package name ("" = nothing to install). */
@@ -142,10 +142,12 @@ public final class SandboxScript {
         sb.append("export PATH=").append(GUEST_PATH).append("\n");
         sb.append("mkdir -p /root/.npm-global/bin /root/.bun/bin /root/go/bin 2>/dev/null\n");
         // Persist PATH for both interactive and non-interactive shells.
-        sb.append("grep -qs heroes-guest-path /root/.bashrc 2>/dev/null || ")
+        sb.append("for heroes_profile in /root/.bashrc /root/.profile; do\n");
+        sb.append("  grep -qs heroes-guest-path \"$heroes_profile\" 2>/dev/null || ")
           .append("printf '%s\\n' 'export PATH=").append(GUEST_PATH)
-          .append(" # heroes-guest-path' ")
-          .append(">> /root/.bashrc /root/.profile 2>/dev/null\n");
+          .append(" # heroes-guest-path' >> \"$heroes_profile\" 2>/dev/null\n");
+        sb.append("done\n");
+        sb.append("export npm_config_prefix=/root/.npm-global\n");
         sb.append("export LANG=C.UTF-8 TERM=dumb CI=1\n");
         sb.append("export DEBIAN_FRONTEND=noninteractive\n");
         sb.append("export TMPDIR=/tmp\n");
@@ -179,7 +181,7 @@ public final class SandboxScript {
         // v54.1: self-healing CLI agents — if the script calls opencode/claude/codex/… and
         // the binary is missing, install it on the spot instead of dying with exit=127.
         sb.append("heroes_ensure_agents() {\n");
-        sb.append("  heroes_refs=$(tr '[:space:]' '\\n' < \"$1\" 2>/dev/null | grep -E '^(opencode|claude|codex|antigravity|agy|grok|copilot|pi)$' | sort -u | tr '\\n' ' ')\\n");
+        sb.append("  heroes_refs=$(tr '[:space:]' '\\n' < \"$1\" 2>/dev/null | grep -E '^(opencode|claude|codex|antigravity|agy|grok|copilot|pi)$' | sort -u | tr '\\n' ' ')\n");
         sb.append("  [ -n \"$heroes_refs\" ] || return 0\n");
         sb.append("  heroes_amiss=\"\"\n");
         sb.append("  for heroes_a in $heroes_refs; do\n");

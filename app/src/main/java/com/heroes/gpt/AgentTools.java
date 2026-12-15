@@ -139,7 +139,7 @@ public final class AgentTools {
             case "custom_create": case "custom_list": case "custom_remove":
             case "mcp_add": case "mcp_list": case "mcp_tools": case "mcp_call": case "mcp_remove":
             case "memory_save": case "memory_recall": case "memory_forget": case "project_review":
-            case "checkpoint_create": case "checkpoint_list": case "checkpoint_restore": case "search_files":
+            case "checkpoint_create": case "checkpoint_list": case "checkpoint_restore": case "search_files": case "titan_workspace":
             case "free_llm_apis": case "dev_hub":
             case "dsh_status": case "dsh_engine": case "dsh_remote_pair": case "dsh_remote_call":
             case "dsh_remote_hosts": case "dsh_market":
@@ -171,6 +171,7 @@ public final class AgentTools {
         if (args == null) args = new JSONObject();
         try {
             switch (n) {
+                case "titan_workspace": return titanWorkspace(c, args);
                 case "services": return services(c);
                 case "service_api": return serviceApi(c, args);
                 case "google_workspace": return googleWorkspace(c, args);
@@ -225,6 +226,35 @@ public final class AgentTools {
         } catch (Throwable t) {
             return "Error: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
         }
+    }
+
+    /** Explicit project selection: this is Titan's private workspace, not the open chat project. */
+    private static String titanWorkspace(Context c, JSONObject a) throws Exception {
+        String project = a.optString("project", "").trim();
+        String operation = a.optString("operation", "").trim();
+        String path = a.optString("path", "").trim();
+        if (project.isEmpty() || path.isEmpty() || !project.equals(TitanStore.cleanProject(project, false)))
+            return "Error: explicit valid Titan project and path are required.";
+        if (!operation.equals("read") && !operation.equals("write") && !operation.equals("replace"))
+            return "Error: operation must be read, write or replace.";
+        if (TitanStore.app() == null) TitanStore.init(c);
+        if (!operation.equals("read")) {
+            String content = a.optString("content", "");
+            String old = a.optString("old", "");
+            String replacement = a.optString("new", "");
+            if (content.length() > 4000 || old.length() > 4000 || replacement.length() > 4000)
+                return "Error: edits are limited to 4000 characters for review.";
+            String details = "Titan project: " + project + "\nPath: " + path + "\nOperation: " + operation
+                    + (operation.equals("write") ? "\nFull new content:\n" + content
+                    : "\nFind:\n" + old + "\nReplace with:\n" + replacement);
+            BuddyGuard.Decision decision = BuddyGuard.requestApproval("Edit Titan workspace", details, null, "titan_workspace");
+            if (!decision.isApproved()) return "Denied by user: " + decision.note;
+        }
+        JSONObject clean = new JSONObject().put("project", project).put("path", path);
+        if (operation.equals("write")) clean.put("content", a.optString("content", ""));
+        if (operation.equals("replace")) clean.put("old", a.optString("old", "")).put("new", a.optString("new", ""));
+        TitanTools.ToolResult result = TitanTools.runNative(c, project, operation, clean, new JSONObject());
+        return BuddyUntrusted.fenced("TITAN_WORKSPACE", clip(result.text, MAX_RESULT));
     }
 
     // ------------------------------------------------------------------ connected services

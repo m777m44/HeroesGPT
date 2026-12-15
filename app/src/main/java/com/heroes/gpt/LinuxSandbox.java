@@ -431,7 +431,7 @@ public final class LinuxSandbox {
             String content = e.getValue() == null ? "" : e.getValue();
             writeText(dst, content);
             String low = rel.toLowerCase(Locale.US);
-            if (low.endsWith(".sh") || low.endsWith(".bash") || content.startsWith("#!")) {
+            if (low.endsWith(".sh") || low.endsWith(".bash") || low.endsWith(".py") || content.startsWith("#!")) {
                 try { Os.chmod(dst.getAbsolutePath(), 0755); } catch (Throwable ignored) { }
             }
         }

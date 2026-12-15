@@ -413,7 +413,7 @@ public final class UniversalRunner {
                 r.stdout = e.output == null ? "" : e.output.trim();
                 if (e.cancelled) r.stderr = "⏹ تم إيقاف التشغيل.";
                 else if (e.timedOut) r.stderr = "⏱ انتهت مهلة التشغيل داخل لينكس.";
-                else if (e.exitCode == 127) {
+                else if (e.exitCode == 126 || e.exitCode == 127) {
                     r.stderr = SandboxDiagnostics.explain(e.exitCode, e.output);
                 }
                 r.streamed = out != null;
@@ -433,33 +433,16 @@ public final class UniversalRunner {
         }
         if (out != null) {
             try { out.onLine(notes.toString().trim()); } catch (Throwable ignored) { }
-            try { out.onLine("[heroes] التحويل إلى المشغّل السحابي…"); } catch (Throwable ignored) { }
+            try { out.onLine("[heroes] لم يُعَد تشغيل السكربت في بيئة أخرى."); } catch (Throwable ignored) { }
         }
 
-        // Stage 2 — keyless cloud bash (no project files, limited toolset).
-        if (LANG_TO_WANDBOX.containsKey(k)) {
-            Result wb = runWandbox(k, fileName, src, stdin);
-            boolean reached = wb.exitCode != -1 && !(wb.stderr != null && wb.stderr.startsWith("⚠️ تعذّر الاتصال"));
-            if (reached) {
-                wb.stderr = (notes + "☁️ نُفّذ السكربت على المشغّل السحابي (بيئة مؤقتة قد لا تحتوي git/npm).\n"
-                        + (wb.stderr == null ? "" : wb.stderr)).trim();
-                return wb;
-            }
-            notes.append("⚠️ المشغّل السحابي غير متاح: ")
-                    .append(wb.stderr == null ? "" : firstLine(wb.stderr)).append('\n');
-        }
-
-        // Stage 3 — Android's own shell: only built-ins and toybox commands exist here.
-        Result localSh = runLocalProcess(ctx, "/system/bin/sh", src, stdin, ".sh");
-        if (localSh == null) {
-            localSh = new Result();
-            localSh.exitCode = 126;
-            localSh.engine = "Local Sandbox (sh)";
-            localSh.stderr = "تعذّر تشغيل مفسّر النظام.";
-        }
-        localSh.stderr = (notes + "ℹ️ شُغّل السكربت بمفسّر أندرويد المحدود (بدون bash/git/npm).\n"
-                + (localSh.stderr == null ? "" : localSh.stderr)).trim();
-        return localSh;
+        // Do not send project source to a third-party service without explicit consent,
+        // or re-run in a different environment after an uncertain outcome.
+        Result unavailable = new Result();
+        unavailable.engine = LinuxSandbox.ENGINE;
+        unavailable.exitCode = 126;
+        unavailable.stderr = notes + "لم يُرسل السكربت إلى خدمة خارجية ولم يُعَد تشغيله. تحقق من إعداد PRoot أو اختر مشغلاً سحابياً صراحة.";
+        return unavailable;
     }
 
     private static String firstLine(String s) {
@@ -526,58 +509,14 @@ public final class UniversalRunner {
     }
 
     private static Result runWandbox(String langKey, String fileName, String code, String stdin) {
-        Result first = runWandboxOnce(langKey, fileName, code, stdin, resolveWandboxCompiler(langKey));
-        if (!isWandboxServerFault(first)) return first;
-
-        // exit=126 + "OCI runtime error: crun: clone: Resource temporarily unavailable" is a
-        // Wandbox-side container failure, never a bug in the user's code. Retry once after a
-        // short backoff on the same compiler, then once more on an alternate compiler.
-        try { Thread.sleep(1500L); } catch (InterruptedException ignored) { }
-        Result retry = runWandboxOnce(langKey, fileName, code, stdin, resolveWandboxCompiler(langKey));
-        if (!isWandboxServerFault(retry)) {
-            retry.stderr = ("☁️ نجحت المحاولة الثانية بعد خطأ مؤقت في سيرفر Wandbox (OCI runtime / crun).\n"
-                    + (retry.stderr == null ? "" : retry.stderr)).trim();
-            return retry;
+        // A remote timeout or container error does not prove the script had no side effects.
+        // Return the first result; a user can inspect it before choosing another run.
+        Result result = runWandboxOnce(langKey, fileName, code, stdin, resolveWandboxCompiler(langKey));
+        if (result.exitCode == 126) {
+            result.stderr = (SandboxDiagnostics.explain(126, result.stderr + " " + result.stdout)
+                    + "\n" + (result.stderr == null ? "" : result.stderr)).trim();
         }
-        String alt = alternateWandboxCompiler(langKey);
-        if (alt != null && !alt.equals(resolveWandboxCompiler(langKey))) {
-            Result altRun = runWandboxOnce(langKey, fileName, code, stdin, alt);
-            if (!isWandboxServerFault(altRun)) {
-                altRun.stderr = ("☁️ نجح التشغيل على مترجم بديل (" + alt + ") بعد فشل سيرفر Wandbox الأساسي.\n"
-                        + (altRun.stderr == null ? "" : altRun.stderr)).trim();
-                return altRun;
-            }
-        }
-        first.stderr = ("❌ خطأ من سيرفر Wandbox نفسه وليس من كودك:\n"
-                + "ما الخطأ؟ فشل حاوية التنفيذ على السيرفر (OCI runtime error: crun: clone — Resource temporarily unavailable).\n"
-                + "لماذا؟ السيرفر مثقل مؤقتًا أو وصل لحد العمليات المسموح بها — لا علاقة له بملف " + fileName + ".\n"
-                + "أين؟ في بنية Wandbox السحابية (exit=126 من السيرفر).\n"
-                + "الحل: أُعيدت المحاولة تلقائيًا مرتين بمترجم بديل ولم ينجح — أعد المحاولة بعد قليل أو شغّل محليًا عبر المحاكي.\n"
-                + (first.stderr == null ? "" : first.stderr)).trim();
-        return first;
-    }
-
-    private static boolean isWandboxServerFault(Result r) {
-        if (r == null || r.ok) return false;
-        String s = (r.stderr == null ? "" : r.stderr) + " " + (r.stdout == null ? "" : r.stdout);
-        String lower = s.toLowerCase(java.util.Locale.ROOT);
-        return r.exitCode == 126 && (lower.contains("oci runtime") || lower.contains("crun")
-                || lower.contains("resource temporarily unavailable"));
-    }
-
-    private static String alternateWandboxCompiler(String langKey) {
-        String[] prefs = LANG_TO_WANDBOX.get(langKey);
-        if (prefs == null || prefs.length < 2) {
-            Map<String, String> map = cachedWandboxCompilers;
-            if (map != null && !map.isEmpty()) {
-                for (String name : map.keySet()) {
-                    if (name.contains("gcc") || name.contains("clang") || name.contains("python")
-                            || name.contains("node") || name.contains("php")) return name;
-                }
-            }
-            return null;
-        }
-        return prefs[prefs.length - 1];
+        return result;
     }
 
     private static Result runWandboxOnce(String langKey, String fileName, String code, String stdin,

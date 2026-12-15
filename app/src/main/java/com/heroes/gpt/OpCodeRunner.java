@@ -23,21 +23,19 @@ public final class OpCodeRunner {
     private static final long INSTALL_TIMEOUT_MS = 10L * 60_000;
     private static final long RUN_TIMEOUT_MS = 8L * 60_000;
     private static final long VERIFY_TIMEOUT_MS = 60_000;
-    private static volatile Boolean cachedInstalled;
 
     private OpCodeRunner() { }
 
     /** Installs (if needed) and verifies the CLI. Returns null on success, else the reason. */
     public static String ensureInstalled(Context ctx, LinuxSandbox.Output out) {
-        Boolean known = cachedInstalled;
-        if (known != null && known) return null;
+        // Always verify the executable: the sandbox or packages may have been reset.
         LinuxSandbox.Exec e = LinuxSandbox.runScript(ctx, installScript(), null, null,
                 INSTALL_TIMEOUT_MS, out, null);
         if (e.setupError != null) return e.setupError;
+        if (e.cancelled || e.timedOut) return "OpenCode verification was interrupted or timed out";
         if (e.exitCode != 0) {
             return "OpenCode install failed (exit " + e.exitCode + "):\n" + tail(e.output);
         }
-        cachedInstalled = true;
         return null;
     }
 
@@ -48,16 +46,12 @@ public final class OpCodeRunner {
                 "HEROES_OC_TASK=$(cat);\n" +
                 "if ! command -v opencode >/dev/null 2>&1; then\n" +
                 "  echo \"[heroes] OpenCode غير مثبّت بعد — محاولة تثبيت سريعة…\"\n" +
-                "  heroes_install_opencode || { echo \"" + UNAVAILABLE + "\"; exit 3; }\n" +
+                "  heroes-agents-install opencode || { echo \"" + UNAVAILABLE + "\"; exit 3; }\n" +
                 "fi\n" +
                 "opencode run \"$HEROES_OC_TASK\"\n" +
                 "exit $?\n";
         LinuxSandbox.Exec e = LinuxSandbox.runScript(ctx, script,
                 task == null ? "" : task, null, RUN_TIMEOUT_MS, out, cancel);
-        if (e.setupError == null && e.exitCode != 0 && e.output != null
-                && e.output.contains(UNAVAILABLE)) {
-            cachedInstalled = null;
-        }
         return e;
     }
 
@@ -68,11 +62,11 @@ public final class OpCodeRunner {
                 "  export npm_config_prefix=\"$HOME/.npm-global\"\n" +
                 "  if command -v npm >/dev/null 2>&1; then\n" +
                 "    echo \"[heroes] installing OpenCode via npm…\"\n" +
-                "    npm install -g opencode-ai >/dev/null 2>&1 || npm install -g opencode >/dev/null 2>&1\n" +
+                "    npm install -g opencode-ai >/dev/null 2>&1\n" +
                 "  fi\n" +
                 "  if ! command -v opencode >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; then\n" +
                 "    echo \"[heroes] npm failed — trying bun…\"\n" +
-                "    bun install -g opencode-ai >/dev/null 2>&1 || bun install -g opencode >/dev/null 2>&1\n" +
+                "    bun install -g opencode-ai >/dev/null 2>&1\n" +
                 "  fi\n" +
                 "  if ! command -v opencode >/dev/null 2>&1 && ! command -v go >/dev/null 2>&1; then\n" +
                 "    echo \"[heroes] trying go toolchain…\"\n" +
@@ -94,8 +88,9 @@ public final class OpCodeRunner {
                 "  return 1\n" +
                 "}\n" +
                 "if heroes_install_opencode; then\n" +
-                "  echo \"[heroes] opencode --version: $(opencode --version 2>&1 | head -1)\"\n" +
-                "  opencode --help >/dev/null 2>&1 && echo \"[heroes] opencode --help: ok\"\n" +
+                "  opencode --version || exit $?\n" +
+                "  opencode --help >/dev/null 2>&1 || exit $?\n" +
+                "  echo \"[heroes] opencode --help: ok\"\n" +
                 "  exit 0\n" +
                 "fi\n" +
                 "echo \"" + UNAVAILABLE + "\"\n" +
@@ -118,7 +113,8 @@ public final class OpCodeRunner {
      */
     public static String runAgentTool(Context c, String agent, String task, String session) {
         String a = agent == null ? "opencode" : agent.trim().toLowerCase();
-        if ("agy".equals(a) || "antigravity".equals(a)) a = "opencode";
+        if ("agy".equals(a) || "antigravity".equals(a))
+            return "Error: Antigravity CLI is not installed or integrated; it is not OpenCode.";
         if (!isKnownAgent(a)) {
             return "Error: وكيل غير معروف: " + agent
                     + " — المتاح: claude, codex, opencode, grok, copilot, pi";
@@ -144,9 +140,6 @@ public final class OpCodeRunner {
             return UNAVAILABLE + "\n" + e.setupError
                     + "\nFALLBACK: استخدم مزوّدات HEROES المدمجة لتنفيذ المهمة.";
         }
-        if (e.exitCode != 0 && e.output != null && e.output.contains("not found")) {
-            cachedInstalled = null;
-        }
         String head = "[HEROES · CLI · " + a + " · exit " + e.exitCode + " · "
                 + (e.elapsedMs / 1000L) + "s]\n";
         return head + BuddyUntrusted.fenced("CLI:" + a.toUpperCase(),
@@ -156,7 +149,8 @@ public final class OpCodeRunner {
     /** v54.1: installs/repairs one HEROES CLI agent inside PRoot (heroes-agents-install). */
     public static String installAgentTool(Context c, String agent) {
         String a = agent == null ? "opencode" : agent.trim().toLowerCase();
-        if ("agy".equals(a) || "antigravity".equals(a)) a = "opencode";
+        if ("agy".equals(a) || "antigravity".equals(a))
+            return "Error: Antigravity CLI is not installed or integrated; it is not OpenCode.";
         if (!isKnownAgent(a)) {
             return "Error: وكيل غير معروف: " + agent
                     + " — المتاح: claude, codex, opencode, grok, copilot, pi";
@@ -170,7 +164,8 @@ public final class OpCodeRunner {
         LinuxSandbox.Exec e = LinuxSandbox.runScript(c,
                 "heroes-agents-install " + a + " 2>&1\nexit $?\n",
                 null, null, INSTALL_TIMEOUT_MS, out, null);
-        if ("opencode".equals(a) && e.exitCode == 0) cachedInstalled = true;
+        if (e.setupError != null) return "Error: CLI installation could not start: " + e.setupError;
+        if (e.timedOut || e.cancelled) return "Error: CLI installation timed out or was cancelled.";
         String head = "[HEROES · CLI install · " + a + " · exit " + e.exitCode + "]\n";
         return head + BuddyUntrusted.fenced("CLI_INSTALL", e.output == null ? "" : e.output.trim());
     }
@@ -189,8 +184,8 @@ public final class OpCodeRunner {
         b.append("  claude) claude -p \"$HEROES_TASK\" ;;\n");
         b.append("  codex) codex exec \"$HEROES_TASK\" ;;\n");
         b.append("  opencode) opencode run \"$HEROES_TASK\" ;;\n");
-        b.append("  grok) grok \"$HEROES_TASK\" || grok -p \"$HEROES_TASK\" ;;\n");
-        b.append("  copilot) copilot -p \"$HEROES_TASK\" || copilot \"$HEROES_TASK\" ;;\n");
+        b.append("  grok) grok \"$HEROES_TASK\" ;;\n");
+        b.append("  copilot) copilot -p \"$HEROES_TASK\" ;;\n");
         b.append("  pi) pi \"$HEROES_TASK\" ;;\n");
         b.append("  *) echo \"").append(UNAVAILABLE).append(" (no runner)\"; exit 3 ;;\n");
         b.append("esac\n");

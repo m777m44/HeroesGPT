@@ -141,12 +141,22 @@ jobs:
           - **SHA-256:** \`${APK_SHA256}\`
           - **Signed & verified:** \`apksigner verify\` + \`aapt2 dump badging\` passed.
 
-          ### What's New in HEROESGPT ${TAG}
-          - Google Workspace Automations: a dedicated skill category with multi-step Drive / Gmail / Calendar workflows, a tabbed Workspace dashboard, and sign-in error help (package + SHA-1). These are guidance and dashboards, not a guarantee that error 8 is fixed on every device.
-          - The skill catalogue now holds more than 10,000 entries (generated topic × variant playbooks plus curated workflows). They are text guidance for the agents, not 10,000 executable tools.
-          - Preview web projects from their HTML entry and serve their linked text files, styles and JavaScript modules at a local preview origin; ambiguous paths are not guessed.
-          - The phone preview is a WebView, not a native Android emulator. Native apps require an actual APK build, installation and device execution.
-          - Add account setup instructions and a direct Google help link. Google data authorization still uses the official Play services API; error 8 and Google Cloud setup are not verified fixed.
+          EOF
+          python3 - "$VERSION" >> "$NOTES_FILE" <<'PYNOTES'
+          import json, pathlib, sys
+          notes = json.loads(pathlib.Path('app/src/main/assets/release-notes.json').read_text(encoding='utf-8'))
+          if notes.get('versionName') != sys.argv[1]:
+              raise SystemExit('Embedded release notes version mismatch')
+          print("\n### What's new")
+          for key, title in [('added', 'Added'), ('changed', 'Changed'), ('fixed', 'Fixed')]:
+              items = notes.get(key, [])
+              if items:
+                  print(f'\n**{title}**')
+                  for item in items:
+                      print(f'- {item}')
+          PYNOTES
+          cat >> "$NOTES_FILE" <<EOF
+
           ### Direct APK Downloads
           - [\`HeroesGPT-${TAG}.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/HeroesGPT-${TAG}.apk)
           - [\`app-release.apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk)
@@ -172,14 +182,19 @@ jobs:
           done
 
           # Sync main apk/ & latest.json sha256 so all mirrors match the exact release bytes
-          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$APK_SIZE" -le 104857600 ]; then
-            mkdir -p apk
-            cp "$SRC" apk/HeroesGPT.apk
-            cp "$SRC" "apk/HeroesGPT-v${VERSION}.apk"
-            cp "$SRC" "apk/HeroesGPT-v${SHORT_VERSION}.apk"
-            python3 - "$APK_SHA256" "$VERSION" "$VCODE" "$TAG" "$GITHUB_REPOSITORY" "$APK_SIZE" <<'PY'
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            RAW_MIRROR=""
+            if [ "$APK_SIZE" -le 104857600 ]; then
+              mkdir -p apk
+              cp "$SRC" apk/HeroesGPT.apk
+              cp "$SRC" "apk/HeroesGPT-v${VERSION}.apk"
+              cp "$SRC" "apk/HeroesGPT-v${SHORT_VERSION}.apk"
+              RAW_MIRROR="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/apk/HeroesGPT-v${VERSION}.apk"
+            fi
+            python3 - "$APK_SHA256" "$VERSION" "$VCODE" "$TAG" "$GITHUB_REPOSITORY" "$RAW_MIRROR" "$APK_SIZE" <<'PY'
           import json, sys, pathlib
-          sha, ver, vcode, tag, repo, apk_size = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5], int(sys.argv[6])
+          sha, ver, vcode, tag, repo, raw, apk_size = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5], sys.argv[6], int(sys.argv[7])
+
           p = pathlib.Path("latest.json")
           data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
           data["versionCode"] = vcode
@@ -187,18 +202,24 @@ jobs:
           data["tag"] = tag
           data["apkUrl"] = f"https://github.com/{repo}/releases/download/{tag}/app-release.apk"
           data["apkUrlNamed"] = f"https://github.com/{repo}/releases/download/{tag}/HeroesGPT-{tag}.apk"
-          data["apkUrlRaw"] = f"https://raw.githubusercontent.com/{repo}/main/apk/HeroesGPT-v{ver}.apk"
+          data["apkUrlRaw"] = raw
           data["sha256"] = sha
-          # v52.0.1: the manifest carries the NEW update's exact download size so the
-          # in-app update prompt always shows the real size of this release.
+          notes = json.loads(pathlib.Path('app/src/main/assets/release-notes.json').read_text(encoding='utf-8'))
+          if notes.get('versionName') != ver:
+              raise SystemExit('Embedded release notes version mismatch')
+          for key in ('added', 'changed', 'fixed'):
+              data[key] = notes.get(key, [])
+          data['notes'] = ''
           data["sizeBytes"] = apk_size
-          if not data.get("notes"):
-              data["notes"] = f"HEROESGPT v{ver}"
+
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add apk/HeroesGPT.apk "apk/HeroesGPT-v${VERSION}.apk" "apk/HeroesGPT-v${SHORT_VERSION}.apk" latest.json
+            git add latest.json
+            if [ -n "$RAW_MIRROR" ]; then
+              git add apk/HeroesGPT.apk "apk/HeroesGPT-v${VERSION}.apk" "apk/HeroesGPT-v${SHORT_VERSION}.apk"
+            fi
             if ! git diff --cached --quiet; then
               git commit -m "release: sync v${VERSION} APK & sha256 [skip ci]"
               git pull --rebase origin main || true

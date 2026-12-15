@@ -165,7 +165,7 @@ public final class TextLoupe {
         lastOffset = selEnd;
         applySelection();
         haptic();
-        showMagnifier(downX, downY - tv.getTotalPaddingTop() + tv.getScrollY());
+        showMagnifier(downX, downY);
     }
 
     private void track(MotionEvent ev) {
@@ -177,7 +177,7 @@ public final class TextLoupe {
             applySelection();
             haptic();
         }
-        showMagnifier(ev.getX(), ev.getY() - tv.getTotalPaddingTop() + tv.getScrollY());
+        showMagnifier(ev.getX(), ev.getY());
     }
 
     private void endSelection(MotionEvent ev) {
@@ -276,13 +276,10 @@ public final class TextLoupe {
                     magnifier = new android.widget.Magnifier(tv);
                 }
             }
-            int[] loc = new int[2];
-            tv.getLocationOnScreen(loc);
-            android.util.DisplayMetrics dm = tv.getResources().getDisplayMetrics();
-            float screenW = dm.widthPixels;
-            float screenH = dm.heightPixels;
-            float x = Math.max(0, Math.min(loc[0] + viewX, screenW));
-            float y = Math.max(0, Math.min(loc[1] + viewY - dp(56), screenH));
+            // Magnifier.show expects source coordinates relative to the view, not screen
+            // coordinates or a point shifted 56dp above the actual selected text.
+            float x = Math.max(0f, Math.min(viewX, Math.max(0, tv.getWidth() - 1)));
+            float y = Math.max(0f, Math.min(viewY, Math.max(0, tv.getHeight() - 1)));
             ((android.widget.Magnifier) magnifier).show(x, y);
         } catch (Throwable ignored) { }
     }

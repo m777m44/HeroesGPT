@@ -249,28 +249,26 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void showVersionNotesOnce() {
         String current = Updater.currentVersionName(this);
         String seen = Stores.setting(this, "last_version_seen");
-        Stores.setSetting(this, "last_version_seen", current);
-        if (seen.isEmpty() || seen.equals(current)) return;
-        // v45.1: the update dialog shows the real delta of the installed release,
-        // read from the bundled latest.json (added / changed / fixed) — never a
-        // hardcoded note from an older version.
-        org.json.JSONObject manifest = bundledLatestJson();
-        String fallback = AppLocale.t(this,
-                "See the release page for what changed in this version.",
-                "راجع صفحة الإصدار لمعرفة تغييرات هذه النسخة.");
-        String message = Updater.changelogText(manifest, fallback);
-        String notesVersion = manifest == null ? "" : manifest.optString("versionName", "");
-        if (!notesVersion.isEmpty() && !notesVersion.equals(current)) {
-            message = AppLocale.t(this,
-                    "Release notes for v" + notesVersion + ":",
-                    "ملاحظات الإصدار v" + notesVersion + ":") + "\n\n" + message;
+        if (seen.isEmpty()) {
+            // First install: establish a baseline rather than claiming an update occurred.
+            Stores.setSetting(this, "last_version_seen", current);
+            return;
+        }
+        if (seen.equals(current)) return;
+        if (Updater.compareVersionNames(current, seen) <= 0) {
+            Stores.setSetting(this, "last_version_seen", current);
+            return;
+        }
+        String notes = InstalledReleaseNotes.forVersion(this, current);
+        if (notes.isEmpty()) {
+            // Do not display notes for a different version; allow another attempt later.
+            return;
         }
         ThemeWrapper.dialog(this)
-                .setTitle(AppLocale.t(this,
-                        "Updated to HEROESGPT v" + current,
-                        "تم التحديث إلى HEROESGPT v" + current))
-                .setMessage(message)
-                .setPositiveButton(AppLocale.t(this, "Let's go ✦", "انطلق ✦"), null)
+                .setTitle(AppLocale.t(this, "What's new · v" + current, "الجديد في الإصدار · v" + current))
+                .setMessage(notes)
+                .setPositiveButton(AppLocale.t(this, "Close", "إغلاق"), null)
+                .setOnDismissListener(d -> Stores.setSetting(this, "last_version_seen", current))
                 .show();
     }
 
