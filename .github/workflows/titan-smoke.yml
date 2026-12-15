@@ -49,12 +49,24 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-30;default;x86_64" > .titan-smoke/sdkmanager.log 2>&1
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n titan --package 'system-images;android-30;default;x86_64' > .titan-smoke/avd.log 2>&1
           nohup "$ANDROID_HOME/emulator/emulator" -avd titan -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -wipe-data > .titan-smoke/emulator.log 2>&1 &
-          adb wait-for-device
-          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
+          if ! timeout 180 adb wait-for-device; then
+            echo '::error::Emulator did not become available'
+            tail -n 100 .titan-smoke/emulator.log
+            exit 1
+          fi
+          if ! timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'; then
+            echo '::error::Emulator did not finish booting'
+            tail -n 100 .titan-smoke/emulator.log
+            exit 1
+          fi
           adb install -r app/build/outputs/apk/debug/app-debug.apk > .titan-smoke/install.txt 2>&1
           adb shell pm clear com.heroes.gpt > .titan-smoke/clear.txt 2>&1
-          gradle connectedDebugAndroidTest --no-daemon > .titan-smoke/instrumentation.log 2>&1
+          timeout --kill-after=20s 600s gradle connectedDebugAndroidTest --no-daemon > .titan-smoke/instrumentation.log 2>&1
           TEST_RC=$?
+          if [ "$TEST_RC" -ne 0 ]; then
+            echo "::error::Android instrumentation failed or timed out (exit $TEST_RC)"
+            tail -n 120 .titan-smoke/instrumentation.log
+          fi
           if grep -q 'Starting 0 tests on' .titan-smoke/instrumentation.log; then
             echo 'No Android instrumentation tests ran' >> .titan-smoke/instrumentation.log
             TEST_RC=1
