@@ -337,6 +337,25 @@ public final class SettingsSheet {
                     if (cb != null) cb.onOpenSkills();
                 }));
         secDev.addView(divider(act, border));
+        secDev.addView(menuRow(act, "📱",
+                AppLocale.t(act, "App permissions (Trust / Smart / Hard)", "أذونات التطبيقات (ثقة / ذكي / صارم)"),
+                AppLocale.t(act, "Per-app approval policy for phone control",
+                        "سياسة موافقة لكل تطبيق عند تحكّم الوكيل بالهاتف"),
+                "App Trust", text, dim, acc2, v -> {
+                    dialog.dismiss();
+                    showAppTrustManager(act);
+                }));
+        secDev.addView(divider(act, border));
+        secDev.addView(menuRow(act, "🐧",
+                AppLocale.t(act, "Linux agents (Claude · Codex · OpenCode · Grok…)", "وكلاء لينكس (Claude · Codex · OpenCode · Grok…)"),
+                AppLocale.isArabic(act)
+                        ? "ثبّت وكلاء CLI داخل بيئة لينكس PRoot — يعملون عبر buddy-run ويبثّون مباشرة في المحادثة"
+                        : "Install on-phone CLI agents inside the PRoot Linux — they stream live via buddy-run",
+                "Linux Agents", text, dim, ok, v -> {
+                    dialog.dismiss();
+                    showLinuxAgentsInstaller(act);
+                }));
+        secDev.addView(divider(act, border));
         secDev.addView(menuRow(act, "📂",
                 AppLocale.t(act, "Open File from Phone", "فتح ملف من الهاتف"),
                 AppLocale.t(act, "Inspect, edit or run any code file", "فحص وتعديل وتشغيل أي ملف كود"),
@@ -583,6 +602,155 @@ public final class SettingsSheet {
         row.setOnClickListener(click);
         BuddyTheme.attachBounce(row);
         return row;
+    }
+
+    /** v54 (Buddy parity): per-app Trust/Smart/Hard permission manager. */
+    private static void showAppTrustManager(Activity act) {
+        try {
+            android.app.Dialog d = new android.app.Dialog(act);
+            d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+            LinearLayout box = new LinearLayout(act);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setBackground(ThemeWrapper.panelPx(act, dp(act, 20), false));
+            box.setPadding(dp(act, 14), dp(act, 12), dp(act, 14), dp(act, 12));
+
+            TextView title = new TextView(act);
+            title.setText(AppLocale.t(act, "📱 App permissions", "📱 أذونات التطبيقات"));
+            title.setTextColor(BuddyTheme.text(act));
+            title.setTextSize(16f);
+            title.setTypeface(BuddyTheme.sansBold(act), android.graphics.Typeface.BOLD);
+            box.addView(title);
+
+            TextView hint = new TextView(act);
+            hint.setText(AppLocale.t(act,
+                    "Tap an app to cycle: Trust (never asks) → Smart (asks for risky actions) → Hard (asks every step).",
+                    "اضغط على أي تطبيق للتبديل: ثقة (لا يسأل أبدًا) ← ذكي (يسأل عند الحساس فقط) ← صارم (يسأل عند كل خطوة)."));
+            hint.setTextColor(BuddyTheme.textDim(act));
+            hint.setTextSize(11.5f);
+            hint.setPadding(0, dp(act, 6), 0, dp(act, 8));
+            box.addView(hint);
+
+            android.widget.ScrollView sc = new android.widget.ScrollView(act);
+            LinearLayout list = new LinearLayout(act);
+            list.setOrientation(LinearLayout.VERTICAL);
+            org.json.JSONArray apps = AppTrustPolicy.knownApps(act);
+            boolean any = false;
+            for (int i = 0; i < apps.length(); i++) {
+                org.json.JSONObject o = apps.optJSONObject(i);
+                if (o == null) continue;
+                any = true;
+                final String pkg = o.optString("package", "");
+                TextView row = new TextView(act);
+                row.setText(pkg + "\n" + AppTrustPolicy.modeLabel(act, pkg));
+                row.setTextColor(BuddyTheme.text(act));
+                row.setTextSize(12f);
+                row.setPadding(dp(act, 10), dp(act, 8), dp(act, 10), dp(act, 8));
+                row.setBackground(BuddyTheme.round(BuddyTheme.surface2(act),
+                        BuddyTheme.border(act), dp(act, 12), dp(act, 1)));
+                row.setOnClickListener(v -> {
+                    AppTrustPolicy.cycle(act, pkg);
+                    row.setText(pkg + "\n" + AppTrustPolicy.modeLabel(act, pkg));
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.bottomMargin = dp(act, 6);
+                list.addView(row, lp);
+            }
+            if (!any) {
+                TextView empty = new TextView(act);
+                empty.setText(AppLocale.t(act,
+                        "No apps yet — policies appear here after an agent first controls an app.",
+                        "لا توجد تطبيقات بعد — تظهر السياسات هنا بعد أول تحكّم من الوكيل بتطبيق."));
+                empty.setTextColor(BuddyTheme.textFaint(act));
+                empty.setTextSize(12f);
+                list.addView(empty);
+            }
+            sc.addView(list);
+
+            TextView close = new TextView(act);
+            close.setText(AppLocale.t(act, "Done", "تم"));
+            close.setTextColor(BuddyTheme.accent(act));
+            close.setTypeface(BuddyTheme.sansBold(act), android.graphics.Typeface.BOLD);
+            close.setGravity(android.view.Gravity.CENTER);
+            close.setPadding(0, dp(act, 10), 0, 0);
+            close.setOnClickListener(v -> d.dismiss());
+            box.addView(sc, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            box.addView(close);
+            d.setContentView(box, new ViewGroup.LayoutParams(dp(act, 320), dp(act, 380)));
+            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            d.show();
+        } catch (Throwable ignored) { }
+    }
+
+    /** v54 (Buddy parity): install on-phone CLI agents inside the PRoot Linux. */
+    private static void showLinuxAgentsInstaller(Activity act) {
+        try {
+            android.app.Dialog d = new android.app.Dialog(act);
+            d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+            LinearLayout box = new LinearLayout(act);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setBackground(ThemeWrapper.panelPx(act, dp(act, 20), false));
+            box.setPadding(dp(act, 14), dp(act, 12), dp(act, 14), dp(act, 12));
+
+            TextView title = new TextView(act);
+            title.setText(AppLocale.t(act, "🐧 Linux agents", "🐧 وكلاء لينكس"));
+            title.setTextColor(BuddyTheme.text(act));
+            title.setTextSize(16f);
+            title.setTypeface(BuddyTheme.sansBold(act), android.graphics.Typeface.BOLD);
+            box.addView(title);
+
+            TextView hint = new TextView(act);
+            hint.setText(AppLocale.t(act,
+                    "Installs inside the PRoot Linux (first run downloads Alpine). Agents sign in with your own plans, and every run streams live into the chat via buddy-run.",
+                    "التثبيت داخل لينكس PRoot (أول تشغيل ينزّل Alpine). تسجيل الدخول بخططك الخاصة، وكل تشغيل يبثّ حيًا في المحادثة عبر buddy-run."));
+            hint.setTextColor(BuddyTheme.textDim(act));
+            hint.setTextSize(11.5f);
+            hint.setPadding(0, dp(act, 6), 0, dp(act, 8));
+            box.addView(hint);
+
+            LinearLayout statusBox = new LinearLayout(act);
+            statusBox.setOrientation(LinearLayout.VERTICAL);
+            box.addView(statusBox);
+
+            TextView go = new TextView(act);
+            go.setText(AppLocale.t(act, "⬇️ Install all agents", "⬇️ تثبيت جميع الوكلاء"));
+            go.setTextColor(0xFFFFFFFF);
+            go.setTypeface(BuddyTheme.sansBold(act), android.graphics.Typeface.BOLD);
+            go.setGravity(android.view.Gravity.CENTER);
+            go.setPadding(0, dp(act, 12), 0, dp(act, 4));
+            go.setOnClickListener(v -> {
+                go.setText(AppLocale.t(act, "⏳ Installing… (2–10 min)", "⏳ جارٍ التثبيت… (2–10 دقائق)"));
+                go.setEnabled(false);
+                TextView log = new TextView(act);
+                log.setTextColor(BuddyTheme.textFaint(act));
+                log.setTypeface(BuddyTheme.mono(act));
+                log.setTextSize(9.5f);
+                statusBox.addView(log);
+                new Thread(() -> {
+                    LinuxSandbox.Output out = line -> {
+                        if (line == null) return;
+                        act.runOnUiThread(() -> {
+                            if (log.length() > 4000) log.setText("");
+                            log.append(line + "\n");
+                        });
+                    };
+                    LinuxSandbox.Exec e = LinuxSandbox.runScript(act,
+                            "heroes-agents-install 2>&1; echo EXIT=$?",
+                            null, null, 15L * 60_000, out, null);
+                    String tail = e.setupError != null ? e.setupError
+                            : (e.exitCode == 0 ? "✓ All agents ready" : "exit=" + e.exitCode);
+                    act.runOnUiThread(() -> {
+                        go.setText(tail);
+                        try { BuddyDb.get(act).logAction("linux_agents", "install agents", e.exitCode == 0); } catch (Throwable ignored) { }
+                    });
+                }, "heroes-agents-install").start();
+            });
+            box.addView(go);
+            d.setContentView(box, new ViewGroup.LayoutParams(dp(act, 320), dp(act, 300)));
+            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            d.show();
+        } catch (Throwable ignored) { }
     }
 
     private static TextView sectionHeader(Activity act, String text, int color) {

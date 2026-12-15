@@ -298,6 +298,8 @@ public final class ParchmentCodePanel {
 
         // Deep obsidian code interior containing ChromaCodeView
         final ChromaCodeView chromaView = new ChromaCodeView(ctx);
+        chromaView.setFocusable(true);
+        chromaView.setClickable(true);
         chromaView.setCode(art.content == null ? "" : art.content, 95);
         chromaView.setChromaEnabled(true);
         chromaView.setActive(initiallyExpanded);

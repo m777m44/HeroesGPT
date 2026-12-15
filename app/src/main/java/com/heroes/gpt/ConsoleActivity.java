@@ -207,6 +207,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             CrashCatcher.showErrorScreen(this, t);
             return;
         }
+        AgentEventBus.setListener(agentEventListener);
         BuddyGuard.attachActivityUi(this);
         BuddyMcpServer.ensureStarted(this);
         ViewGroup statusHost = findViewById(R.id.con_dsh_status);
@@ -318,6 +319,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     @Override
     protected void onDestroy() {
+        AgentEventBus.setListener(null);
         MessageActionsSheet.dismissNow(messageActionsDialog);
         messageActionsDialog = null;
         cancelActiveDeploys();
@@ -3136,6 +3138,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         final long startedAt = System.currentTimeMillis();
         final String[] aiMsg = new String[]{"ai", "", ""};
         final boolean[] added = {false};
+        // v54: live global checklist (works with and without Heroes Team) built from the steps.
+        final java.util.List<String> planSteps = new ArrayList<>();
+        final int[] planIdx = {-1};
 
         buddyPool.execute(() -> HeroesAllAgent.run(this, prefProvider, prompt, ctxStr, mode, true,
                 new HeroesAllAgent.Callbacks() {
@@ -3155,6 +3160,20 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 stepsTv.setTypeface(BuddyTheme.mono(ConsoleActivity.this));
                                 stepsTv.setText("⏳ الخطوة " + liveStepCount + "\n" + tail);
                                 stepsTv.setVisibility(View.VISIBLE);
+                            }
+                            // v54: global live plan checklist with strikethrough on done steps.
+                            if (line.length() > 3) {
+                                String shortStep = line.length() > 42 ? line.substring(0, 42) + "…" : line;
+                                if (planSteps.size() >= 8) planSteps.remove(planSteps.size() - 1);
+                                planSteps.add(0, shortStep);
+                                if (planSteps.size() > 1) planIdx[0] = planIdx[0] < 0 ? 1 : Math.min(planIdx[0] + 1, planSteps.size() - 1);
+                                else planIdx[0] = 0;
+                                int ph = runList.indexOf(aiMsg);
+                                if (ph >= 0) {
+                                    putPlan(ph, PlanParser.fromStages(
+                                            planSteps.toArray(new String[0]), planIdx[0], false));
+                                    liveNotify();
+                                }
                             }
                         });
                     }
@@ -3212,6 +3231,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             if (idx >= 0 && !combinedReason.trim().isEmpty()) {
                                 putReason(idx, combinedReason.trim());
                             }
+                            if (idx >= 0 && !planSteps.isEmpty()) {
+                                putPlan(idx, PlanParser.fromStages(
+                                        planSteps.toArray(new String[0]),
+                                        Math.max(0, planSteps.size() - 1), true));
+                            }
                             if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                             liveNotify();
                             refreshProjectBar();
@@ -3267,7 +3291,34 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         ui.postDelayed(this::refreshBuddyStatusPill, 350);
     }
 
+    /** v54: live buddy-run events from the PRoot agents, surfaced on the console. */
+    private final AgentEventBus.Listener agentEventListener = e -> ui.post(() -> {
+        try {
+            if (e == null || e.payload == null || e.payload.isEmpty()) return;
+            if (e.type == null) return;
+            String line = "[buddy-run · " + e.type + "] " + e.payload.replace('\n', ' ').trim();
+            if (line.length() > 160) line = line.substring(0, 160) + "…";
+            TaskService.update(line);
+            if (stepsTvVisibleNow()) {
+                TextView strip = findViewById(R.id.con_steps_strip);
+                if (strip != null) {
+                    strip.setTypeface(BuddyTheme.mono(this));
+                    strip.setText(line);
+                    strip.setVisibility(View.VISIBLE);
+                }
+            }
+        } catch (Throwable ignored) { }
+    });
+
+    private boolean stepsTvVisibleNow() {
+        TextView strip = findViewById(R.id.con_steps_strip);
+        return strip != null && strip.getVisibility() == View.VISIBLE;
+    }
+
     private void startVoiceInput() {
+        // v54 (Buddy parity): live voice bar with Pause/Undo/Send; system dialog as fallback.
+        EditText micInput = findViewById(R.id.con_input);
+        if (VoiceBar.show(this, micInput, this::onSend)) return;
         Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);

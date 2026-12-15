@@ -160,15 +160,29 @@ public class ChromaCodeView extends View {
         this(c, null);
     }
 
+    private float textScale = 1f;
+    private float baseTextPx;
+    private float baseGutterPx;
+    private android.view.ScaleGestureDetector pinchDetector;
+
     public ChromaCodeView(Context c, AttributeSet a) {
         super(c, a);
         setLayerType(LAYER_TYPE_HARDWARE, null);
         density = getResources().getDisplayMetrics().density;
+        pinchDetector = new android.view.ScaleGestureDetector(c,
+                new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override public boolean onScale(android.view.ScaleGestureDetector d) {
+                        setTextScale(Math.max(0.7f, Math.min(2.4f, textScale * d.getScaleFactor())));
+                        return true;
+                    }
+                });
 
         buildShardsAndMotes();
 
         android.graphics.Typeface mono = BuddyTheme.mono(c);
-        float textPx = 10.9f * density;
+        baseTextPx = 10.9f * density;
+        baseGutterPx = 9.2f * density;
+        float textPx = baseTextPx * textScale;
         codePaint.setTypeface(mono);
         codePaint.setTextSize(textPx);
         codePaint.setSubpixelText(true);
@@ -187,7 +201,7 @@ public class ChromaCodeView extends View {
         commentPaint.setSubpixelText(true);
 
         gutterTextPaint.setTypeface(mono);
-        gutterTextPaint.setTextSize(9.2f * density);
+        gutterTextPaint.setTextSize(baseGutterPx * textScale);
         gutterTextPaint.setTextAlign(Paint.Align.RIGHT);
         gutterTextPaint.setSubpixelText(true);
 
@@ -377,6 +391,39 @@ public class ChromaCodeView extends View {
 
     public int getRemainingLines() {
         return Math.max(0, totalOriginalLines - lines.length);
+    }
+
+    /** v54: pinch-to-zoom scale for the code text (Buddy terminal parity). */
+    public void setTextScale(float scale) {
+        float ns = Math.max(0.7f, Math.min(2.4f, scale));
+        if (Math.abs(ns - textScale) < 0.004f) return;
+        textScale = ns;
+        float textPx = baseTextPx * textScale;
+        codePaint.setTextSize(textPx);
+        keywordPaint.setTextSize(textPx);
+        tagPaint.setTextSize(textPx);
+        commentPaint.setTextSize(textPx);
+        gutterTextPaint.setTextSize(baseGutterPx * textScale);
+        Paint.FontMetrics fm = codePaint.getFontMetrics();
+        float glyphH = fm.descent - fm.ascent;
+        lineHeight = glyphH + 4.2f * density;
+        textBaselineOffset = -fm.ascent + 2.1f * density;
+        requestLayout();
+        invalidate();
+    }
+
+    public float getTextScale() {
+        return textScale;
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        try {
+            if (event.getPointerCount() >= 2) {
+                pinchDetector.onTouchEvent(event);
+                return true;
+            }
+        } catch (Throwable ignored) { }
+        return super.onTouchEvent(event);
     }
 
     public int getEstimatedHeightPx() {

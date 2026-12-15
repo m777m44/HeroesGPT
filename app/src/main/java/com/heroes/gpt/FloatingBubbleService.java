@@ -414,6 +414,20 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
             wm.addView(bolt, lp);
             added = true;
         } catch (Throwable ignored) { }
+        // v54: thunder shake — quick horizontal oscillation while the bolt strikes (video parity).
+        if (bubbleRoot != null) {
+            bubbleRoot.setPivotX(bubbleRoot.getWidth() / 2f);
+            final View shakeView = bubbleRoot;
+            for (int i = 0; i < 6; i++) {
+                float dx = (i % 2 == 0 ? 1 : -1) * (14f - i * 2f) * BuddyTheme.dp(this, 1);
+                main.postDelayed(() -> {
+                    try { shakeView.setTranslationX(dx); } catch (Throwable ignored) { }
+                }, i * 28L);
+            }
+            main.postDelayed(() -> {
+                try { shakeView.setTranslationX(0f); } catch (Throwable ignored) { }
+            }, 190L);
+        }
         Runnable end = () -> {
             if (bubbleRoot != null) {
                 bubbleRoot.animate().alpha(0f).scaleX(0.25f).scaleY(0.25f).setDuration(220).start();

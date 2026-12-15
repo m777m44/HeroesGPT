@@ -308,6 +308,13 @@ public final class LinuxSandbox {
         writeExecutable(new File(bin, "apt-get"), SandboxScript.aptShim());
         writeExecutable(new File(bin, "apt"), SandboxScript.aptShim());
         writeExecutable(new File(bin, "sudo"), SandboxScript.sudoShim());
+        // v54 (Buddy parity): the buddy-run helper tunnel + on-phone agent installer.
+        try {
+            String br = readAssetText(c, "linux/buddy-run");
+            if (br != null && !br.isEmpty()) writeExecutable(new File(bin, "buddy-run"), br);
+            String ai = readAssetText(c, "linux/heroes-agents-install");
+            if (ai != null && !ai.isEmpty()) writeExecutable(new File(bin, "heroes-agents-install"), ai);
+        } catch (Throwable ignored) { }
 
         File fake = new File(baseDir(c), "fakeproc");
         fake.mkdirs();
@@ -833,6 +840,19 @@ public final class LinuxSandbox {
             return;
         }
         try { Os.remove(f.getAbsolutePath()); } catch (Throwable ignored) { }
+    }
+
+    /** Reads a small text asset, or null when missing. */
+    private static String readAssetText(Context c, String path) {
+        try (java.io.InputStream is = c.getAssets().open(path)) {
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+            return new String(bo.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private static void chmod(File f, int mode) {

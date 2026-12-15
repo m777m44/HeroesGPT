@@ -93,7 +93,7 @@ public final class TextLoupe {
         return loupe;
     }
 
-    private boolean onTouch(View v, MotionEvent ev) {
+    public boolean onTouch(View v, MotionEvent ev) {
         try {
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:

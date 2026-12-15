@@ -164,6 +164,43 @@ public final class BuddyMcpServer {
                 return;
             }
 
+            if ("/event".equals(path)) {
+                // buddy-run helper tunnel (loopback only, same strict token).
+                String eauth = headers.get("authorization");
+                String eexpected = "Bearer " + getToken(c);
+                if (eauth == null || !MessageDigest.isEqual(
+                        eauth.getBytes(StandardCharsets.UTF_8),
+                        eexpected.getBytes(StandardCharsets.UTF_8))) {
+                    writeHttp(out, 401, "Unauthorized", "{\"error\":\"missing or invalid Bearer token\"}");
+                    return;
+                }
+                if (!"POST".equals(method)) {
+                    writeHttp(out, 405, "Method Not Allowed", "{\"error\":\"use POST /event\"}");
+                    return;
+                }
+                if (contentLen > 256_000) {
+                    writeHttp(out, 413, "Payload Too Large", "{\"error\":\"payload too large\"}");
+                    return;
+                }
+                String ebody = new String(readExact(in, Math.max(0, contentLen)), StandardCharsets.UTF_8).trim();
+                String esession = "";
+                String etype = "";
+                String epayload = "";
+                try {
+                    JSONObject eo = new JSONObject(ebody);
+                    esession = eo.optString("buddy_session", eo.optString("session", ""));
+                    etype = eo.optString("type", eo.optString("event", ""));
+                    epayload = eo.optString("payload", eo.optString("text",
+                            eo.optString("line", eo.optString("message", ""))));
+                } catch (Throwable pe) {
+                    etype = "line";
+                    epayload = ebody;
+                }
+                boolean ok = AgentEventBus.post(esession, etype, epayload);
+                writeHttp(out, ok ? 202 : 400, ok ? "Accepted" : "Bad Request", "");
+                return;
+            }
+
             if (!"/mcp".equals(path)) {
                 writeHttp(out, 404, "Not Found", "{\"error\":\"not found\"}");
                 return;
