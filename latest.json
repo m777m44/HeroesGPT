@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v53.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v53.0.0/HeroesGPT-v53.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v53.0.0.apk",
-  "sha256": "d288b7dd6060390cb88ff9b956fb466f724f5f8760a55eacb741bcba4846e56b",
+  "sha256": "1838284b4313bd14052369af43e6110dabd6a87c87db12bf2e01456db80915b0",
   "added": [
     "🔍 عدسة تكبير حرفية للاختيار: اسحب فوق أي نص (محادثة/كود/طرفية) مع عدسة مكبّرة حية واهتزاز لكل حرف وقائمة زجاجية (نسخ/تحديد الكل/نسخ الكود/مشاركة)",
     "🤖 OpenCode CLI كعدّاء برمجي داخلي حقيقي داخل بيئة لينكس PRoot — تثبيت ذاتي (npm→bun→go) وتحقق تلقائي وأداة opencode للوكلاء",
@@ -19,5 +19,5 @@
     "🌐 أدوات لينكس الناقصة (npm/git/go) تُثبَّت تلقائيًا عند أول تشغيل — لا مزيد exit=127"
   ],
   "notes": "HEROESGPT v53.0.0: عدسة تكبير ونسخ حرفي + OpenCode CLI داخلي على لينكس حقيقي + إكمال هوية HEROES.",
-  "sizeBytes": 18344765
+  "sizeBytes": 18344889
 }
