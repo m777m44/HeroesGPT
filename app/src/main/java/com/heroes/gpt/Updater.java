@@ -152,6 +152,15 @@ public class Updater {
                     i.apkUrlRaw = RAW_APK_BASE + "HeroesGPT-v" + i.versionName + ".apk";
                 }
                 i.sha256 = o.optString("sha256", "").trim().toLowerCase(Locale.US);
+                // v52.0.1: the manifest carries the new update's own download size.
+                long raw = o.optLong("sizeBytes", 0L);
+                if (raw <= 0) raw = o.optLong("size", 0L);
+                if (raw > 0 && raw < 10_000_000L) {
+                    // written as megabytes by older manifests
+                    i.fileSizeBytes = raw * 1024L * 1024L;
+                } else if (raw > 0) {
+                    i.fileSizeBytes = raw;
+                }
                 i.source = "manifest";
                 manifestInfo = i;
             }
@@ -165,18 +174,22 @@ public class Updater {
             if (cmp == 0) {
                 // Same version: keep GitHub API release asset URLs + file size, enrich with notes & SHA-256
                 if (!manifestInfo.sha256.isEmpty()) relInfo.sha256 = manifestInfo.sha256;
+                if (relInfo.fileSizeBytes <= 0) relInfo.fileSizeBytes = manifestInfo.fileSizeBytes;
                 if (!manifestInfo.notes.isEmpty()) relInfo.notes = manifestInfo.notes;
                 if (relInfo.apkUrl.isEmpty()) relInfo.apkUrl = manifestInfo.apkUrl;
                 if (relInfo.apkUrlNamed.isEmpty()) relInfo.apkUrlNamed = manifestInfo.apkUrlNamed;
                 if (manifestInfo.versionCode > relInfo.versionCode) relInfo.versionCode = manifestInfo.versionCode;
                 if (relInfo.apkUrl.isEmpty()) relInfo.apkUrl = APK_URL;
+                fillMissingSize(relInfo);
                 return relInfo;
             }
             if (manifestInfo.apkUrl.isEmpty()) manifestInfo.apkUrl = APK_URL;
+            fillMissingSize(manifestInfo);
             return manifestInfo;
         }
         if (relInfo != null) {
             if (relInfo.apkUrl.isEmpty()) relInfo.apkUrl = APK_URL;
+            fillMissingSize(relInfo);
             return relInfo;
         }
         if (manifestInfo != null) {
@@ -599,9 +612,28 @@ public class Updater {
         return sb.toString();
     }
 
+    /**
+     * v52.0.1: guarantees the update prompt shows the NEW update's real download size.
+     * If neither the release API nor the manifest provided it, ask the server with a
+     * lightweight HEAD request (Content-Length) — never the installed app's size.
+     */
+    private static void fillMissingSize(Info info) {
+        if (info == null || info.fileSizeBytes > 0) return;
+        String url = !info.apkUrlNamed.isEmpty() ? info.apkUrlNamed
+                : !info.apkUrl.isEmpty() ? info.apkUrl : info.apkUrlRaw;
+        if (url == null || url.isEmpty()) return;
+        try {
+            HttpURLConnection c = openHttps(url, 12000, 12000);
+            c.setRequestMethod("HEAD");
+            int len = c.getContentLength();
+            c.disconnect();
+            if (len > 0) info.fileSizeBytes = len;
+        } catch (Throwable ignored) { }
+    }
+
     public static String formatMb(long bytes) {
         if (bytes <= 0) return "0 MB";
-        return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+        return String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0));
     }
 
     private static String read(InputStream is) throws Exception {

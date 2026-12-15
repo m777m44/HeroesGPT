@@ -1,0 +1,166 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:copyLatestJson
+> Task :app:preBuild
+> Task :app:preDebugBuild
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:javaPreCompileDebug
+> Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+
+> Task :app:processDebugMainManifest
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/AndroidManifest.xml:56:9-41 Warning:
+	android:extractNativeLibs should not be specified in this source AndroidManifest.xml file. See https://d.android.com/guide/topics/manifest/application-element#extractNativeLibs for more information.
+The AGP Upgrade Assistant can remove the attribute from the AndroidManifest.xml file and update the build file accordingly. See https://d.android.com/studio/build/agp-upgrade-assistant for more information.
+
+> Task :app:processDebugManifest
+> Task :app:mergeDebugShaders
+> Task :app:processDebugManifestForPackage
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:desugarDebugFileDependencies
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:processDebugResources
+> Task :app:compressDebugAssets
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeDebugJavaResource
+
+> Task :app:compileDebugJavaWithJavac
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:124: error: cannot find symbol
+                    if (!longFired && tapFallback != null) {
+                                      ^
+  symbol:   variable tapFallback
+  location: class TextLoupe
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:125: error: cannot find symbol
+                        return tapFallback.onTouch(v, ev);
+                               ^
+  symbol:   variable tapFallback
+  location: class TextLoupe
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:194: error: incompatible types: Spanned cannot be converted to Spannable
+            if (text instanceof Spanned) Selection.removeSelection((Spanned) text);
+                                                                   ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:245: error: incompatible types: Spanned cannot be converted to Spannable
+            Selection.setSelection((Spanned) text, a, b);
+                                   ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:264: error: cannot find symbol
+                            .setDefaultSizeToViewSize(false)
+                            ^
+  symbol:   method setDefaultSizeToViewSize(boolean)
+  location: class Builder
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:272: error: incompatible types: float[] cannot be converted to int[]
+            tv.getLocationOnScreen(loc);
+                                   ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:320: error: incompatible types: possible lossy conversion from float to int
+            box.setPadding(dp(4), dp(2), dp(4), dp(2));
+                             ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:344: error: incompatible types: possible lossy conversion from float to int
+                    anchorY = loc[1] + tv.getTotalPaddingTop() + (int) layout.getLineTop(line) - dp(44);
+                                                                                               ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:349: error: incompatible types: possible lossy conversion from float to int
+            anchorX = Math.max(dp(90), Math.min(anchorX,
+                              ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:351: error: incompatible types: possible lossy conversion from float to int
+            anchorY = Math.max(dp(60), anchorY);
+                              ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:352: error: incompatible types: possible lossy conversion from float to int
+            pw.showAtLocation(tv, Gravity.TOP | Gravity.START, anchorX - dp(90) / 2 + dp(45), anchorY);
+                                                                                    ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:372: error: incompatible types: possible lossy conversion from float to int
+        b.setPadding(dp(10), dp(8), dp(10), dp(8));
+                       ^
+/home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/OpCodeRunner.java:34: error: cannot find symbol
+        Map<String, String> noFiles = null;
+        ^
+  symbol:   class Map
+  location: class OpCodeRunner
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+13 errors
+
+> Task :app:compileDebugJavaWithJavac FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1797300685316.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/HeroesGPT/HeroesGPT/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugJavaWithJavac' (registered by plugin 'com.android.internal.application').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:124: error: cannot find symbol
+                      if (!longFired && tapFallback != null) {
+                                        ^
+    symbol:   variable tapFallback
+    location: class TextLoupe
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:125: error: cannot find symbol
+                          return tapFallback.onTouch(v, ev);
+                                 ^
+    symbol:   variable tapFallback
+    location: class TextLoupe
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:194: error: incompatible types: Spanned cannot be converted to Spannable
+              if (text instanceof Spanned) Selection.removeSelection((Spanned) text);
+                                                                     ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:245: error: incompatible types: Spanned cannot be converted to Spannable
+              Selection.setSelection((Spanned) text, a, b);
+                                     ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:264: error: cannot find symbol
+                              .setDefaultSizeToViewSize(false)
+                              ^
+    symbol:   method setDefaultSizeToViewSize(boolean)
+    location: class Builder
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:272: error: incompatible types: float[] cannot be converted to int[]
+              tv.getLocationOnScreen(loc);
+                                     ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:320: error: incompatible types: possible lossy conversion from float to int
+              box.setPadding(dp(4), dp(2), dp(4), dp(2));
+                               ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:344: error: incompatible types: possible lossy conversion from float to int
+                      anchorY = loc[1] + tv.getTotalPaddingTop() + (int) layout.getLineTop(line) - dp(44);
+                                                                                                 ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:349: error: incompatible types: possible lossy conversion from float to int
+              anchorX = Math.max(dp(90), Math.min(anchorX,
+                                ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:351: error: incompatible types: possible lossy conversion from float to int
+              anchorY = Math.max(dp(60), anchorY);
+                                ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:352: error: incompatible types: possible lossy conversion from float to int
+              pw.showAtLocation(tv, Gravity.TOP | Gravity.START, anchorX - dp(90) / 2 + dp(45), anchorY);
+                                                                                      ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/TextLoupe.java:372: error: incompatible types: possible lossy conversion from float to int
+          b.setPadding(dp(10), dp(8), dp(10), dp(8));
+                         ^
+  /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/OpCodeRunner.java:34: error: cannot find symbol
+          Map<String, String> noFiles = null;
+          ^
+    symbol:   class Map
+    location: class OpCodeRunner
+  Note: Some input files use or override a deprecated API.
+  Note: Recompile with -Xlint:deprecation for details.
+  Note: /home/runner/work/HeroesGPT/HeroesGPT/app/src/main/java/com/heroes/gpt/GithubActivity.java uses unchecked or unsafe operations.
+  Note: Recompile with -Xlint:unchecked for details.
+  Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+  13 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 34s
+22 actionable tasks: 22 executed

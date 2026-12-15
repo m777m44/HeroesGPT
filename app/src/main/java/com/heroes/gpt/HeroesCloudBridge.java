@@ -38,7 +38,7 @@ import java.util.regex.Pattern;
 
 /**
  * Integrated Cloud CLI Agents & Fast Gradle-less APK Engine from m777m44/Gpt.Nader.heroes
- * (nadir-src-1.0.0-bigprompt + MH-Agent multi-runtime catalog).
+ * (heroes-src-1.0.0-bigprompt + MH-Agent multi-runtime catalog).
  *
  * Powers:
  *  - 11 autonomous CLI coding agents on GitHub Actions via bundled assets/engine/runner.py:
@@ -50,7 +50,7 @@ import java.util.regex.Pattern;
  *
  * © 2026 HEROESGPT. All rights reserved.
  */
-public final class NadirCloudBridge {
+public final class HeroesCloudBridge {
 
     public static final class AgentEngine {
         public final String id;
@@ -121,7 +121,7 @@ public final class NadirCloudBridge {
                     "MH-Agent", "mh-runtime", "http://127.0.0.1:4096/v1", 0xFF22C55E)
     );
 
-    private NadirCloudBridge() {}
+    private HeroesCloudBridge() {}
 
     /** Reads a bundled asset text file cleanly (returns "" on failure). */
     public static String readAsset(Context ctx, String path) {
@@ -189,7 +189,7 @@ public final class NadirCloudBridge {
     }
 
     /**
-     * Installs bundled HEROES/Nadir runner engine (.nadir/runner.py + workflows) into a GitHub repo
+     * Installs bundled HEROES/Heroes runner engine (.heroes/runner.py + workflows) into a GitHub repo
      * and dispatches the selected autonomous CLI coding agent!
      */
     public static String bootstrapAndDispatch(Context ctx, String token, String repo,
@@ -200,10 +200,10 @@ public final class NadirCloudBridge {
 
         List<Github.Entry> files = new ArrayList<>();
         String runner = readAsset(ctx, "engine/runner.py");
-        String agentYml = readAsset(ctx, "engine/nadir-agent.yml");
+        String agentYml = readAsset(ctx, "engine/heroes-agent.yml");
         String buildYml = readAsset(ctx, "engine/android-build.yml");
-        if (!runner.isEmpty()) files.add(entry(".nadir/runner.py", runner));
-        if (!agentYml.isEmpty()) files.add(entry(".github/workflows/nadir-agent.yml", agentYml));
+        if (!runner.isEmpty()) files.add(entry(".heroes/runner.py", runner));
+        if (!agentYml.isEmpty()) files.add(entry(".github/workflows/heroes-agent.yml", agentYml));
         if (!buildYml.isEmpty()) files.add(entry(".github/workflows/android-build.yml", buildYml));
 
         String branch = "main";
@@ -226,7 +226,7 @@ public final class NadirCloudBridge {
         payload.put("ref", branch);
         payload.put("inputs", inputs);
 
-        String url = "https://api.github.com/repos/" + repo + "/actions/workflows/nadir-agent.yml/dispatches";
+        String url = "https://api.github.com/repos/" + repo + "/actions/workflows/heroes-agent.yml/dispatches";
         HttpURLConnection c = NetRoute.open(new URL(url));
         c.setRequestMethod("POST");
         c.setConnectTimeout(15000);
@@ -316,7 +316,7 @@ public final class NadirCloudBridge {
         return e;
     }
 
-    /** Clean interactive sheet to launch any of the 11 Nadir Cloud CLI agents + 3 MH-Agent runtimes. */
+    /** Clean interactive sheet to launch any of the 11 Heroes Cloud CLI agents + 3 MH-Agent runtimes. */
     public static void showCloudAgentsSheet(Activity activity, String prefillTask, String preselectEngine) {
         if (activity == null || activity.isFinishing()) return;
         Dialog dlg = new Dialog(activity);

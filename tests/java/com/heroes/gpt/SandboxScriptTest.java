@@ -22,6 +22,7 @@ public final class SandboxScriptTest {
         fakeProc();
         bootScriptShape();
         shellSyntax();
+        bootRunsAndWritesBothProfiles();
         aptShimBehaviour();
         sudoShimBehaviour();
         System.out.println("Sandbox script tests passed (" + checks + " checks)");
@@ -102,6 +103,9 @@ public final class SandboxScriptTest {
                 "requested install command is run when tools are missing");
         yes(boot.contains("for heroes_t in bash git node npm; do"), "all four tools are checked");
         yes(boot.contains("export PATH=" + SandboxScript.GUEST_PATH), "PATH maps /usr/local/bin and /usr/bin");
+        yes(boot.contains("for heroes_profile in /root/.bashrc /root/.profile; do"), "both interactive profiles are configured separately");
+        yes(boot.contains("export npm_config_prefix=/root/.npm-global"), "global npm binary path matches PATH");
+        yes(!boot.contains("' )\\n"), "generated shell has real line endings");
         yes(!SandboxScript.VERIFY_COMMAND.contains(SandboxScript.VERIFY_MARKER),
                 "verify command never contains the marker literally");
         yes(SandboxScript.VERIFY_COMMAND.contains("2>/dev/null")
@@ -110,6 +114,12 @@ public final class SandboxScriptTest {
                 "verify command exercises redirection and a pipe");
         yes(boot.contains("cd /workspace || exit 97"), "runs inside the workspace");
         yes(boot.indexOf("apt-get install") < boot.indexOf("exec bash"), "install happens before the user script");
+        yes(boot.contains("heroes_ensure_agents '/workspace/.heroes/run_1.sh'"),
+                "agents auto-install runs against the guest script");
+        yes(boot.contains("grep -E '^(opencode|claude|codex|antigravity|agy|grok|copilot|pi)$'"),
+                "agent references detected from script text");
+        yes(boot.indexOf("heroes_ensure_agents ") < boot.indexOf("cd /workspace || exit 97"),
+                "agent install happens before the user script");
         String quick = SandboxScript.bootScript("/workspace/a b.sh", false);
         yes(!quick.contains("apt-get"), "tool check can be skipped");
         yes(quick.contains("exec bash '/workspace/a b.sh'"), "script path is quoted");
@@ -128,6 +138,34 @@ public final class SandboxScriptTest {
             Files.write(f.toPath(), sc[1].getBytes(StandardCharsets.UTF_8));
             String[] r = sh(null, "sh", "-n", f.getAbsolutePath());
             yes("0".equals(r[0]), "sh -n " + sc[0] + " -> " + r[1]);
+        }
+    }
+
+    private static void bootRunsAndWritesBothProfiles() throws Exception {
+        File dir = Files.createTempDirectory("heroes-boot-run").toFile();
+        File home = new File(dir, "home");
+        File workspace = new File(dir, "workspace");
+        home.mkdirs(); workspace.mkdirs();
+        File user = new File(workspace, "run.sh");
+        Files.write(user.toPath(), "echo sandbox-ok\n".getBytes(StandardCharsets.UTF_8));
+        String script = SandboxScript.bootScript("/workspace/run.sh", false)
+                .replace("/workspace", workspace.getAbsolutePath())
+                .replace("/root", home.getAbsolutePath());
+        File boot = new File(dir, "boot.sh");
+        Files.write(boot.toPath(), script.getBytes(StandardCharsets.UTF_8));
+        String[] result = sh(null, "sh", boot.getAbsolutePath());
+        yes("0".equals(result[0]) && result[1].contains("sandbox-ok"), "boot runs user script: " + result[1]);
+        for (String name : new String[]{".profile", ".bashrc"}) {
+            File profile = new File(home, name);
+            yes(profile.isFile(), name + " is created");
+            String body = new String(Files.readAllBytes(profile.toPath()), StandardCharsets.UTF_8);
+            yes(body.contains("heroes-guest-path"), name + " contains the PATH marker");
+        }
+        result = sh(null, "sh", boot.getAbsolutePath());
+        yes("0".equals(result[0]), "boot can run repeatedly");
+        for (String name : new String[]{".profile", ".bashrc"}) {
+            String body = new String(Files.readAllBytes(new File(home, name).toPath()), StandardCharsets.UTF_8);
+            yes(count(body, "heroes-guest-path") == 1, name + " setup is idempotent");
         }
     }
 

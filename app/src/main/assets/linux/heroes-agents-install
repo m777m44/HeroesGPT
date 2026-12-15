@@ -1,0 +1,53 @@
+#!/bin/sh
+# HEROES agents installer — pre-installs the on-phone coding agents inside the
+# Alpine PRoot environment (Buddy parity): claude, codex, opencode, grok, copilot, pi.
+#   heroes-agents-install            install everything that is missing
+#   heroes-agents-install opencode   install one agent
+set -u
+export PATH="$HOME/.npm-global/bin:$HOME/.bun/bin:$HOME/go/bin:$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export npm_config_prefix="$HOME/.npm-global"
+have() { command -v "$1" >/dev/null 2>&1; }
+say() { echo "[heroes-agents] $*"; }
+
+ensure_npm() {
+  have npm && return 0
+  apk add --no-cache nodejs npm >/dev/null 2>&1 && return 0
+  return 1
+}
+npm_g() { # npm_g <pkg> — try npm, then bun
+  if ensure_npm && npm install -g "$1" >/dev/null 2>&1; then return 0; fi
+  if have bun; then bun install -g "$1" >/dev/null 2>&1 && return 0; fi
+  return 1
+}
+
+install_claude()    { have claude && return 0; say "installing Claude Code…"; npm_g @anthropic-ai/claude-code; }
+install_codex()     { have codex && return 0; say "installing Codex…"; npm_g @openai/codex; }
+install_opencode()  { have opencode && return 0; say "installing OpenCode…"; npm_g opencode-ai; }
+install_grok()      { have grok && return 0; say "installing Grok Build…"; npm_g @vibe-kit/grok-cli || npm_g grok-cli; }
+install_copilot()   { have copilot && return 0; say "installing GitHub Copilot CLI…"; npm_g @github/copilot; }
+install_pi()        { have pi && return 0; say "installing Pi…"; npm_g @mariozechner/pi || npm_g pi-agent; }
+
+ALL="claude codex opencode grok copilot pi"
+TARGETS=${*:-$ALL}
+rc=0
+for t in $TARGETS; do
+  case "$t" in
+    claude) install_claude || { say "claude install failed"; rc=1; } ;;
+    codex) install_codex || { say "codex install failed"; rc=1; } ;;
+    opencode) install_opencode || { say "opencode install failed"; rc=1; } ;;
+    agy|antigravity) say "Antigravity is not OpenCode; no supported installer is configured"; rc=1 ;;
+    grok) install_grok || { say "grok install failed"; rc=1; } ;;
+    copilot) install_copilot || { say "copilot install failed"; rc=1; } ;;
+    pi) install_pi || { say "pi install failed"; rc=1; } ;;
+    *) say "unknown agent: $t"; rc=2 ;;
+  esac
+  case "$t" in
+    claude|codex|opencode|grok|copilot|pi)
+      if ! have "$t"; then say "$t binary is not available on PATH"; rc=1; fi ;;
+  esac
+done
+say "done. installed:"
+for b in claude codex opencode grok copilot pi; do
+  have "$b" && say "  ✓ $b ($(command -v $b))"
+done
+exit $rc

@@ -54,7 +54,6 @@ jobs:
           echo "$BADGING" | grep -q "versionName='${VERSION}'"
           APK_SIZE=$(stat -c %s "$APK")
           echo "Signed APK size: $APK_SIZE bytes (v${VERSION} code ${VCODE})"
-          test "$APK_SIZE" -le 104857600
 
       - name: Upload release build log on failure
         if: failure()

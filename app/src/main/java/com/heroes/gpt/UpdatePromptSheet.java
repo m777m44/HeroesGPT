@@ -76,8 +76,12 @@ public final class UpdatePromptSheet {
         topRow.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
 
         if (info.fileSizeBytes > 0) {
+            // v52.0.1: labeled as the NEW update's download size, not the app's size.
             TextView sz = new TextView(act);
-            sz.setText(Updater.formatMb(info.fileSizeBytes));
+            boolean arLbl = AppLocale.isArabic(act);
+            sz.setText((arLbl ? "\u2b07\ufe0f \u062d\u062c\u0645 \u0627\u0644\u062a\u062d\u062f\u064a\u062b \u0627\u0644\u062c\u062f\u064a\u062f: "
+                            : "\u2b07\ufe0f New update size: ")
+                    + Updater.formatMb(info.fileSizeBytes));
             sz.setTextColor(dim);
             sz.setTextSize(10.5f);
             sz.setTypeface(BuddyTheme.mono(act));

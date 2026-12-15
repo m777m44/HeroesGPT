@@ -1,5 +1,6 @@
 package com.heroes.gpt;
 
+import android.animation.ValueAnimator;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -7,13 +8,19 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -21,6 +28,7 @@ import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -87,6 +95,10 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final List<String> contextLog = new ArrayList<>();
     private boolean expanded = false;
+    private boolean minimized = false;
+    private float bubbleAlpha = 1f;
+    private View dropZone;
+    private ProgressRingView progressRing;
     private boolean usingAccessibilityOverlay = false;
     private String currentApprovalId = null;
 
@@ -222,6 +234,9 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
             bubbleFace.setPadding(10 * dp, 10 * dp, 10 * dp, 10 * dp);
             circle.addView(bubbleFace, new FrameLayout.LayoutParams(sz, sz));
 
+            progressRing = new ProgressRingView(this);
+            circle.addView(progressRing, new FrameLayout.LayoutParams(sz, sz));
+
             LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(-2, -2);
             pillLp.rightMargin = 8 * dp;
             row.addView(bubbleStatusPill, pillLp);
@@ -253,7 +268,9 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         final float[] downRaw = new float[2];
         final int[] startPos = new int[2];
         final boolean[] moved = {false};
-        final int slop = BuddyTheme.dp(this, 10);
+        final long[] lastTap = {0L};
+        final Runnable[] longPress = {null};
+        final int slop = BuddyTheme.dp(this, 12);
 
         target.setOnTouchListener((v, e) -> {
             if (bubbleParams == null || wm == null) return false;
@@ -264,28 +281,245 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
                     startPos[0] = bubbleParams.x;
                     startPos[1] = bubbleParams.y;
                     moved[0] = false;
+                    if (longPress[0] != null) main.removeCallbacks(longPress[0]);
+                    longPress[0] = () -> {
+                        if (!moved[0]) showQuickMenu();
+                    };
+                    main.postDelayed(longPress[0], 480);
                     return true;
-                case MotionEvent.ACTION_MOVE:
+                case MotionEvent.ACTION_MOVE: {
                     float dx = e.getRawX() - downRaw[0];
                     float dy = e.getRawY() - downRaw[1];
-                    if (Math.hypot(dx, dy) > slop) moved[0] = true;
+                    if (Math.hypot(dx, dy) > slop) {
+                        moved[0] = true;
+                        if (longPress[0] != null) { main.removeCallbacks(longPress[0]); longPress[0] = null; }
+                    }
                     if (moved[0]) {
                         bubbleParams.x = Math.max(0, Math.min(dm.widthPixels - sz, (int) (startPos[0] + dx)));
                         bubbleParams.y = Math.max(40, Math.min(dm.heightPixels - sz - 40, (int) (startPos[1] + dy)));
                         try { wm.updateViewLayout(bubbleRoot, bubbleParams); } catch (Throwable ignored) {}
+                        boolean over = overDropZone(e.getRawX(), e.getRawY(), dm);
+                        if (over && dropZone == null) showDropZone(dm);
+                        if (!over && dropZone != null) hideDropZone();
                     }
                     return true;
+                }
                 case MotionEvent.ACTION_UP:
-                    if (!moved[0]) {
-                        expandSheet();
+                case MotionEvent.ACTION_CANCEL: {
+                    if (longPress[0] != null) { main.removeCallbacks(longPress[0]); longPress[0] = null; }
+                    boolean closeNow = e.getAction() == MotionEvent.ACTION_UP && moved[0]
+                            && overDropZone(e.getRawX(), e.getRawY(), dm);
+                    hideDropZone();
+                    if (closeNow) {
+                        lightningClose();
+                        return true;
+                    }
+                    if (moved[0]) {
+                        magneticSnap(dm, sz);
+                        return true;
+                    }
+                    if (e.getAction() == MotionEvent.ACTION_UP) {
+                        long now = SystemClock.uptimeMillis();
+                        boolean doubleTap = now - lastTap[0] <= 300;
+                        lastTap[0] = now;
+                        // Single tap opens (or restores) the sheet; a double tap does too.
+                        if (doubleTap || sheetRoot == null || !expanded) expandSheet();
                     }
                     return true;
+                }
             }
             return false;
         });
     }
 
+    /** v52: the glowing ❌ drop zone shown while dragging the bubble downward. */
+    private boolean overDropZone(float rawX, float rawY, DisplayMetrics dm) {
+        int dp = BuddyTheme.dp(this, 1);
+        return rawY > dm.heightPixels - 190 * dp
+                && Math.abs(rawX - dm.widthPixels / 2f) < dm.widthPixels * 0.35f;
+    }
+
+    private void showDropZone(DisplayMetrics dm) {
+        if (dropZone != null || wm == null) return;
+        int dp = BuddyTheme.dp(this, 1);
+        TextView x = new TextView(this);
+        x.setText("❌");
+        x.setTextSize(36f);
+        x.setGravity(Gravity.CENTER);
+        GradientDrawable glow = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0x667B2CBF, 0x339D4EDD, 0x22C77DFF});
+        glow.setShape(GradientDrawable.OVAL);
+        x.setBackground(glow);
+        try {
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                    190 * dp, 110 * dp, overlayWindowType(),
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                    PixelFormat.TRANSLUCENT);
+            lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            lp.y = 40 * dp;
+            x.setAlpha(0f);
+            wm.addView(x, lp);
+            dropZone = x;
+            x.animate().alpha(1f).scaleX(1.06f).scaleY(1.06f).setDuration(180).start();
+        } catch (Throwable ignored) { }
+    }
+
+    private void hideDropZone() {
+        if (dropZone != null && wm != null) {
+            try { wm.removeView(dropZone); } catch (Throwable ignored) { }
+            dropZone = null;
+        }
+    }
+
+    /** v52: magnetic edge snap with a springy settle after every drop. */
+    private void magneticSnap(DisplayMetrics dm, int sz) {
+        if (bubbleParams == null || bubbleRoot == null || wm == null) return;
+        int margin = 8 * BuddyTheme.dp(this, 1);
+        int targetX = bubbleParams.x + sz / 2 < dm.widthPixels / 2
+                ? margin : dm.widthPixels - sz - margin;
+        ValueAnimator a = ValueAnimator.ofInt(bubbleParams.x, targetX);
+        a.setDuration(280);
+        a.setInterpolator(new DecelerateInterpolator(1.4f));
+        a.addUpdateListener(anim -> {
+            if (bubbleParams == null || bubbleRoot == null || wm == null) return;
+            bubbleParams.x = (int) anim.getAnimatedValue();
+            try { wm.updateViewLayout(bubbleRoot, bubbleParams); } catch (Throwable ignored) { }
+        });
+        a.start();
+    }
+
+    /** v52: purple thunderbolt burst, then a clean service shutdown. */
+    private void lightningClose() {
+        hideDropZone();
+        try {
+            Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (v != null) {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    v.vibrate(VibrationEffect.createOneShot(90, VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    v.vibrate(90);
+                }
+            }
+        } catch (Throwable ignored) { }
+        final LightningView bolt = new LightningView(this);
+        boolean added = false;
+        try {
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                    overlayWindowType(),
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                    PixelFormat.TRANSLUCENT);
+            wm.addView(bolt, lp);
+            added = true;
+        } catch (Throwable ignored) { }
+        // v54: thunder shake — quick horizontal oscillation while the bolt strikes (video parity).
+        if (bubbleRoot != null) {
+            bubbleRoot.setPivotX(bubbleRoot.getWidth() / 2f);
+            final View shakeView = bubbleRoot;
+            for (int i = 0; i < 6; i++) {
+                float dx = (i % 2 == 0 ? 1 : -1) * (14f - i * 2f) * BuddyTheme.dp(this, 1);
+                main.postDelayed(() -> {
+                    try { shakeView.setTranslationX(dx); } catch (Throwable ignored) { }
+                }, i * 28L);
+            }
+            main.postDelayed(() -> {
+                try { shakeView.setTranslationX(0f); } catch (Throwable ignored) { }
+            }, 190L);
+        }
+        Runnable end = () -> {
+            if (bubbleRoot != null) {
+                bubbleRoot.animate().alpha(0f).scaleX(0.25f).scaleY(0.25f).setDuration(220).start();
+            }
+            main.postDelayed(this::stopSelf, 260);
+        };
+        if (added) bolt.start(680, end);
+        else main.postDelayed(end, 160);
+    }
+
+    /** v52: glass quick menu on long-press. */
+    private void showQuickMenu() {
+        if (wm == null || bubbleRoot == null) return;
+        boolean ar = AppLocale.isArabic(this);
+        int dp = BuddyTheme.dp(this, 1);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(BuddyTheme.round(
+                BuddyTheme.withAlpha(BuddyTheme.bg(this), 242),
+                BuddyTheme.border(this), 20 * dp, dp));
+        box.setPadding(8 * dp, 8 * dp, 8 * dp, 8 * dp);
+        box.setElevation(16 * dp);
+
+        Runnable dismiss = () -> {
+            try { wm.removeView(box); } catch (Throwable ignored) { }
+        };
+        String[] labels = {
+                ar ? "📂 فتح التطبيق" : "📂 Open app",
+                ar ? "⏸ إيقاف الوكيل مؤقتًا" : "⏸ Pause the agent",
+                ar ? "🌗 دورة الشفافية" : "🌗 Cycle opacity",
+                ar ? "⚡ إغلاق بصاعقة" : "⚡ Lightning close"
+        };
+        Runnable[] actions = {
+                () -> {
+                    dismiss.run();
+                    Intent i = new Intent(this, ConsoleActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    try { startActivity(i); } catch (Throwable ignored) { }
+                },
+                () -> {
+                    dismiss.run();
+                    boolean nowPaused = !BuddyAccessibilityService.isPaused();
+                    BuddyAccessibilityService.setPaused(nowPaused);
+                    Toast.makeText(this, nowPaused
+                            ? (ar ? "⏸ تم إيقاف الوكيل مؤقتًا" : "⏸ Agent paused")
+                            : (ar ? "▶️ تم استئناف الوكيل" : "▶️ Agent resumed"),
+                            Toast.LENGTH_SHORT).show();
+                },
+                () -> {
+                    dismiss.run();
+                    bubbleAlpha = bubbleAlpha > 0.85f ? 0.72f : bubbleAlpha > 0.6f ? 0.45f : 1f;
+                    if (bubbleRoot != null) bubbleRoot.setAlpha(bubbleAlpha);
+                    if (sheetRoot != null) sheetRoot.setAlpha(bubbleAlpha);
+                },
+                () -> {
+                    dismiss.run();
+                    lightningClose();
+                }
+        };
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            TextView item = new TextView(this);
+            item.setText(labels[i]);
+            item.setTextColor(BuddyTheme.text(this));
+            item.setTextSize(13.5f);
+            item.setTypeface(BuddyTheme.sans(this));
+            item.setPadding(14 * dp, 11 * dp, 14 * dp, 11 * dp);
+            item.setBackgroundResource(android.R.drawable.list_selector_background);
+            item.setOnClickListener(v -> actions[idx].run());
+            box.addView(item, new LinearLayout.LayoutParams(-1, -2));
+        }
+        try {
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                    overlayWindowType(),
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                    PixelFormat.TRANSLUCENT);
+            lp.gravity = Gravity.TOP | Gravity.START;
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            lp.x = Math.max(8 * dp, Math.min(dm.widthPixels - 230 * dp, bubbleParams.x));
+            lp.y = Math.max(40 * dp, Math.min(dm.heightPixels - 320 * dp, bubbleParams.y + 60 * dp));
+            box.setScaleX(0.86f);
+            box.setScaleY(0.86f);
+            box.setAlpha(0f);
+            wm.addView(box, lp);
+            box.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(150).start();
+            box.postDelayed(dismiss, 6000);
+        } catch (Throwable ignored) { }
+    }
+
     private void updatePill(String text, boolean active) {
+        if (progressRing != null) progressRing.setActive(active);
         if (bubbleStatusPill == null || bubbleFace == null) return;
         if (active && text != null && !text.trim().isEmpty()) {
             bubbleStatusPill.setText(text);
@@ -302,8 +536,23 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
     }
 
     private void expandSheet() {
-        if (expanded || wm == null) return;
+        if (wm == null) return;
+        if (sheetRoot != null) {
+            // v52: the sheet is only minimized — restore it as-is, conversation fully intact.
+            minimized = false;
+            expanded = true;
+            sheetRoot.setVisibility(View.VISIBLE);
+            sheetRoot.setAlpha(bubbleAlpha);
+            try {
+                sheetParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+                sheetParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+                wm.updateViewLayout(sheetRoot, sheetParams);
+            } catch (Throwable ignored) { }
+            return;
+        }
+        if (expanded) return;
         expanded = true;
+        minimized = false;
         if (bubbleRoot != null) bubbleRoot.setVisibility(View.GONE);
 
         int dp = BuddyTheme.dp(this, 1);
@@ -494,7 +743,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         quick.setPadding(12 * dp, 2 * dp, 12 * dp, 6 * dp);
         quick.addView(quickChip("👁 Read screen", () -> sendPrompt("Read what is on my screen right now and summarize it.")));
         quick.addView(quickChip("🔔 Notifs", () -> sendPrompt("Check my recent notifications.")));
-        quick.addView(quickChip("⏸ Hide", this::stopSelf));
+        quick.addView(quickChip("⬇ Minimize", this::minimizeSheet));
         card.addView(quick);
 
         // Bottom composer pill matching Buddy screenshots
@@ -534,14 +783,6 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         LinearLayout.LayoutParams compLp = new LinearLayout.LayoutParams(-1, -2);
         compLp.setMargins(12 * dp, 0, 12 * dp, 12 * dp);
         card.addView(composer, compLp);
-        TextView resizeHandle = new TextView(this);
-        resizeHandle.setText("↘  سحب لتغيير الحجم");
-        resizeHandle.setTextColor(BuddyTheme.textDim(this));
-        resizeHandle.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        resizeHandle.setPadding(8 * dp, 2 * dp, 16 * dp, 8 * dp);
-        resizeHandle.setContentDescription("Resize floating panel");
-        card.addView(resizeHandle, new LinearLayout.LayoutParams(-1, 36 * dp));
-
         int w = Math.min(dm.widthPixels - 24 * dp, BuddyTheme.dp(this, 440));
         int h = (int) (dm.heightPixels * 0.62f);
         sheetParams = new WindowManager.LayoutParams(
@@ -557,7 +798,11 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         sheetParams.y = 32 * dp;
         sheetParams.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
 
-        sheetRoot = card;
+        // v52: wrapper hosts the card + 8 free-resize handles (4 edges + 4 corners).
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.addView(card, new FrameLayout.LayoutParams(-1, -1));
+        addResizeHandles(wrap, dp, dm);
+        sheetRoot = wrap;
         final float[] dragDown = new float[2];
         final int[] dragStart = new int[2];
         titleView.setContentDescription("Move floating panel");
@@ -577,26 +822,6 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
             }
             return e.getAction() == MotionEvent.ACTION_UP;
         });
-        final float[] resizeDown = new float[2];
-        final int[] resizeStart = new int[2];
-        resizeHandle.setOnTouchListener((v, e) -> {
-            if (sheetRoot == null || sheetParams == null) return false;
-            if (e.getAction() == MotionEvent.ACTION_DOWN) {
-                resizeDown[0] = e.getRawX(); resizeDown[1] = e.getRawY();
-                resizeStart[0] = sheetParams.width; resizeStart[1] = sheetParams.height;
-                return true;
-            }
-            if (e.getAction() == MotionEvent.ACTION_MOVE) {
-                DisplayMetrics bounds = getResources().getDisplayMetrics();
-                int maxW = Math.max(1, bounds.widthPixels - sheetParams.x);
-                int maxH = Math.max(1, bounds.heightPixels - sheetParams.y);
-                sheetParams.width = Math.min(maxW, Math.max(Math.min(260 * dp, maxW), resizeStart[0] + (int) (e.getRawX() - resizeDown[0])));
-                sheetParams.height = Math.min(maxH, Math.max(Math.min(320 * dp, maxH), resizeStart[1] + (int) (e.getRawY() - resizeDown[1])));
-                try { wm.updateViewLayout(sheetRoot, sheetParams); } catch (RuntimeException ignored) {}
-                return true;
-            }
-            return e.getAction() == MotionEvent.ACTION_UP;
-        });
         try {
             wm.addView(sheetRoot, sheetParams);
             BuddyGuard.ApprovalRequest pending = BuddyGuard.getPending();
@@ -607,13 +832,110 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
         }
     }
 
+    /**
+     * v52: × and ⏸ now MINIMIZE instead of destroying the sheet. Every message, scroll
+     * position, draft text and the running stream stay alive in memory; tapping the bubble
+     * restores the exact same conversation instantly.
+     */
     private void collapseSheet() {
-        expanded = false;
-        if (sheetRoot != null && wm != null) {
-            try { wm.removeView(sheetRoot); } catch (Throwable ignored) {}
-            sheetRoot = null;
+        minimizeSheet();
+    }
+
+    private void minimizeSheet() {
+        if (sheetRoot == null || wm == null) {
+            expanded = false;
+            if (bubbleRoot != null) bubbleRoot.setVisibility(View.VISIBLE);
+            return;
         }
-        if (bubbleRoot != null) bubbleRoot.setVisibility(View.VISIBLE);
+        minimized = true;
+        expanded = false;
+        sheetRoot.setVisibility(View.GONE);
+        try {
+            sheetParams.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+            sheetParams.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+            wm.updateViewLayout(sheetRoot, sheetParams);
+        } catch (Throwable ignored) { }
+        if (bubbleRoot != null) {
+            bubbleRoot.setVisibility(View.VISIBLE);
+            bubbleRoot.setAlpha(bubbleAlpha);
+        }
+    }
+
+    /** v52: 8 free-resize handles — 4 edges + 4 corners — with safe min/max bounds. */
+    private void addResizeHandles(FrameLayout wrap, int dp, DisplayMetrics dm) {
+        int t = 12 * dp;
+        int c = 26 * dp;
+        int col = BuddyTheme.withAlpha(BuddyTheme.accent(this), 130);
+        GradientDrawable edgeBg = new GradientDrawable();
+        edgeBg.setColor(col);
+        edgeBg.setCornerRadius(7 * dp);
+        GradientDrawable cornerBg = new GradientDrawable();
+        cornerBg.setColor(col);
+        cornerBg.setCornerRadius(13 * dp);
+        addResizeHandle(wrap, edgeBg, FrameLayout.LayoutParams.MATCH_PARENT, t, Gravity.TOP | Gravity.START, "n");
+        addResizeHandle(wrap, edgeBg, FrameLayout.LayoutParams.MATCH_PARENT, t, Gravity.BOTTOM | Gravity.START, "s");
+        addResizeHandle(wrap, edgeBg, t, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.START, "w");
+        addResizeHandle(wrap, edgeBg, t, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END, "e");
+        addResizeHandle(wrap, cornerBg, c, c, Gravity.TOP | Gravity.START, "nw");
+        addResizeHandle(wrap, cornerBg, c, c, Gravity.TOP | Gravity.END, "ne");
+        addResizeHandle(wrap, cornerBg, c, c, Gravity.BOTTOM | Gravity.START, "sw");
+        addResizeHandle(wrap, cornerBg, c, c, Gravity.BOTTOM | Gravity.END, "se");
+    }
+
+    private void addResizeHandle(FrameLayout wrap, GradientDrawable bg, int w, int h,
+                                 int gravity, final String mode) {
+        int dp = BuddyTheme.dp(this, 1);
+        View handle = new View(this);
+        handle.setBackground(bg);
+        handle.setContentDescription("Resize " + mode);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, gravity);
+        wrap.addView(handle, lp);
+        final float[] down = new float[2];
+        final int[] start = new int[4];
+        final int minW = 260 * dp;
+        final int minH = 320 * dp;
+        handle.setOnTouchListener((v, e) -> {
+            if (sheetRoot == null || sheetParams == null || wm == null) return false;
+            switch (e.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    down[0] = e.getRawX();
+                    down[1] = e.getRawY();
+                    start[0] = sheetParams.x;
+                    start[1] = sheetParams.y;
+                    start[2] = sheetParams.width;
+                    start[3] = sheetParams.height;
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    DisplayMetrics bounds = getResources().getDisplayMetrics();
+                    int dx = (int) (e.getRawX() - down[0]);
+                    int dy = (int) (e.getRawY() - down[1]);
+                    int nx = start[0], ny = start[1], nw = start[2], nh = start[3];
+                    if (mode.contains("e")) nw = Math.max(minW, start[2] + dx);
+                    if (mode.contains("s")) nh = Math.max(minH, start[3] + dy);
+                    if (mode.contains("w")) {
+                        nx = Math.max(0, start[0] + dx);
+                        nw = Math.max(minW, start[2] - (nx - start[0]));
+                        if (nx + nw > bounds.widthPixels) nw = bounds.widthPixels - nx;
+                    }
+                    if (mode.contains("n")) {
+                        ny = Math.max(0, start[1] + dy);
+                        nh = Math.max(minH, start[3] - (ny - start[1]));
+                        if (ny + nh > bounds.heightPixels) nh = bounds.heightPixels - ny;
+                    }
+                    if (mode.contains("e") && nx + nw > bounds.widthPixels) nw = bounds.widthPixels - nx;
+                    if (mode.contains("s") && ny + nh > bounds.heightPixels) nh = bounds.heightPixels - ny;
+                    sheetParams.x = nx;
+                    sheetParams.y = ny;
+                    sheetParams.width = nw;
+                    sheetParams.height = nh;
+                    try { wm.updateViewLayout(sheetRoot, sheetParams); } catch (RuntimeException ignored) { }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                    return true;
+            }
+            return false;
+        });
     }
 
     private void sendPrompt(String prompt) {
@@ -832,6 +1154,7 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
     }
 
     private void removeOverlays() {
+        hideDropZone();
         if (wm != null) {
             if (sheetRoot != null) { try { wm.removeView(sheetRoot); } catch (Throwable ignored) {} sheetRoot = null; }
             if (bubbleRoot != null) { try { wm.removeView(bubbleRoot); } catch (Throwable ignored) {} bubbleRoot = null; }
@@ -866,6 +1189,138 @@ public class FloatingBubbleService extends Service implements BuddyGuard.Approva
                 .addAction(0, "Hide Bubble", stopPi)
                 .setOngoing(true)
                 .build();
+    }
+
+    /** v52: live progress ring drawn around the bubble while HEROES AGENTS work. */
+    private static final class ProgressRingView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Handler h = new Handler(Looper.getMainLooper());
+        private long phase = 0L;
+        private boolean active = false;
+        private final Runnable tick = new Runnable() {
+            @Override public void run() {
+                if (!active) return;
+                phase += 6L;
+                invalidate();
+                h.postDelayed(this, 33);
+            }
+        };
+
+        ProgressRingView(Context c) {
+            super(c);
+        }
+
+        void setActive(boolean on) {
+            if (active == on) return;
+            active = on;
+            if (on) {
+                h.post(tick);
+            } else {
+                h.removeCallbacks(tick);
+                invalidate();
+            }
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            if (!active) return;
+            float r = Math.min(getWidth(), getHeight()) / 2f - 5f;
+            if (r <= 0) return;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(5f);
+            paint.setColor(0xFF9D4EDD);
+            float sweep = 70f + 50f * (float) Math.abs(Math.sin(phase / 38.0));
+            canvas.drawArc(getWidth() / 2f - r, getHeight() / 2f - r,
+                    getWidth() / 2f + r, getHeight() / 2f + r,
+                    phase % 360, sweep, false, paint);
+            paint.setStrokeWidth(2f);
+            paint.setColor(0x66C77DFF);
+            canvas.drawArc(getWidth() / 2f - r, getHeight() / 2f - r,
+                    getWidth() / 2f + r, getHeight() / 2f + r,
+                    (phase % 360) + sweep + 12, 26, false, paint);
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            active = false;
+            h.removeCallbacks(tick);
+            super.onDetachedFromWindow();
+        }
+    }
+
+    /** v52: purple thunderbolt burst played when the bubble is dropped on the ❌ zone. */
+    private static final class LightningView extends View {
+        private final Paint bolt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final java.util.Random rnd = new java.util.Random();
+        private float progress = 1f;
+        private Runnable onEnd;
+
+        LightningView(Context c) {
+            super(c);
+        }
+
+        void start(long ms, Runnable end) {
+            onEnd = end;
+            progress = 0f;
+            ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
+            a.setDuration(ms);
+            a.addUpdateListener(anim -> {
+                progress = (float) anim.getAnimatedValue();
+                invalidate();
+                if (progress >= 1f) {
+                    detach();
+                    if (onEnd != null) onEnd.run();
+                }
+            });
+            a.start();
+        }
+
+        private void detach() {
+            try {
+                WindowManager w = (WindowManager) getContext().getSystemService(Context.WINDOW_SERVICE);
+                w.removeView(this);
+            } catch (Throwable ignored) { }
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            if (progress >= 1f) return;
+            float w = getWidth();
+            float h = getHeight();
+            for (int layer = 0; layer < 3; layer++) {
+                drawBolt(canvas, w / 2f + (rnd.nextFloat() - 0.5f) * w * 0.3f, h * 0.04f,
+                        h * 0.92f, w * 0.08f, layer);
+            }
+            float flash = Math.max(0f, 1f - progress);
+            glow.setStyle(Paint.Style.FILL);
+            glow.setColor(Color.argb((int) (64 * flash), 157, 78, 221));
+            canvas.drawRect(0, 0, w, h, glow);
+        }
+
+        private void drawBolt(Canvas canvas, float x, float y0, float y1, float spread, int layer) {
+            path.reset();
+            path.moveTo(x, y0);
+            float yy = y0;
+            float xx = x;
+            int seg = 9;
+            for (int i = 1; i <= seg; i++) {
+                yy = y0 + (y1 - y0) * i / seg;
+                xx = x + (rnd.nextFloat() - 0.5f) * spread * (0.4f + i / (float) seg);
+                path.lineTo(xx, yy);
+            }
+            int alpha = (int) (210 * (1f - progress));
+            int[] colors = {0xFFC77DFF, 0xFF9D4EDD, 0xFF7B2CBF};
+            int col = colors[layer % colors.length];
+            int r = Color.red(col);
+            int g = Color.green(col);
+            int b = Color.blue(col);
+            bolt.setStyle(Paint.Style.STROKE);
+            bolt.setStrokeWidth(18f);
+            bolt.setColor(Color.argb(alpha / 3, r, g, b));
+            canvas.drawPath(path, bolt);
+            bolt.setStrokeWidth(6f);
+            bolt.setColor(Color.argb(alpha, r, g, b));
+            canvas.drawPath(path, bolt);
+        }
     }
 
     private static final class TypefaceHelper {

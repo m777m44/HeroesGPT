@@ -131,7 +131,7 @@ public class TitanIntegrationTest {
         String escape = AgentTools.run(c, "titan_workspace", new JSONObject()
                 .put("operation", "read").put("project", "agent-test").put("path", "../db.json"));
         assertTrue(escape.startsWith("Error:"));
-        assertTrue(InstalledReleaseNotes.forVersion(c, "45.0.0").contains("Titan"));
+        assertTrue(InstalledReleaseNotes.forVersion(c, "55.0.0").contains("Titan"));
         assertEquals("", InstalledReleaseNotes.forVersion(c, "44.1.0"));
         assertEquals("debug", HeroesDoctrine.modeFor("fix bug"));
         assertEquals("defend", HeroesDoctrine.modeFor("security"));

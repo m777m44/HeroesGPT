@@ -337,7 +337,11 @@ public class BuddyAccessibilityService extends AccessibilityService {
         if (getPackageName().equals(el.pkg)) return "Blocked: Agents cannot tap inside HeroesGPT's own UI.";
 
         String label = el.bestLabel();
-        if (BuddyGuard.isRiskyTap(this, el.pkg, label, el.viewId)) {
+        AppTrustPolicy.remember(this, el.pkg);
+        String trustWhy = AppTrustPolicy.approvalReason(this, el.pkg, label);
+        boolean risky = BuddyGuard.isRiskyTap(this, el.pkg, label, el.viewId);
+        if (trustWhy != null && !risky) risky = true;
+        if (risky) {
             emitStatus("Waiting for your approval…", true);
             BuddyGuard.Decision d = BuddyGuard.requestApproval(
                     "Tap \"" + truncate(label, 52) + "\"",
@@ -397,6 +401,21 @@ public class BuddyAccessibilityService extends AccessibilityService {
         UiElement el = lastElements.get(id);
         if (el == null) return "Error: Element [" + id + "] not found. Call read_screen first.";
         if (getPackageName().equals(el.pkg)) return "Blocked: Agents cannot type inside HeroesGPT's own UI.";
+
+        if (AppTrustPolicy.approvalReason(this, el.pkg, text) != null) {
+            emitStatus("Waiting for your approval…", true);
+            BuddyGuard.Decision d = BuddyGuard.requestApproval(
+                    "Type in \"" + resolveAppLabel(this, el.pkg) + "\"",
+                    "Text: " + truncate(text, 80),
+                    null,
+                    "type"
+            );
+            if (!d.isApproved()) {
+                BuddyDb.get(this).logAction("type", "Denied typing in " + el.pkg, false);
+                emitStatus("Ready", false);
+                return "Denied by user: " + d.note;
+            }
+        }
 
         // HARD SECURITY BLOCK: never enter passwords, OTPs, CVVs, or payment cards!
         if (BuddyGuard.isSensitiveInput(el.password, el.bestLabel(), el.hint, el.viewId)) {

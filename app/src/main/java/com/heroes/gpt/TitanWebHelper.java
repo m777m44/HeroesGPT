@@ -6,7 +6,7 @@ import android.content.Context;
  * Shared JS/CSS runtime bridge for the embedded dark-ps workspace (HEROESGPT Studio).
  * 1) Synchronizes the WebView's live colors, surfaces, accent gradient, and corner radius
  *    with the currently selected BuddyTheme preset (16 presets, Dark & Light modes).
- * 2) Cleanly unifies user-facing UI brand labels ("Titan" / "تايتان") to "HEROESGPT"
+ * 2) Cleanly unifies user-facing UI brand labels ("HEROES" / "تايتان") to "HEROESGPT"
  *    while preserving third-party license attribution notices intact.
  */
 public final class TitanWebHelper {

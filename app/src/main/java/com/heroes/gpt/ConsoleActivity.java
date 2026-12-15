@@ -77,7 +77,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private static final Pattern FILE_PATTERN = Pattern.compile(
             "(?i)\\b([A-Za-z0-9_\\- ]{1,48}\\.(?:txt|md|java|kt|py|js|ts|html|css|xml|json|cpp|c|sh|gradle))\\b");
 
-    private final List<String[]> messages = new ArrayList<>(); // {role: user|ai, text, meta}
+    private List<String[]> messages = new ArrayList<>(); // {role: user|ai, text, meta}
     private final Set<Integer> expandedThoughts = new HashSet<>();
     private final Map<Integer, String> reasoningByPos = new HashMap<>();
     private final Set<String> expandedArtifacts = new HashSet<>();
@@ -140,6 +140,30 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private boolean lastWasTeam = false;
     private final List<Attachment> pendingAttachments = new ArrayList<>();
     private String currentChatId = null;
+    // v52: the active run is bound to the chat it was sent from, so the user can open any
+    // other chat while it keeps working in the background.
+    private String runChatId = null;
+    private List<String[]> runMessages = null;
+    private final java.util.concurrent.ConcurrentLinkedQueue<QueuedSend> queuedSends =
+            new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private final Map<Integer, PlanParser.Plan> runPlanBg = new HashMap<>();
+    private final Map<Integer, String> runReasonBg = new HashMap<>();
+    private final java.util.Map<Integer, HeroesAgentsEngine.EvaluationReport> runEvalBg = new java.util.HashMap<>();
+    private final java.util.Map<Integer, List<SearchEngines.Result>> runSearchBg = new java.util.HashMap<>();
+    private final java.util.Map<Integer, AutoDeployManager.DeployState> runDeployBg = new java.util.HashMap<>();
+    private volatile String suppressedChatId = null;
+
+    /** A send waiting for the current run to end; it starts automatically afterwards. */
+    private static final class QueuedSend {
+        final String chatId;
+        final String text;
+        final List<Attachment> files;
+        QueuedSend(String chatId, String text, List<Attachment> files) {
+            this.chatId = chatId;
+            this.text = text;
+            this.files = files;
+        }
+    }
     private String section = "chat";
     private SwipeDrawerLayout drawerLayout;
     private AuroraBackgroundView auroraView;
@@ -183,8 +207,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             CrashCatcher.showErrorScreen(this, t);
             return;
         }
+        AgentEventBus.setListener(agentEventListener);
         BuddyGuard.attachActivityUi(this);
         BuddyMcpServer.ensureStarted(this);
+        ViewGroup statusHost = findViewById(R.id.con_dsh_status);
+        if (statusHost != null) statusHost.addView(DshStatusLine.view(this));
         buddyPool.execute(() -> BuddyEnvManager.extractBundledScripts(this));
         // HEROES HUB (130-repo Vault) & HEROES Core Tools run silently & autonomously in the background!
         HeroesBackgroundEngine.warmUpAsync(this);
@@ -245,6 +272,19 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 .show();
     }
 
+    /** The changelog manifest bundled into the APK by the copyLatestJson gradle task. */
+    private org.json.JSONObject bundledLatestJson() {
+        try (java.io.InputStream in = getAssets().open("latest.json")) {
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            return new org.json.JSONObject(bo.toString("UTF-8"));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -277,6 +317,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     @Override
     protected void onDestroy() {
+        AgentEventBus.setListener(null);
         MessageActionsSheet.dismissNow(messageActionsDialog);
         messageActionsDialog = null;
         cancelActiveDeploys();
@@ -836,8 +877,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         webEnabled = "1".equals(Stores.setting(this, "web_enabled"));
         String savedTeam = Stores.setting(this, "team_mode");
         if (!savedTeam.isEmpty()) {
-            // v43 migration: the four separate modes collapsed into one Heroes Team.
-            teamMode = HeroesAllAgent.TEAM_SOLO.equals(savedTeam) ? HeroesAllAgent.TEAM_SOLO : HeroesAllAgent.TEAM_HEROES;
+            // v44.3: chat is a first-class section now; unknown old values default to auto.
+            if (HeroesAllAgent.TEAM_SOLO.equals(savedTeam) || HeroesAllAgent.TEAM_CHAT.equals(savedTeam)
+                    || HeroesAllAgent.TEAM_HEROES.equals(savedTeam)) {
+                teamMode = savedTeam;
+            } else {
+                teamMode = HeroesAllAgent.TEAM_HEROES;
+            }
         }
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         String greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -1237,6 +1283,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 {"bubble", "💬 الفقاعة العائمة"},
                 {"project_files", "📁 ملفات المشروع"},
                 {"linux", "🐧 Linux / GGUF"},
+                {"dsh_terminal", "🐳 طرفية DSH"},
+                {"dsh_market", "🛒 سوق الإضافات"},
                 {"export", "📤 تصدير المحادثة"},
                 {"swb", "📦 مشروع .swb"},
                 {"theme", "🎨 24 ثيم"}
@@ -1283,7 +1331,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             case "mahdi_editor": openMahdiEditor(null); break;
             case "emulator": openHeroesEmulator(null); break;
             case "open_code": launchOpenAnyCodeFile(); break;
-            case "cloud_cli": NadirCloudBridge.showCloudAgentsSheet(this, "", "kilo"); break;
+            case "cloud_cli": HeroesCloudBridge.showCloudAgentsSheet(this, "", "kilo"); break;
             case "file": showAttachSheet(); break;
             case "folder":
                 Intent fi = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -1297,6 +1345,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             case "project_files": openFileExplorer(null); break;
             case "omega": startActivity(new Intent(this, OmegaActivity.class)); break;
             case "linux": startActivity(new Intent(this, BuddyControlActivity.class)); break;
+            case "dsh_terminal": DshTerminalSheet.show(this); break;
+            case "dsh_market": DshMarketSheet.show(this); break;
             case "vault": startActivity(new Intent(this, RepoLibraryActivity.class)); break;
             case "export": exportCurrentChat(); break;
             case "swb": showAppBuilderPicker(); break;
@@ -1644,10 +1694,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void switchSection(String target) {
-        if (busy) {
-            Toast.makeText(this, R.string.console_busy, Toast.LENGTH_SHORT).show();
-            return;
-        }
         if (studioVisible) exitStudioMode();
         if (!target.equals(section)) {
             section = target;
@@ -1711,6 +1757,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         List<Stores.SavedChat> chats = Stores.activeChats(this);
         TextView count = findViewById(R.id.side_recents_count);
         if (count != null) count.setText(chats.size() + AppLocale.t(this, " saved", " محفوظة"));
+        // v52.0.1: one tap on the trash icon clears every chat currently open in the list.
+        TextView clearAll = findViewById(R.id.side_recents_clear);
+        if (clearAll != null) {
+            clearAll.setVisibility(chats.isEmpty() ? View.GONE : View.VISIBLE);
+            clearAll.setOnClickListener(v -> clearAllRecentChats());
+        }
         if (chats.isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText(AppLocale.t(this,
@@ -1749,7 +1801,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             row.addView(textBox, textLp);
 
             TextView title = new TextView(this);
-            String prefix = "agents".equals(chat.mode) ? "🦸 " : "code".equals(chat.mode) ? "⌨ " : "💬 ";
+            boolean liveNow = LiveRuns.isActive(chat.id);
+            String prefix = (liveNow ? "🟢 " : "")
+                    + ("agents".equals(chat.mode) ? "🦸 " : "code".equals(chat.mode) ? "⌨ " : "💬 ");
             title.setText(prefix + (chat.title == null || chat.title.trim().isEmpty()
                     ? "Untitled chat" : chat.title));
             title.setTextColor(getColor(i == 0 ? R.color.text : R.color.text_dim));
@@ -1778,7 +1832,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             row.addView(menu);
 
             textBox.setOnClickListener(v -> {
-                if (busy) { Toast.makeText(this, R.string.console_busy, Toast.LENGTH_SHORT).show(); return; }
                 if ("agents".equals(chat.mode)) {
                     closeDrawer();
                     Intent intent = new Intent(this, AgentHeroesActivity.class);
@@ -1864,10 +1917,19 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             startActivity(intent);
             return;
         }
+        boolean returningToRun = busy && runMessages != null
+                && runChatId != null && runChatId.equals(chat.id);
         currentChatId = chat.id;
         activeSessionSeed = chat.id;
         section = "chat";
-        messages.clear();
+        if (returningToRun) {
+            // v52: this chat has a live background run — show its very same (still growing) list.
+            messages = runMessages;
+        } else {
+            if (!busy) { runMessages = null; runChatId = null; }
+            messages = new ArrayList<>();
+        }
+        hideAgentDashboard();
         expandedThoughts.clear();
         resetMessageViewState();
         parsedCache.clear();
@@ -1876,8 +1938,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         searchByPos.clear();
         cancelActiveDeploys();
         deployByPos.clear();
-        boolean restored = false;
-        if (chat.messages != null && !chat.messages.isEmpty()) {
+        if (returningToRun) restoreRunMaps();
+        boolean restored = returningToRun;
+        if (!returningToRun && chat.messages != null && !chat.messages.isEmpty()) {
             try {
                 JSONArray arr = new JSONArray(chat.messages);
                 for (int i = 0; i < arr.length(); i++) {
@@ -1900,11 +1963,196 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         scrollChat();
     }
 
+    // ===== v52.1.0: live agent progress dashboard =====
+
+    private ProgressDashboardView agentDash;
+    private int dashStageIdx = -1;
+
+    /** Creates (or recreates) the live dashboard just above the team panel. */
+    private void startAgentDashboard(String[] stageNames) {
+        ui.post(() -> {
+            try {
+                View teamPanel = findViewById(R.id.con_team_panel);
+                if (teamPanel == null) return;
+                ViewGroup parent = (ViewGroup) teamPanel.getParent();
+                if (parent == null) return;
+                if (agentDash != null) parent.removeView(agentDash);
+                agentDash = new ProgressDashboardView(this);
+                agentDash.setStages(stageNames);
+                int idx = parent.indexOfChild(teamPanel);
+                parent.addView(agentDash, Math.max(0, idx));
+                agentDash.setAlpha(0f);
+                agentDash.animate().alpha(1f).setDuration(260).start();
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
+    private void dashStage(int idx, String detail) {
+        ui.post(() -> {
+            if (agentDash != null) {
+                dashStageIdx = idx;
+                agentDash.setActiveStage(idx, detail);
+            }
+        });
+    }
+
+    private void dashFraction(int idx, float fraction) {
+        ui.post(() -> {
+            if (agentDash != null) agentDash.setStageFraction(idx, fraction);
+        });
+    }
+
+    private void dashSync(String[] titles, int active) {
+        ui.post(() -> {
+            if (agentDash != null) {
+                String[] cur = agentDash.stageNames();
+                if (cur == null || cur.length != (titles == null ? 0 : titles.length)) {
+                    agentDash.setStages(titles);
+                }
+                dashStageIdx = active;
+                agentDash.setActiveStage(active, null);
+            }
+        });
+    }
+
+    private void finishAgentDashboard(boolean ok) {
+        ui.post(() -> {
+            final ProgressDashboardView dash = agentDash;
+            agentDash = null;
+            if (dash == null) return;
+            if (ok) dash.completeAll();
+            dash.postDelayed(() -> {
+                dash.animate().alpha(0f).setDuration(320).withEndAction(() -> {
+                    try {
+                        ViewGroup p = (ViewGroup) dash.getParent();
+                        if (p != null) p.removeView(dash);
+                    } catch (Throwable ignored) {
+                    }
+                }).start();
+            }, 2400L);
+        });
+    }
+
+    private void hideAgentDashboard() {
+        ui.post(() -> {
+            if (agentDash == null) return;
+            try {
+                ViewGroup p = (ViewGroup) agentDash.getParent();
+                if (p != null) p.removeView(agentDash);
+            } catch (Throwable ignored) {
+            }
+            agentDash = null;
+        });
+    }
+
+    // ===== v52: free navigation while a run is active =====
+
+    /** True when the active run's chat is the one on screen (or there is no active run). */
+    private boolean runOnScreen() {
+        return !busy || (runChatId != null && runChatId.equals(currentChatId));
+    }
+
+    /** The list the active run writes into, or the visible list when idle. */
+    private List<String[]> liveTarget() {
+        List<String[]> live = runMessages;
+        return (busy && live != null) ? live : messages;
+    }
+
+    private void liveNotify() {
+        if (adapter == null) return;
+        if (runOnScreen()) adapter.notifyDataSetChanged();
+    }
+
+    private void liveScroll() {
+        if (runOnScreen()) scrollChat();
+    }
+
+    /** Binds a new run to the chat it was sent from. */
+    private void snapshotRun() {
+        runChatId = currentChatId;
+        runMessages = messages;
+        LiveRuns.setActive(runChatId);
+    }
+
+    /** Re-binds the run scope for entries that bypass the send box (retry, resume). */
+    private void ensureFreshRunScope() {
+        if (runMessages == null || runMessages != messages
+                || runChatId == null || !runChatId.equals(currentChatId)) {
+            runChatId = currentChatId;
+            runMessages = messages;
+        }
+        LiveRuns.setActive(runChatId);
+    }
+
+    /** Per-position cards of a backgrounded run stay out of the chat on screen. */
+    private void putPlan(int idx, PlanParser.Plan plan) {
+        if (runOnScreen()) planByPos.put(idx, plan); else runPlanBg.put(idx, plan);
+    }
+
+    private void removePlan(int idx) {
+        planByPos.remove(idx);
+        runPlanBg.remove(idx);
+    }
+
+    private void putReason(int idx, String value) {
+        if (runOnScreen()) reasoningByPos.put(idx, value); else runReasonBg.put(idx, value);
+    }
+
+    private void putEval(int idx, HeroesAgentsEngine.EvaluationReport report) {
+        if (runOnScreen()) evalByPos.put(idx, report); else runEvalBg.put(idx, report);
+    }
+
+    private void putSearch(int idx, List<SearchEngines.Result> results) {
+        if (runOnScreen()) searchByPos.put(idx, results); else runSearchBg.put(idx, results);
+    }
+
+    private void putDeploy(int idx, AutoDeployManager.DeployState state) {
+        if (runOnScreen()) deployByPos.put(idx, state); else runDeployBg.put(idx, state);
+    }
+
+    /** Returns to a chat with a live background run: bring its cards back. */
+    private void restoreRunMaps() {
+        planByPos.putAll(runPlanBg);
+        reasoningByPos.putAll(runReasonBg);
+        evalByPos.putAll(runEvalBg);
+        searchByPos.putAll(runSearchBg);
+        deployByPos.putAll(runDeployBg);
+    }
+
+    private void maybeDispatchQueued() {
+        if (busy || queuedSends.isEmpty()) return;
+        QueuedSend next = queuedSends.poll();
+        if (next == null) return;
+        if (suppressedChatId != null && suppressedChatId.equals(next.chatId)) {
+            refreshRecents();
+            return;
+        }
+        if (next.chatId != null) {
+            Stores.SavedChat sc = Stores.loadChat(this, next.chatId);
+            if (sc == null) {
+                refreshRecents();
+                return;
+            }
+            openSavedChat(next.chatId);
+        } else {
+            clearChat();
+        }
+        routeSend(next.text, next.files);
+    }
+
     private void persistConversation() {
+        persistConversation(messages, currentChatId);
+    }
+
+    /** Persists a run's own transcript, even if the user is reading another chat right now. */
+    private void persistConversation(List<String[]> msgs, String chatId) {
+        if (msgs == null || msgs.isEmpty()) return;
+        if (chatId != null && chatId.equals(suppressedChatId)) return;
         if (messages.isEmpty()) return;
         StringBuilder transcript = new StringBuilder();
         String title = null;
-        for (String[] m : messages) {
+        for (String[] m : msgs) {
             if (m[0].equals("user") && title == null) {
                 String first = m[1] == null ? "" : m[1];
                 title = first.length() > 34 ? first.substring(0, 34) + "…" : first;
@@ -1915,27 +2163,27 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (title == null || title.trim().isEmpty()) title = "Untitled chat";
         JSONArray arr = new JSONArray();
         try {
-            for (String[] m : messages) {
+            for (String[] m : msgs) {
                 JSONObject o = new JSONObject();
                 o.put("role", m[0]);
                 o.put("text", m[1]);
                 arr.put(o);
             }
         } catch (Exception ignored) { }
-        Stores.SavedChat existing = currentChatId == null ? null : Stores.loadChat(this, currentChatId);
+        Stores.SavedChat existing = chatId == null ? null : Stores.loadChat(this, chatId);
         if (existing != null && existing.title != null && !existing.title.trim().isEmpty()) title = existing.title;
-        Stores.SavedChat sc = Stores.upsertChat(this, currentChatId, title,
+        Stores.SavedChat sc = Stores.upsertChat(this, chatId, title,
                 transcript.toString(), section, arr.toString());
-        currentChatId = sc.id;
+        if (msgs == messages) currentChatId = sc.id;
         if (!sc.saved) {
             Toast.makeText(this, AppLocale.t(this, "Could not save chat on this device.",
                     "تعذّر حفظ المحادثة على الجهاز."), Toast.LENGTH_LONG).show();
             return;
         }
-        if (auroraView != null && currentChatId != null && !currentChatId.isEmpty()) {
-            auroraView.setChatSessionSeed(currentChatId);
+        if (auroraView != null && msgs == messages && sc.id != null && !sc.id.isEmpty()) {
+            auroraView.setChatSessionSeed(sc.id);
         }
-        String preview = messages.isEmpty() ? "" : messages.get(messages.size() - 1)[1];
+        String preview = msgs.isEmpty() ? "" : msgs.get(msgs.size() - 1)[1];
         if (preview != null && preview.length() > 140) preview = preview.substring(0, 140) + "…";
         String modelLbl = ((TextView) findViewById(R.id.con_model)).getText().toString();
         BuddyDb.get(this).upsertSession(sc.id, title, modelLbl, false,
@@ -2383,13 +2631,17 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             r2lp.topMargin = dp(6);
             row2.setLayoutParams(r2lp);
             boolean teamOn = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
-            TextView btnTeam = makeToolTile("🤝 " + (teamOn ? HeroesAllAgent.teamLabel(teamMode) : "فريق تلقائي"),
+            String teamName = HeroesAllAgent.TEAM_CHAT.equals(teamMode) ? "💬 دردشة"
+                    : (teamOn ? "⚡ تلقائي 💬💻" : "⚡ تلقائي");
+            TextView btnTeam = makeToolTile("🤝 " + teamName,
                     teamOn ? BuddyTheme.withAlpha(acc, 45) : s2,
                     teamOn ? acc : br, teamOn ? acc : txt, r, st);
             btnTeam.setOnClickListener(v -> {
                 cycleTeamMode();
                 boolean on = !HeroesAllAgent.TEAM_SOLO.equals(teamMode);
-                btnTeam.setText("🤝 " + (on ? HeroesAllAgent.teamLabel(teamMode) : "فريق تلقائي"));
+                String after = HeroesAllAgent.TEAM_CHAT.equals(teamMode) ? "💬 دردشة"
+                        : (on ? "⚡ تلقائي 💬💻" : "⚡ تلقائي");
+                btnTeam.setText("🤝 " + after);
                 btnTeam.setTextColor(on ? acc : txt);
                 btnTeam.setBackground(BuddyTheme.round(
                         on ? BuddyTheme.withAlpha(acc, 45) : s2,
@@ -2552,7 +2804,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 getString(R.string.mode_balanced),
                 getString(R.string.mode_deep),
                 getString(R.string.con_save_session),
-                getString(R.string.con_clear)
+                getString(R.string.con_clear_all)
         };
         ThemeWrapper.dialog(this)
                 .setTitle(R.string.settings_title)
@@ -2566,7 +2818,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     } else if (w == 3) {
                         saveSession();
                     } else {
-                        clearChat();
+                        confirmClearAllChats();
                     }
                 })
                 .setNegativeButton(R.string.close, null)
@@ -2590,12 +2842,79 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         Toast.makeText(this, R.string.saved_ok, Toast.LENGTH_SHORT).show();
     }
 
+    /** v52: wipes every saved conversation after an explicit glass confirmation. */
+    private void confirmClearAllChats() {
+        boolean ar = AppLocale.isArabic(this);
+        ThemeWrapper.dialog(this)
+                .setTitle(ar ? "مسح جميع المحادثات الأخيرة؟" : "Clear all recent chats?")
+                .setMessage(ar
+                        ? "سيتم حذف جميع المحادثات المحفوظة نهائيًا (النشطة والمؤرشفة) وإيقاف أي مهمة قيد التشغيل. لا يمكن التراجع."
+                        : "This permanently removes every saved conversation (active and archived) and stops any running task. This cannot be undone.")
+                .setPositiveButton(ar ? "مسح الكل" : "Clear all", (d, w) -> clearAllRecentChats())
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private void clearAllRecentChats() {
+        boolean ar = AppLocale.isArabic(this);
+        try { Api.CANCEL.set(true); } catch (Throwable ignored) { }
+        queuedSends.clear();
+        suppressedChatId = runChatId;
+        runMessages = null;
+        runChatId = null;
+        LiveRuns.clearAll();
+        if (busy) endThinking();
+        messages = new ArrayList<>();
+        expandedThoughts.clear();
+        resetMessageViewState();
+        reasoningByPos.clear();
+        runReasonBg.clear();
+        runPlanBg.clear();
+        runEvalBg.clear();
+        runSearchBg.clear();
+        runDeployBg.clear();
+        lastAnimatedPos = -1;
+        lastUserText = null;
+        lastWasTeam = false;
+        currentChatId = null;
+        activeSessionSeed = "chat_" + System.currentTimeMillis() + "_" + (int) (Math.random() * 9999);
+        pendingAttachments.clear();
+        expandedArtifacts.clear();
+        dismissedArtifacts.clear();
+        editedArtifacts.clear();
+        parsedCache.clear();
+        parsedHashCache.clear();
+        evalByPos.clear();
+        searchByPos.clear();
+        cancelActiveDeploys();
+        deployByPos.clear();
+        importedArtifacts.clear();
+        projectBarDismissed = false;
+        updateAttachmentPreview();
+        new Thread(() -> {
+            try { Stores.clearAllChats(this); } catch (Throwable ignored) { }
+            try { BuddyDb.get(this).clearAllSessions(); } catch (Throwable ignored) { }
+        }, "heroes-clear-all").start();
+        adapter.notifyDataSetChanged();
+        refreshProjectBar();
+        refreshRecents();
+        showHome();
+        Toast.makeText(this, ar ? "تم مسح جميع المحادثات الأخيرة"
+                : "All recent chats cleared", Toast.LENGTH_SHORT).show();
+    }
+
     private void clearChat() {
-        if (busy) {
-            Toast.makeText(this, R.string.console_busy, Toast.LENGTH_SHORT).show();
-            return;
+        if (busy && runMessages != null) {
+            // A background run keeps writing into its own list; clear only the visible one.
+            runPlanBg.putAll(planByPos);
+            runReasonBg.putAll(reasoningByPos);
+            runEvalBg.putAll(evalByPos);
+            runSearchBg.putAll(searchByPos);
+            runDeployBg.putAll(deployByPos);
         }
-        messages.clear();
+        if (!busy) { runMessages = null; runChatId = null; }
+        messages = new ArrayList<>();
+        hideAgentDashboard();
         expandedThoughts.clear();
         resetMessageViewState();
         reasoningByPos.clear();
@@ -2625,13 +2944,20 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     // ===== Sending / generation (Unified Automatic Omni-Team Pipeline) =====
 
     private void onSend() {
-        if (busy) {
-            Toast.makeText(this, R.string.console_busy, Toast.LENGTH_SHORT).show();
-            return;
-        }
         EditText input = findViewById(R.id.con_input);
         String text = input.getText().toString().trim();
         if (text.isEmpty() && pendingAttachments.isEmpty()) return;
+        if (busy) {
+            // v52: never block the user — queue the request; it starts right after the
+            // current run ends, in the chat it was written in.
+            final List<Attachment> atts = new ArrayList<>(pendingAttachments);
+            queuedSends.add(new QueuedSend(currentChatId, text, atts));
+            input.setText("");
+            pendingAttachments.clear();
+            updateAttachmentPreview();
+            Toast.makeText(this, R.string.console_queued, Toast.LENGTH_SHORT).show();
+            return;
+        }
         if ("/studio".equalsIgnoreCase(text)) {
             input.setText("");
             enterStudioMode();
@@ -2663,10 +2989,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         projectBarDismissed = false;
         updateAttachmentPreview();
 
+        routeSend(text, sentAttachments);
+    }
+
+    /** v52: binds a request to the chat it was written in, then routes it to the right engine. */
+    private void routeSend(final String text, final List<Attachment> sentAttachments) {
         showChat();
         commitTitleEdit(true);
         chatPinnedToEnd = true;
         lastUserText = text;
+        snapshotRun();
         messages.add(new String[]{"user", text, ""});
         if (messages.size() == 1) {
             String title = text.length() > 30 ? text.substring(0, 30) + "…" : text;
@@ -2765,6 +3097,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void runBuddyAgent(final String prompt) {
         BuddyAccessibilityService.setPaused(false);
         beginThinking();
+        ensureFreshRunScope();
+        final List<String[]> runList = liveTarget();
+        final String runId = runChatId;
         final TextView stepsTv = findViewById(R.id.con_steps_strip);
         final View teamPanel = findViewById(R.id.con_team_panel);
         final TextView teamTitle = findViewById(R.id.con_team_panel_title);
@@ -2781,9 +3116,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
         // Build compact history context
         StringBuilder ctx = new StringBuilder();
-        int start = Math.max(0, messages.size() - 7);
-        for (int i = start; i < messages.size() - 1; i++) {
-            String[] m = messages.get(i);
+        int start = Math.max(0, runList.size() - 7);
+        for (int i = start; i < runList.size() - 1; i++) {
+            String[] m = runList.get(i);
             ctx.append(m[0].equals("user") ? "User: " : "Assistant: ").append(m[1]).append("\n");
         }
         if (currentChatId != null) {
@@ -2801,6 +3136,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         final long startedAt = System.currentTimeMillis();
         final String[] aiMsg = new String[]{"ai", "", ""};
         final boolean[] added = {false};
+        // v54: live global checklist (works with and without Heroes Team) built from the steps.
+        final java.util.List<String> planSteps = new ArrayList<>();
+        final int[] planIdx = {-1};
 
         buddyPool.execute(() -> HeroesAllAgent.run(this, prefProvider, prompt, ctxStr, mode, true,
                 new HeroesAllAgent.Callbacks() {
@@ -2820,6 +3158,20 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 stepsTv.setTypeface(BuddyTheme.mono(ConsoleActivity.this));
                                 stepsTv.setText("⏳ الخطوة " + liveStepCount + "\n" + tail);
                                 stepsTv.setVisibility(View.VISIBLE);
+                            }
+                            // v54: global live plan checklist with strikethrough on done steps.
+                            if (line.length() > 3) {
+                                String shortStep = line.length() > 42 ? line.substring(0, 42) + "…" : line;
+                                if (planSteps.size() >= 8) planSteps.remove(planSteps.size() - 1);
+                                planSteps.add(0, shortStep);
+                                if (planSteps.size() > 1) planIdx[0] = planIdx[0] < 0 ? 1 : Math.min(planIdx[0] + 1, planSteps.size() - 1);
+                                else planIdx[0] = 0;
+                                int ph = runList.indexOf(aiMsg);
+                                if (ph >= 0) {
+                                    putPlan(ph, PlanParser.fromStages(
+                                            planSteps.toArray(new String[0]), planIdx[0], false));
+                                    liveNotify();
+                                }
                             }
                         });
                     }
@@ -2845,13 +3197,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         ui.post(() -> {
                             if (!added[0]) {
                                 added[0] = true;
-                                messages.add(aiMsg);
+                                runList.add(aiMsg);
                                 ThinkingView th = findViewById(R.id.con_thinking);
                                 if (th != null) th.stop();
                             }
                             aiMsg[1] += chunk;
-                            adapter.notifyDataSetChanged();
-                            scrollChat();
+                            liveNotify();
+                            liveScroll();
                         });
                     }
                     @Override public void onDone(String finalAnswer, List<String> steps) {
@@ -2870,40 +3222,53 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             aiMsg[2] = currentModelLabel() + " · " + elapsed(startedAt)
                                     + (steps != null && !steps.isEmpty() ? " · " + steps.size() + " steps" : "");
                             if (!added[0]) {
-                                messages.add(aiMsg);
+                                runList.add(aiMsg);
                                 added[0] = true;
                             }
-                            int idx = messages.indexOf(aiMsg);
+                            int idx = runList.indexOf(aiMsg);
                             if (idx >= 0 && !combinedReason.trim().isEmpty()) {
-                                reasoningByPos.put(idx, combinedReason.trim());
+                                putReason(idx, combinedReason.trim());
+                            }
+                            if (idx >= 0 && !planSteps.isEmpty()) {
+                                putPlan(idx, PlanParser.fromStages(
+                                        planSteps.toArray(new String[0]),
+                                        Math.max(0, planSteps.size() - 1), true));
                             }
                             if (stepsTv != null) stepsTv.setVisibility(View.GONE);
-                            adapter.notifyDataSetChanged();
+                            liveNotify();
                             refreshProjectBar();
-                            scrollChat();
-                            persistConversation();
+                            liveScroll();
+                            persistConversation(runList, runId);
                         });
                     }
                     @Override public void onError(String message) {
                         ui.post(() -> {
                             endThinking();
                             if (stepsTv != null) stepsTv.setVisibility(View.GONE);
-                            messages.add(new String[]{"ai", "⚠️ " + message});
-                            adapter.notifyDataSetChanged();
-                            scrollChat();
+                            runList.add(new String[]{"ai", "⚠️ " + message});
+                            liveNotify();
+                            liveScroll();
                         });
                     }
                 }));
     }
 
     private void cycleTeamMode() {
-        // v43: all separate team modes are consolidated into one "فريق هيروس" (Heroes Team).
-        teamMode = HeroesAllAgent.TEAM_SOLO.equals(teamMode) ? HeroesAllAgent.TEAM_HEROES : HeroesAllAgent.TEAM_SOLO;
+        // v44.3: three sections in one toggle — auto (chat instant + code deep), chat only, solo.
+        if (HeroesAllAgent.TEAM_HEROES.equals(teamMode)) {
+            teamMode = HeroesAllAgent.TEAM_CHAT;
+        } else if (HeroesAllAgent.TEAM_CHAT.equals(teamMode)) {
+            teamMode = HeroesAllAgent.TEAM_SOLO;
+        } else {
+            teamMode = HeroesAllAgent.TEAM_HEROES;
+        }
         Stores.setSetting(this, "team_mode", teamMode);
         updateTeamChipLabel();
         Toast.makeText(this, HeroesAllAgent.TEAM_HEROES.equals(teamMode)
-                ? "🐝 فريق هيروس مفعّل — خلية متكاملة (بحث ← خطة ← بناء ← مراجعة ← اختبار)"
-                : "الوضع الفردي مفعّل", Toast.LENGTH_SHORT).show();
+                ? "⚡ تلقائي: 💬 دردشة فورية + 💻 برمجة عميقة بفريق هيروس"
+                : (HeroesAllAgent.TEAM_CHAT.equals(teamMode)
+                        ? "💬 قسم الدردشة فقط — رد فوري مبثوث"
+                        : "الوضع الفردي مفعّل"), Toast.LENGTH_SHORT).show();
     }
 
     private void updateTeamChipLabel() {
@@ -2924,7 +3289,34 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         ui.postDelayed(this::refreshBuddyStatusPill, 350);
     }
 
+    /** v54: live buddy-run events from the PRoot agents, surfaced on the console. */
+    private final AgentEventBus.Listener agentEventListener = e -> ui.post(() -> {
+        try {
+            if (e == null || e.payload == null || e.payload.isEmpty()) return;
+            if (e.type == null) return;
+            String line = "[buddy-run · " + e.type + "] " + e.payload.replace('\n', ' ').trim();
+            if (line.length() > 160) line = line.substring(0, 160) + "…";
+            TaskService.update(line);
+            if (stepsTvVisibleNow()) {
+                TextView strip = findViewById(R.id.con_steps_strip);
+                if (strip != null) {
+                    strip.setTypeface(BuddyTheme.mono(this));
+                    strip.setText(line);
+                    strip.setVisibility(View.VISIBLE);
+                }
+            }
+        } catch (Throwable ignored) { }
+    });
+
+    private boolean stepsTvVisibleNow() {
+        TextView strip = findViewById(R.id.con_steps_strip);
+        return strip != null && strip.getVisibility() == View.VISIBLE;
+    }
+
     private void startVoiceInput() {
+        // v54 (Buddy parity): live voice bar with Pause/Undo/Send; system dialog as fallback.
+        EditText micInput = findViewById(R.id.con_input);
+        if (VoiceBar.show(this, micInput, this::onSend)) return;
         Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
@@ -3333,13 +3725,22 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private void setBusy(boolean b) {
         boolean was = busy;
+        // Capture the finishing run's scope while busy is still true, so the notification
+        // summary and the final persist always describe the right chat.
+        final List<String[]> finList = (!b && was) ? liveTarget() : null;
+        final String finChat = (!b && was) ? runChatId : null;
         busy = b;
         findViewById(R.id.con_stop).setVisibility(b ? View.VISIBLE : View.GONE);
         View send = findViewById(R.id.con_send);
         send.setEnabled(!b);
         send.setAlpha(b ? 0.45f : 1f);
         if (b && !was) startBackgroundTask();
-        else if (!b && was) finishBackgroundTask();
+        else if (!b && was) {
+            finishBackgroundTask(finList, finChat);
+            LiveRuns.clear(finChat);
+            // v52: a queued send starts automatically once the current run is done.
+            ui.postDelayed(this::maybeDispatchQueued, 450);
+        }
     }
 
     /**
@@ -3352,11 +3753,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         } catch (Throwable ignored) { }
     }
 
-    private void finishBackgroundTask() {
+    private void finishBackgroundTask(List<String[]> msgs, String chatId) {
         try {
             String last = "";
-            if (!messages.isEmpty() && "ai".equals(messages.get(messages.size() - 1)[0])) {
-                last = PlanParser.strip(String.valueOf(messages.get(messages.size() - 1)[1]), true).trim();
+            if (msgs != null && !msgs.isEmpty() && "ai".equals(msgs.get(msgs.size() - 1)[0])) {
+                last = PlanParser.strip(String.valueOf(msgs.get(msgs.size() - 1)[1]), true).trim();
             }
             boolean stopped = Api.CANCEL.get() || TaskService.stoppedByUser();
             boolean ok = !stopped && !last.isEmpty() && !last.startsWith("⚠️") && !"Thinking…".equals(last);
@@ -3370,7 +3771,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             TaskService.end(this, ok, stopped, summary, !resumed);
             // The task may have outlived this screen: show the result in the one the user sees.
             final ConsoleActivity front = liveInstance.get();
-            final String chat = currentChatId;
+            final String chat = chatId != null ? chatId : currentChatId;
             if (front != null && front != this && chat != null && chat.equals(front.currentChatId) && !front.busy) {
                 ui.postDelayed(() -> {
                     try {
@@ -3561,22 +3962,27 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         final boolean ar = AppLocale.isArabic(this);
         final String repo = RepoAgent.linkedRepo(this);
         beginThinking();
+        ensureFreshRunScope();
         askBackgroundPermissionsOnce();
+        final List<String[]> runList = liveTarget();
+        final String runId = runChatId;
         final long startedAt = System.currentTimeMillis();
         final int ph = addAi("Thinking…");
         final TextView stepsTv = findViewById(R.id.con_steps_strip);
         final String provider = agent.providerId;
         new Thread(() -> {
             final String[][] titlesBox = {RepoAgent.stepTitles(ar, RepoAgent.ciWatch(this))};
+            startAgentDashboard(titlesBox[0]);
             RepoAgent.Result r;
             try {
                 r = RepoAgent.run(this, repo, request, provider, new RepoAgent.Listener() {
                     @Override public void onStep(String[] titles, int active) {
                         titlesBox[0] = titles;
                         ui.post(() -> {
-                            if (ph >= 0 && ph < messages.size()) {
-                                planByPos.put(ph, PlanParser.fromStages(titles, active, false));
-                                if (adapter != null) adapter.notifyDataSetChanged();
+                            dashSync(titles, active);
+                            if (ph >= 0 && ph < runList.size()) {
+                                putPlan(ph, PlanParser.fromStages(titles, active, false));
+                                if (adapter != null) liveNotify();
                             }
                         });
                     }
@@ -3601,8 +4007,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             ui.post(() -> {
                 cancelPendingLive();
                 if (stepsTv != null) stepsTv.setVisibility(View.GONE);
-                if (ph >= 0 && ph < messages.size()) {
-                    planByPos.remove(ph);
+                if (ph >= 0 && ph < runList.size()) {
+                    removePlan(ph);
                     String body = res.markdown == null ? "" : res.markdown;
                     if (!res.answerOnly && res.stepsDone > 0) {
                         // The plan is stored with the reply so the card survives reopening the chat.
@@ -3611,16 +4017,17 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 Math.min(res.stepsDone, titlesBox[0].length - 1), all);
                         body = plan.toBlock() + "\n" + body;
                     }
-                    messages.get(ph)[1] = body;
-                    if (messages.get(ph).length > 2) {
-                        messages.get(ph)[2] = (res.meta == null || res.meta.isEmpty() ? "GitHub · " + repo : res.meta)
+                    runList.get(ph)[1] = body;
+                    if (runList.get(ph).length > 2) {
+                        runList.get(ph)[2] = (res.meta == null || res.meta.isEmpty() ? "GitHub · " + repo : res.meta)
                                 + " · " + elapsed(startedAt);
                     }
                 }
+                finishAgentDashboard(res.ok);
                 endThinking();
-                if (adapter != null) adapter.notifyDataSetChanged();
-                scrollChat();
-                persistConversation();
+                if (adapter != null) liveNotify();
+                liveScroll();
+                persistConversation(runList, runId);
             });
         }, "repo-agent").start();
     }
@@ -3637,8 +4044,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private void runDirect(String text, List<Attachment> attachments, boolean doWeb, boolean doDeep) {
         beginThinking();
+        ensureFreshRunScope();
         final long startedAt = System.currentTimeMillis();
         final int ph = addAi("Thinking…");
+        final List<String[]> runList = liveTarget();
+        final String runId = runChatId;
         final List<Attachment> attSnap = attachments == null ? null : new ArrayList<>(attachments);
         final TextView stepsTv = findViewById(R.id.con_steps_strip);
         new Thread(() -> {
@@ -3682,7 +4092,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     setAiMeta(ph, "HEROES AGENTS · Studio Core ✓");
                     ui.post(() -> {
                         endThinking();
-                        persistConversation();
+                        persistConversation(runList, runId);
                     });
                     return;
                 }
@@ -3693,7 +4103,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 ui.post(this::askBackgroundPermissionsOnce);
                 List<CodeArtifacts.Artifact> existing = collectAllArtifacts();
                 String priorCtx = buildChatContext(text + extraContext.toString());
-                HeroesAgentsEngine.runAutonomousBuild(
+                startAgentDashboard(PlanParser.buildStages(AppLocale.isArabic(this)));
+            HeroesAgentsEngine.runAutonomousBuild(
                         this,
                         text + extraContext.toString(),
                         agent.providerId,
@@ -3705,12 +4116,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 TaskService.update(stageTitle + (detail == null || detail.isEmpty() ? "" : " — " + detail));
                                 ui.post(() -> {
                                     int stage = PlanParser.buildStageIndex(stageTitle);
-                                    if (stage >= 0 && ph >= 0 && ph < messages.size()) {
-                                        planByPos.put(ph, PlanParser.fromStages(
+                                    if (stage >= 0 && ph >= 0 && ph < runList.size()) {
+                                        putPlan(ph, PlanParser.fromStages(
                                                 PlanParser.buildStages(AppLocale.isArabic(ConsoleActivity.this)),
                                                 stage, false));
-                                        if (adapter != null) adapter.notifyDataSetChanged();
+                                        if (adapter != null) liveNotify();
                                     }
+                                    if (stage >= 0) dashStage(stage, detail);
                                     ThinkingView th = findViewById(R.id.con_thinking);
                                     if (th != null) th.start(stageTitle, glyph);
                                     if (stepsTv != null) {
@@ -3737,16 +4149,19 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                                                  int round, int maxRounds, String liveMarkdown) {
                                 ui.post(() -> {
                                     cancelPendingLive();
-                                    if (ph >= 0 && ph < messages.size()) {
+                                    if (maxRounds > 0) {
+                                        dashFraction(Math.max(0, dashStageIdx), (float) round / maxRounds);
+                                    }
+                                    if (ph >= 0 && ph < runList.size()) {
                                         if (liveMarkdown != null && !liveMarkdown.isEmpty()) {
-                                            messages.get(ph)[1] = liveMarkdown;
+                                            runList.get(ph)[1] = liveMarkdown;
                                         }
                                         if (interimReport != null) {
-                                            evalByPos.put(ph, interimReport);
+                                            putEval(ph, interimReport);
                                         }
-                                        adapter.notifyDataSetChanged();
+                                        liveNotify();
                                         refreshProjectBar();
-                                        scrollChat();
+                                        liveScroll();
                                     }
                                 });
                             }
@@ -3756,26 +4171,27 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 ui.post(() -> {
                                     cancelPendingLive();
                                     if (stepsTv != null) stepsTv.setVisibility(View.GONE);
-                                    if (ph >= 0 && ph < messages.size()) {
+                                    if (ph >= 0 && ph < runList.size()) {
                                         // v28: every stage is done; the plan is stored with the reply
                                         // so the card is still there when the chat is reopened.
                                         PlanParser.Plan donePlan = PlanParser.fromStages(
                                                 PlanParser.buildStages(AppLocale.isArabic(ConsoleActivity.this)),
                                                 0, true);
-                                        planByPos.remove(ph);
-                                        messages.get(ph)[1] = donePlan.toBlock() + "\n"
+                                        removePlan(ph);
+                                        runList.get(ph)[1] = donePlan.toBlock() + "\n"
                                                 + (finalMarkdown == null ? "" : finalMarkdown);
-                                        if (messages.get(ph).length > 2) messages.get(ph)[2] = metaLine;
+                                        if (runList.get(ph).length > 2) runList.get(ph)[2] = metaLine;
                                         String combinedReason = (trace.length() > 0 ? trace.toString().trim() + "\n" : "")
                                                 + (fullTrace == null ? "" : fullTrace);
-                                        if (!combinedReason.trim().isEmpty()) reasoningByPos.put(ph, combinedReason.trim());
-                                        if (report != null) evalByPos.put(ph, report);
+                                        if (!combinedReason.trim().isEmpty()) putReason(ph, combinedReason.trim());
+                                        if (report != null) putEval(ph, report);
                                     }
+                                    finishAgentDashboard(true);
                                     endThinking();
-                                    adapter.notifyDataSetChanged();
+                                    liveNotify();
                                     refreshProjectBar();
-                                    scrollChat();
-                                    persistConversation();
+                                    liveScroll();
+                                    persistConversation(runList, runId);
 
                                     // Automatically kick off GitHub Auto-Deploy + APK Build + Release at 100/100!
                                     if (report != null && report.totalScore == 100
@@ -3789,17 +4205,18 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 ui.post(() -> {
                                     cancelPendingLive();
                                     if (stepsTv != null) stepsTv.setVisibility(View.GONE);
-                                    if (ph >= 0 && ph < messages.size()) {
-                                        messages.get(ph)[1] = "⚠️ " + message;
-                                        if (messages.get(ph).length > 2) {
-                                            messages.get(ph)[2] = "HEROES AGENTS · " + elapsed(startedAt);
+                                    if (ph >= 0 && ph < runList.size()) {
+                                        runList.get(ph)[1] = "⚠️ " + message;
+                                        if (runList.get(ph).length > 2) {
+                                            runList.get(ph)[2] = "HEROES AGENTS · " + elapsed(startedAt);
                                         }
-                                        if (fullTrace != null && !fullTrace.isEmpty()) reasoningByPos.put(ph, fullTrace);
+                                        if (fullTrace != null && !fullTrace.isEmpty()) putReason(ph, fullTrace);
                                     }
+                                    finishAgentDashboard(false);
                                     endThinking();
-                                    adapter.notifyDataSetChanged();
-                                    scrollChat();
-                                    persistConversation();
+                                    liveNotify();
+                                    liveScroll();
+                                    persistConversation(runList, runId);
                                 });
                             }
                         });
@@ -3824,8 +4241,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     if (rs != null && !rs.isEmpty()) {
                         final List<SearchEngines.Result> snapRs = new ArrayList<>(rs);
                         ui.post(() -> {
-                            searchByPos.put(ph, snapRs);
-                            if (adapter != null) adapter.notifyDataSetChanged();
+                            putSearch(ph, snapRs);
+                            if (adapter != null) liveNotify();
                         });
                         StringBuilder webBuf = new StringBuilder();
                         int max = Math.min(rs.size(), 6);
@@ -3924,16 +4341,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             ui.post(() -> {
                 cancelPendingLive();
                 if (stepsTv != null) stepsTv.setVisibility(View.GONE);
-                if (ph >= 0 && ph < messages.size()) {
-                    messages.get(ph)[1] = finalText;
-                    if (messages.get(ph).length > 2) messages.get(ph)[2] = metaLine;
-                    if (!finalReason.isEmpty()) reasoningByPos.put(ph, finalReason);
+                if (ph >= 0 && ph < runList.size()) {
+                    runList.get(ph)[1] = finalText;
+                    if (runList.get(ph).length > 2) runList.get(ph)[2] = metaLine;
+                    if (!finalReason.isEmpty()) putReason(ph, finalReason);
                 }
                 endThinking();
-                adapter.notifyDataSetChanged();
+                liveNotify();
                 refreshProjectBar();
-                scrollChat();
-                persistConversation();
+                liveScroll();
+                persistConversation(runList, runId);
                 // v28: the assistant asked for a hidden tool with a [[tool:...]] line.
                 if (!askedTools.isEmpty()) launchAutoTool(askedTools.get(0), text);
             });
@@ -3947,7 +4364,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (tool == null || isFinishing()) return;
         try {
             if (tool.startsWith(AutoTools.CLI_PREFIX)) {
-                NadirCloudBridge.showCloudAgentsSheet(this, task == null ? "" : task,
+                HeroesCloudBridge.showCloudAgentsSheet(this, task == null ? "" : task,
                         tool.substring(AutoTools.CLI_PREFIX.length()));
                 return;
             }
@@ -4399,9 +4816,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private int addAi(String text) {
-        messages.add(new String[]{"ai", text, ""});
-        final int idx = messages.size() - 1;
-        ui.post(() -> { adapter.notifyDataSetChanged(); scrollChat(); });
+        List<String[]> tgt = liveTarget();
+        tgt.add(new String[]{"ai", text, ""});
+        final int idx = tgt.size() - 1;
+        ui.post(() -> { liveNotify(); liveScroll(); });
         return idx;
     }
 
@@ -4409,10 +4827,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         // An explicit update always wins over a streaming chunk that is still queued.
         synchronized (liveLock) { pendingLiveRaw = null; }
         ui.post(() -> {
-            if (idx >= 0 && idx < messages.size()) {
-                messages.get(idx)[1] = text;
-                adapter.notifyDataSetChanged();
-                scrollChat();
+            List<String[]> tgt = liveTarget();
+            if (idx >= 0 && idx < tgt.size()) {
+                tgt.get(idx)[1] = text;
+                liveNotify();
+                liveScroll();
             }
         });
     }
@@ -4431,7 +4850,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             pendingLiveIdx = idx;
             if (liveQueued) return;
             liveQueued = true;
-            wait = Math.max(0L, 70L - (android.os.SystemClock.uptimeMillis() - lastLiveApplyMs));
+            wait = Math.max(0L, 55L - (android.os.SystemClock.uptimeMillis() - lastLiveApplyMs));
         }
         ui.postDelayed(this::applyLiveUpdate, wait);
     }
@@ -4446,7 +4865,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             liveQueued = false;
             lastLiveApplyMs = android.os.SystemClock.uptimeMillis();
         }
-        if (raw == null || idx < 0 || idx >= messages.size() || adapter == null) return;
+        List<String[]> tgt = liveTarget();
+        if (raw == null || idx < 0 || idx >= tgt.size() || adapter == null) return;
         String compact = compactStreamingMarkdown(raw);
         if (liveRawPos != idx) {
             liveDoneFences = -1;
@@ -4456,9 +4876,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         liveRaw = raw;
         liveCompact = compact;
         liveRawPos = idx;
-        messages.get(idx)[1] = compact;
-        adapter.notifyDataSetChanged();
-        scrollChat();
+        tgt.get(idx)[1] = compact;
+        liveNotify();
+        liveScroll();
     }
 
     /** Drops a queued streaming chunk (call on the UI thread before writing a final text). */
@@ -4644,9 +5064,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private void setAiMeta(int idx, String meta) {
         ui.post(() -> {
-            if (idx >= 0 && idx < messages.size() && messages.get(idx).length > 2) {
-                messages.get(idx)[2] = meta;
-                adapter.notifyDataSetChanged();
+            List<String[]> tgt = liveTarget();
+            if (idx >= 0 && idx < tgt.size() && tgt.get(idx).length > 2) {
+                tgt.get(idx)[2] = meta;
+                liveNotify();
             }
         });
     }
@@ -4743,6 +5164,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 TextView tv = row.findViewById(R.id.msg_user);
                 tv.setText(m[1]);
                 tv.setOnLongClickListener(v -> { showMessageActions(position); return true; });
+                TextLoupe.attach(tv, ConsoleActivity.this, null, null,
+                        () -> showMessageActions(position));
                 tv.setTextColor(textCol);
                 // Translucent frosted glass user bubble tinted softly with this chat's dynamic aura
                 int chatAccent = auroraView != null ? auroraView.currentPrimaryColor() : BuddyTheme.accent(ConsoleActivity.this);
@@ -4783,6 +5206,22 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             if (body != null) {
                 body.setOnLongClickListener(v -> { showMessageActions(position); return true; });
                 body.setOnTouchListener(LINK_TOUCH);
+                final TextView loupeTv = body;
+                TextLoupe.attach(loupeTv, ConsoleActivity.this, () -> {
+                    try {
+                        StringBuilder code = new StringBuilder();
+                        CodeArtifacts.ParsedMessage pm = getParsedForMessage(position, displayAiText(m[1]));
+                        if (pm != null) {
+                            for (CodeArtifacts.Artifact a : pm.artifacts) {
+                                if (code.length() > 0) code.append("\n\n");
+                                code.append(a.content == null ? "" : a.content);
+                            }
+                        }
+                        return code.toString();
+                    } catch (Throwable ignored) {
+                        return "";
+                    }
+                }, LINK_TOUCH, () -> showMessageActions(position));
             }
             TextView meta = row.findViewById(R.id.msg_meta);
             TextView reasoning = row.findViewById(R.id.msg_reasoning);
@@ -5681,8 +6120,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         List<CodeArtifacts.Artifact> allFiles = collectAllArtifacts();
         if (allFiles.isEmpty()) return;
 
-        String convKey = (currentChatId != null && !currentChatId.trim().isEmpty())
-                ? currentChatId : ("session_" + Math.max(0, messages.size()));
+        String convKey = (runChatId != null && !runChatId.trim().isEmpty())
+                ? runChatId : ("session_" + Math.max(0, liveTarget().size()));
         String suggestedTitle = (report != null && report.suggestedRepoSlug != null && !report.suggestedRepoSlug.isEmpty())
                 ? report.suggestedRepoSlug : ProjectPackager.englishRepoSlug(null, goalPrompt, allFiles);
         int score = report != null ? report.totalScore : 100;
@@ -5694,15 +6133,15 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 goalPrompt != null ? goalPrompt : lastUserText,
                 allFiles,
                 score,
-                state -> {
-                    deployByPos.put(msgPos, state);
-                    if (adapter != null) adapter.notifyDataSetChanged();
-                    if (state.phase == AutoDeployManager.Phase.DONE) {
-                        scrollChat();
+                state -> ui.post(() -> {
+                    putDeploy(msgPos, state);
+                    if (runOnScreen() && adapter != null) adapter.notifyDataSetChanged();
+                    if (state.phase == AutoDeployManager.Phase.DONE && runOnScreen()) {
+                        liveScroll();
                         Toast.makeText(ConsoleActivity.this,
                                 "🚀 تم نشر APK بنجاح: " + state.apkName, Toast.LENGTH_LONG).show();
                     }
-                });
+                }));
         activeDeployHandles.put(msgPos, handle);
     }
 

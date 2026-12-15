@@ -71,7 +71,7 @@ public final class NexusCatalog {
     }
 
     private static NexusModel cf(String id, String note, boolean reasoning, boolean tools, long context) {
-        NexusModel m = m(id, "Titan · Cloudflare", CLOUDFLARE_WS, note, reasoning, false, tools, context);
+        NexusModel m = m(id, "HEROES · Cloudflare", CLOUDFLARE_WS, note, reasoning, false, tools, context);
         m.kind = "cloudflare";
         m.keyless = true;
         return m;
@@ -496,7 +496,7 @@ public final class NexusCatalog {
             changed = true;
         }
         if (!hasModel(ps, "glm-4.7-flash")) {
-            ps.add(cf("glm-4.7-flash", "Titan Cloudflare Playground WebSocket",
+            ps.add(cf("glm-4.7-flash", "HEROES Cloudflare Playground WebSocket",
                     true, true, 131072).toProvider());
             changed = true;
         }

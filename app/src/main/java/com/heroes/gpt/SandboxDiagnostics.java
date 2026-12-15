@@ -20,6 +20,14 @@ final class SandboxDiagnostics {
                 || lower.contains("docker-compose: command not found") || lower.contains("docker-compose: not found")) {
             result.append(" Docker غير متاح في PRoot على الهاتف. استخدم أوامر Alpine محلية بديلة إن كانت تؤدي المهمة، أو شغّل المشروع في بيئة تدعم Docker؛ لا يمكن استبدال الحاويات تلقائيًا بأمان.");
         }
+        for (String agent : new String[]{"opencode", "claude", "codex", "antigravity", "grok", "copilot"}) {
+            if (lower.contains(agent + ": not found") || lower.contains(agent + ": command not found")
+                    || lower.contains("/" + agent) && lower.contains("not found")) {
+                result.append(" الوكيل ").append(agent)
+                        .append(" غير موجود على PATH أو تعذّر تشغيل مفسّره؛ تحقق من التثبيت والسجل والاتصال. لا يُضمن توفر كل وكيل أو نجاح تثبيته.");
+                break;
+            }
+        }
         Matcher missing = MISSING_RELATIVE.matcher(text);
         if (missing.find()) {
             result.append(" الملف ").append(missing.group(1))

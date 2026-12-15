@@ -1,23 +1,23 @@
 {
-  "versionCode": 46,
-  "versionName": "44.1.0",
-  "tag": "v44.1.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v44.1.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v44.1.0/HeroesGPT-v44.1.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v44.1.0.apk",
-  "sha256": "8c9a30c9b6c46c04b17c2a8130fc27c86b987c41bcee086a47fe36fc7594d533",
+  "versionCode": 59,
+  "versionName": "54.1.0",
+  "tag": "v54.1.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v54.1.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v54.1.0/HeroesGPT-v54.1.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v54.1.0.apk",
+  "sha256": "78a48e4e7679f8229f82dbc7c393191221d0122d0e8cba1cbfc1e38a69e1c837",
   "added": [
-    "🛡 نقاط أمان Vibe (Checkpoints): لقطة تلقائية لملفات المشروع قبل أي تعديل من فريق هيروس — مع إمكانية التراجع بخطوة واحدة",
-    "↩ تراجع تلقائي (Undo): إذا فشلت مراجعة الفريق بعد جولة الإصلاح الذاتي، يُسترجع المشروع لآخر حالة سليمة بدل تسليم نسخة معطوبة",
-    "🔍 أداة search_files: بحث حرفي في كل ملفات المشروع مع أرقام الأسطر (مثل grep) داخل المحادثة",
-    "🛠 أدوات checkpoint_create وcheckpoint_list وcheckpoint_restore كأدوات Function Calling كاملة لـHEROES AGENTS (الاسترجاع اليدوي يطلب موافقة)",
-    "✨ 5 مهارات Vibe جديدة: نقاط أمان، بحث الملفات، حلقة التحقق، تقرير الإصلاح الذاتي، والبرمجة التكرارية الآمنة"
+    "🤖 أداتا cli_run وcli_install في HEROES AGENTS — تشغيل أي وكيل CLI (Claude/Codex/OpenCode/Grok/Copilot/Pi) مباشرة من المحادثة مع تثبيت تلقائي وبث حي عبر نفق /event",
+    "🩹 شفاء ذاتي لوكلاء CLI داخل الساندبوكس: أي سكربت يستدعي opencode/claude/codex… والتثبيت ناقص يُثبَّت في نفس الجلسة بدل الفشل بـ exit=127",
+    "🔍 العدسة تُركّز فورًا على الكلمة تحت الإصبع عند الضغط المطوّل، والسحب يمدّد التحديد حرفًا بحرف مع هزة عند كل حدّ"
   ],
   "changed": [
-    "فريق هيروس أصبح يعمل بحلقة vibe كاملة: نقطة أمان ← بناء ← مراجعة ← إصلاح ذاتي عميق (ما الخطأ/لماذا/أين) ← إعادة اختبار ← تراجع عند الفشل"
+    "تشخيصات 127 تذكر أن الوكيل يُثبَّت تلقائيًا في التشغيل التالي بدل رسالة عامة"
   ],
   "fixed": [
-    "✅ لا يُسلَّم مشروع فاشل أبدًا: فشل الفحص يطلق جولة إصلاح ثم تراجعًا تلقائيًا مع خطوات واضحة في المحادثة"
+    "exit=127 عند تشغيل وكلاء CLI داخل PRoot — التثبيت التلقائي أصبح جزءًا من boot نفسه",
+    "العدسة ظلّت ظاهرة بعد إلغاء التحديد — تختفي الآن عند النقرة/النسخ/إلغاء اللمس"
   ],
-  "notes": "HEROESGPT v44.1.0: فئة Google Workspace Automations ولوحة تبويبات Drive وGmail وCalendar، وتوسعة كتالوج المهارات إلى 10,000+ (نصوص إرشادية لا أدوات تنفيذ). لم يثبت إصلاح خطأ Google 8 على جهاز حقيقي."
+  "notes": "HEROESGPT v54.1.0: شفاء ذاتي لوكلاء CLI داخل لينكس (لا مزيد exit=127) + أداتا cli_run/cli_install في HEROES AGENTS + عدسة تركّز على الكلمة وتختفي عند إلغاء التحديد.",
+  "sizeBytes": 18357285
 }

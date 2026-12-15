@@ -32,6 +32,30 @@ public final class HeroesAllAgent {
     public static final String TEAM_CHECKER = "checker";
     /** v43 — the one unified beehive team: search + plan + code + review + test under a single label. */
     public static final String TEAM_HEROES = "heroes";
+    /** v44.3: the chat section — one streamed call, no team pipeline, first token almost instantly. */
+    public static final String TEAM_CHAT = "chat";
+
+    private static final java.util.regex.Pattern CHAT_HINT = java.util.regex.Pattern.compile(
+            "مرحبا|مرحبًا|هلا|هاي|سلام|صباح|مساء|كيف (حالك|ك|أنت|انت)|شكرا|شكرًا|من (أنت|انت)|ما (اسمك)"
+                    + "|اشرح|ليش|لماذا|اين|أين|متى|translate|ترجم|احكي|نصيحة|رأيك"
+                    + "|hi|hello|hey|thanks|thank you|who are you|what is your name|good (morning|evening|night)",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern BUILD_HINT = java.util.regex.Pattern.compile(
+            "ابن|اصنع|اعمل لي|اعمللي|طور|برمج|أنشئ|انشئ|سوي لي|اكتب (كود|صفحة|ملف|تطبيق)|صمم لي"
+                    + "|تطبيق|موقع|لعبة|apk|build|create|make (me )?(an? )?(app|site|game|web)|develop|code it|implement"
+                    + "|html|react|flutter|python (script|app)|اندرويد|android|dashboard|سيرفر|backend|frontend",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** v44.3: true when the message is clearly a chat request, not a build request. Build verbs win. */
+    public static boolean isChatMessage(String prompt) {
+        if (prompt == null) return false;
+        String t = prompt.trim();
+        if (t.isEmpty()) return false;
+        if (BUILD_HINT.matcher(t).find()) return false;
+        if (CHAT_HINT.matcher(t).find()) return true;
+        // A short sentence with no code intent is chat: it must not wait for the team pipeline.
+        return t.length() <= 90 && !t.contains("```") && !t.contains("http");
+    }
 
     public interface Callbacks {
         void onStep(String stepLine);
@@ -60,6 +84,7 @@ public final class HeroesAllAgent {
 
     public static String teamLabel(String mode) {
         if (TEAM_HEROES.equals(mode)) return "فريق هيروس";
+        if (TEAM_CHAT.equals(mode)) return "دردشة فورية";
         if (TEAM_LEADER.equals(mode)) return "Leader + Workers";
         if (TEAM_PIPELINE.equals(mode)) return "Pipeline";
         if (TEAM_CHECKER.equals(mode)) return "Doer + Checker";
@@ -135,6 +160,11 @@ public final class HeroesAllAgent {
             }
 
             // Hidden Multi-Agent Team Modes inside Heroes All
+            if (TEAM_CHAT.equals(teamMode) || (TEAM_HEROES.equals(teamMode) && isChatMessage(trimmed))) {
+                // v44.3: the chat section — a greeting or question must never wait for the team.
+                runChatFast(c, p, trimmed, conversationContext, steps, cb);
+                return;
+            }
             if (TEAM_HEROES.equals(teamMode)) {
                 runHeroesTeam(c, p, trimmed, conversationContext, steps, cb);
                 return;
@@ -245,6 +275,30 @@ public final class HeroesAllAgent {
      * structured technical brief, then plans, builds, reviews and verifies as one unit,
      * reporting each specialist with a progress percentage under the single "فريق هيروس" label.
      */
+    /**
+     * v44.3 — the chat section: one streamed call with a minimal prompt. No team stages, no tool
+     * loop, no long system prompt: the first token reaches the user almost instantly, and the full
+     * doctrine identity still rides along in two lines.
+     */
+    private static void runChatFast(Context c, Provider p, String prompt, String ctx,
+                                    List<String> steps, Callbacks cb) throws Exception {
+        emitStep(steps, cb, "· 💬 قسم الدردشة — رد فوري مبثوث مباشرة");
+        cb.onThinking("الدردشة · يكتب", "💬");
+        String identity = "";
+        try { identity = HeroesDoctrine.identity(); } catch (Throwable ignored) { }
+        StringBuilder scratch = new StringBuilder();
+        if (ctx != null && !ctx.trim().isEmpty()) scratch.append(ctx).append("\n\n");
+        scratch.append("USER:\n").append(prompt);
+        String reply = callWithFallback(c, p,
+                "أنت HEROESGPT — مساعد دردشة فطري السرعة. " + identity + "\n"
+                        + "أجب مباشرة بلغة المستخدم، بإيجاز عالي الجودة، بلا مقدمات وبلا حشو. "
+                        + "إن كان سؤالًا تقنيًا فأجب دقيقًا مع مثال قصير عند الحاجة. "
+                        + "إن كان الطلب في الحقيقة بناء أو برمجة، أجب بإيجاز ثم اقترح: «حوّل الوضع إلى 💻 برمجة لتنفيذ المشروع كاملًا».",
+                scratch.toString(), cb::onDelta);
+        emitStep(steps, cb, "· ✓ تم الرد (قسم الدردشة)");
+        cb.onDone(reply == null ? "" : reply, steps);
+    }
+
     private static void runHeroesTeam(Context c, Provider p, String prompt, String ctx,
                                       List<String> steps, Callbacks cb) throws Exception {
         // v44.1: the Heroes doctrine (skill-heroes v5.0) is always on — mode picked automatically,
@@ -255,35 +309,19 @@ public final class HeroesAllAgent {
         cb.onThinking("فريق هيروس · فهم الطلب", "🐝");
 
         String brief = callWithFallback(c, p,
-                "أنت «مِسبار» في فريق هيروس (عقيدة Heroes). المستخدم يكتب بالعربية العامية أو الطويلة أحيانًا. "
-                        + "حوّل طلبه إلى برومبت تقني احترافي مقسم لأقسام واضحة:\n"
+                "أنت «مِسبار» مع «القائد صقر» و«المخطط خُطّة» في فريق هيروس (عقيدة Heroes) — مرحلتان في نداء واحد. "
+                        + "المستخدم يكتب بالعربية العامية أو الطويلة أحيانًا. أولًا حوّل طلبه إلى برومبت تقني مقسم: "
                         + "🎯 الهدف · 📋 المتطلبات · 🖥 الواجهة والتصميم (عصري 3D مع Glassmorphism لمسات تفاعلية) · "
-                        + "⚙️ الوظائف والمنطق · 📦 المخرجات المتوقعة · ✅ معايير القبول.\n"
+                        + "⚙️ الوظائف والمنطق · ✅ معايير القبول.\n"
+                        + "ثم مباشرة اكتب بعنوان «## الخطة» خطة عمل مرقمة قصيرة (4-8 خطوات)، لكل خطوة عنوان ومعيار إنجاز، بالعربية إن كان الطلب عربيًا.\n"
                         + "إن كان الطلب غامضًا اختر التفسير الأكثر احتمالًا واذكر افتراضك بسطر واحد. لا تسأل أسئلة توقف العمل."
                         + doctrine,
                 (ctx == null ? "" : ctx + "\n\n") + "طلب المستخدم:\n" + prompt, null);
-        cb.onTeamUpdate("«مِسبار» الفهم", "تحويل الطلب لبرومبت تقني · 15%", "#4F8BFF", brief);
-        emitStep(steps, cb, "· ✓ «مِسبار»: تم فهم الطلب وتحويله لبرومبت تقني (15%)");
-        if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
-
-        cb.onThinking("فريق هيروس · بناء الخطة", "✦");
-        String plan = callWithFallback(c, p,
-                "أنت «القائد صقر» مع «المخطط خُطّة» في فريق هيروس (عقيدة Heroes). من البرومبت التقني التالي، اكتب خطة عمل مرقمة قصيرة (4-8 خطوات) "
-                        + "لكل خطوة عنوان واضح ومعيار إنجاز. اكتبها بصيغة قائمة Markdown بسيطة، بالعربية إن كان الطلب عربيًا."
-                        + doctrine,
-                brief, null);
-        cb.onTeamUpdate("«القائد صقر» الخطة", "خطة العمل · 30%", "#D77757", plan);
-        emitStep(steps, cb, "· ✓ «القائد صقر»: خطة العمل جاهزة (30%)");
-        if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
-
-        cb.onThinking("فريق هيروس · البحث والتصميم", "🔍");
-        String design = callWithFallback(c, p,
-                "أنت «المهندس رعد» مع «فنانة الأناقة لؤلؤ» في فريق هيروس (Research & Architecture). نفّذ الجزء الأول من الخطة: "
-                        + "حدد الملفات والهيكل والمكونات والحالات الحدية بدقة، ونظام ألوان منسق وحركة سلسة، بأقل كلام ممكن."
-                        + doctrine,
-                "الخطة:\n" + plan + "\n\nالبرومبت التقني:\n" + brief, null);
-        cb.onTeamUpdate("«المهندس رعد» التصميم", "هيكل المشروع · 45%", "#9A7CFF", design);
-        emitStep(steps, cb, "· ✓ «المهندس رعد»: الهيكل والتصميم جاهزان (45%)");
+        String plan = brief == null ? "" : brief;
+        int planIdx = plan.lastIndexOf("## الخطة");
+        if (planIdx > 0) plan = plan.substring(planIdx);
+        cb.onTeamUpdate("«مِسبار وصقر» الفهم والخطة", "برومبت تقني + خطة · 30%", "#4F8BFF", plan);
+        emitStep(steps, cb, "· ✓ «مِسبار وصقر»: الفهم والخطة جاهزان في نداء واحد (30%) — أسرع بنداء كامل");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
         cb.onThinking("فريق هيروس · نقطة أمان Vibe", "🛡");
@@ -307,14 +345,16 @@ public final class HeroesAllAgent {
 
         cb.onThinking("فريق هيروس · كتابة الكود", "💻");
         String built = callWithFallback(c, p,
-                "أنت «نُور وعَزم وشَغَف» في فريق هيروس (Senior Builder). نفّذ باقي الخطة واكتب كل ملف كاملًا جاهزًا. "
+                "أنت «المهندس رعد» و«فنانة الأناقة لؤلؤ» و«نُور وعَزم وشَغَف» في فريق هيروس (عقيدة Heroes) — مرحلتان في نداء واحد. "
+                        + "أولًا اكتب بعنوان «## الهيكل» سطرين: الملفات والمكونات والحالات الحدية ونظام الألوان، بأقل كلام ممكن. "
+                        + "ثم نفّذ الخطة كاملة واكتب كل ملف جاهزًا. "
                         + "لكل ملف: ابدأ بسطر «## FILE: اسم_الملف» ثم الكود داخل مقطع ``` لغته صحيحة. "
                         + "التصميم عصري 3D تفاعلي (Glassmorphism، حركات سلسة 60fps، اهتزاز لمسي عند الأزرار). "
                         + "اتبع Clean Architecture وافصل الطبقات. لا تترك TODO ولا كود ناقص أبدًا."
                         + doctrine,
-                "الخطة:\n" + plan + "\n\nالهيكل:\n" + design + "\n\nالبرومبت التقني:\n" + brief, null);
-        cb.onTeamUpdate("«نُور وعَزم» البناء", "كتابة الكود · 75%", "#3FB98A", "تمت كتابة ملفات المشروع");
-        emitStep(steps, cb, "· ✓ «نُور وعَزم وشَغَف»: الكود كُتب بالكامل (75%)");
+                "الخطة:\n" + plan + "\n\nالبرومبت التقني:\n" + brief, null);
+        cb.onTeamUpdate("«رعد ولؤلؤ ونُور وعَزم» البناء", "هيكل + كود · 75%", "#3FB98A", "تمت كتابة ملفات المشروع");
+        emitStep(steps, cb, "· ✓ «رعد ولؤلؤ ونُور وعَزم»: الهيكل والكود في نداء واحد (75%) — أسرع بنداء كامل");
         if (Api.CANCEL.get()) { cb.onError("Stopped by user."); return; }
 
         String gates = "";
@@ -493,7 +533,20 @@ public final class HeroesAllAgent {
                     .append("- app_icon(name,description), project_review(files), safe_shell(command): read-only commands run at once, others ask the user\n")
                     .append("- checkpoint_create(label), checkpoint_list(), checkpoint_restore(id): save a snapshot of the chat project before edits and roll back to it (restore asks the user)\n")
                     .append("- search_files(query): find a word in every file of the chat project and get file names with line numbers\n")
+                    .append("- free_llm_apis(query): the bundled directory of LLM APIs with free tiers (provider, base URL, models, rate limits); always tell the user to check the provider's docs — quotas change\n")
+                    .append("- Free model presets live in the Providers screen: Pollinations and LLM7.io need no key at all; FreeModel (freemodel.in/v1), Groq, Cerebras (1M daily), ModelScope, SiliconFlow and Z AI are free with a key the user pastes in the app\n")
+                    .append("- dev_hub(), dev_hub(domain): 40 curated developer-domain guides (learning paths + selected resources) from the bundled developers hub\n")
                     .append("- custom_create(name,description,wraps,preset), custom_list(), custom_remove(name): define your own shortcut tools, then call them by name\n")
+                    .append("- dsh_status(): full DeepSeek Harness state — local engine, paired hosts, installed plugins\n")
+                    .append("- dsh_engine(action=status|prepare|exec|session|stop, script): run a DSH harness session in the local Linux sandbox; exit 126/127 self-heal is automatic\n")
+                    .append("- dsh_remote_pair(code): pair with the user's PC running ds-harness-remote from its pairing code; always read the fingerprint back and ask the user to confirm it\n")
+                    .append("- dsh_remote_call(host,method,params): call the paired host (session.create, session.send, fs.read, fs.write, shell.exec, terminal.stream, status.get); writes ask the user first\n")
+                    .append("- dsh_remote_hosts(): list paired hosts and fingerprints\n")
+                    .append("- dsh_market(action=search|list|install|verify|installed, query/name): the DSH plugin market with policy verification; blocked versions are refused\n")
+                    .append("- buddy_device(): real device status — model, Android version, battery, storage, memory\n")
+                    .append("- buddy_phone(action=open_app|set_alarm|set_timer|clipboard_read|clipboard_write, package/hour/minute/seconds/text): phone actions; every action asks the user first\n")
+                    .append("- buddy_routine(action=save|list|remove|run, name, steps): replayable routines; steps are whitelisted safe tools and phone steps still ask\n")
+                    .append("- agent_signup(host,email,password): register a user account on the user's HEROES/agent server (POST /api/auth/signup); max 2 accounts per IP, password 8+ chars, stored encrypted\n")
                     .append("- mcp_add(name,url,token), mcp_list(), mcp_tools(server), mcp_call(server,tool,arguments), mcp_remove(name)\n")
                     .append("- memory_save(text), memory_recall(query), memory_forget(text)\n")
                     .append("A fenced ```arena-tool block with {\"calls\":[{\"id\":\"call_1\",\"tool\":\"NAME\",\"arguments\":{}}]} is accepted as well and may hold several calls.\n")

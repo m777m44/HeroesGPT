@@ -9841,7 +9841,10 @@ final class SkillCatalogExtra {
             "heroes-debug-protocol|quality|On any fault run the /debug protocol: diagnose (expected vs actual), isolate before editing, report what/why/where, numbered plan, fix, full re-test, harden with one lesson. (بروتوكول تشخيص هيروس)|debug protocol,تشخيص,عزل,إصلاح جذري|",
             "heroes-ship-gate|quality|Before declaring done, run the /ship gate and rate every aspect (functional, structural, visual, security, performance, language); fix every needs-work item before delivery. (بوابة تسليم هيروس)|ship gate,بوابة التسليم,معايير القبول,جودة نهائية|",
             "heroes-prompt-engineering|core|Turn a raw idea into a professional prompt: الدور · الهدف · السياق · المتطلبات · الصيغة · القيود · النجاح — with acceptance criteria and explicit negative constraints. (هندسة البرومبت)|prompt engineering,هندسة البرومبت,فكرة خام,قالب|",
-            "heroes-auto-mode|core|Pick the operating mode automatically from the request size, complexity and risk: solo, council, swarm, audit, defend, debug, polish, ship, learn. (اختيار الوضع تلقائيًا)|mode,auto mode,وضع التشغيل,سولو,مجلس,سرب|"
+            "heroes-auto-mode|core|Pick the operating mode automatically from the request size, complexity and risk: solo, council, swarm, audit, defend, debug, polish, ship, learn. (اختيار الوضع تلقائيًا)|mode,auto mode,وضع التشغيل,سولو,مجلس,سرب|",
+            "free-llm-apis|tools|Find a free-tier LLM API for any integration: search the bundled directory of 18+ providers (Gemini, Groq, Cloudflare, NVIDIA, OpenRouter…) with base URLs, models and rate limits via the free_llm_apis tool. (واجهات ذكاء اصطناعي مجانية)|free api,free tier,llm api,gemini,groq,openrouter,api مجانية,ذكاء اصطناعي|",
+            "dev-hub-domains|core|Consult the bundled 40-domain developer hub for a learning path and curated resources in any field: frontend, backend, mobile, llm-engineering, devops and more, via the dev_hub tool. (مكتبة مجالات المطورين)|developer hub,learning path,resources,مسار تعلم,موارد,مجالات|",
+            "dev-sandbox-tools|build|Run bundled Python tools in the Linux sandbox, like the usernames-maker, and adapt small utilities instead of rewriting them from scratch. (أدوات جاهزة في الصندوق)|sandbox tool,python tool,username generator,أداة جاهزة,أسماء مستخدمين|"
     }; }
 
     /** Every generated row, in generation order. */
@@ -9874,6 +9877,52 @@ final class SkillCatalogExtra {
         for (String r : C24.ROWS) out.add(r);
         for (String r : C25.ROWS) out.add(r);
         for (String r : C26.ROWS) out.add(r);
+        for (String r : C27.ROWS) out.add(r);
+        for (String r : C28.ROWS) out.add(r);
+        for (String r : C29.ROWS) out.add(r);
         return out.toArray(new String[0]);
     }
+
+    /** v51 — AntiGem capability playbooks (studied from github.com/antigem, GPL code not copied): agents, rootfs, termux, mini-apps, cloud sign-in. */
+    private static final class C29 { static final String[] ROWS = {
+        "antigem-agents|tools|Run coding agents the AntiGem way: one chat can host Antigravity, Claude Code, OpenCode, Codex or DeepSeek Harness — pick the agent per chat and switch without losing the thread. (وكلاء AntiGem)|antigem,antigravity,claude code,opencode,codex,وكلاء,أنتي جيم|",
+        "antigem-rootfs|tools|A prebuilt Linux rootfs (rootfs-v2) ships clang, python, node and git preinstalled in the phone's Linux environment — build real projects with no setup, self-healing chmod/apt on failure. (الجذر الجاهز)|rootfs,bootstrap,clang,python,node,git,جذر,لينكس|",
+        "antigem-termux|tools|Full Termux terminal access as a shared environment: the agent installs packages, runs builds and serves previews from the same shell the user keeps. (تيرمنكس الكامل)|termux,terminal,packages,shell,تيرمنكس,طرفية|",
+        "antigem-mini-apps|tools|Mini apps run inside the chat: small HTML/JS tools with a documented SDK (miniapp-sdk) the agent can build and the user can install in one tap. (التطبيقات المصغرة)|mini apps,widget,sdk,html,تطبيقات مصغرة,أدوات|",
+        "antigem-plugins|tools|The plugin system adds browser MCP and skills at runtime: official plugins live in a catalog, community ones ask before install and are reviewed before running. (الإضافات)|plugins,mcp,browser,extension,إضافات,متصفح|",
+        "antigem-cloud-signin|tools|Official Google sign-in, AntiGem style: the browser opens Google's own accounts.google.com OAuth page with consent, the app never sees the password, and the signed-in account is shown with plan usage and sign-out. (دخول جوجل الرسمي)|google,sign in,oauth,accounts.google.com,consent,دخول,جوجل,رسمي|",
+        "antigem-model-usage|tools|The model picker shows 5-hour and weekly plan usage next to each model, so the user always knows what a plan has left before switching. (استهلاك الخطة)|model picker,usage,quota,plan,استهلاك,حصة,نموذج|",
+        "antigem-pc-bridge|tools|AntiGem for PC mirrors the chat on a computer as a VS Code extension or a browser page, and the phone's agent can drive both — connect over the shared pairing code. (جسر الحاسوب)|pc,vscode,extension,pairing,حاسوب,اقتران|",
+        "antigem-pets|tools|The pets store: companions the user collects that react to build results — a light gamification layer the agent can mention when a build succeeds. (متجر الحيوانات)|pets,store,gamification,حيوانات,متجر|",
+        "antigem-languages|tools|The app ships a full i18n language repo (20+ languages): the agent answers in the user's language and new translations land as data, not code. (اللغات)|i18n,languages,translation,لغات,ترجمة|",
+        "freemodels-catalog|tools|Free no-key model endpoints ready to connect: Pollinations (default, no key), LLM7.io (no key), OpenCode Zen free models, plus freemodel.in, Groq, Cerebras, ModelScope, SiliconFlow and Z AI free tiers from the Providers screen presets. (الموديلات المجانية)|free models,no key,1m tokens,freemodel,llm7,موديلات مجانية,بلا مفتاح|"
+}; }
+
+    /** v50 — Buddy phone-agent capabilities (inspired by buddy-android, Apache-2.0), agent accounts and the free-hosting guide. */
+    private static final class C28 { static final String[] ROWS = {
+        "buddy-phone-control|tools|Real phone actions with an approval dialog on every step: buddy_phone(action=open_app,set_alarm,set_timer,clipboard_read,clipboard_write) — nothing leaves the app without the user's OK. (التحكم في الهاتف)|phone control,open app,alarm,timer,clipboard,تحكم,هاتف,منبه,حافظة|",
+        "buddy-device|tools|Read real device status before heavy agent work: buddy_device() returns model, Android version, battery, free storage and free memory. (حالة الجهاز)|device status,battery,storage,memory,بطارية,تخزين,ذاكرة,الجهاز|",
+        "buddy-teams|tools|Team shapes the phone agent plays: leader + workers, pipeline, doer + checker — map them onto the Heroes team (Leader/Builder/Reviewer) and pick the shape per task. (أشكال فريق الوكلاء)|team shapes,leader,workers,pipeline,checker,فريق,قائد,خط إنتاج|",
+        "buddy-routines|tools|Save a task as a replayable routine: buddy_routine(action=save,name,steps) with whitelisted safe steps; run it later with buddy_routine(action=run,name) in seconds. (الروتينات)|routines,replay,steps,automation,روتين,خطوات,أتمتة|",
+        "buddy-background-browser|tools|Work inside web pages without taking over the screen: open a background browser tab, mark what needs the user (sign-in, captcha) and never type their passwords. (المتصفح الخلفي)|background browser,web automation,captcha,متصفح,خلفية,ويب|",
+        "buddy-approval-gates|tools|Approval gates before anything is sent, posted, bought or deleted: Approve, Deny or Change — the same gate powers buddy_phone and agent signups. (بوابات الموافقة)|approval,approve,deny,change,gate,موافقة,بوابة,إذن|",
+        "buddy-background-mode|tools|Let the agent work on a hidden virtual screen while the user keeps using the phone: set up wireless debugging once, watch progress live in the chat. (الوضع الخلفي)|background,virtual display,wireless debugging,خلفية,شاشة خفية,لاسلكي|",
+        "buddy-desktop-bridge|tools|Bring chats, cards and files to the user's computer browser straight from the phone over a private tunnel — no account, no server; SSH commands on the PC each ask first. (جسر الحاسوب)|desktop,tailscale,ssh,remote browser,حاسوب,نفق,عن بعد|",
+        "buddy-mcp-phone-tools|tools|The phone tools double as a local MCP server: external agent sessions (Claude Code, Codex, OpenCode) can call the same guarded phone actions over JSON-RPC. (أدوات الهاتف كـMCP)|mcp,phone tools,json-rpc,external agents,أدوات,خادم,هاتف|",
+        "buddy-notifications|tools|Act on notifications with rules: when a chosen app posts a matching notification, reply or run a step — with the user's OK, a countdown, or instantly. (قواعد الإشعارات)|notifications,rules,auto reply,إشعارات,قواعد,رد تلقائي|",
+        "agent-accounts|tools|Register the user on their agent/HEROES server before connecting: agent_signup(host,email,password) calls POST /api/auth/signup — max 2 accounts per IP, password 8+ chars, stored encrypted on the device only. (حسابات الوكيل)|signup,account,register,password,per ip,حساب,تسجيل,كلمة مرور,عن IP|",
+        "free-web-hosting|web|The 10 free PHP web hosts of 2026 with storage, bandwidth, PHP/MySQL limits and signup requirements: dev_hub(domain=free-web-hosting) — specs are provider-published and change often, so verify before recommending. (استضافة مجانية)|hosting,php,mysql,free hosting,ssl,استضافة,مجانية,php hosting|"
+}; }
+
+    /** v45 — DSH (DeepSeek Harness) integration playbooks: local engine, remote host, market. */
+    private static final class C27 { static final String[] ROWS = {
+        "dsh-engine|tools|Run a DeepSeek Harness (DSH) session on the phone: dsh_engine(action=exec,script) stages the dsh-go bridge into the Linux sandbox and self-heals exit 126 (chmod) and 127 (apk add) automatically. (محرك DSH المحلي)|dsh,deepseek harness,harness,proot,sandbox,محرك,تيرمنال|",
+        "dsh-remote-pair|tools|Pair HeroesGPT with a PC or server running DeepSeek Harness, CodeX or Claude Code: dsh_remote_pair(code) with the desktop pairing code, then confirm the identity fingerprint with the user. (اقتران الوصول عن بعد)|dsh remote,pairing,remote host,qr,p2p,اقتران,عن بعد|",
+        "dsh-remote-call|tools|Delegate work to the paired host over the secure RPC: dsh_remote_call(host,method,params) with session.send, fs.read/write, shell.exec or status.get; writes ask the user first. (نداء المضيف عن بعد)|rpc,remote call,session,shell.exec,نداء,جلسة|",
+        "dsh-market|tools|Browse and install DSH plugins from the market with policy verification: dsh_market(action=search, install, verify) — official packages trusted, blocked versions refused. (سوق الإضافات)|plugin,market,dsh plugin,install,marketplace,سوق,إضافة|",
+        "dsh-status-line|tools|Explain the live status line: current tool, elapsed seconds, tokens-per-second gauge and the streaming thought tail, powered by working-activity semantics. (سطر الحالة الحي)|status line,tps,working activity,gauge,سطر الحالة,الوقت|",
+        "dsh-terminal|tools|Open the whale terminal sheet: pixel-whale header, live TPS gauge, streaming thoughts and the double-Esc-style rewind button. (التيرمنال الطافي)|terminal,tui,whale,rewind,streaming,طرفية,تراجع|",
+        "dsh-security|tools|DSH security checklist: pairing tickets expire, fingerprints must match on both screens, tokens live in encrypted storage, and host refusals (rpc.error) are surfaced verbatim. (أمان DSH)|security,token,fingerprint,encrypted,أمان,بصمة|",
+        "dsh-plugins-review|tools|Review a DSH plugin before install: name, version, summary, category and the policy verdict; community packages deserve a read of their summary first. (مراجعة الإضافة)|plugin review,verify,policy,community,مراجعة,تحقق|"
+}; }
 }

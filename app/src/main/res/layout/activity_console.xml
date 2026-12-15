@@ -749,6 +749,16 @@
                     android:orientation="horizontal" />
             </HorizontalScrollView>
 
+            <!-- v45: working-activity live status line (tool · elapsed · tps · thought) -->
+            <LinearLayout
+                android:id="@+id/con_dsh_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:layout_marginBottom="4dp"
+                android:orientation="horizontal" />
+
             <!-- Clean Unified Bottom Composer — Model Picker directly next to "+" on the LEFT! -->
             <LinearLayout
                 android:id="@+id/con_composer"

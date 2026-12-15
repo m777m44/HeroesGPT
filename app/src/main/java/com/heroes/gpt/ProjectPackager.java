@@ -501,7 +501,7 @@ public final class ProjectPackager {
         ProjectKind kind = detectKind(artifacts);
         if (kind == ProjectKind.MULTI_LANG) throw new IllegalArgumentException(
                 "Fast WebView build cannot compile a multi-language project. Supply an Android build configuration.");
-        String wf = NadirCloudBridge.fastAndroidBuildWorkflow(ctx);
+        String wf = HeroesCloudBridge.fastAndroidBuildWorkflow(ctx);
         if (wf != null && !wf.trim().isEmpty()) {
             addUnique(out, seen, ".github/workflows/android-build.yml", wf);
         }
@@ -516,7 +516,7 @@ public final class ProjectPackager {
                     addUnique(out, seen, "AndroidManifest.xml", a.content);
                 } else if ("java".equals(a.ext)) {
                     addUnique(out, seen, "src/" + pkgPath + "/" + base,
-                            NadirCloudBridge.normalizeJava(a.content, pkg));
+                            HeroesCloudBridge.normalizeJava(a.content, pkg));
                 } else if ("xml".equals(a.ext)) {
                     String lo = a.content.toLowerCase(Locale.US);
                     String sub = lo.contains("<resources") ? "res/values/"

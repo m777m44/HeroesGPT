@@ -110,7 +110,7 @@ jobs:
           # توقيع بمفتاح مؤقت (الـAPK يبقى قابل للتثبيت فورًا)
           keytool -genkeypair -keystore out/tmp.jks -storepass android -keypass android \
             -alias a -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname 'CN=Nadir Build' >/dev/null 2>&1
+            -dname 'CN=Heroes Build' >/dev/null 2>&1
           "$BT/apksigner" sign --ks out/tmp.jks --ks-pass pass:android --key-pass pass:android \
             --ks-key-alias a --out out/app.apk out/aligned.apk
           "$BT/apksigner" verify out/app.apk

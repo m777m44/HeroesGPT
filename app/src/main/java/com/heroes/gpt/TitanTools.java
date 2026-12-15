@@ -72,8 +72,8 @@ final class TitanTools {
             {"huggingface_search", "Search Hugging Face models (incl. GGUF), datasets, or Spaces."},
             {"upload_catbox", "Upload a workspace file anonymously to catbox.moe (returns a public URL)."},
             {"environment", "Inspect Android runtime, CPU, storage, workspace, providers, and MCP status."},
-            {"titan.skill.search", "Search across 1,000+ bundled Titan skills by keyword."},
-            {"titan.skill.read", "Read the full Markdown instructions of a bundled or custom Titan skill."}
+            {"titan.skill.search", "Search across 1,000+ bundled HEROES skills by keyword."},
+            {"titan.skill.read", "Read the full Markdown instructions of a bundled or custom HEROES skill."}
     };
 
     static String canonicalName(String raw) {
@@ -117,7 +117,7 @@ final class TitanTools {
     static String docFor(String name) {
         String d = descriptionFor(name);
         if (d.isEmpty()) return null;
-        return "# Titan native Android tool: " + name + "\n# " + d + "\n\n"
+        return "# HEROES native Android tool: " + name + "\n# " + d + "\n\n"
                 + "# Ported directly from dark-ps/Titan for execution on Android without desktop Python.\n"
                 + "# Call in chat with: TOOL: {\"tool\":\"" + name + "\",\"arguments\":{...}}\n";
     }
@@ -683,7 +683,7 @@ final class TitanTools {
                 .put("params", new JSONObject()
                         .put("protocolVersion", MCP_PROTOCOL)
                         .put("capabilities", new JSONObject())
-                        .put("clientInfo", new JSONObject().put("name", "HEROESGPT-Titan").put("version", "11.0.0")));
+                        .put("clientInfo", new JSONObject().put("name", "HEROESGPT-HEROES").put("version", "11.0.0")));
         McpResponse init = postMcp(url, initReq, headers, null, 12000);
         JSONObject initRes = init.json.optJSONObject("result");
         JSONObject serverInfo = initRes == null ? new JSONObject() : initRes.optJSONObject("serverInfo");
@@ -717,7 +717,7 @@ final class TitanTools {
                 .put("params", new JSONObject()
                         .put("protocolVersion", MCP_PROTOCOL)
                         .put("capabilities", new JSONObject())
-                        .put("clientInfo", new JSONObject().put("name", "HEROESGPT-Titan").put("version", "11.0.0")));
+                        .put("clientInfo", new JSONObject().put("name", "HEROESGPT-HEROES").put("version", "11.0.0")));
         McpResponse init = postMcp(url, initReq, headers, null, 15000);
         JSONObject callReq = new JSONObject()
                 .put("jsonrpc", "2.0").put("id", 2).put("method", "tools/call")

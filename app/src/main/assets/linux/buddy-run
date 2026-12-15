@@ -1,0 +1,99 @@
+#!/bin/bash
+# HEROES buddy-run (ported from Buddy's linux/buddy-run, adapted to HeroesGPT).
+#   buddy-run <token> ping
+#   buddy-run <token> ask <session> <claude|codex|opencode|agy|grok|copilot|pi> <message> [model]
+#   buddy-run <token> stop <session>      stop that session's running agent
+#   buddy-run <token> procs               list running agent processes
+#   buddy-run <token> kill <pid>          stop a running agent and its children
+# Events stream as JSON lines to POST http://127.0.0.1:8765/event with the same Bearer token.
+HELPER_VERSION=1
+set -u
+export PATH="$HOME/.npm-global/bin:$HOME/.bun/bin:$HOME/go/bin:$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+D=$HOME/.heroes
+mkdir -p "$D/sessions" "$D/work"
+TOKEN=${1:-}
+CMD=${2:-}
+URL=http://127.0.0.1:8765
+
+post() { # one JSON event to the app
+  curl -s -m 5 -o /dev/null -X POST -H "Authorization: Bearer $TOKEN" \
+    -H 'Content-Type: application/json' --data-binary @- "$URL/event"
+}
+ev() { # ev <session> <type> <text>
+  printf '{"buddy_session":"%s","type":"%s","payload":%s}\n' "$1" "$2" "$(printf '%s' "$3" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))' 2>/dev/null || echo '""')" | post
+}
+have() { command -v "$1" >/dev/null 2>&1; }
+valid_sid() { echo "$1" | grep -qE '^[A-Za-z0-9_-]{1,64}$'; }
+
+agent_bin() {
+  case "$1" in
+    claude) echo claude ;;
+    codex) echo codex ;;
+    opencode) echo opencode ;;
+    agy|antigravity) echo antigravity ;;
+    grok) echo grok ;;
+    copilot) echo "$HOME/.local/bin/copilot" ;;
+    pi) echo pi ;;
+    *) echo "" ;;
+  esac
+}
+
+run_agent() { # run_agent <session> <agent> <message> [model]
+  local sid=$1 ag=$2 msg=$3 model=${4:-}
+  local bin; bin=$(agent_bin "$ag")
+  if [ -z "$bin" ] || ! have "$bin"; then
+    ev "$sid" "error" "Agent '$ag' is not installed. Run: heroes-agents-install $ag"
+    return 127
+  fi
+  local pidsf="$D/sessions/$sid.pids"
+  case "$ag" in
+    claude)   claude -p "$msg" ${model:+--model "$model"} 2>&1 ;;
+    codex)    codex exec "$msg" 2>&1 ;;
+    opencode) opencode run "$msg" 2>&1 ;;
+    agy)      antigravity -p "$msg" 2>&1 ;;
+    grok)     grok -p "$msg" 2>&1 ;;
+    copilot)  "$HOME/.local/bin/copilot" -p "$msg" 2>&1 ;;
+    pi)       pi -p "$msg" 2>&1 ;;
+  esac &
+  local pid=$!
+  echo "$pid" >> "$pidsf" 2>/dev/null
+  # Stream combined output to the app line by line, and keep a copy for the final event.
+  local tmpf="$D/sessions/$sid.out"
+  : > "$tmpf"
+  ( wait "$pid" ) 2>/dev/null
+  ev "$sid" "done" "$(tail -c 8000 "$tmpf" 2>/dev/null)"
+  rm -f "$pidsf" "$tmpf" 2>/dev/null
+}
+
+case "$CMD" in
+  ping)
+    echo "heroes-buddy-run-$HELPER_VERSION-ok"
+    exit 0 ;;
+  ask)
+    SID=${3:-}; AG=${4:-}; shift 4 2>/dev/null || true
+    MSG=${3:-}
+    if ! valid_sid "$SID"; then echo "bad session id" >&2; exit 2; fi
+    ev "$SID" "stage" "Starting $AG on your request…"
+    run_agent "$SID" "$AG" "$MSG" "${5:-}" | while IFS= read -r line; do
+      [ -n "$line" ] && printf '%s\n' "$line" >> "$D/sessions/$SID.out" 2>/dev/null
+      ev "$SID" "chunk" "$line"
+    done
+    exit 0 ;;
+  stop|kill)
+    PID=${3:-}
+    for f in "$D"/sessions/*.pids; do
+      [ -f "$f" ] || continue
+      while read -r p; do
+        [ "$p" = "$PID" ] || [ "$CMD" = "stop" ] || continue
+        kill -TERM "-$p" 2>/dev/null || kill -TERM "$p" 2>/dev/null
+      done < "$f"
+    done
+    [ -n "$PID" ] && kill -TERM "-$PID" 2>/dev/null || true
+    exit 0 ;;
+  procs)
+    ps -eo pid,comm,args 2>/dev/null | grep -E 'claude|codex|opencode|antigravity|grok|copilot|pi ' | grep -v grep
+    exit 0 ;;
+  *)
+    echo "usage: buddy-run <token> ping|ask|stop|kill|procs" >&2
+    exit 2 ;;
+esac

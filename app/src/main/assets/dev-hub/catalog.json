@@ -1,0 +1,2788 @@
+{
+  "version": 1,
+  "domains": [
+    {
+      "slug": "frontend",
+      "title": "Frontend development",
+      "family": "Build software",
+      "summary": "Build responsive, accessible browser interfaces with HTML, CSS, JavaScript, and a framework when needed.",
+      "prerequisites": [
+        "Basic programming and a text editor.",
+        "Comfort opening browser developer tools and inspecting a page."
+      ],
+      "learn": [
+        "Start with semantic HTML and forms; build a complete page that works before adding JavaScript.",
+        "Learn layout, responsive CSS, and the browser rendering model; test at narrow and wide viewport sizes.",
+        "Use JavaScript modules, DOM events, async requests, and explicit loading and failure states.",
+        "Choose one framework, test user behavior, and measure performance before adding state or build-tool complexity."
+      ],
+      "resources": [
+        {
+          "name": "MDN Learn web development",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+          "type": "Course",
+          "why": "Follow browser fundamentals and exercises before choosing a framework."
+        },
+        {
+          "name": "web.dev Learn",
+          "url": "https://web.dev/learn/",
+          "type": "Course",
+          "why": "Study CSS, accessibility, performance, and platform behavior in focused modules."
+        },
+        {
+          "name": "React source",
+          "url": "https://github.com/facebook/react",
+          "type": "Repository",
+          "why": "Read a component framework's implementation, issue discussions, and contribution process."
+        },
+        {
+          "name": "Vue core",
+          "url": "https://github.com/vuejs/core",
+          "type": "Repository",
+          "why": "Explore an alternative component and reactivity model; choose it instead of learning two frameworks at once."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Responsive reading list",
+          "deliverable": "Build a keyboard-usable reading list with filtering, local persistence, and empty states. Verify it at mobile and desktop widths."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Searchable public-data interface",
+          "deliverable": "Build an interface backed by a public API. Handle cancellation, pagination, slow responses, errors, and accessible form validation."
+        },
+        {
+          "level": "Advanced",
+          "name": "Production-style application shell",
+          "deliverable": "Add routing, authentication integration, component tests, and a performance budget. Document a measured bottleneck and the improvement you made."
+        }
+      ],
+      "readiness": [
+        "Navigate your interface with only a keyboard and explain its semantic structure.",
+        "Explain rendering, events, and asynchronous state without relying on framework vocabulary.",
+        "Test loading, empty, error, and success states and record a performance measurement."
+      ],
+      "next": [
+        "accessibility",
+        "testing-quality",
+        "full-stack"
+      ]
+    },
+    {
+      "slug": "backend",
+      "title": "Backend development",
+      "family": "Build software",
+      "summary": "Implement server-side application logic, persistence, background work, and reliable service behavior.",
+      "prerequisites": [
+        "Working knowledge of one programming language.",
+        "Basic HTTP requests, command-line use, and Git."
+      ],
+      "learn": [
+        "Trace a request from routing through validation, business logic, and an HTTP response.",
+        "Model persistent data, write migrations, and use transactions to protect application invariants.",
+        "Add authentication, authorization, configuration, and background tasks with explicit failure handling.",
+        "Test integration boundaries, instrument the service, and rehearse a deployment and rollback."
+      ],
+      "resources": [
+        {
+          "name": "Django documentation",
+          "url": "https://docs.djangoproject.com/en/stable/",
+          "type": "Documentation",
+          "why": "Learn a structured application framework with ORM, authentication, and deployment guidance."
+        },
+        {
+          "name": "FastAPI documentation",
+          "url": "https://fastapi.tiangolo.com/",
+          "type": "Documentation",
+          "why": "Explore typed request validation and API-oriented service development."
+        },
+        {
+          "name": "Django source",
+          "url": "https://github.com/django/django",
+          "type": "Repository",
+          "why": "Study mature framework tests, database abstractions, and security-related changes."
+        },
+        {
+          "name": "FastAPI source",
+          "url": "https://github.com/fastapi/fastapi",
+          "type": "Repository",
+          "why": "Follow examples, tests, and design choices for a smaller API-focused framework."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Notes service",
+          "deliverable": "Create a CRUD service backed by a database. Include migrations, input validation, consistent errors, and integration tests."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Background export service",
+          "deliverable": "Queue an export job, expose its status, and make retries idempotent. Demonstrate recovery from a worker crash."
+        },
+        {
+          "level": "Advanced",
+          "name": "Multi-tenant service",
+          "deliverable": "Add tenant isolation, role-based authorization, audit events, and observability. Prove cross-tenant access is rejected in tests."
+        }
+      ],
+      "readiness": [
+        "Explain transaction boundaries and the failure cases they prevent.",
+        "Distinguish authentication, authorization, validation, and business rules.",
+        "Deploy from documented configuration and recover from a failed database or worker."
+      ],
+      "next": [
+        "api-design",
+        "databases",
+        "security"
+      ]
+    },
+    {
+      "slug": "full-stack",
+      "title": "Full-stack development",
+      "family": "Build software",
+      "summary": "Connect frontend, backend, data, and deployment into a coherent product that people can actually use.",
+      "prerequisites": [
+        "Ability to build a simple web page and a basic HTTP endpoint.",
+        "Basic SQL, Git, and familiarity with browser network tools."
+      ],
+      "learn": [
+        "Define a small user journey and its data model before choosing the application stack.",
+        "Build one vertical slice from browser interaction through server validation to persistent storage.",
+        "Handle sessions, authorization, forms, caching, and shared contracts across the client-server boundary.",
+        "Add end-to-end tests, deployment configuration, migrations, and a rollback procedure."
+      ],
+      "resources": [
+        {
+          "name": "Full Stack Open",
+          "url": "https://fullstackopen.com/en/",
+          "type": "Course",
+          "why": "Follow exercises that connect frontend development, servers, testing, and deployment."
+        },
+        {
+          "name": "Next.js documentation",
+          "url": "https://nextjs.org/docs",
+          "type": "Documentation",
+          "why": "Study one integrated React application framework and its routing and rendering model."
+        },
+        {
+          "name": "Next.js source",
+          "url": "https://github.com/vercel/next.js",
+          "type": "Repository",
+          "why": "Read framework examples and investigate rendering or deployment behavior."
+        },
+        {
+          "name": "React Router source",
+          "url": "https://github.com/remix-run/react-router",
+          "type": "Repository",
+          "why": "Explore routing, data loading, and application patterns in another ecosystem project."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Personal project tracker",
+          "deliverable": "Build and deploy one create-read-update-delete workflow with a database. Include validation on the server and useful client feedback."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Team scheduling app",
+          "deliverable": "Implement invitation-based membership, timezone-aware scheduling, and end-to-end authorization tests. Explain concurrent editing behavior."
+        },
+        {
+          "level": "Advanced",
+          "name": "Resilient small product",
+          "deliverable": "Add background work, monitoring, backups, and a documented recovery drill. Run a small usability test and fix one observed problem."
+        }
+      ],
+      "readiness": [
+        "Trace a user action through every layer and identify each trust boundary.",
+        "Test the entire user journey, including invalid and unauthorized actions.",
+        "Rebuild the application from its README and restore a sample backup."
+      ],
+      "next": [
+        "frontend",
+        "backend",
+        "devops"
+      ]
+    },
+    {
+      "slug": "mobile",
+      "title": "Mobile development",
+      "family": "Build software",
+      "summary": "Create applications that respect device lifecycles, limited networks, platform conventions, and user privacy.",
+      "prerequisites": [
+        "One programming language and basic event-driven UI concepts.",
+        "A development device or emulator and enough disk space for its toolchain."
+      ],
+      "learn": [
+        "Choose one native or cross-platform stack and learn its layout, navigation, and state model.",
+        "Understand lifecycle events, permissions, local storage, and platform-specific interaction conventions.",
+        "Implement network requests, offline behavior, background limitations, and secure credential storage.",
+        "Test on representative devices, add accessibility labels, and rehearse signing and release configuration."
+      ],
+      "resources": [
+        {
+          "name": "Android courses",
+          "url": "https://developer.android.com/courses",
+          "type": "Course",
+          "why": "Learn native Android application development and platform fundamentals."
+        },
+        {
+          "name": "Flutter documentation",
+          "url": "https://docs.flutter.dev/",
+          "type": "Documentation",
+          "why": "Follow a cross-platform UI toolkit's setup, architecture, and testing guidance."
+        },
+        {
+          "name": "Flutter source",
+          "url": "https://github.com/flutter/flutter",
+          "type": "Repository",
+          "why": "Inspect framework examples, widget tests, and platform integration issues."
+        },
+        {
+          "name": "React Native source",
+          "url": "https://github.com/facebook/react-native",
+          "type": "Repository",
+          "why": "Explore a JavaScript-based native application stack and its platform boundaries."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Offline habit log",
+          "deliverable": "Create a locally persisted habit tracker with navigation and accessible controls. Demonstrate correct behavior after app restart."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Resilient field notebook",
+          "deliverable": "Add account integration, queued edits, conflict handling, and airplane-mode tests. Clearly distinguish synced and pending changes."
+        },
+        {
+          "level": "Advanced",
+          "name": "Release-ready mobile client",
+          "deliverable": "Add deep links, crash reporting configuration, automated UI tests, and a signed test build. Document permissions and data retention."
+        }
+      ],
+      "readiness": [
+        "Explain how your chosen platform handles lifecycle and background execution.",
+        "Use platform-supported secure storage for tokens and request only needed permissions.",
+        "Demonstrate offline recovery and keyboard, screen-reader, or platform accessibility support."
+      ],
+      "next": [
+        "api-design",
+        "accessibility",
+        "testing-quality"
+      ]
+    },
+    {
+      "slug": "desktop",
+      "title": "Desktop application development",
+      "family": "Build software",
+      "summary": "Build installable applications with native integrations, durable local data, and predictable update behavior.",
+      "prerequisites": [
+        "Comfort with one application language and event-driven programming.",
+        "Access to at least one target desktop operating system."
+      ],
+      "learn": [
+        "Choose a native toolkit or web-based desktop shell and learn its event loop and process boundaries.",
+        "Implement windows, menus, keyboard shortcuts, preferences, and platform-appropriate file access.",
+        "Separate UI work from long-running tasks and protect local persistence from partial writes.",
+        "Package the application, test clean installation and upgrade, and document signing and update constraints."
+      ],
+      "resources": [
+        {
+          "name": "Qt documentation",
+          "url": "https://doc.qt.io/qt-6/",
+          "type": "Documentation",
+          "why": "Learn a mature cross-platform toolkit and its application, UI, and threading models."
+        },
+        {
+          "name": "Tauri documentation",
+          "url": "https://v2.tauri.app/",
+          "type": "Documentation",
+          "why": "Study a desktop application shell with explicit frontend-to-native capability boundaries."
+        },
+        {
+          "name": "Tauri source",
+          "url": "https://github.com/tauri-apps/tauri",
+          "type": "Repository",
+          "why": "Inspect application examples and native command permissions."
+        },
+        {
+          "name": "Electron source",
+          "url": "https://github.com/electron/electron",
+          "type": "Repository",
+          "why": "Explore a desktop runtime built around browser and Node.js technologies."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Local Markdown notebook",
+          "deliverable": "Create a notebook with open-save dialogs, unsaved-change warnings, shortcuts, and atomic file saves."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Background file indexer",
+          "deliverable": "Keep the UI responsive while indexing a selected folder. Support progress, cancellation, permission errors, and restart recovery."
+        },
+        {
+          "level": "Advanced",
+          "name": "Packaged desktop utility",
+          "deliverable": "Produce an installer for one platform and document others' constraints. Test settings migration, clean uninstall, and a failed update scenario."
+        }
+      ],
+      "readiness": [
+        "Explain your UI thread and how work crosses process or thread boundaries.",
+        "Handle paths, permissions, and corrupted local state without losing user data.",
+        "Install and upgrade a packaged build on a clean test environment."
+      ],
+      "next": [
+        "accessibility",
+        "security",
+        "testing-quality"
+      ]
+    },
+    {
+      "slug": "cli",
+      "title": "Command-line applications",
+      "family": "Build software",
+      "summary": "Design composable terminal tools with clear interfaces, safe defaults, and dependable exit behavior.",
+      "prerequisites": [
+        "Basic command-line navigation, files, and environment variables.",
+        "One scripting or compiled language and the ability to run automated tests."
+      ],
+      "learn": [
+        "Define commands, flags, stdin, stdout, stderr, and exit codes as a public interface.",
+        "Parse arguments, validate inputs, and keep machine-readable output separate from progress messages.",
+        "Add dry runs for bulk changes, timeouts for external processes, and explicit overwrite behavior.",
+        "Test pipelines, non-interactive use, unusual paths, interruption, and installation from a clean environment."
+      ],
+      "resources": [
+        {
+          "name": "Command Line Interface Guidelines",
+          "url": "https://clig.dev/",
+          "type": "Reference",
+          "why": "Use a focused guide to command behavior, discoverability, composition, and humane defaults."
+        },
+        {
+          "name": "Python argparse",
+          "url": "https://docs.python.org/3/library/argparse.html",
+          "type": "Documentation",
+          "why": "Build a dependency-free command parser and learn its validation and help facilities."
+        },
+        {
+          "name": "Click source",
+          "url": "https://github.com/pallets/click",
+          "type": "Repository",
+          "why": "Study command composition, testing helpers, and terminal behavior."
+        },
+        {
+          "name": "Bubble Tea source",
+          "url": "https://github.com/charmbracelet/bubbletea",
+          "type": "Repository",
+          "why": "Explore event-driven terminal interfaces after a simple CLI is no longer sufficient."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Searchable bookmark CLI",
+          "deliverable": "Read and write a local bookmark file, support filtering, and provide JSON output. Test exit codes and malformed input."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Safe batch renamer",
+          "deliverable": "Preview changes before applying them. Detect collisions, handle spaces and Unicode, and record enough information for recovery."
+        },
+        {
+          "level": "Advanced",
+          "name": "Concurrent workspace inspector",
+          "deliverable": "Inspect many repositories with bounded concurrency and timeouts. Produce deterministic output and isolate each repository's errors."
+        }
+      ],
+      "readiness": [
+        "Document stdout, stderr, exit codes, and configuration precedence.",
+        "Invoke external commands with argument lists instead of constructing a shell string from user input.",
+        "Test dry runs, broken pipes, timeouts, and paths containing spaces."
+      ],
+      "next": [
+        "developer-tools",
+        "linux-systems",
+        "testing-quality"
+      ]
+    },
+    {
+      "slug": "api-design",
+      "title": "API design and integration",
+      "family": "Build software",
+      "summary": "Design explicit service contracts, consistent errors, authorization boundaries, and integrations that tolerate failure.",
+      "prerequisites": [
+        "Basic HTTP methods, status codes, headers, and JSON.",
+        "Ability to implement and call a simple server endpoint."
+      ],
+      "learn": [
+        "Model resources and operations, including pagination, filtering, and error representation.",
+        "Write a machine-readable contract and validate both requests and responses against it.",
+        "Design authentication, per-resource authorization, idempotency, rate limits, and compatibility rules.",
+        "Test a real client integration and document retries, timeouts, deprecation, and observability."
+      ],
+      "resources": [
+        {
+          "name": "OpenAPI specification",
+          "url": "https://spec.openapis.org/oas/v3.1.1.html",
+          "type": "Reference",
+          "why": "Describe HTTP API contracts using a versioned specification."
+        },
+        {
+          "name": "JSON Schema getting started",
+          "url": "https://json-schema.org/learn/getting-started-step-by-step",
+          "type": "Documentation",
+          "why": "Learn structural validation and the limits of schemas versus business rules."
+        },
+        {
+          "name": "OpenAPI specification source",
+          "url": "https://github.com/OAI/OpenAPI-Specification",
+          "type": "Repository",
+          "why": "Follow specification examples, proposals, and compatibility discussions."
+        },
+        {
+          "name": "Spectral source",
+          "url": "https://github.com/stoplightio/spectral",
+          "type": "Repository",
+          "why": "Explore linting of API descriptions and organization-specific contract rules."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Contract-first task API",
+          "deliverable": "Write an OpenAPI description, implement it, and test schema conformance for both success and error responses."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Webhook delivery service",
+          "deliverable": "Implement signature verification, replay protection, bounded retries, and an idempotent receiver. Include duplicate-delivery tests."
+        },
+        {
+          "level": "Advanced",
+          "name": "Versioned partner integration",
+          "deliverable": "Build a client and service that evolve through a compatible change. Document limits, timeout budgets, and a deprecation migration."
+        }
+      ],
+      "readiness": [
+        "Distinguish transport failures, validation errors, and business conflicts.",
+        "Demonstrate object-level authorization and idempotent retry behavior.",
+        "Explain compatibility guarantees and verify the contract in automated tests."
+      ],
+      "next": [
+        "backend",
+        "security",
+        "distributed-systems"
+      ]
+    },
+    {
+      "slug": "programming-languages",
+      "title": "Programming languages",
+      "family": "Core engineering",
+      "summary": "Learn to express programs clearly, reason about execution, and compare language trade-offs without collecting syntax.",
+      "prerequisites": [
+        "A computer or browser-based environment that can execute code.",
+        "Willingness to trace short programs and debug mistakes systematically."
+      ],
+      "learn": [
+        "Choose one general-purpose language; learn values, control flow, functions, collections, and input-output.",
+        "Practice decomposition, error handling, modules, tests, and reading standard-library documentation.",
+        "Understand your language's types, memory model, concurrency primitives, and package conventions.",
+        "Rebuild a small program in a second language and compare errors, performance, ergonomics, and deployment."
+      ],
+      "resources": [
+        {
+          "name": "Python tutorial",
+          "url": "https://docs.python.org/3/tutorial/",
+          "type": "Documentation",
+          "why": "Learn a general-purpose language through its official tutorial and examples."
+        },
+        {
+          "name": "The Rust Programming Language",
+          "url": "https://doc.rust-lang.org/book/",
+          "type": "Book",
+          "why": "Study ownership, types, error handling, and systems programming concepts."
+        },
+        {
+          "name": "Rustlings",
+          "url": "https://github.com/rust-lang/rustlings",
+          "type": "Repository",
+          "why": "Practice Rust through small compiler-guided exercises."
+        },
+        {
+          "name": "OSSU computer science",
+          "url": "https://github.com/ossu/computer-science",
+          "type": "Repository",
+          "why": "Find a broader computer-science curriculum when you need theory beyond language syntax."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Text statistics tool",
+          "deliverable": "Read a text file and report word counts and common terms. Handle missing files, empty content, and Unicode input."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Typed library with tests",
+          "deliverable": "Implement a reusable parser or collection with a documented API, useful errors, and property-focused tests."
+        },
+        {
+          "level": "Advanced",
+          "name": "One program, two languages",
+          "deliverable": "Implement the same small service or tool in two languages. Compare correctness, memory behavior, startup, and maintainability using repeatable measurements."
+        }
+      ],
+      "readiness": [
+        "Explain the control flow and data structures in your own code.",
+        "Read documentation and debug a failing program without immediately rewriting it.",
+        "Describe why one language fits a task and which costs that choice introduces."
+      ],
+      "next": [
+        "algorithms-data-structures",
+        "git-open-source",
+        "developer-tools"
+      ]
+    },
+    {
+      "slug": "algorithms-data-structures",
+      "title": "Algorithms and data structures",
+      "family": "Core engineering",
+      "summary": "Choose representations and algorithms by correctness, complexity, and the workload you actually have.",
+      "prerequisites": [
+        "Functions, loops, recursion, and collections in one programming language.",
+        "Basic algebra and comfort tracing a short program by hand."
+      ],
+      "learn": [
+        "Analyze time and space complexity while implementing arrays, lists, stacks, queues, and hash tables.",
+        "Study sorting, searching, recursion, and invariants; compare expected and worst-case behavior.",
+        "Implement trees, heaps, graphs, and standard traversals, then apply greedy and dynamic programming techniques.",
+        "Use profiling and workload-shaped benchmarks to justify a data-structure choice rather than optimizing by intuition."
+      ],
+      "resources": [
+        {
+          "name": "MIT Introduction to Algorithms",
+          "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/",
+          "type": "Course",
+          "why": "Study foundational algorithmic reasoning with lectures, assignments, and course materials."
+        },
+        {
+          "name": "Open Data Structures",
+          "url": "https://opendatastructures.org/",
+          "type": "Book",
+          "why": "Read data-structure implementations alongside their analysis."
+        },
+        {
+          "name": "The Algorithms Python",
+          "url": "https://github.com/TheAlgorithms/Python",
+          "type": "Repository",
+          "why": "Compare educational implementations after solving a problem independently."
+        },
+        {
+          "name": "The Algorithms JavaScript",
+          "url": "https://github.com/TheAlgorithms/JavaScript",
+          "type": "Repository",
+          "why": "Read alternative implementations and discuss language-specific representation choices."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Tested collection library",
+          "deliverable": "Implement a stack, queue, and hash-backed lookup. State invariants and test empty, duplicate, and boundary cases."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Route finder",
+          "deliverable": "Represent a graph and implement breadth-first search and weighted shortest paths. Test disconnected nodes and explain algorithm assumptions."
+        },
+        {
+          "level": "Advanced",
+          "name": "Workload-based index comparison",
+          "deliverable": "Compare a sorted list, hash table, and tree-based index on read-heavy and write-heavy workloads. Publish reproducible timing and memory results."
+        }
+      ],
+      "readiness": [
+        "State the invariant and complexity of a chosen algorithm.",
+        "Select edge cases that could falsify your solution, rather than only checking examples.",
+        "Explain the assumptions under which an algorithm is correct and efficient."
+      ],
+      "next": [
+        "system-design",
+        "career-interviews",
+        "compilers"
+      ]
+    },
+    {
+      "slug": "system-design",
+      "title": "System design",
+      "family": "Core engineering",
+      "summary": "Turn product requirements into explicit architecture decisions, capacity estimates, and failure-aware trade-offs.",
+      "prerequisites": [
+        "Basic backend development, databases, and HTTP.",
+        "Ability to estimate rates, storage growth, and latency with simple arithmetic."
+      ],
+      "learn": [
+        "Clarify users, operations, consistency needs, traffic shape, and failure expectations before drawing components.",
+        "Estimate throughput and storage, then choose boundaries, data models, indexes, caches, and queues.",
+        "Walk through overload, partial failures, migrations, and recovery; state where consistency or availability changes.",
+        "Build a small prototype to test the riskiest assumption and record the decisions in an architecture note."
+      ],
+      "resources": [
+        {
+          "name": "The Architecture of Open Source Applications",
+          "url": "https://aosabook.org/en/",
+          "type": "Book",
+          "why": "Read explanations of real systems from contributors and compare their design constraints."
+        },
+        {
+          "name": "Google SRE book",
+          "url": "https://sre.google/sre-book/table-of-contents/",
+          "type": "Book",
+          "why": "Connect architecture choices to reliability, operations, and failure handling."
+        },
+        {
+          "name": "System Design Primer",
+          "url": "https://github.com/donnemartin/system-design-primer",
+          "type": "Repository",
+          "why": "Use worked design prompts and component discussions as practice material."
+        },
+        {
+          "name": "Patterns of Distributed Systems",
+          "url": "https://martinfowler.com/articles/patterns-of-distributed-systems/",
+          "type": "Reference",
+          "why": "Study pattern explanations grounded in replication, coordination, and fault tolerance."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Design a URL shortener",
+          "deliverable": "Write requirements, API contracts, a data model, and rough capacity estimates. Explain collisions, abuse prevention, and expiration."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Prototype a queue-backed workflow",
+          "deliverable": "Build a small order or notification workflow. Demonstrate duplicate handling, retries, and a clear source of truth."
+        },
+        {
+          "level": "Advanced",
+          "name": "Architecture review with evidence",
+          "deliverable": "Design a multi-region service, identify failure domains, and test one high-risk assumption with a prototype or simulation. Record trade-offs and alternatives."
+        }
+      ],
+      "readiness": [
+        "Tie each component to a requirement rather than adding technology for appearance.",
+        "Estimate capacity with units and distinguish peak from average traffic.",
+        "Explain failure modes, data ownership, and a recovery strategy."
+      ],
+      "next": [
+        "distributed-systems",
+        "databases",
+        "sre"
+      ]
+    },
+    {
+      "slug": "distributed-systems",
+      "title": "Distributed systems",
+      "family": "Core engineering",
+      "summary": "Reason about concurrency, partial failure, replication, coordination, and the guarantees a networked system can offer.",
+      "prerequisites": [
+        "Concurrency fundamentals and experience building a networked service.",
+        "Basic data structures, persistence, and comfort reading technical papers."
+      ],
+      "learn": [
+        "Model unreliable networks, independent clocks, failures, and concurrent operations explicitly.",
+        "Study replication, consistency models, leader election, consensus, and durable logs.",
+        "Implement bounded retries, idempotency, backpressure, and mechanisms for detecting rather than hiding inconsistency.",
+        "Test under delayed, reordered, duplicated, and lost messages; compare observed behavior with the guarantees you claim."
+      ],
+      "resources": [
+        {
+          "name": "MIT distributed systems",
+          "url": "https://pdos.csail.mit.edu/6.824/",
+          "type": "Course",
+          "why": "Follow a systems course centered on papers, implementation, and failure reasoning."
+        },
+        {
+          "name": "Raft resources",
+          "url": "https://raft.github.io/",
+          "type": "Reference",
+          "why": "Study a consensus algorithm through papers, visualizations, and implementation references."
+        },
+        {
+          "name": "etcd source",
+          "url": "https://github.com/etcd-io/etcd",
+          "type": "Repository",
+          "why": "Inspect a distributed key-value store and its coordination and testing practices."
+        },
+        {
+          "name": "Apache ZooKeeper source",
+          "url": "https://github.com/apache/zookeeper",
+          "type": "Repository",
+          "why": "Explore a coordination service and compare its API and operational model."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Idempotent job queue",
+          "deliverable": "Build a queue consumer with durable deduplication. Show what happens when it crashes before and after recording completion."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Replicated key-value simulator",
+          "deliverable": "Simulate a leader and followers with message delays and partitions. Specify which reads may be stale and how recovery works."
+        },
+        {
+          "level": "Advanced",
+          "name": "Failure-injected replicated service",
+          "deliverable": "Implement or extend a teaching consensus system. Use deterministic fault scenarios and invariant checks rather than claiming production readiness."
+        }
+      ],
+      "readiness": [
+        "State your system's failure model and consistency guarantees precisely.",
+        "Explain why a retry can duplicate effects and how your design handles it.",
+        "Reproduce a partition or crash and verify that your stated invariants still hold."
+      ],
+      "next": [
+        "system-design",
+        "networking",
+        "sre"
+      ]
+    },
+    {
+      "slug": "databases",
+      "title": "Databases and storage",
+      "family": "Core engineering",
+      "summary": "Model data, preserve invariants, write efficient queries, and practice backup and recovery before you need them.",
+      "prerequisites": [
+        "Basic programming and familiarity with files and structured data.",
+        "Enough SQL to read a SELECT statement, or willingness to learn it first."
+      ],
+      "learn": [
+        "Learn relational modeling, keys, constraints, joins, and transaction boundaries using a small real dataset.",
+        "Inspect query plans and add indexes based on measured access patterns and write costs.",
+        "Study isolation, locks, migrations, backups, and the differences between relational and other storage models.",
+        "Rehearse recovery, concurrent updates, and schema evolution while checking application invariants."
+      ],
+      "resources": [
+        {
+          "name": "PostgreSQL tutorial",
+          "url": "https://www.postgresql.org/docs/current/tutorial.html",
+          "type": "Documentation",
+          "why": "Learn relational concepts, SQL, and PostgreSQL through a structured introduction."
+        },
+        {
+          "name": "SQLite documentation",
+          "url": "https://www.sqlite.org/docs.html",
+          "type": "Documentation",
+          "why": "Study embedded SQL, file-based persistence, and the engine's documented constraints."
+        },
+        {
+          "name": "PostgreSQL source",
+          "url": "https://github.com/postgres/postgres",
+          "type": "Repository",
+          "why": "Read a production database's implementation, tests, and contributor documentation."
+        },
+        {
+          "name": "SQLite source mirror",
+          "url": "https://github.com/sqlite/sqlite",
+          "type": "Repository",
+          "why": "Browse engine internals; follow the project's own contribution and source-hosting guidance."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Library lending database",
+          "deliverable": "Create a schema with keys and constraints, write representative queries, and include sample data and migrations."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Concurrent reservation service",
+          "deliverable": "Model limited inventory and test competing reservations. Explain the isolation level and demonstrate prevention of overselling."
+        },
+        {
+          "level": "Advanced",
+          "name": "Recovery and performance lab",
+          "deliverable": "Generate a workload, inspect query plans, measure an index trade-off, and restore a backup into a fresh database with integrity checks."
+        }
+      ],
+      "readiness": [
+        "Use constraints and transactions to protect data rather than relying only on application checks.",
+        "Read a query plan and justify an index with measurements.",
+        "Restore a backup and explain the data-loss and downtime assumptions."
+      ],
+      "next": [
+        "backend",
+        "data-engineering",
+        "distributed-systems"
+      ]
+    },
+    {
+      "slug": "compilers",
+      "title": "Compilers and interpreters",
+      "family": "Core engineering",
+      "summary": "Translate source text into meaning and execution while making errors understandable and transformations testable.",
+      "prerequisites": [
+        "Recursion, trees, stacks, and one programming language.",
+        "Basic familiarity with parsing, types, or low-level execution is helpful but not required to begin."
+      ],
+      "learn": [
+        "Define a tiny language and implement tokenization with source locations and useful lexical errors.",
+        "Build a parser and abstract syntax tree, then implement scope resolution and semantic checks.",
+        "Add an interpreter or intermediate representation and test evaluation order, control flow, and error cases.",
+        "Study code generation and optimization only after the language's semantics are explicit and regression-tested."
+      ],
+      "resources": [
+        {
+          "name": "Crafting Interpreters",
+          "url": "https://craftinginterpreters.com/",
+          "type": "Book",
+          "why": "Build an interpreter while learning language design and execution models."
+        },
+        {
+          "name": "LLVM documentation",
+          "url": "https://llvm.org/docs/",
+          "type": "Documentation",
+          "why": "Study compiler infrastructure, intermediate representation, and implementation tutorials."
+        },
+        {
+          "name": "Crafting Interpreters source",
+          "url": "https://github.com/munificent/craftinginterpreters",
+          "type": "Repository",
+          "why": "Compare your implementation with the book's source and test suite."
+        },
+        {
+          "name": "LLVM project",
+          "url": "https://github.com/llvm/llvm-project",
+          "type": "Repository",
+          "why": "Explore a large compiler toolchain and its testing and review conventions."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Expression interpreter",
+          "deliverable": "Parse arithmetic with precedence and parentheses. Report line and column errors and test malformed expressions."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Small scripting language",
+          "deliverable": "Add variables, functions, lexical scope, and control flow. Write a language reference and a conformance test set."
+        },
+        {
+          "level": "Advanced",
+          "name": "Bytecode or IR backend",
+          "deliverable": "Compile the same language to bytecode or a documented IR. Compare it with the interpreter and test transformations against observable semantics."
+        }
+      ],
+      "readiness": [
+        "Explain the separation between lexing, parsing, semantic analysis, and execution.",
+        "Preserve source locations and report actionable errors.",
+        "Show that an optimization preserves behavior for your defined language semantics."
+      ],
+      "next": [
+        "algorithms-data-structures",
+        "programming-languages",
+        "webassembly"
+      ]
+    },
+    {
+      "slug": "webassembly",
+      "title": "WebAssembly",
+      "family": "Core engineering",
+      "summary": "Compile portable modules and design explicit interfaces between sandboxed code and its browser or server host.",
+      "prerequisites": [
+        "One language that can target WebAssembly and basic build-tool knowledge.",
+        "Understanding of functions, memory, and host application interfaces."
+      ],
+      "learn": [
+        "Learn the module model, imports, exports, linear memory, and the difference between WebAssembly and JavaScript APIs.",
+        "Compile a small function and call it from a host with explicit serialization and error handling.",
+        "Explore WASI or component interfaces, checking runtime support for the exact features you choose.",
+        "Measure boundary-crossing overhead, constrain capabilities, and package reproducible builds for your target runtime."
+      ],
+      "resources": [
+        {
+          "name": "WebAssembly developer guide",
+          "url": "https://webassembly.org/getting-started/developers-guide/",
+          "type": "Documentation",
+          "why": "Understand the ecosystem and routes from source languages to modules."
+        },
+        {
+          "name": "Wasmtime documentation",
+          "url": "https://docs.wasmtime.dev/",
+          "type": "Documentation",
+          "why": "Learn a runtime's embedding, security, and WASI-related interfaces."
+        },
+        {
+          "name": "Wasmtime source",
+          "url": "https://github.com/bytecodealliance/wasmtime",
+          "type": "Repository",
+          "why": "Inspect runtime implementation and examples of embedding portable modules."
+        },
+        {
+          "name": "Emscripten source",
+          "url": "https://github.com/emscripten-core/emscripten",
+          "type": "Repository",
+          "why": "Explore a toolchain for bringing C and C++ programs to WebAssembly."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Portable computation module",
+          "deliverable": "Compile a deterministic computation and call it from a browser or CLI host. Test input validation and result parity with a native build."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Capability-limited plugin",
+          "deliverable": "Build a small host that loads a module with explicit allowed operations. Test missing imports, traps, and resource limits."
+        },
+        {
+          "level": "Advanced",
+          "name": "Measured module integration",
+          "deliverable": "Move one measured hotspot or reusable library behind a module interface. Compare end-to-end performance, payload size, and debugging costs."
+        }
+      ],
+      "readiness": [
+        "Explain imports, exports, linear memory, and which capabilities come from the host.",
+        "Verify the runtime features your module requires instead of assuming universal support.",
+        "Measure the full call path and handle traps and resource exhaustion."
+      ],
+      "next": [
+        "compilers",
+        "security",
+        "frontend"
+      ]
+    },
+    {
+      "slug": "cloud",
+      "title": "Cloud engineering",
+      "family": "Infrastructure and operations",
+      "summary": "Build infrastructure with explicit identity, networking, deployment, observability, and cost boundaries.",
+      "prerequisites": [
+        "Basic Linux, networking, and deployment of a small application.",
+        "A local sandbox first; a provider account is optional and may incur charges."
+      ],
+      "learn": [
+        "Learn one provider's identity model, regions, networking, compute, and storage before comparing services.",
+        "Deploy a small service with least-privilege access, separated configuration, and managed secrets.",
+        "Represent infrastructure as reviewed code and design backups, logs, and recovery alongside the application.",
+        "Test a failure and teardown procedure, then review quotas, billing controls, and every resource that remains allocated."
+      ],
+      "resources": [
+        {
+          "name": "AWS overview",
+          "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html",
+          "type": "Documentation",
+          "why": "Map one provider's service categories before choosing specific products."
+        },
+        {
+          "name": "Azure Architecture Center",
+          "url": "https://learn.microsoft.com/en-us/azure/architecture/",
+          "type": "Documentation",
+          "why": "Compare architecture patterns, design considerations, and operational guidance."
+        },
+        {
+          "name": "Cloud Foundation Fabric",
+          "url": "https://github.com/GoogleCloudPlatform/cloud-foundation-fabric",
+          "type": "Repository",
+          "why": "Read infrastructure examples and blueprints for Google Cloud; review permissions before use."
+        },
+        {
+          "name": "AWS CDK examples",
+          "url": "https://github.com/aws-samples/aws-cdk-examples",
+          "type": "Repository",
+          "why": "Study infrastructure-as-code examples rather than deploying unreviewed templates."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Documented sandbox deployment",
+          "deliverable": "Run a small service locally or in a disposable cloud environment. Record identity, networking, configuration, and a complete teardown checklist."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Infrastructure-as-code environment",
+          "deliverable": "Provision an isolated application and database with reviewed code, secret references, and backup configuration. Verify repeatable deployment and destruction."
+        },
+        {
+          "level": "Advanced",
+          "name": "Recovery and cost review",
+          "deliverable": "Simulate a dependency failure, recover from backup, and document the observed recovery time. Inventory ongoing charges and identify abandoned resources."
+        }
+      ],
+      "readiness": [
+        "Explain which identities can deploy, read data, or change permissions.",
+        "Reproduce the environment from reviewed code without committed credentials.",
+        "Demonstrate recovery and confirm teardown with a resource inventory."
+      ],
+      "next": [
+        "devops",
+        "networking",
+        "sre"
+      ]
+    },
+    {
+      "slug": "devops",
+      "title": "DevOps and delivery",
+      "family": "Infrastructure and operations",
+      "summary": "Make builds, tests, infrastructure changes, and releases repeatable, reviewable, and recoverable.",
+      "prerequisites": [
+        "Git, shell basics, and the ability to run an application's tests.",
+        "Basic Linux processes, files, networking, and environment configuration."
+      ],
+      "learn": [
+        "Create a deterministic build and test pipeline with explicit toolchain versions and dependency handling.",
+        "Package the application with clear runtime configuration, health checks, and a minimal attack surface.",
+        "Automate environment changes and releases with reviewed infrastructure and least-privilege credentials.",
+        "Practice rollback, migration compatibility, artifact provenance, and recovery when part of the pipeline fails."
+      ],
+      "resources": [
+        {
+          "name": "Docker getting started",
+          "url": "https://docs.docker.com/get-started/",
+          "type": "Documentation",
+          "why": "Learn containers, images, networking, and application packaging fundamentals."
+        },
+        {
+          "name": "OpenTofu documentation",
+          "url": "https://opentofu.org/docs/",
+          "type": "Documentation",
+          "why": "Study declarative infrastructure, state, planning, and provider interactions."
+        },
+        {
+          "name": "Docker Compose source",
+          "url": "https://github.com/docker/compose",
+          "type": "Repository",
+          "why": "Explore reproducible multi-container development environments."
+        },
+        {
+          "name": "Ansible source",
+          "url": "https://github.com/ansible/ansible",
+          "type": "Repository",
+          "why": "Study configuration management and repeatable automation patterns."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Continuous integration pipeline",
+          "deliverable": "Run tests on every pull request and publish a build artifact. Make a deliberately failing test block the pipeline."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Reproducible application environment",
+          "deliverable": "Define an app and database locally with health checks and documented configuration. Recreate them on a clean machine."
+        },
+        {
+          "level": "Advanced",
+          "name": "Release and rollback rehearsal",
+          "deliverable": "Automate a staged release with a backward-compatible migration. Inject a failure, roll back safely, and record what remains changed."
+        }
+      ],
+      "readiness": [
+        "Build and test the same revision in a clean environment.",
+        "Keep secrets out of logs and grant workflows only the permissions they need.",
+        "Explain rollback limits when a release includes state or schema changes."
+      ],
+      "next": [
+        "cloud",
+        "sre",
+        "security"
+      ]
+    },
+    {
+      "slug": "sre",
+      "title": "Site reliability engineering",
+      "family": "Infrastructure and operations",
+      "summary": "Turn user-facing reliability goals into instrumentation, operational limits, incident response, and tested recovery.",
+      "prerequisites": [
+        "Experience running a service and reading logs.",
+        "Basic metrics, HTTP behavior, and the difference between a symptom and a cause."
+      ],
+      "learn": [
+        "Define user-centered service-level indicators and objectives with explicit measurement windows.",
+        "Collect metrics, logs, and traces, then create dashboards that answer concrete operational questions.",
+        "Use error budgets, actionable alerts, runbooks, and incident roles to guide response and change.",
+        "Run failure exercises and blameless reviews, then remove recurring manual work with tested automation."
+      ],
+      "resources": [
+        {
+          "name": "The SRE Workbook",
+          "url": "https://sre.google/workbook/table-of-contents/",
+          "type": "Book",
+          "why": "Study practical reliability exercises, SLOs, alerting, and operational processes."
+        },
+        {
+          "name": "Prometheus overview",
+          "url": "https://prometheus.io/docs/introduction/overview/",
+          "type": "Documentation",
+          "why": "Learn a metrics collection and query model before designing alerts."
+        },
+        {
+          "name": "Prometheus source",
+          "url": "https://github.com/prometheus/prometheus",
+          "type": "Repository",
+          "why": "Explore metrics, scraping, rule evaluation, and operational implementation."
+        },
+        {
+          "name": "OpenTelemetry Collector",
+          "url": "https://github.com/open-telemetry/opentelemetry-collector",
+          "type": "Repository",
+          "why": "Study configurable telemetry collection and processing across signals."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Useful service dashboard",
+          "deliverable": "Instrument one user journey with request rate, errors, and duration. Include a dashboard explanation and a sample failure."
+        },
+        {
+          "level": "Intermediate",
+          "name": "SLO and alerting lab",
+          "deliverable": "Define an SLO, generate normal and failing traffic, and create an alert tied to user impact with a runnable response guide."
+        },
+        {
+          "level": "Advanced",
+          "name": "Incident and recovery exercise",
+          "deliverable": "Inject a controlled dependency failure, capture a timeline, recover the service, and publish a review with tested follow-up improvements."
+        }
+      ],
+      "readiness": [
+        "Distinguish an SLI, SLO, error budget, and contractual SLA.",
+        "Explain why each alert requires action and who can take it.",
+        "Recover from a rehearsed failure and verify the user journey afterward."
+      ],
+      "next": [
+        "distributed-systems",
+        "devops",
+        "technical-writing"
+      ]
+    },
+    {
+      "slug": "networking",
+      "title": "Networking and internet protocols",
+      "family": "Infrastructure and operations",
+      "summary": "Trace how applications communicate through DNS, IP, transport protocols, TLS, HTTP, proxies, and firewalls.",
+      "prerequisites": [
+        "Basic command-line use and understanding of processes.",
+        "A local development environment where you can run a client and server."
+      ],
+      "learn": [
+        "Learn addressing, routing, ports, DNS resolution, and the distinction between a host and a service.",
+        "Trace TCP and UDP behavior, then study TLS and HTTP at the application boundary.",
+        "Inspect a request with client diagnostics and packet captures in a controlled local lab.",
+        "Introduce latency, connection failures, DNS mistakes, and proxy rules; explain symptoms using evidence from each layer."
+      ],
+      "resources": [
+        {
+          "name": "MDN HTTP overview",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview",
+          "type": "Documentation",
+          "why": "Understand HTTP messages, intermediaries, caching, and the request-response model."
+        },
+        {
+          "name": "Wireshark documentation",
+          "url": "https://www.wireshark.org/docs/",
+          "type": "Documentation",
+          "why": "Learn packet inspection and protocol analysis using project-maintained guides."
+        },
+        {
+          "name": "Wireshark source",
+          "url": "https://github.com/wireshark/wireshark",
+          "type": "Repository",
+          "why": "Explore protocol dissectors and the structure of a network analysis tool."
+        },
+        {
+          "name": "curl source",
+          "url": "https://github.com/curl/curl",
+          "type": "Repository",
+          "why": "Study a widely used transfer client and its protocol and TLS integration."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Request tracing notebook",
+          "deliverable": "Resolve a hostname, call a local HTTP server, and explain the DNS, connection, TLS, and HTTP stages visible in your tools."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Reverse proxy lab",
+          "deliverable": "Place a local service behind a proxy with TLS in a development setup. Test headers, timeouts, routing, and upstream failures."
+        },
+        {
+          "level": "Advanced",
+          "name": "Failure diagnosis playground",
+          "deliverable": "Create reproducible latency, DNS, and connection-failure scenarios in an isolated lab. Write a diagnosis guide supported by captures and logs."
+        }
+      ],
+      "readiness": [
+        "Explain the difference between name resolution, routing, connection establishment, and application errors.",
+        "Capture only traffic you are authorized to inspect and protect captured credentials.",
+        "Diagnose a failing request layer by layer rather than changing random timeouts."
+      ],
+      "next": [
+        "linux-systems",
+        "security",
+        "distributed-systems"
+      ]
+    },
+    {
+      "slug": "linux-systems",
+      "title": "Linux and systems fundamentals",
+      "family": "Infrastructure and operations",
+      "summary": "Understand processes, filesystems, permissions, memory, services, and the tools used to inspect a running system.",
+      "prerequisites": [
+        "Basic shell navigation and a disposable Linux environment or virtual machine.",
+        "Familiarity with a text editor and a small program you can run."
+      ],
+      "learn": [
+        "Learn filesystem layout, users, groups, permissions, pipes, redirection, and shell quoting.",
+        "Inspect processes, signals, environment variables, open files, and resource consumption.",
+        "Run a service with explicit users, configuration, logging, and restart behavior.",
+        "Diagnose storage, memory, CPU, and network problems in a disposable environment and record the evidence."
+      ],
+      "resources": [
+        {
+          "name": "GNU Bash manual",
+          "url": "https://www.gnu.org/software/bash/manual/",
+          "type": "Documentation",
+          "why": "Learn shell expansion, quoting, pipelines, scripting, and execution semantics."
+        },
+        {
+          "name": "Linux kernel documentation",
+          "url": "https://www.kernel.org/doc/html/latest/",
+          "type": "Documentation",
+          "why": "Consult system interfaces and kernel behavior after learning user-space basics."
+        },
+        {
+          "name": "Linux source",
+          "url": "https://github.com/torvalds/linux",
+          "type": "Repository",
+          "why": "Explore operating-system implementation and the scale of subsystem organization."
+        },
+        {
+          "name": "systemd source",
+          "url": "https://github.com/systemd/systemd",
+          "type": "Repository",
+          "why": "Study a service-management stack used by many, but not all, Linux distributions."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "System inspection report",
+          "deliverable": "Write a script that reports processes, memory, disks, and service state without modifying the system. Handle missing tools and permission errors."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Supervised local service",
+          "deliverable": "Run a small service under an unprivileged user with persistent logs and a documented restart policy. Test termination and startup failure."
+        },
+        {
+          "level": "Advanced",
+          "name": "Resource-pressure lab",
+          "deliverable": "In a disposable VM, reproduce a storage or memory constraint, diagnose it from evidence, and recover without deleting unrelated data."
+        }
+      ],
+      "readiness": [
+        "Use permissions and process ownership rather than running everything as an administrator.",
+        "Explain shell quoting, signals, file descriptors, and environment inheritance.",
+        "Choose a diagnostic tool based on a hypothesis and record what its output establishes."
+      ],
+      "next": [
+        "networking",
+        "devops",
+        "cli"
+      ]
+    },
+    {
+      "slug": "ai-machine-learning",
+      "title": "AI and machine learning",
+      "family": "Data and artificial intelligence",
+      "summary": "Build predictive systems with honest evaluation, reproducible data handling, and comparisons against simple baselines.",
+      "prerequisites": [
+        "Python, arrays, basic probability, and introductory linear algebra.",
+        "Comfort cleaning tabular data and separating features from targets."
+      ],
+      "learn": [
+        "Define a prediction task, its decision context, and a baseline before selecting a model.",
+        "Split data by the real deployment setting and fit preprocessing only on the permitted training data.",
+        "Train and compare a few appropriate models using meaningful metrics and error analysis.",
+        "Package inference with versioned artifacts, document limitations, and monitor for changes in data and performance."
+      ],
+      "resources": [
+        {
+          "name": "scikit-learn user guide",
+          "url": "https://scikit-learn.org/stable/user_guide.html",
+          "type": "Documentation",
+          "why": "Learn preprocessing, model selection, evaluation, and classical machine learning workflows."
+        },
+        {
+          "name": "PyTorch tutorials",
+          "url": "https://docs.pytorch.org/tutorials/",
+          "type": "Documentation",
+          "why": "Study tensor-based modeling, training loops, and deep learning examples."
+        },
+        {
+          "name": "scikit-learn source",
+          "url": "https://github.com/scikit-learn/scikit-learn",
+          "type": "Repository",
+          "why": "Inspect estimator interfaces, validation utilities, tests, and implementation details."
+        },
+        {
+          "name": "PyTorch examples",
+          "url": "https://github.com/pytorch/examples",
+          "type": "Repository",
+          "why": "Read runnable example models while checking their assumptions and required resources."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Baseline prediction study",
+          "deliverable": "Choose a licensed public dataset, define a split and metric, and compare a trivial baseline with one trained model. Record leakage checks."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Reproducible training pipeline",
+          "deliverable": "Version preprocessing, seeds, dependencies, and model artifacts. Compare models on the same held-out protocol and report error slices."
+        },
+        {
+          "level": "Advanced",
+          "name": "Monitored inference service",
+          "deliverable": "Serve a model with input validation and latency measurements. Add a data-quality check, rollback plan, and a model card describing intended use and limitations."
+        }
+      ],
+      "readiness": [
+        "Explain the split strategy, baseline, and metric in terms of the real task.",
+        "Identify plausible leakage paths and keep evaluation data out of model selection.",
+        "Report failure cases, resource requirements, and limitations alongside aggregate scores."
+      ],
+      "next": [
+        "data-science",
+        "llm-engineering",
+        "computer-vision"
+      ]
+    },
+    {
+      "slug": "llm-engineering",
+      "title": "LLM engineering",
+      "family": "Data and artificial intelligence",
+      "summary": "Build language-model applications with explicit evaluation, grounded retrieval, constrained tools, and visible operating costs.",
+      "prerequisites": [
+        "Python or JavaScript, HTTP APIs, and basic application testing.",
+        "Familiarity with language-model limitations and a dataset of representative user tasks."
+      ],
+      "learn": [
+        "Define a narrow task, failure cases, and an evaluation set before choosing a model or writing a complex prompt.",
+        "Build a simple baseline with structured input-output handling, timeouts, and observable token or inference usage.",
+        "Add retrieval or tool use only when evaluation shows a need; treat retrieved text and tool output as untrusted data.",
+        "Test prompt injection, unsupported answers, data leakage, and tool misuse, then document review boundaries and recovery behavior."
+      ],
+      "resources": [
+        {
+          "name": "Hugging Face LLM course",
+          "url": "https://huggingface.co/learn/llm-course/chapter1/1",
+          "type": "Course",
+          "why": "Learn tokenization, model use, datasets, and language-model workflows."
+        },
+        {
+          "name": "Transformers documentation",
+          "url": "https://huggingface.co/docs/transformers/index",
+          "type": "Documentation",
+          "why": "Inspect model loading, inference, configuration, and supported tasks."
+        },
+        {
+          "name": "Transformers source",
+          "url": "https://github.com/huggingface/transformers",
+          "type": "Repository",
+          "why": "Study implementations and examples rather than treating model interfaces as opaque."
+        },
+        {
+          "name": "llama.cpp source",
+          "url": "https://github.com/ggml-org/llama.cpp",
+          "type": "Repository",
+          "why": "Explore local inference, model formats, and hardware-dependent execution trade-offs."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Evaluated document assistant",
+          "deliverable": "Answer questions over a small public document set and cite retrieved passages. Include unsupported questions and report when the assistant should abstain."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Retrieval comparison lab",
+          "deliverable": "Compare a no-retrieval baseline with two retrieval strategies on the same fixed tasks. Report answer support, latency, and resource use."
+        },
+        {
+          "level": "Advanced",
+          "name": "Constrained tool-using assistant",
+          "deliverable": "Allow a small set of typed tools in a sandbox. Require explicit authorization for consequential actions and test malicious instructions in retrieved text."
+        }
+      ],
+      "readiness": [
+        "Evaluate representative successes and failures instead of selecting only impressive demos.",
+        "Keep secrets and private data out of unapproved model inputs and logs.",
+        "Separate untrusted model suggestions from authorized application actions and measure cost or resource use."
+      ],
+      "next": [
+        "natural-language-processing",
+        "security",
+        "api-design"
+      ]
+    },
+    {
+      "slug": "data-science",
+      "title": "Data science and experimentation",
+      "family": "Data and artificial intelligence",
+      "summary": "Turn a question into a reproducible analysis with defensible statistics, clear assumptions, and useful communication.",
+      "prerequisites": [
+        "Python or another analysis language and basic descriptive statistics.",
+        "Familiarity with tables, missing values, and reading CSV or similar data."
+      ],
+      "learn": [
+        "Write a concrete question, identify the unit of analysis, and document how the data was collected.",
+        "Clean and explore the data while preserving provenance and distinguishing missingness from valid zero values.",
+        "Choose statistical methods that match the study design and state uncertainty and confounding limitations.",
+        "Package the analysis as a reproducible workflow with figures, data documentation, and a conclusion tied to the original question."
+      ],
+      "resources": [
+        {
+          "name": "pandas getting started",
+          "url": "https://pandas.pydata.org/docs/getting_started/index.html",
+          "type": "Documentation",
+          "why": "Learn tabular data manipulation and the library's core data structures."
+        },
+        {
+          "name": "Scientific Python lectures",
+          "url": "https://lectures.scientific-python.org/",
+          "type": "Course",
+          "why": "Study numerical computing, visualization, and scientific Python workflows."
+        },
+        {
+          "name": "pandas source",
+          "url": "https://github.com/pandas-dev/pandas",
+          "type": "Repository",
+          "why": "Explore data-frame operations, test cases, and behavior around difficult data."
+        },
+        {
+          "name": "Jupyter Notebook source",
+          "url": "https://github.com/jupyter/notebook",
+          "type": "Repository",
+          "why": "Study an interactive analysis environment and its notebook-based workflow."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Reproducible exploration",
+          "deliverable": "Analyze a licensed public dataset with a data dictionary, missingness report, and three clearly labeled figures. Include a script that reruns the analysis."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Experiment analysis",
+          "deliverable": "Analyze a simulated or documented experiment with an explicit estimand, uncertainty intervals, and stated assumptions. Check how exclusions affect the result."
+        },
+        {
+          "level": "Advanced",
+          "name": "Decision-focused analysis package",
+          "deliverable": "Build a versioned analysis pipeline and a short decision memo. Separate measured associations from causal claims and include sensitivity checks."
+        }
+      ],
+      "readiness": [
+        "Explain the sampling process and which population your conclusion concerns.",
+        "Report uncertainty and distinguish exploratory findings from planned tests.",
+        "Recreate every figure and table from documented inputs."
+      ],
+      "next": [
+        "data-analytics",
+        "ai-machine-learning",
+        "technical-writing"
+      ]
+    },
+    {
+      "slug": "data-engineering",
+      "title": "Data engineering",
+      "family": "Data and artificial intelligence",
+      "summary": "Build trustworthy data pipelines with explicit schemas, incremental processing, lineage, and recovery behavior.",
+      "prerequisites": [
+        "SQL, Python or another data-processing language, and basic storage concepts.",
+        "Understanding of batch jobs, files, and network failures."
+      ],
+      "learn": [
+        "Model source data, destination schemas, ownership, and freshness requirements before selecting orchestration tools.",
+        "Build an idempotent batch pipeline with validation, partitioning, and visible input-output counts.",
+        "Add incremental processing, checkpoints, schema-evolution rules, and clear handling of late or duplicate records.",
+        "Test retries, backfills, dependency failures, and data-quality alerts using reproducible datasets."
+      ],
+      "resources": [
+        {
+          "name": "Apache Airflow documentation",
+          "url": "https://airflow.apache.org/docs/",
+          "type": "Documentation",
+          "why": "Learn orchestration concepts, scheduling, task dependencies, and deployment considerations."
+        },
+        {
+          "name": "Apache Spark documentation",
+          "url": "https://spark.apache.org/docs/latest/",
+          "type": "Documentation",
+          "why": "Study distributed data processing and execution behavior when a single machine is insufficient."
+        },
+        {
+          "name": "Apache Airflow source",
+          "url": "https://github.com/apache/airflow",
+          "type": "Repository",
+          "why": "Read workflow examples, operators, and scheduler-related implementation."
+        },
+        {
+          "name": "Apache Beam source",
+          "url": "https://github.com/apache/beam",
+          "type": "Repository",
+          "why": "Explore a unified programming model for batch and streaming pipelines."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Validated batch import",
+          "deliverable": "Load a public dataset into a database with schema checks, rejected-record reporting, and a rerun that does not duplicate rows."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Incremental warehouse pipeline",
+          "deliverable": "Build staging and modeled tables with checkpoints, data tests, and lineage notes. Demonstrate a safe backfill after a logic change."
+        },
+        {
+          "level": "Advanced",
+          "name": "Late-data processing lab",
+          "deliverable": "Process a stream or simulated event log with duplicate and late events. Define correctness, replay the source, and verify recovery after interruption."
+        }
+      ],
+      "readiness": [
+        "State freshness, completeness, schema, and ownership expectations for each dataset.",
+        "Rerun or backfill a pipeline without silently duplicating or losing data.",
+        "Explain how retries, late events, and schema changes affect downstream consumers."
+      ],
+      "next": [
+        "databases",
+        "distributed-systems",
+        "data-analytics"
+      ]
+    },
+    {
+      "slug": "data-analytics",
+      "title": "Data analytics and visualization",
+      "family": "Data and artificial intelligence",
+      "summary": "Answer business or product questions with documented metrics, reliable SQL, and charts that support a decision.",
+      "prerequisites": [
+        "Basic SQL and comfort with tables and simple descriptive statistics.",
+        "A concrete question and a dataset you are allowed to analyze."
+      ],
+      "learn": [
+        "Define each metric's numerator, denominator, time window, exclusions, and intended decision.",
+        "Join and aggregate data while checking grain, duplicates, missing records, and timezone boundaries.",
+        "Choose charts that match the comparison and disclose units, uncertainty, and filtering.",
+        "Deliver a dashboard or report with reconciliation checks, source definitions, and an explanation of what the data cannot establish."
+      ],
+      "resources": [
+        {
+          "name": "DuckDB documentation",
+          "url": "https://duckdb.org/docs/stable/",
+          "type": "Documentation",
+          "why": "Run analytical SQL over local files and learn query and storage behavior."
+        },
+        {
+          "name": "Observable Plot documentation",
+          "url": "https://observablehq.com/plot/",
+          "type": "Documentation",
+          "why": "Learn declarative charts with explicit scales, marks, and transformations."
+        },
+        {
+          "name": "DuckDB source",
+          "url": "https://github.com/duckdb/duckdb",
+          "type": "Repository",
+          "why": "Explore an analytical database and its examples and test approach."
+        },
+        {
+          "name": "Metabase source",
+          "url": "https://github.com/metabase/metabase",
+          "type": "Repository",
+          "why": "Study an open-source analytics application and its dashboard workflow."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Metric definition notebook",
+          "deliverable": "Calculate a few product metrics from sample events. Include SQL, a metric dictionary, and tests for duplicate and missing events."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Decision-oriented dashboard",
+          "deliverable": "Build a dashboard for one audience with a clear question, labeled units, filter behavior, and totals reconciled against raw queries."
+        },
+        {
+          "level": "Advanced",
+          "name": "Reproducible cohort analysis",
+          "deliverable": "Analyze retention or another cohort-based question with explicit eligibility and time windows. Show uncertainty and test alternate definitions."
+        }
+      ],
+      "readiness": [
+        "Explain the data grain and avoid accidental multiplication from joins.",
+        "Reconcile reported totals and make metric definitions visible.",
+        "Choose a chart that communicates the comparison without distorting scale or hiding missing data."
+      ],
+      "next": [
+        "data-science",
+        "data-engineering",
+        "technical-writing"
+      ]
+    },
+    {
+      "slug": "computer-vision",
+      "title": "Computer vision",
+      "family": "Data and artificial intelligence",
+      "summary": "Process and interpret images with reproducible evaluation, careful data splits, and realistic deployment constraints.",
+      "prerequisites": [
+        "Python, arrays, linear algebra basics, and introductory machine learning.",
+        "Image data with a documented license and permission to use it."
+      ],
+      "learn": [
+        "Learn image representation, color spaces, filtering, geometry, and how preprocessing changes the input.",
+        "Build a classical or pretrained baseline appropriate to classification, detection, segmentation, or matching.",
+        "Split data by subjects or acquisition context when needed and evaluate performance across relevant conditions.",
+        "Test robustness, inference latency, memory, privacy, and failure handling in the intended environment."
+      ],
+      "resources": [
+        {
+          "name": "OpenCV tutorials",
+          "url": "https://docs.opencv.org/4.x/d9/df8/tutorial_root.html",
+          "type": "Documentation",
+          "why": "Learn image processing, feature extraction, geometry, and computer vision APIs."
+        },
+        {
+          "name": "Torchvision documentation",
+          "url": "https://docs.pytorch.org/vision/stable/index.html",
+          "type": "Documentation",
+          "why": "Study image transforms, datasets, models, and vision-specific evaluation tools."
+        },
+        {
+          "name": "OpenCV source",
+          "url": "https://github.com/opencv/opencv",
+          "type": "Repository",
+          "why": "Inspect computer-vision algorithms and their tests and examples."
+        },
+        {
+          "name": "Torchvision source",
+          "url": "https://github.com/pytorch/vision",
+          "type": "Repository",
+          "why": "Read model and transform implementations and compare preprocessing assumptions."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Image processing explorer",
+          "deliverable": "Implement several documented filters or geometric operations on licensed sample images. Compare outputs and test channel and shape handling."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Evaluated image classifier",
+          "deliverable": "Train or adapt a model with a leakage-aware split. Report a confusion matrix and error examples across lighting or acquisition conditions."
+        },
+        {
+          "level": "Advanced",
+          "name": "Resource-constrained vision pipeline",
+          "deliverable": "Run a vision task on a target device or constrained runtime. Measure end-to-end latency, memory, and failure behavior on unfamiliar inputs."
+        }
+      ],
+      "readiness": [
+        "Explain the preprocessing expected by the model or algorithm.",
+        "Justify the data split and avoid near-duplicate images across evaluation boundaries.",
+        "Report condition-specific failures and protect identifiable or sensitive image data."
+      ],
+      "next": [
+        "ai-machine-learning",
+        "graphics-rendering",
+        "embedded-iot"
+      ]
+    },
+    {
+      "slug": "natural-language-processing",
+      "title": "Natural language processing",
+      "family": "Data and artificial intelligence",
+      "summary": "Represent, analyze, and evaluate language data while accounting for ambiguity, domain variation, and annotation limits.",
+      "prerequisites": [
+        "Python, text processing, and introductory statistics or machine learning.",
+        "A text dataset with clear usage rights and a defined target task."
+      ],
+      "learn": [
+        "Define the language, domain, labels, and annotation guidelines before collecting or transforming text.",
+        "Learn tokenization, normalization, lexical methods, and simple statistical baselines.",
+        "Compare linguistic pipelines or pretrained representations using a split that reflects the intended users and documents.",
+        "Analyze errors by language variety, document type, and label ambiguity, and document privacy and deployment constraints."
+      ],
+      "resources": [
+        {
+          "name": "Natural Language Processing with Python",
+          "url": "https://www.nltk.org/book/",
+          "type": "Book",
+          "why": "Study language-processing tasks and linguistic foundations through practical examples."
+        },
+        {
+          "name": "spaCy usage guides",
+          "url": "https://spacy.io/usage",
+          "type": "Documentation",
+          "why": "Learn tokenization, annotation pipelines, training, and production-oriented NLP workflows."
+        },
+        {
+          "name": "spaCy source",
+          "url": "https://github.com/explosion/spaCy",
+          "type": "Repository",
+          "why": "Inspect language pipelines, examples, and model integration."
+        },
+        {
+          "name": "Tokenizers source",
+          "url": "https://github.com/huggingface/tokenizers",
+          "type": "Repository",
+          "why": "Explore how tokenization is implemented and why tokenizer choices affect downstream models."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Text exploration toolkit",
+          "deliverable": "Analyze a public text collection with documented tokenization, word statistics, and representative examples. Explain what normalization removes."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Labeled text classifier",
+          "deliverable": "Create or use a documented label set and compare a simple baseline with one stronger model. Report class-specific errors and ambiguous examples."
+        },
+        {
+          "level": "Advanced",
+          "name": "Domain adaptation study",
+          "deliverable": "Evaluate an NLP pipeline on a new domain or language variety. Document annotation agreement, distribution differences, and which improvements generalize."
+        }
+      ],
+      "readiness": [
+        "Explain how tokenization and normalization affect your task.",
+        "Distinguish annotation uncertainty from model error and inspect representative failures.",
+        "Protect personal text data and report where the evaluation may not transfer."
+      ],
+      "next": [
+        "llm-engineering",
+        "ai-machine-learning",
+        "data-science"
+      ]
+    },
+    {
+      "slug": "security",
+      "title": "Cybersecurity and application security",
+      "family": "Specialist engineering",
+      "summary": "Identify trust boundaries, prevent common application flaws, and verify defenses in environments you are authorized to test.",
+      "prerequisites": [
+        "Basic HTTP, programming, operating-system concepts, and networking.",
+        "An isolated local lab or explicit written authorization for every system you test."
+      ],
+      "learn": [
+        "Model assets, actors, entry points, and trust boundaries before selecting security tools.",
+        "Learn secure input handling, authentication, authorization, session management, and secret storage.",
+        "Practice finding and fixing vulnerabilities in intentionally vulnerable local applications, preserving a reproducible test case.",
+        "Integrate dependency review, security tests, logging, and a responsible reporting process into normal development."
+      ],
+      "resources": [
+        {
+          "name": "OWASP Web Security Testing Guide",
+          "url": "https://owasp.org/www-project-web-security-testing-guide/",
+          "type": "Reference",
+          "why": "Study a structured approach to authorized web application security testing."
+        },
+        {
+          "name": "OWASP Cheat Sheet Series",
+          "url": "https://cheatsheetseries.owasp.org/",
+          "type": "Reference",
+          "why": "Find focused defensive guidance for specific application-security problems."
+        },
+        {
+          "name": "OWASP Juice Shop",
+          "url": "https://github.com/juice-shop/juice-shop",
+          "type": "Repository",
+          "why": "Run an intentionally vulnerable application in an isolated practice environment."
+        },
+        {
+          "name": "OWASP WSTG source",
+          "url": "https://github.com/OWASP/wstg",
+          "type": "Repository",
+          "why": "Read and contribute to testing guidance and its supporting material."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Threat model and defensive review",
+          "deliverable": "Map a small application's assets and trust boundaries, identify plausible failures, and implement one defense with a regression test."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Authorized local security lab",
+          "deliverable": "Run an intentionally vulnerable app locally, document a finding without exposing a public target, and demonstrate the corresponding fix or mitigation."
+        },
+        {
+          "level": "Advanced",
+          "name": "Security regression pipeline",
+          "deliverable": "Add dependency checks, authorization tests, secret-handling checks, and a triage process. Explain what the automation cannot detect."
+        }
+      ],
+      "readiness": [
+        "Explain authorization at each resource boundary and test denied access.",
+        "Keep practice targets isolated and document authorization and scope.",
+        "Report reproducible findings with impact, evidence, and a defensive remediation path."
+      ],
+      "next": [
+        "cryptography",
+        "networking",
+        "backend"
+      ]
+    },
+    {
+      "slug": "cryptography",
+      "title": "Applied cryptography",
+      "family": "Specialist engineering",
+      "summary": "Use reviewed cryptographic libraries and established protocols while understanding keys, nonces, authenticity, and lifecycle risks.",
+      "prerequisites": [
+        "Programming, binary data, and basic probability or discrete mathematics.",
+        "A clear application threat model and willingness to avoid custom production cryptography."
+      ],
+      "learn": [
+        "Distinguish hashing, password hashing, message authentication, encryption, and digital signatures.",
+        "Use high-level authenticated-encryption and password-hashing interfaces with library-managed safe defaults where available.",
+        "Design key generation, storage, rotation, identity binding, and failure handling as part of the application.",
+        "Test tampering and malformed inputs, review protocol assumptions, and clearly label any handwritten primitive as educational only."
+      ],
+      "resources": [
+        {
+          "name": "Python cryptography documentation",
+          "url": "https://cryptography.io/en/latest/",
+          "type": "Documentation",
+          "why": "Use high-level recipes and understand the boundary between supported interfaces and low-level primitives."
+        },
+        {
+          "name": "Libsodium documentation",
+          "url": "https://libsodium.gitbook.io/doc",
+          "type": "Documentation",
+          "why": "Study a library's authenticated encryption, hashing, and key-handling interfaces."
+        },
+        {
+          "name": "cryptography source",
+          "url": "https://github.com/pyca/cryptography",
+          "type": "Repository",
+          "why": "Read a maintained Python cryptography library's interfaces and tests."
+        },
+        {
+          "name": "Libsodium source",
+          "url": "https://github.com/jedisct1/libsodium",
+          "type": "Repository",
+          "why": "Explore implementation and test organization in a cryptographic library."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Tamper-evident message example",
+          "deliverable": "Use a maintained library to authenticate messages and reject altered input. Document key handling and what authentication does not protect."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Encrypted local archive prototype",
+          "deliverable": "Use authenticated encryption with a versioned file format and established key-derivation interface. Test corrupted files and wrong-key behavior."
+        },
+        {
+          "level": "Advanced",
+          "name": "Key rotation design exercise",
+          "deliverable": "Build a small signing or encryption service with key identifiers and a rotation simulation. Document compromise recovery and obtain expert review before any production use."
+        }
+      ],
+      "readiness": [
+        "Explain the security goal of each primitive and avoid treating hashing as encryption.",
+        "Follow the chosen library's nonce, randomness, key, and error-handling requirements.",
+        "Describe key compromise and recovery rather than focusing only on the encryption call."
+      ],
+      "next": [
+        "security",
+        "networking",
+        "blockchain-web3"
+      ]
+    },
+    {
+      "slug": "game-development",
+      "title": "Game development",
+      "family": "Specialist engineering",
+      "summary": "Build playable systems through input, simulation, feedback, level design, asset workflows, and iterative playtesting.",
+      "prerequisites": [
+        "Basic programming, vectors, and comfort with an editor.",
+        "A small game idea and assets you created or are licensed to use."
+      ],
+      "learn": [
+        "Choose one engine and build a playable loop using scenes, input, movement, and collision.",
+        "Understand frame updates, physics timing, state transitions, resources, and save data.",
+        "Add feedback, menus, audio, accessibility options, and a small content pipeline.",
+        "Playtest early, profile a real bottleneck, and package a build with clear controls and asset attribution."
+      ],
+      "resources": [
+        {
+          "name": "Godot getting started",
+          "url": "https://docs.godotengine.org/en/stable/getting_started/introduction/index.html",
+          "type": "Documentation",
+          "why": "Learn an engine's scene model and build a small game from official guidance."
+        },
+        {
+          "name": "Game Programming Patterns",
+          "url": "https://gameprogrammingpatterns.com/",
+          "type": "Book",
+          "why": "Study architectural patterns grounded in game-programming problems."
+        },
+        {
+          "name": "Godot engine",
+          "url": "https://github.com/godotengine/godot",
+          "type": "Repository",
+          "why": "Explore engine implementation, issue reports, and contribution practices."
+        },
+        {
+          "name": "Godot demo projects",
+          "url": "https://github.com/godotengine/godot-demo-projects",
+          "type": "Repository",
+          "why": "Inspect focused examples and check their engine-version requirements."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "One-screen arcade game",
+          "deliverable": "Build a complete loop with restart, score, pause, and clear controls. Include a playable export and an asset-license list."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Small level-based game",
+          "deliverable": "Add persistence, audio settings, remappable controls where practical, and several tested levels. Record feedback from people unfamiliar with the game."
+        },
+        {
+          "level": "Advanced",
+          "name": "Performance-tested vertical slice",
+          "deliverable": "Build a short polished slice with a performance target and representative content. Profile and fix one bottleneck, then document platform and production limits."
+        }
+      ],
+      "readiness": [
+        "Explain the update loop, simulation timing, and ownership of game state.",
+        "Ship a playable build that someone else can start without your editor.",
+        "Use playtest evidence and profiling rather than adding features to avoid fixing the core loop."
+      ],
+      "next": [
+        "graphics-rendering",
+        "accessibility",
+        "testing-quality"
+      ]
+    },
+    {
+      "slug": "graphics-rendering",
+      "title": "Computer graphics and rendering",
+      "family": "Specialist engineering",
+      "summary": "Turn geometry, materials, light, and cameras into images while understanding the rendering pipeline and its costs.",
+      "prerequisites": [
+        "Vectors, matrices, trigonometry, and basic programming.",
+        "Access to a graphics-capable environment; begin with small scenes."
+      ],
+      "learn": [
+        "Learn coordinates, transforms, cameras, rasterization, and the distinction between geometry and appearance.",
+        "Implement shading, textures, depth, and lighting in a small renderer or graphics API.",
+        "Study sampling, color management, physically motivated materials, and basic ray tracing.",
+        "Profile frame time, bandwidth, draw calls, or sample cost and compare optimizations with image-quality evidence."
+      ],
+      "resources": [
+        {
+          "name": "LearnOpenGL",
+          "url": "https://learnopengl.com/",
+          "type": "Course",
+          "why": "Follow practical explanations of a rasterization pipeline and graphics programming."
+        },
+        {
+          "name": "Ray Tracing in One Weekend",
+          "url": "https://raytracing.github.io/",
+          "type": "Book",
+          "why": "Build a small ray tracer and learn sampling, materials, and image formation."
+        },
+        {
+          "name": "LearnOpenGL source",
+          "url": "https://github.com/JoeyDeVries/LearnOpenGL",
+          "type": "Repository",
+          "why": "Compare implementation examples with the associated explanations."
+        },
+        {
+          "name": "Three.js source",
+          "url": "https://github.com/mrdoob/three.js",
+          "type": "Repository",
+          "why": "Explore a browser-based rendering library and a broad set of focused examples."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Transform and lighting scene",
+          "deliverable": "Render a few objects with a movable camera and a documented coordinate system. Show correct normals and depth handling."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Small ray tracer",
+          "deliverable": "Implement spheres, diffuse and reflective materials, and antialiasing. Include deterministic test scenes and compare image outputs."
+        },
+        {
+          "level": "Advanced",
+          "name": "Measured rendering feature",
+          "deliverable": "Add a rendering feature such as instancing or a material model. Measure frame cost or convergence and explain visual and numerical trade-offs."
+        }
+      ],
+      "readiness": [
+        "Explain coordinate transforms and the role of normals and color spaces.",
+        "Distinguish numerical artifacts, sampling noise, and incorrect scene data.",
+        "Profile a representative scene and compare image quality before and after optimization."
+      ],
+      "next": [
+        "game-development",
+        "computer-vision",
+        "webassembly"
+      ]
+    },
+    {
+      "slug": "embedded-iot",
+      "title": "Embedded systems and IoT",
+      "family": "Specialist engineering",
+      "summary": "Write software that interacts with hardware under constraints in timing, memory, power, connectivity, and update safety.",
+      "prerequisites": [
+        "Basic programming and introductory digital electronics.",
+        "A simulator or supported board; check voltage, wiring, and equipment requirements before connecting hardware."
+      ],
+      "learn": [
+        "Learn the board's execution model, GPIO, timers, serial communication, and memory limits in a simulator or simple setup.",
+        "Read sensor or peripheral documentation and implement explicit timeouts and error handling.",
+        "Add concurrency or an RTOS only when needed, then reason about interrupt behavior, shared state, and timing.",
+        "Design device identity, secure updates, telemetry, and recovery from power loss or network failure."
+      ],
+      "resources": [
+        {
+          "name": "Arduino documentation",
+          "url": "https://docs.arduino.cc/",
+          "type": "Documentation",
+          "why": "Begin with board setup, language references, and approachable hardware examples."
+        },
+        {
+          "name": "Zephyr documentation",
+          "url": "https://docs.zephyrproject.org/latest/",
+          "type": "Documentation",
+          "why": "Study an RTOS, supported boards, drivers, and embedded application concepts."
+        },
+        {
+          "name": "ESP-IDF source",
+          "url": "https://github.com/espressif/esp-idf",
+          "type": "Repository",
+          "why": "Explore a vendor-supported development framework and device examples."
+        },
+        {
+          "name": "Zephyr source",
+          "url": "https://github.com/zephyrproject-rtos/zephyr",
+          "type": "Repository",
+          "why": "Read embedded kernel, driver, and board-support implementations."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Sensor logger or simulator",
+          "deliverable": "Read a sensor or simulated peripheral and log timestamped measurements. Handle invalid readings and document wiring or simulation setup."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Offline-capable device",
+          "deliverable": "Buffer measurements while disconnected, then transmit them without silent loss or duplication. Measure memory use and test reconnect behavior."
+        },
+        {
+          "level": "Advanced",
+          "name": "Recoverable device firmware",
+          "deliverable": "Implement a staged update or simulated update flow with version checks and recovery after interrupted power. Document device identity and secret provisioning."
+        }
+      ],
+      "readiness": [
+        "Read a component's electrical and protocol limits before connecting it.",
+        "Explain timing, memory, and interrupt constraints in your design.",
+        "Demonstrate predictable recovery from disconnects, restarts, and interrupted writes."
+      ],
+      "next": [
+        "robotics",
+        "security",
+        "networking"
+      ]
+    },
+    {
+      "slug": "robotics",
+      "title": "Robotics and autonomous systems",
+      "family": "Specialist engineering",
+      "summary": "Combine sensing, state estimation, planning, and control in simulation before moving to carefully bounded physical behavior.",
+      "prerequisites": [
+        "Programming, vectors, coordinate transforms, and introductory control concepts.",
+        "A simulator first; physical robots require appropriate supervision and operating boundaries."
+      ],
+      "learn": [
+        "Learn robot coordinate frames, kinematics, sensor messages, and the distinction between commanded and observed motion.",
+        "Build a simulated robot with sensor inputs, transformations, and a simple closed-loop controller.",
+        "Add mapping, localization, or path planning with recorded datasets and measurable success criteria.",
+        "Test sensor loss, stale messages, collisions, and stop behavior in simulation before any controlled hardware trial."
+      ],
+      "resources": [
+        {
+          "name": "ROS 2 Jazzy documentation",
+          "url": "https://docs.ros.org/en/jazzy/",
+          "type": "Documentation",
+          "why": "Learn a specific ROS 2 distribution's concepts, tutorials, and communication tools."
+        },
+        {
+          "name": "Gazebo documentation",
+          "url": "https://gazebosim.org/docs/",
+          "type": "Documentation",
+          "why": "Set up simulation and inspect physics, sensors, and integration guides."
+        },
+        {
+          "name": "ROS 2 source workspace",
+          "url": "https://github.com/ros2/ros2",
+          "type": "Repository",
+          "why": "Explore the ROS 2 project's organization and source-development guidance."
+        },
+        {
+          "name": "TurtleBot3 source",
+          "url": "https://github.com/ROBOTIS-GIT/turtlebot3",
+          "type": "Repository",
+          "why": "Read an educational robot platform's packages and supported workflows."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Simulated sensor dashboard",
+          "deliverable": "Display a robot's pose and sensor data with explicit coordinate frames and timestamps. Include a recorded scenario and setup instructions."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Closed-loop navigation task",
+          "deliverable": "Navigate a simulated robot to targets while avoiding obstacles. Compare completion rate and control error across repeatable scenarios."
+        },
+        {
+          "level": "Advanced",
+          "name": "Failure-aware robot behavior",
+          "deliverable": "Add stop behavior for stale commands, sensor loss, or blocked paths. Validate bounded behavior in simulation and document hardware-trial requirements separately."
+        }
+      ],
+      "readiness": [
+        "Explain every coordinate frame and time assumption used by the system.",
+        "Separate perception uncertainty, planning decisions, and actuator commands.",
+        "Demonstrate stop and recovery behavior under simulated sensor or communication failures."
+      ],
+      "next": [
+        "embedded-iot",
+        "computer-vision",
+        "algorithms-data-structures"
+      ]
+    },
+    {
+      "slug": "blockchain-web3",
+      "title": "Blockchain and smart contracts",
+      "family": "Specialist engineering",
+      "summary": "Study distributed ledgers, transactions, contract execution, and adversarial interfaces using local chains or test networks.",
+      "prerequisites": [
+        "Basic programming, cryptographic concepts, and distributed-system fundamentals.",
+        "A local development chain; never use real funds or production keys for learning exercises."
+      ],
+      "learn": [
+        "Understand accounts, signatures, transactions, execution fees, consensus assumptions, and finality in the chosen system.",
+        "Write a minimal contract and test access control, state transitions, events, and invalid calls locally.",
+        "Study common contract failure patterns and use reviewed libraries with explicit upgrade and ownership assumptions.",
+        "Test application integration, indexing, key separation, and incident limits; obtain specialist review before production use."
+      ],
+      "resources": [
+        {
+          "name": "Ethereum developer documentation",
+          "url": "https://ethereum.org/en/developers/docs/",
+          "type": "Documentation",
+          "why": "Learn one ecosystem's accounts, transactions, contracts, and execution model."
+        },
+        {
+          "name": "Solidity documentation",
+          "url": "https://docs.soliditylang.org/en/latest/",
+          "type": "Documentation",
+          "why": "Study language semantics and security considerations for smart contracts."
+        },
+        {
+          "name": "Go Ethereum source",
+          "url": "https://github.com/ethereum/go-ethereum",
+          "type": "Repository",
+          "why": "Inspect a client implementation and local development tooling."
+        },
+        {
+          "name": "OpenZeppelin Contracts",
+          "url": "https://github.com/OpenZeppelin/openzeppelin-contracts",
+          "type": "Repository",
+          "why": "Read reusable contract modules and tests while checking version-specific assumptions."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Local contract state machine",
+          "deliverable": "Implement a small contract on a local chain with explicit permissions and events. Test every state transition and rejected call."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Test-network application",
+          "deliverable": "Build an interface for a test-only contract, expose transaction state clearly, and handle rejected signatures, reorganizations, and failed execution."
+        },
+        {
+          "level": "Advanced",
+          "name": "Contract invariant lab",
+          "deliverable": "Define and fuzz contract invariants, review privileged operations, and simulate an upgrade or pause design. Publish limitations without claiming an audit."
+        }
+      ],
+      "readiness": [
+        "Separate learning accounts and keys from any account holding real assets.",
+        "Explain authorization, finality assumptions, and irreversible effects.",
+        "Test invalid and adversarial call sequences and seek review before production deployment."
+      ],
+      "next": [
+        "cryptography",
+        "distributed-systems",
+        "security"
+      ]
+    },
+    {
+      "slug": "testing-quality",
+      "title": "Testing and software quality",
+      "family": "Quality and developer growth",
+      "summary": "Build confidence through risk-based tests, reproducible failures, useful feedback, and maintainable automation.",
+      "prerequisites": [
+        "Ability to read and change a small codebase.",
+        "A testable feature with explicit expected behavior."
+      ],
+      "learn": [
+        "Identify business risks and write observable acceptance criteria before choosing a test framework.",
+        "Test small units and boundaries with controlled inputs, clear assertions, and minimal mocking.",
+        "Add integration and end-to-end tests for important workflows, keeping fixtures isolated and failures diagnosable.",
+        "Improve the suite with reproducibility, flake investigation, coverage interpretation, and targeted performance or property checks."
+      ],
+      "resources": [
+        {
+          "name": "pytest documentation",
+          "url": "https://docs.pytest.org/en/stable/",
+          "type": "Documentation",
+          "why": "Learn test discovery, fixtures, parameterization, and useful failure reporting."
+        },
+        {
+          "name": "Playwright introduction",
+          "url": "https://playwright.dev/docs/intro",
+          "type": "Documentation",
+          "why": "Build browser-based checks around user-visible behavior."
+        },
+        {
+          "name": "pytest source",
+          "url": "https://github.com/pytest-dev/pytest",
+          "type": "Repository",
+          "why": "Study a test framework's own test suite, plugins, and fixture design."
+        },
+        {
+          "name": "Playwright source",
+          "url": "https://github.com/microsoft/playwright",
+          "type": "Repository",
+          "why": "Explore browser automation implementation and example testing patterns."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Regression test collection",
+          "deliverable": "Choose a small application, reproduce three meaningful bugs, and add tests that fail before each fix and pass afterward."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Critical-path integration suite",
+          "deliverable": "Test a user journey across service and database boundaries with isolated fixtures. Cover failures and unauthorized actions, not only success."
+        },
+        {
+          "level": "Advanced",
+          "name": "Reliable quality pipeline",
+          "deliverable": "Add a small set of end-to-end checks, analyze a flaky test, and introduce one property or performance check justified by product risk."
+        }
+      ],
+      "readiness": [
+        "Explain which failure each test is intended to catch.",
+        "Make tests independent, repeatable, and understandable when they fail.",
+        "Use coverage as evidence of execution, not proof that the system is correct."
+      ],
+      "next": [
+        "developer-tools",
+        "devops",
+        "accessibility"
+      ]
+    },
+    {
+      "slug": "accessibility",
+      "title": "Accessibility and inclusive interfaces",
+      "family": "Quality and developer growth",
+      "summary": "Build interfaces people can perceive, operate, understand, and use with different devices and assistive technologies.",
+      "prerequisites": [
+        "Basic HTML and UI development for web work, or equivalent native UI concepts.",
+        "Willingness to test with a keyboard and available assistive tools."
+      ],
+      "learn": [
+        "Learn semantic structure, accessible names, focus behavior, labels, and how assistive technologies expose an interface.",
+        "Build forms, navigation, and interactive controls using native elements before inventing custom widgets.",
+        "Test keyboard use, zoom, contrast, motion preferences, errors, and screen-reader behavior on representative workflows.",
+        "Combine automated checks with manual testing and user feedback; document remaining barriers and prioritize their impact."
+      ],
+      "resources": [
+        {
+          "name": "WAI tutorials",
+          "url": "https://www.w3.org/WAI/tutorials/",
+          "type": "Documentation",
+          "why": "Learn accessible page structure, forms, images, tables, and common interaction patterns."
+        },
+        {
+          "name": "WCAG overview",
+          "url": "https://www.w3.org/WAI/standards-guidelines/wcag/",
+          "type": "Reference",
+          "why": "Understand the guidelines and their supporting explanatory material."
+        },
+        {
+          "name": "axe-core source",
+          "url": "https://github.com/dequelabs/axe-core",
+          "type": "Repository",
+          "why": "Study automated accessibility rules and their documented limitations."
+        },
+        {
+          "name": "Pa11y source",
+          "url": "https://github.com/pa11y/pa11y",
+          "type": "Repository",
+          "why": "Explore automated checks that can support, but not replace, manual evaluation."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Accessible form",
+          "deliverable": "Build a form with clear labels, instructions, validation, and error recovery. Verify keyboard order and screen-reader announcements."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Workflow accessibility review",
+          "deliverable": "Audit a complete user journey with automated and manual checks. Record barriers, reproduction steps, impact, and tested fixes."
+        },
+        {
+          "level": "Advanced",
+          "name": "Accessible component library slice",
+          "deliverable": "Build several reusable controls with documented semantics and focus behavior. Test across input methods and include known limitations."
+        }
+      ],
+      "readiness": [
+        "Complete the primary workflow using a keyboard and explain focus movement.",
+        "Provide meaningful names, instructions, errors, and non-color-only cues.",
+        "Combine automation with manual testing rather than treating a clean scan as complete verification."
+      ],
+      "next": [
+        "frontend",
+        "ui-ux-design",
+        "testing-quality"
+      ]
+    },
+    {
+      "slug": "ui-ux-design",
+      "title": "UI and UX design",
+      "family": "Quality and developer growth",
+      "summary": "Translate user needs into understandable flows, coherent interfaces, and designs validated by observed behavior.",
+      "prerequisites": [
+        "Interest in user problems and the ability to sketch a simple interface.",
+        "Access to a design tool or paper; polished visuals are not required to begin."
+      ],
+      "learn": [
+        "Define a target user, a concrete task, and constraints through research or clearly labeled assumptions.",
+        "Map the user flow and information hierarchy before selecting visual treatments.",
+        "Prototype a small set of screens with consistent spacing, typography, states, and accessible interactions.",
+        "Observe task-based usability sessions, separate findings from preferences, and revise the design with evidence."
+      ],
+      "resources": [
+        {
+          "name": "GOV.UK Design System",
+          "url": "https://design-system.service.gov.uk/",
+          "type": "Documentation",
+          "why": "Study documented components, patterns, and practical service-design guidance."
+        },
+        {
+          "name": "Material Design",
+          "url": "https://m3.material.io/",
+          "type": "Documentation",
+          "why": "Explore a design system's foundations, components, and interaction guidance."
+        },
+        {
+          "name": "Penpot source",
+          "url": "https://github.com/penpot/penpot",
+          "type": "Repository",
+          "why": "Explore an open-source design and prototyping tool."
+        },
+        {
+          "name": "Storybook source",
+          "url": "https://github.com/storybookjs/storybook",
+          "type": "Repository",
+          "why": "Study a tool for documenting and reviewing component states in code."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Single-task interface",
+          "deliverable": "Sketch and prototype one task with success, empty, loading, and error states. Explain hierarchy and interaction choices."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Usability-driven redesign",
+          "deliverable": "Observe several consenting participants attempting a task. Record concrete problems, revise the flow, and test the revision."
+        },
+        {
+          "level": "Advanced",
+          "name": "Small design system",
+          "deliverable": "Document reusable tokens, components, interaction states, and accessibility expectations. Implement one representative flow and compare it with the design."
+        }
+      ],
+      "readiness": [
+        "Explain who the interface serves and which task it improves.",
+        "Separate observed usability problems from personal style preferences.",
+        "Specify error, empty, loading, keyboard, and narrow-screen behavior."
+      ],
+      "next": [
+        "accessibility",
+        "frontend",
+        "technical-writing"
+      ]
+    },
+    {
+      "slug": "git-open-source",
+      "title": "Git and open-source collaboration",
+      "family": "Quality and developer growth",
+      "summary": "Use version control, review, issues, and clear communication to make changes other people can understand and maintain.",
+      "prerequisites": [
+        "Basic files, a terminal or Git client, and a small project.",
+        "Willingness to read a project's license, contribution guide, and existing discussion."
+      ],
+      "learn": [
+        "Learn working trees, staging, commits, branches, diffs, and the difference between local and remote history.",
+        "Practice small changes, useful commit messages, pull requests, reviews, and conflict resolution in a sandbox.",
+        "Read project conventions and reproduce an issue before proposing a focused patch with relevant tests.",
+        "Understand licenses, attribution, responsible reporting, and how to maintain a branch without rewriting shared history unexpectedly."
+      ],
+      "resources": [
+        {
+          "name": "Pro Git",
+          "url": "https://git-scm.com/book/en/v2",
+          "type": "Book",
+          "why": "Learn Git's model, everyday commands, collaboration, and recovery techniques."
+        },
+        {
+          "name": "GitHub contribution guide",
+          "url": "https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project",
+          "type": "Documentation",
+          "why": "Follow a platform's contribution workflow and project-discovery guidance."
+        },
+        {
+          "name": "First Contributions",
+          "url": "https://github.com/firstcontributions/first-contributions",
+          "type": "Repository",
+          "why": "Practice a small contribution workflow before tackling a larger codebase."
+        },
+        {
+          "name": "Git source",
+          "url": "https://github.com/git/git",
+          "type": "Repository",
+          "why": "Explore Git's own source and project-specific contribution conventions."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Sandbox collaboration",
+          "deliverable": "Create branches for two small changes, review their diffs, and resolve a deliberate conflict without losing either change."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Focused open-source contribution",
+          "deliverable": "Reproduce a real issue or documentation gap, discuss it if required, and submit a focused patch that follows the project's guidance."
+        },
+        {
+          "level": "Advanced",
+          "name": "Maintain a small project",
+          "deliverable": "Set up issue templates, contribution instructions, tests, and releases. Review an external patch and explain a compatibility decision."
+        }
+      ],
+      "readiness": [
+        "Explain what is staged, committed, and published before running a history-changing command.",
+        "Make a patch easy to review with a clear problem statement and relevant verification.",
+        "Respect project licenses, contribution rules, and maintainer time."
+      ],
+      "next": [
+        "developer-tools",
+        "technical-writing",
+        "career-interviews"
+      ]
+    },
+    {
+      "slug": "developer-tools",
+      "title": "Developer tools and workflow",
+      "family": "Quality and developer growth",
+      "summary": "Use editors, shells, search, debuggers, and automation to shorten the path from a question to reliable evidence.",
+      "prerequisites": [
+        "Basic programming and a small project you can inspect.",
+        "Access to a terminal and any editor; paid tools are not required."
+      ],
+      "learn": [
+        "Learn navigation, project search, version-control views, and language-aware editing in one editor.",
+        "Use shell pipelines, quoting, environment variables, and reproducible commands for routine work.",
+        "Debug with breakpoints, stack traces, logging, and profiling rather than repeatedly guessing at fixes.",
+        "Automate a repeated task with a documented script and keep configuration portable and free of secrets."
+      ],
+      "resources": [
+        {
+          "name": "The Missing Semester",
+          "url": "https://missing.csail.mit.edu/",
+          "type": "Course",
+          "why": "Learn shell tools, editors, version control, debugging, profiling, and practical workflows."
+        },
+        {
+          "name": "Visual Studio Code documentation",
+          "url": "https://code.visualstudio.com/docs",
+          "type": "Documentation",
+          "why": "Explore editor navigation, debugging, tasks, and project configuration."
+        },
+        {
+          "name": "Neovim source",
+          "url": "https://github.com/neovim/neovim",
+          "type": "Repository",
+          "why": "Study an extensible terminal-based editor and its documented configuration model."
+        },
+        {
+          "name": "ripgrep source",
+          "url": "https://github.com/BurntSushi/ripgrep",
+          "type": "Repository",
+          "why": "Learn a fast search tool and inspect its examples, flags, and implementation."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Personal workflow reference",
+          "deliverable": "Document the commands you actually use to search, run, debug, and test a project. Verify each one from a fresh terminal."
+        },
+        {
+          "level": "Intermediate",
+          "name": "One-command development task",
+          "deliverable": "Automate a recurring setup or verification task with explicit inputs, safe defaults, and useful errors. Test it on a clean checkout."
+        },
+        {
+          "level": "Advanced",
+          "name": "Measured debugging workflow",
+          "deliverable": "Investigate a real performance or correctness issue using a debugger or profiler. Preserve a reproducer and explain which evidence led to the fix."
+        }
+      ],
+      "readiness": [
+        "Find a definition, caller, failure, or relevant log without browsing files blindly.",
+        "Keep credentials and machine-specific paths out of shared configuration.",
+        "Choose automation because a task is repeated and understood, not because a tool is fashionable."
+      ],
+      "next": [
+        "cli",
+        "git-open-source",
+        "testing-quality"
+      ]
+    },
+    {
+      "slug": "technical-writing",
+      "title": "Technical writing and documentation",
+      "family": "Quality and developer growth",
+      "summary": "Explain software through accurate examples, clear information structure, and documentation tested against the product.",
+      "prerequisites": [
+        "A project or technical subject you understand well enough to verify.",
+        "Willingness to test every instruction from a reader's starting point."
+      ],
+      "learn": [
+        "Identify the audience and distinguish a tutorial, how-to guide, explanation, and reference.",
+        "Write a shortest successful path with prerequisites, exact commands, expected results, and recovery from common errors.",
+        "Document concepts, decisions, interfaces, and limitations in the format that best answers the reader's question.",
+        "Test examples, review links, gather reader feedback, and assign maintenance ownership alongside the code."
+      ],
+      "resources": [
+        {
+          "name": "Google Technical Writing",
+          "url": "https://developers.google.com/tech-writing",
+          "type": "Course",
+          "why": "Practice clear sentences, audience awareness, and document organization."
+        },
+        {
+          "name": "Diataxis",
+          "url": "https://diataxis.fr/",
+          "type": "Reference",
+          "why": "Separate tutorials, how-to guides, explanation, and reference by reader need."
+        },
+        {
+          "name": "Material for MkDocs",
+          "url": "https://github.com/squidfunk/mkdocs-material",
+          "type": "Repository",
+          "why": "Explore documentation-site tooling and study its own information structure."
+        },
+        {
+          "name": "Starlight source",
+          "url": "https://github.com/withastro/starlight",
+          "type": "Repository",
+          "why": "Read a documentation framework's examples, accessibility work, and site conventions."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Fresh-checkout README",
+          "deliverable": "Write setup and first-use instructions for a small project. Have another person or clean environment follow them and fix every missing step."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Task-based documentation set",
+          "deliverable": "Create a tutorial, a troubleshooting how-to, a conceptual explanation, and an API reference for one feature. Keep their purposes distinct."
+        },
+        {
+          "level": "Advanced",
+          "name": "Documentation verification pipeline",
+          "deliverable": "Validate local links and executable examples in CI. Document version policy, ownership, and a process for retiring outdated pages."
+        }
+      ],
+      "readiness": [
+        "State who a page is for and what the reader can do afterward.",
+        "Verify commands and examples against the documented version and starting state.",
+        "Explain limitations and errors in language that helps the reader take a next step."
+      ],
+      "next": [
+        "git-open-source",
+        "api-design",
+        "career-interviews"
+      ]
+    },
+    {
+      "slug": "career-interviews",
+      "title": "Career development and interviews",
+      "family": "Quality and developer growth",
+      "summary": "Build evidence of useful engineering work, practice explaining decisions, and prepare for role-specific interviews.",
+      "prerequisites": [
+        "Some programming experience and at least one project you can explain.",
+        "A target role or set of job descriptions to guide preparation."
+      ],
+      "learn": [
+        "Compare target roles with your demonstrated skills and choose a small number of concrete gaps to work on.",
+        "Turn projects into evidence with readable code, tests, deployment or demonstration, and honest descriptions of your contribution.",
+        "Practice coding, debugging, architecture, and behavioral discussion in the mix relevant to the role.",
+        "Use mock interviews and feedback to improve explanations, then maintain a sustainable application and follow-up process."
+      ],
+      "resources": [
+        {
+          "name": "Tech Interview Handbook",
+          "url": "https://www.techinterviewhandbook.org/",
+          "type": "Reference",
+          "why": "Use structured interview preparation while adapting it to the role and employer."
+        },
+        {
+          "name": "Government software developer role framework",
+          "url": "https://ddat-capability-framework.service.gov.uk/role/software-developer",
+          "type": "Reference",
+          "why": "Compare one published role framework with the skills requested by your target roles."
+        },
+        {
+          "name": "Tech Interview Handbook source",
+          "url": "https://github.com/yangshun/tech-interview-handbook",
+          "type": "Repository",
+          "why": "Explore preparation checklists and contribute corrections to the underlying material."
+        },
+        {
+          "name": "Coding Interview University",
+          "url": "https://github.com/jwasham/coding-interview-university",
+          "type": "Repository",
+          "why": "Use a broad study plan selectively rather than treating every topic as mandatory."
+        }
+      ],
+      "projects": [
+        {
+          "level": "Starter",
+          "name": "Evidence-based portfolio entry",
+          "deliverable": "Write up one completed project with the problem, your contribution, key trade-offs, verification, and a reproducible demo. Avoid unsupported impact claims."
+        },
+        {
+          "level": "Intermediate",
+          "name": "Role-specific practice loop",
+          "deliverable": "Create a preparation plan from real role requirements and run mock coding, debugging, or design sessions. Record specific feedback and repeat the weak areas."
+        },
+        {
+          "level": "Advanced",
+          "name": "Engineering case-study presentation",
+          "deliverable": "Present a project or incident with constraints, decisions, alternatives, and evidence. Invite questions and revise the explanation based on what listeners misunderstood."
+        }
+      ],
+      "readiness": [
+        "Explain your own contribution, a difficult trade-off, and how you verified the result.",
+        "Solve and communicate unfamiliar problems without pretending to know missing facts.",
+        "Tailor preparation to a role and use feedback rather than measuring progress only by completed question counts."
+      ],
+      "next": [
+        "algorithms-data-structures",
+        "system-design",
+        "technical-writing"
+      ]
+    },
+    {
+      "slug": "free-web-hosting",
+      "title": "Free PHP hosting (2026)",
+      "family": "Ship and operate",
+      "summary": "Compare the 10 free PHP/MySQL web hosts of 2026: storage, bandwidth, PHP and MySQL limits, SSL and signup requirements, with a pick-by-use-case guide.",
+      "prerequisites": [
+        "Basic PHP and FTP/file-manager familiarity.",
+        "A small project to deploy."
+      ],
+      "learn": [
+        "Compare providers on PHP version, MySQL limits and SSL before signing up.",
+        "Deploy a single index.php, verify PHP version, then remove phpinfo.",
+        "Connect MySQL with PDO prepared statements.",
+        "Back up the database regularly — free plans leave backups to you."
+      ],
+      "resources": [
+        "https://www.infinityfree.com/",
+        "https://byet.host/",
+        "https://aeonfree.com/",
+        "https://googiehost.com/",
+        "https://heliohost.org/"
+      ]
+    }
+  ]
+}
