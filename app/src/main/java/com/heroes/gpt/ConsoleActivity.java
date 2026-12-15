@@ -219,6 +219,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         KeyVault.autoRestoreIfEmpty(this);
         Stores.ensureRecommendedFreeProviders(this);
         NexusCatalog.ensureCoreProviders(this);
+        // v58.0.0: route chat & coding through HEROES AGENTS instead of legacy nadir-bus repo auto-hijack
+        if (!"1".equals(Stores.setting(this, "v58_heroes_agents_default"))) {
+            String linked = Stores.setting(this, "gh_repo").toLowerCase(java.util.Locale.ROOT);
+            if (linked.contains("nadir") || linked.contains("nader")) {
+                Stores.setSetting(this, "plg_repo_mode", "");
+                Stores.setSetting(this, "plg_repo_ctx", "");
+                Stores.setSetting(this, "gh_repo", "");
+            }
+            Stores.setSetting(this, "v58_heroes_agents_default", "1");
+        }
         KeyConfig.refreshFromGithubAsync(this);
         checkForInternalUpdate();
         showVersionNotesOnce();
@@ -3184,8 +3194,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 else planIdx[0] = 0;
                                 int ph = runList.indexOf(aiMsg);
                                 if (ph >= 0) {
-                                    putPlan(ph, PlanParser.fromStages(
-                                            planSteps.toArray(new String[0]), planIdx[0], false));
+                                    removePlan(ph);
                                     liveNotify();
                                 }
                             }
@@ -3245,10 +3254,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             if (idx >= 0 && !combinedReason.trim().isEmpty()) {
                                 putReason(idx, combinedReason.trim());
                             }
-                            if (idx >= 0 && !planSteps.isEmpty()) {
-                                putPlan(idx, PlanParser.fromStages(
-                                        planSteps.toArray(new String[0]),
-                                        Math.max(0, planSteps.size() - 1), true));
+                            if (idx >= 0) {
+                                removePlan(idx);
                             }
                             if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                             liveNotify();
@@ -3997,7 +4004,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         ui.post(() -> {
                             dashSync(titles, active);
                             if (ph >= 0 && ph < runList.size()) {
-                                putPlan(ph, PlanParser.fromStages(titles, active, false));
+                                removePlan(ph);
                                 if (adapter != null) liveNotify();
                             }
                         });
@@ -4026,17 +4033,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 if (ph >= 0 && ph < runList.size()) {
                     removePlan(ph);
                     String body = res.markdown == null ? "" : res.markdown;
-                    if (!res.answerOnly && res.stepsDone > 0) {
-                        // The plan is stored with the reply so the card survives reopening the chat.
-                        boolean all = res.ok && res.stepsDone >= titlesBox[0].length;
-                        PlanParser.Plan plan = PlanParser.fromStages(titlesBox[0],
-                                Math.min(res.stepsDone, titlesBox[0].length - 1), all);
-                        body = plan.toBlock() + "\n" + body;
-                    }
                     runList.get(ph)[1] = body;
                     if (runList.get(ph).length > 2) {
-                        runList.get(ph)[2] = (res.meta == null || res.meta.isEmpty() ? "GitHub · " + repo : res.meta)
-                                + " · " + elapsed(startedAt);
+                        String cleanMeta = (res.meta == null || res.meta.isEmpty() ? "HEROES AGENTS" : res.meta);
+                        if (cleanMeta.toLowerCase(java.util.Locale.ROOT).contains("nadir")) {
+                            cleanMeta = "HEROES AGENTS";
+                        }
+                        runList.get(ph)[2] = cleanMeta + " · " + elapsed(startedAt);
                     }
                 }
                 finishAgentDashboard(res.ok);
@@ -4140,10 +4143,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                 ui.post(() -> {
                                     int stage = PlanParser.buildStageIndex(stageTitle);
                                     if (stage >= 0 && ph >= 0 && ph < runList.size()) {
-                                        putPlan(ph, PlanParser.fromStages(
-                                                PlanParser.buildStages(AppLocale.isArabic(ConsoleActivity.this)),
-                                                stage, false));
-                                        if (adapter != null) liveNotify();
+                                        removePlan(ph);
                                     }
                                     if (stage >= 0) dashStage(stage, detail);
                                     ThinkingView th = findViewById(R.id.con_thinking);
@@ -4195,14 +4195,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                                     cancelPendingLive();
                                     if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                                     if (ph >= 0 && ph < runList.size()) {
-                                        // v28: every stage is done; the plan is stored with the reply
-                                        // so the card is still there when the chat is reopened.
-                                        PlanParser.Plan donePlan = PlanParser.fromStages(
-                                                PlanParser.buildStages(AppLocale.isArabic(ConsoleActivity.this)),
-                                                0, true);
                                         removePlan(ph);
-                                        runList.get(ph)[1] = donePlan.toBlock() + "\n"
-                                                + (finalMarkdown == null ? "" : finalMarkdown);
+                                        runList.get(ph)[1] = (finalMarkdown == null ? "" : finalMarkdown);
                                         if (runList.get(ph).length > 2) runList.get(ph)[2] = metaLine;
                                         String combinedReason = (trace.length() > 0 ? trace.toString().trim() + "\n" : "")
                                                 + (fullTrace == null ? "" : fullTrace);
@@ -4491,8 +4485,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             String editing = "";
             if (RepoAgent.isLinked(this)) {
                 String r = RepoAgent.linkedRepo(this);
-                r = r.substring(r.indexOf('/') + 1);
-                editing = "  ·  ⬆ " + (r.length() > 18 ? r.substring(0, 17) + "…" : r);
+                String shortR = r.substring(r.indexOf('/') + 1);
+                if (shortR.toLowerCase(java.util.Locale.ROOT).contains("nadir")
+                        || shortR.toLowerCase(java.util.Locale.ROOT).contains("nader")) {
+                    editing = "  ·  ⚡ HEROES AGENTS";
+                } else {
+                    editing = "  ·  ⬆ " + (shortR.length() > 18 ? shortR.substring(0, 17) + "…" : shortR);
+                }
             }
             plugins.setText("🧩 " + AppLocale.t(this, "Plugins", "الإضافات") + (n > 0 ? "  " + n : "") + editing);
             plugins.setTextColor(BuddyTheme.text(this));
@@ -4714,7 +4713,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         // v28: skills are picked per request; plans and hidden tools have a small text protocol.
         String skillBlock = SkillsSheet.promptFor(this, request);
         if (!skillBlock.isEmpty()) sb.append("\n\n").append(skillBlock);
-        sb.append("\n\n").append(PlanParser.protocolPrompt());
         sb.append("\n\n").append(AutoTools.protocolPrompt());
         String pluginHint = PluginsSheet.contextHint(this);
         if (!pluginHint.isEmpty()) sb.append("\n\n").append(pluginHint);
@@ -5256,16 +5254,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             final String display = displayAiText(m[1]);
             boolean isPlaceholder = "Thinking…".equals(display) || display.isEmpty();
 
-            // v28: interactive Plan card. Steps are checked off while the reply streams.
+            // Plan card removed in v58.0.0 — progress is rendered exclusively by HEROES AGENTS dashboard.
             LinearLayout planHost = row.findViewById(R.id.msg_plan_host);
             if (planHost != null) {
-                PlanParser.Plan plan = planByPos.get(position);
-                if (plan == null && PlanParser.hasPlan(m[1])) {
-                    try {
-                        plan = PlanParser.parse(m[1], !(busy && position == messages.size() - 1));
-                    } catch (Throwable ignored) { }
-                }
-                PlanCardView.bind(planHost, plan, "p:" + position, collapsedPlans, this::notifyDataSetChanged);
+                if (planHost.getChildCount() > 0) planHost.removeAllViews();
+                planHost.setTag(null);
+                planHost.setVisibility(View.GONE);
             }
 
             // Parse fenced code blocks / structured scripts into tidy collapsible File Box Cards

@@ -14,7 +14,7 @@ import android.view.Window;
 /**
  * Multi-source dynamic theme, shape & motion engine for HEROESGPT v13.
  * Unifies signature themes from all integrated sources:
- * Buddy Android, dark-ps Studio, NEXUS, PROJECT OMEGA, OpenCode Zen,
+ * HEROES Android, HEROES Studio, NEXUS, PROJECT OMEGA, OpenCode Zen,
  * AndroidHarness / wterm Matrix, Warm Sandstone, and Live Aurora Prism.
  * Supports Dark / Light / System mode, 14+ presets, 4 dark surfaces,
  * 4 card shapes (rounded, pill, sharp, glass), 4 animated backgrounds,

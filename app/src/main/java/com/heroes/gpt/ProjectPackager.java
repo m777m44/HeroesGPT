@@ -486,7 +486,7 @@ public final class ProjectPackager {
     }
 
     /**
-     * Fast No-Gradle APK bundle (from Gpt.Nader.heroes: aapt2 + javac + d8 + zipalign + apksigner).
+     * Fast No-Gradle APK bundle (HEROES AGENTS: aapt2 + javac + d8 + zipalign + apksigner).
      * Builds directly on GitHub Actions in ~35 seconds without Gradle daemon overhead!
      */
     public static List<Github.Entry> buildFastNoGradleBundle(Context ctx, String appName,

@@ -62,7 +62,7 @@ public final class ModelPickerSheet {
     private static final class Row {
         String providerId;                // "auto" (HEROES AGENTS) or saved Provider.id
         NexusModel nexusModel;            // NexusCatalog model
-        HeroesCloudBridge.AgentEngine cli; // Heroes / MH-Agent CLI agent
+        HeroesCloudBridge.AgentEngine cli; // HEROES AGENTS CLI agent
         String title;
         String subtitle;
         String tag;
@@ -101,7 +101,7 @@ public final class ModelPickerSheet {
         int ok = BuddyTheme.ok(activity);
         int st = dp(activity, 1);
 
-        // Build unified list (models + 14 Heroes/MH-Agent CLI engines)
+        // Build unified list (models + 14 HEROES AGENTS CLI engines)
         final List<Row> all = new ArrayList<>();
         Set<String> seenIds = new HashSet<>();
 
