@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v54.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v54.0.0/HeroesGPT-v54.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v54.0.0.apk",
-  "sha256": "pending-ci-sync",
+  "sha256": "f2d59e8a4869497c51de257e5dc826dd44fb03194243cc39da83a68dd8bc06ce",
   "added": [
     "🐧 دمج معمارية Buddy: سكربت buddy-run داخل لينكس PRoot — يبثّ أحداث Claude Code وCodex وOpenCode وAntigravity وGrok وCopilot وPi حيًا إلى المحادثة عبر نفق /event محميّ",
     "📱 أذونات لكل تطبيق بنمط Buddy: Trust (ثقة كاملة) / Smart (يسأل عند الحساس فقط) / Hard (موافقة على كل خطوة) — تُفرض من التطبيق نفسه",
@@ -18,5 +18,5 @@
   ],
   "fixed": [],
   "notes": "HEROESGPT v54.0.0: دمج معمارية Buddy (buddy-run، أذونات التطبيقات، الصوت الحي، القرص للتكبير، الهزّة الرعدية) مع كل ميزات HEROES.",
-  "sizeBytes": 0
+  "sizeBytes": 18355885
 }
