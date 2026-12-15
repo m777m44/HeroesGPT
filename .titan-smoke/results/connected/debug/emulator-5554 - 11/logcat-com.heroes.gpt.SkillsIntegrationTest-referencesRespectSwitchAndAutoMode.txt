@@ -1,13 +1,14 @@
-12-15 20:43:47.891  2492  2514 I TestRunner: started: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
-12-15 20:43:47.893   505   546 I libprocessgroup: Successfully killed process cgroup uid 99000 pid 2549 in 0ms
-12-15 20:43:47.906   717   717 V KeyguardUpdateMonitor: onSubscriptionInfoChanged()
-12-15 20:43:47.906  1035  1035 D Telephony: isEmergencyPreferredAccount: subId=1, activeData=1
-12-15 20:43:47.906  1035  1035 D Telephony: isEmergencyPreferredAccount: Device does not require preference.
-12-15 20:43:47.907   717   717 V KeyguardUpdateMonitor: SubInfo:{id=1 iccId=89014103211118510720 simSlotIndex=0 carrierId=1 displayName=T-Mobile carrierName=T-Mobile nameSource=3 iconTint=-16746133 number=+15555215554 dataRoaming=0 iconBitmap=android.graphics.Bitmap@becce0e mcc=310 mnc=260 countryIso=us isEmbedded=false nativeAccessRules=null cardString=89014103211118510720 cardId=-1 isOpportunistic=false groupUUID=null isGroupDisabled=false profileClass=-1 ehplmns=null hplmns=null subscriptionType=0 groupOwner=null carrierConfigAccessRules=null areUiccApplicationsEnabled=true}
-12-15 20:43:47.922   202  1192 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup32: Permission denied
-12-15 20:43:47.924   202  1192 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup33: Permission denied
-12-15 20:43:47.933   892   892 I Zygote  : Process 2549 exited cleanly (0)
-12-15 20:43:47.934  2529  2592 I cr_VariationsSeedFetch: Fetched first run seed in 183 ms
-12-15 20:43:47.916   202   202 W Binder:202_3: type=1400 audit(0.0:51): avc: denied { read } for name="wakeup32" dev="sysfs" ino=18830 scontext=u:r:system_suspend:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0
-12-15 20:43:47.920   202   202 W Binder:202_3: type=1400 audit(0.0:52): avc: denied { read } for name="wakeup33" dev="sysfs" ino=18893 scontext=u:r:system_suspend:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0
-12-15 20:43:48.029  2492  2514 I TestRunner: finished: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
+12-15 21:16:13.095  2434  2455 I TestRunner: started: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
+12-15 21:16:13.117  1031  1031 D Telephony: isEmergencyPreferredAccount: subId=1, activeData=1
+12-15 21:16:13.117  1031  1031 D Telephony: isEmergencyPreferredAccount: Device does not require preference.
+12-15 21:16:13.117   719   719 V KeyguardUpdateMonitor: onSubscriptionInfoChanged()
+12-15 21:16:13.118   719   719 V KeyguardUpdateMonitor: SubInfo:{id=1 iccId=89014103211118510720 simSlotIndex=0 carrierId=1 displayName=T-Mobile carrierName=T-Mobile nameSource=3 iconTint=-16746133 number=+15555215554 dataRoaming=0 iconBitmap=android.graphics.Bitmap@106479e mcc=310 mnc=260 countryIso=us isEmbedded=false nativeAccessRules=null cardString=89014103211118510720 cardId=-1 isOpportunistic=false groupUUID=null isGroupDisabled=false profileClass=-1 ehplmns=null hplmns=null subscriptionType=0 groupOwner=null carrierConfigAccessRules=null areUiccApplicationsEnabled=true}
+12-15 21:16:13.119  2470  2535 I cr_VariationsSeedFetch: Fetched first run seed in 132 ms
+12-15 21:16:13.147   903   903 I Zygote  : Process 2489 exited cleanly (0)
+12-15 21:16:13.156   202   205 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup32: Permission denied
+12-15 21:16:13.167   202   205 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup33: Permission denied
+12-15 21:16:13.169   282   282 I Zygote  : Process 1677 exited due to signal 9 (Killed)
+12-15 21:16:13.152   202   202 W Binder:202_2: type=1400 audit(0.0:51): avc: denied { read } for name="wakeup32" dev="sysfs" ino=18830 scontext=u:r:system_suspend:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0
+12-15 21:16:13.164   202   202 W Binder:202_2: type=1400 audit(0.0:52): avc: denied { read } for name="wakeup33" dev="sysfs" ino=18893 scontext=u:r:system_suspend:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0
+12-15 21:16:13.197   515   556 I libprocessgroup: Successfully killed process cgroup uid 10105 pid 1677 in 43ms
+12-15 21:16:13.208  2434  2455 I TestRunner: finished: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
