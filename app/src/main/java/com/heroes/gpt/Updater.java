@@ -77,6 +77,7 @@ public class Updater {
         sb.append(title).append(':');
         for (int i = 0; i < arr.length(); i++) {
             String item = arr.optString(i, "").trim();
+            item = item.replaceFirst("^[\\s•·\\-*\\.]+", "").trim();
             if (!item.isEmpty()) sb.append("\n\u2022 ").append(item);
         }
     }

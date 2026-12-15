@@ -64,10 +64,10 @@ public final class UpdatePromptSheet {
         topRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
         TextView pill = new TextView(act);
-        pill.setText("✦ UPDATE AVAILABLE");
+        pill.setText(AppLocale.t(act, "✦ UPDATE AVAILABLE", "✦ تحديث جديد متوفر"));
         pill.setTextColor(acc);
         pill.setTextSize(9.8f);
-        pill.setLetterSpacing(0.11f);
+        pill.setLetterSpacing(AppLocale.isArabic(act) ? 0.02f : 0.11f);
         pill.setTypeface(BuddyTheme.mono(act), Typeface.BOLD);
         pill.setPadding(BuddyTheme.dp(act, 9), BuddyTheme.dp(act, 4), BuddyTheme.dp(act, 9), BuddyTheme.dp(act, 4));
         pill.setBackground(BuddyTheme.round(BuddyTheme.withAlpha(acc, 28), BuddyTheme.withAlpha(acc, 100), BuddyTheme.dp(act, 99), st));
@@ -133,7 +133,7 @@ public final class UpdatePromptSheet {
 
         verBox.addView(new View(act), new LinearLayout.LayoutParams(0, 1, 1f));
         TextView verified = new TextView(act);
-        verified.setText("Signed APK ✓");
+        verified.setText(AppLocale.t(act, "Signed APK ✓", "حزمة موقّعة ✓"));
         verified.setTextColor(faint);
         verified.setTextSize(10f);
         verified.setTypeface(BuddyTheme.mono(act));
@@ -143,6 +143,7 @@ public final class UpdatePromptSheet {
         // Scrollable release notes
         ScrollView notesScroll = new ScrollView(act);
         notesScroll.setVerticalScrollBarEnabled(false);
+        notesScroll.setFillViewport(false);
         TextView notesTv = new TextView(act);
         String body = (info.notes == null || info.notes.trim().isEmpty())
                 ? "إصدار أحدث من HEROESGPT مع تحسينات في الأداء والتصميم والتحقق التلقائي من الحزمة والتوقيع."
@@ -150,12 +151,13 @@ public final class UpdatePromptSheet {
         notesTv.setText(body);
         notesTv.setTextColor(dim);
         notesTv.setTextSize(12f);
-        notesTv.setLineSpacing(BuddyTheme.dp(act, 2), 1.12f);
-        notesTv.setPadding(BuddyTheme.dp(act, 12), BuddyTheme.dp(act, 10), BuddyTheme.dp(act, 12), BuddyTheme.dp(act, 10));
+        notesTv.setLineSpacing(BuddyTheme.dp(act, 2), 1.16f);
+        notesTv.setPadding(BuddyTheme.dp(act, 12), BuddyTheme.dp(act, 12), BuddyTheme.dp(act, 12), BuddyTheme.dp(act, 12));
         notesScroll.setBackground(BuddyTheme.round(bgDeep, border, BuddyTheme.dp(act, 14), st));
         notesScroll.addView(notesTv);
+        notesScroll.post(() -> notesScroll.scrollTo(0, 0));
         LinearLayout.LayoutParams nslp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, BuddyTheme.dp(act, 128));
+                ViewGroup.LayoutParams.MATCH_PARENT, BuddyTheme.dp(act, 134));
         nslp.bottomMargin = BuddyTheme.dp(act, 12);
         root.addView(notesScroll, nslp);
 
@@ -185,7 +187,7 @@ public final class UpdatePromptSheet {
 
         // Primary Download & Install button
         TextView primaryBtn = new TextView(act);
-        primaryBtn.setText("⬇ Download & Install Update");
+        primaryBtn.setText(AppLocale.t(act, "⬇ Download & Install Update", "⬇ تنزيل وتثبيت التحديث الآن"));
         primaryBtn.setTextColor(Color.WHITE);
         primaryBtn.setTextSize(13.5f);
         primaryBtn.setTypeface(BuddyTheme.sansBold(act), Typeface.BOLD);
@@ -205,7 +207,7 @@ public final class UpdatePromptSheet {
         srlp.topMargin = BuddyTheme.dp(act, 8);
 
         TextView laterBtn = new TextView(act);
-        laterBtn.setText("Later");
+        laterBtn.setText(AppLocale.t(act, "Later", "لاحقًا"));
         laterBtn.setTextColor(dim);
         laterBtn.setTextSize(12f);
         laterBtn.setGravity(Gravity.CENTER);
@@ -217,7 +219,7 @@ public final class UpdatePromptSheet {
         secRow.addView(gap, new LinearLayout.LayoutParams(BuddyTheme.dp(act, 8), 1));
 
         TextView centerBtn = new TextView(act);
-        centerBtn.setText("Update Center");
+        centerBtn.setText(AppLocale.t(act, "Update Center", "مركز التحديثات"));
         centerBtn.setTextColor(acc);
         centerBtn.setTextSize(12f);
         centerBtn.setTypeface(BuddyTheme.sansBold(act), Typeface.BOLD);
@@ -232,7 +234,9 @@ public final class UpdatePromptSheet {
 
         // Skip version link
         TextView skipTv = new TextView(act);
-        skipTv.setText("Skip v" + info.versionName);
+        skipTv.setText(AppLocale.isArabic(act)
+                ? ("تخطّي \u2066v" + info.versionName + "\u2069")
+                : ("Skip v" + info.versionName));
         skipTv.setTextColor(faint);
         skipTv.setTextSize(10.5f);
         skipTv.setGravity(Gravity.CENTER);
@@ -253,9 +257,9 @@ public final class UpdatePromptSheet {
             dialog.setCancelable(false);
             primaryBtn.setEnabled(false);
             primaryBtn.setAlpha(0.75f);
-            primaryBtn.setText("Downloading…");
+            primaryBtn.setText(AppLocale.t(act, "Downloading…", "جارٍ التنزيل…"));
             statusTv.setVisibility(View.VISIBLE);
-            statusTv.setText("Connecting to GitHub Release…");
+            statusTv.setText(AppLocale.t(act, "Connecting to GitHub Release…", "جارٍ الاتصال بـ \u2066GitHub Releases\u2069…"));
             bar.setVisibility(View.VISIBLE);
             bar.setIndeterminate(true);
 

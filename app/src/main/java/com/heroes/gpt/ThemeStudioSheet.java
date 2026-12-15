@@ -98,16 +98,80 @@ public final class ThemeStudioSheet {
             body.setOrientation(LinearLayout.VERTICAL);
             body.setPadding(dp(activity, 16), dp(activity, 4), dp(activity, 16), dp(activity, 24));
 
-            // Color mode row
-            body.addView(sectionLabel(activity, "الوضع · COLOR MODE"));
-            String[] modes = {"dark", "light", "system"};
-            String[] modeLabels = {"🌙 داكن Dark", "☀️ فاتح Light", "📱 النظام Auto"};
+            // Color mode row (Auto / Light / Dark)
+            body.addView(sectionLabel(activity, AppLocale.t(activity, "APPEARANCE · MODE", "المظهر · الوضع")));
+            String[] modes = {"system", "light", "dark"};
+            String[] modeLabels = AppLocale.isArabic(activity)
+                    ? new String[]{"📱 تلقائي", "☀️ فاتح", "🌙 داكن"}
+                    : new String[]{"Auto", "Light", "Dark"};
             body.addView(segmentRow(activity, modes, modeLabels, BuddyTheme.getMode(activity), val -> {
                 BuddyTheme.setMode(activity, val);
                 BuddyTheme.applyWindowBars(activity);
                 if (onChanged != null) onChanged.run();
                 rebuildRef[0].run();
             }));
+
+            // Floating Buddy quick toggle row
+            boolean bubbleOn = FloatingBubbleService.isRunning();
+            LinearLayout buddyRow = new LinearLayout(activity);
+            buddyRow.setOrientation(LinearLayout.HORIZONTAL);
+            buddyRow.setGravity(Gravity.CENTER_VERTICAL);
+            buddyRow.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
+            buddyRow.setBackground(BuddyTheme.round(
+                    BuddyTheme.surface2(activity),
+                    bubbleOn ? BuddyTheme.withAlpha(acc, 160) : border,
+                    dp(activity, 14), dp(activity, 1)));
+            LinearLayout.LayoutParams brlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            brlp.topMargin = dp(activity, 10);
+
+            LinearLayout bTextCol = new LinearLayout(activity);
+            bTextCol.setOrientation(LinearLayout.VERTICAL);
+            TextView bTitle = new TextView(activity);
+            bTitle.setText(AppLocale.t(activity, "Floating Buddy", "البطل العائم فوق التطبيقات"));
+            bTitle.setTextColor(text);
+            bTitle.setTextSize(12.5f);
+            bTitle.setTypeface(BuddyTheme.sansBold(activity), Typeface.BOLD);
+            TextView bSub = new TextView(activity);
+            bSub.setText(AppLocale.t(activity,
+                    "Show the quick overlay assistant above other apps",
+                    "إظهار فقاعة المساعد السريع فوق جميع التطبيقات"));
+            bSub.setTextColor(dim);
+            bSub.setTextSize(10.5f);
+            bTextCol.addView(bTitle);
+            bTextCol.addView(bSub);
+            buddyRow.addView(bTextCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView bToggle = new TextView(activity);
+            bToggle.setText(bubbleOn ? AppLocale.t(activity, "ON", "مفعّل") : AppLocale.t(activity, "OFF", "إيقاف"));
+            bToggle.setTextColor(bubbleOn ? Color.WHITE : dim);
+            bToggle.setTextSize(10.5f);
+            bToggle.setTypeface(BuddyTheme.sansBold(activity), Typeface.BOLD);
+            bToggle.setGravity(Gravity.CENTER);
+            bToggle.setPadding(dp(activity, 12), dp(activity, 5), dp(activity, 12), dp(activity, 5));
+            bToggle.setBackground(bubbleOn
+                    ? BuddyTheme.gradientRound(acc, BuddyTheme.accent2(activity), 0, dp(activity, 99), 0)
+                    : BuddyTheme.round(BuddyTheme.surface(activity), border, dp(activity, 99), dp(activity, 1)));
+            buddyRow.addView(bToggle);
+            buddyRow.setOnClickListener(v -> {
+                if (FloatingBubbleService.isRunning()) {
+                    FloatingBubbleService.stop(activity);
+                } else if (!FloatingBubbleService.canShowOverlay(activity)) {
+                    android.widget.Toast.makeText(activity, AppLocale.t(activity,
+                            "Enable 'Display over other apps' to show the floating bubble",
+                            "فعّل صلاحية الظهور فوق التطبيقات لإظهار البطل العائم"), android.widget.Toast.LENGTH_LONG).show();
+                    activity.startActivity(new android.content.Intent(activity, BuddyControlActivity.class));
+                } else {
+                    FloatingBubbleService.start(activity, false);
+                }
+                rebuildRef[0].run();
+                if (activity.getWindow() != null) {
+                    activity.getWindow().getDecorView().postDelayed(() -> {
+                        if (!activity.isFinishing() && dialog.isShowing()) rebuildRef[0].run();
+                    }, 350L);
+                }
+            });
+            body.addView(buddyRow, brlp);
 
             // v28: chat wallpaper (bundled pictures, gradients, or a picture from the gallery)
             body.addView(sectionLabel(activity, AppLocale.t(activity,
@@ -382,32 +446,76 @@ public final class ThemeStudioSheet {
     private static View buildPresetCard(Activity act, BuddyTheme.Preset p, boolean selected, Runnable onClick) {
         LinearLayout card = new LinearLayout(act);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(act, 10), dp(act, 10), dp(act, 10), dp(act, 10));
+        card.setPadding(dp(act, 9), dp(act, 9), dp(act, 9), dp(act, 9));
         boolean previewLight = "light".equals(p.defaultMode);
         int bgFill = previewLight ? p.lightBg : p.darkBg;
+        int surfaceFill = previewLight ? 0xFFFFFFFF : BuddyTheme.blend(bgFill, 0xFFFFFFFF, 0.08f);
         int stroke = selected ? p.accent1 : (previewLight ? 0xFFCBC8C0 : p.darkBorder);
         card.setBackground(BuddyTheme.round(bgFill, stroke, dp(act, 16), dp(act, selected ? 2 : 1)));
 
-        // Mini gradient banner + 3 swatch dots
-        LinearLayout banner = new LinearLayout(act);
-        banner.setOrientation(LinearLayout.HORIZONTAL);
-        banner.setGravity(Gravity.CENTER_VERTICAL);
-        banner.setPadding(dp(act, 8), dp(act, 6), dp(act, 8), dp(act, 6));
-        banner.setBackground(BuddyTheme.gradientRound(
-                p.accent1, p.accent2, 0, dp(act, 10), 0));
+        // Mini phone-frame chat preview mockup
+        LinearLayout phone = new LinearLayout(act);
+        phone.setOrientation(LinearLayout.VERTICAL);
+        phone.setPadding(dp(act, 7), dp(act, 6), dp(act, 7), dp(act, 6));
+        phone.setBackground(BuddyTheme.round(
+                BuddyTheme.blend(bgFill, p.accent1, previewLight ? 0.04f : 0.06f),
+                BuddyTheme.withAlpha(stroke, 120), dp(act, 11), dp(act, 1)));
 
+        // Tiny top bar inside phone frame
+        LinearLayout bar = new LinearLayout(act);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
         TextView tag = new TextView(act);
         tag.setText(p.liveChroma ? "✨ LIVE" : p.sourceTag);
-        tag.setTextColor(Color.WHITE);
-        tag.setTextSize(9f);
+        tag.setTextColor(previewLight ? 0xFF3E3B36 : 0xFFCFCFD8);
+        tag.setTextSize(8.2f);
         tag.setTypeface(BuddyTheme.mono(act), Typeface.BOLD);
-        banner.addView(tag, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
+        bar.addView(tag, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         View dot = new View(act);
-        dot.setBackground(BuddyTheme.round(p.accent3, Color.WHITE, dp(act, 99), dp(act, 1)));
-        banner.addView(dot, new LinearLayout.LayoutParams(dp(act, 10), dp(act, 10)));
-        card.addView(banner, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(act, 28)));
+        dot.setBackground(BuddyTheme.round(p.accent1, p.accent3, dp(act, 99), dp(act, 1)));
+        bar.addView(dot, new LinearLayout.LayoutParams(dp(act, 8), dp(act, 8)));
+        phone.addView(bar);
+
+        // Mini user bubble (aligned right)
+        View userMsg = new View(act);
+        userMsg.setBackground(BuddyTheme.gradientRound(p.accent1, p.accent2, 0, dp(act, 6), 0));
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(dp(act, 56), dp(act, 9));
+        ulp.gravity = Gravity.END;
+        ulp.topMargin = dp(act, 7);
+        phone.addView(userMsg, ulp);
+
+        // Mini AI response lines (aligned left)
+        View aiMsg = new View(act);
+        aiMsg.setBackground(BuddyTheme.round(surfaceFill,
+                BuddyTheme.withAlpha(stroke, 90), dp(act, 6), dp(act, 1)));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(act, 76), dp(act, 11));
+        alp.gravity = Gravity.START;
+        alp.topMargin = dp(act, 5);
+        phone.addView(aiMsg, alp);
+
+        // Mini composer pill at bottom of phone frame
+        LinearLayout comp = new LinearLayout(act);
+        comp.setOrientation(LinearLayout.HORIZONTAL);
+        comp.setGravity(Gravity.CENTER_VERTICAL);
+        comp.setPadding(dp(act, 5), dp(act, 2), dp(act, 2), dp(act, 2));
+        comp.setBackground(BuddyTheme.round(surfaceFill,
+                BuddyTheme.withAlpha(stroke, 110), dp(act, 99), dp(act, 1)));
+        View hint = new View(act);
+        hint.setBackground(BuddyTheme.round(
+                BuddyTheme.withAlpha(previewLight ? 0xFF000000 : 0xFFFFFFFF, 40), 0, dp(act, 99), 0));
+        comp.addView(hint, new LinearLayout.LayoutParams(0, dp(act, 3), 1f));
+        View send = new View(act);
+        send.setBackground(BuddyTheme.round(p.accent1, 0, dp(act, 99), 0));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(act, 9), dp(act, 9));
+        slp.leftMargin = dp(act, 4);
+        comp.addView(send, slp);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(act, 15));
+        clp.topMargin = dp(act, 6);
+        phone.addView(comp, clp);
+
+        card.addView(phone, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Name & Arabic subtitle
         TextView name = new TextView(act);

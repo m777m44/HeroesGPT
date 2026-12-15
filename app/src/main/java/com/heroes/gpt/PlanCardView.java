@@ -63,8 +63,8 @@ public final class PlanCardView {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(BuddyTheme.round(
-                BuddyTheme.withAlpha(BuddyTheme.surface(c), light ? 236 : 208),
-                BuddyTheme.withAlpha(BuddyTheme.border(c), 220), BuddyTheme.dp(c, 16), d));
+                BuddyTheme.withAlpha(BuddyTheme.surface(c), light ? 246 : 236),
+                BuddyTheme.withAlpha(BuddyTheme.border(c), 235), BuddyTheme.dp(c, 16), d));
         card.setPadding(BuddyTheme.dp(c, 14), BuddyTheme.dp(c, 10), BuddyTheme.dp(c, 14), folded ? BuddyTheme.dp(c, 10) : BuddyTheme.dp(c, 12));
 
         LinearLayout header = new LinearLayout(c);
@@ -90,17 +90,17 @@ public final class PlanCardView {
         int done = plan.completed();
         TextView count = new TextView(c);
         count.setText(AppLocale.isArabic(c)
-                ? ("اكتمل " + done + " من " + plan.total())
+                ? ("اكتمل \u2066" + done + "\u2069 من \u2066" + plan.total() + "\u2069")
                 : (done + " of " + plan.total() + " complete"));
-        count.setTextColor(plan.isComplete() ? GREEN : dim);
+        count.setTextColor(plan.isComplete() ? GREEN : BuddyTheme.blend(dim, text, 0.35f));
         count.setTextSize(12.5f);
         header.addView(count);
 
         TextView chevron = new TextView(c);
-        chevron.setText(folded ? "⌄" : "⌃");
-        chevron.setTextColor(dim);
-        chevron.setTextSize(15f);
-        chevron.setPadding(BuddyTheme.dp(c, 8), 0, 0, 0);
+        chevron.setText(folded ? "▾" : "▴");
+        chevron.setTextColor(BuddyTheme.blend(dim, text, 0.35f));
+        chevron.setTextSize(16f);
+        chevron.setPaddingRelative(BuddyTheme.dp(c, 10), 0, BuddyTheme.dp(c, 2), 0);
         header.addView(chevron);
 
         header.setClickable(true);

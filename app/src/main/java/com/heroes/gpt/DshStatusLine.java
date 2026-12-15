@@ -128,7 +128,9 @@ final class DshStatusLine {
         bar.addView(tv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         VIEWS.add(tv);
-        tv.setText(render());
+        String initial = render();
+        tv.setText(initial);
+        bar.setVisibility(initial.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         synchronized (LOCK) {
             if (!ticking) {
                 ticking = true;
@@ -142,7 +144,13 @@ final class DshStatusLine {
         MAIN.post(() -> {
             String s = render();
             for (TextView tv : VIEWS) {
-                if (tv.isAttachedToWindow()) tv.setText(s);
+                if (tv.isAttachedToWindow()) {
+                    tv.setText(s);
+                    if (tv.getParent() instanceof android.view.View) {
+                        ((android.view.View) tv.getParent()).setVisibility(
+                                s.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+                    }
+                }
             }
         });
     }

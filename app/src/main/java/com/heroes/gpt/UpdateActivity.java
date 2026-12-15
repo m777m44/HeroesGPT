@@ -121,6 +121,10 @@ public class UpdateActivity extends Activity {
                 latestInfo = info;
                 ui.post(() -> {
                     notes.setText(info.notes == null ? "" : info.notes);
+                    View notesScroll = findViewById(R.id.update_notes_scroll);
+                    if (notesScroll instanceof android.widget.ScrollView) {
+                        notesScroll.post(() -> notesScroll.scrollTo(0, 0));
+                    }
                     String codeLabel = info.versionCode > 0 ? " (" + info.versionCode + ")" : "";
                     newVer.setText(info.versionName + codeLabel);
                     TextView heroTitle = findViewById(R.id.update_hero_title);

@@ -67,7 +67,7 @@ final class RepoAgent {
         t.add(ar ? "اختيار الملفات وقراءتها" : "Choose and read the files");
         t.add(ar ? "كتابة التعديلات" : "Write the changes");
         t.add(ar ? "مراجعة ذاتية وتصحيح" : "Self-review and correct");
-        t.add(ar ? "الحفظ في GitHub (commit)" : "Commit to GitHub");
+        t.add(ar ? "الحفظ في \u2066GitHub (commit)\u2069" : "Commit to GitHub");
         if (watch) t.add(ar ? "مراقبة البناء وإصلاحه" : "Watch the build and repair it");
         return t.toArray(new String[0]);
     }

@@ -130,9 +130,14 @@
         android:paddingBottom="6dp" />
 
     <ScrollView
+        android:id="@+id/update_notes_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="false"
+        android:paddingTop="4dp"
+        android:paddingBottom="8dp">
 
         <TextView
             android:id="@+id/update_notes"
