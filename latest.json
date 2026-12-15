@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v56.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v56.0.0/HeroesGPT-v56.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v56.0.0.apk",
-  "sha256": "",
+  "sha256": "3a01eb062eb9b43078c9cdcd0533f973b5a3e4cbc6770f48a8642bb34b02b6e6",
   "added": [
     "خدمة خلفية دائمة (HeroesBackendService) تُبقي خادم HEROES المحلي وخادم MCP (:8765) قيد التشغيل تلقائيًا مع زر إيقاف فوري في الإشعار.",
     "واجهة صحة /api/health ونقطة JSON-RPC 2.0 MCP (/api/mcp/rpc) موحّدة في الخادم المحلي.",
@@ -29,5 +29,5 @@
     "منع إيقاف خادم HEROES المحلي عند إغلاق واجهة WebView طالما أن الخدمة الخلفية تعمل."
   ],
   "notes": "",
-  "sizeBytes": 0
+  "sizeBytes": 18381989
 }
