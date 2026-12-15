@@ -130,7 +130,8 @@ public final class WhatsNewSheet {
         btn.setTypeface(Typeface.DEFAULT_BOLD);
         btn.setGravity(Gravity.CENTER);
         btn.setPadding(BuddyTheme.dp(act, 16), BuddyTheme.dp(act, 13), BuddyTheme.dp(act, 16), BuddyTheme.dp(act, 13));
-        btn.setBackground(BuddyTheme.grad(acc, acc2, BuddyTheme.dp(act, 16)));
+        btn.setBackground(BuddyTheme.gradientRound(acc, acc2, 0, BuddyTheme.dp(act, 16), 0));
+        BuddyTheme.attachBounce(btn);
         btn.setOnClickListener(v -> dialog.dismiss());
         root.addView(btn, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

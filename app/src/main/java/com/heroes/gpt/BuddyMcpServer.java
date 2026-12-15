@@ -43,10 +43,6 @@ public final class BuddyMcpServer {
     private static final AtomicBoolean running = new AtomicBoolean(false);
     private static volatile ServerSocket serverSocket;
     private static volatile ExecutorService pool;
-
-    public static boolean isRunning() {
-        return running.get();
-    }
     private static volatile String cachedToken;
 
     private BuddyMcpServer() {}
