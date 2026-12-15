@@ -1,4 +1,4 @@
-name: nadir-engine-check
+name: heroes-engine-check
 run-name: engine check ${{ inputs.only }}
 on:
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
           for e in opencode aider goose qwen cline crush pi continue openhands mini xcode; do
             if [ "$ONLY" != "all" ] && [ "$ONLY" != "$e" ]; then continue; fi
             echo "===== ENGINE $e ====="
-            ENGINE="$e" python3 .nadir/runner.py --check 2>&1 | tail -25
+            ENGINE="$e" python3 .heroes/runner.py --check 2>&1 | tail -25
             echo "===== END $e ====="
           done
           exit 0

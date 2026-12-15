@@ -43,7 +43,8 @@ public final class SandboxScript {
             + "echo heroes-proot-\"\"ok";
 
     public static final String GUEST_PATH =
-            "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+            "/root/.npm-global/bin:/root/.bun/bin:/root/go/bin"
+            + ":/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
     /** Debian/Ubuntu package name -> Alpine package name ("" = nothing to install). */
     private static final Map<String, String> APT_TO_APK = new LinkedHashMap<>();
@@ -139,6 +140,12 @@ public final class SandboxScript {
         sb.append("export HOME=/root\n");
         sb.append("export USER=root LOGNAME=root\n");
         sb.append("export PATH=").append(GUEST_PATH).append("\n");
+        sb.append("mkdir -p /root/.npm-global/bin /root/.bun/bin /root/go/bin 2>/dev/null\n");
+        // Persist PATH for both interactive and non-interactive shells.
+        sb.append("grep -qs heroes-guest-path /root/.bashrc 2>/dev/null || ")
+          .append("printf '%s\\n' 'export PATH=").append(GUEST_PATH)
+          .append(" # heroes-guest-path' ")
+          .append(">> /root/.bashrc /root/.profile 2>/dev/null\n");
         sb.append("export LANG=C.UTF-8 TERM=dumb CI=1\n");
         sb.append("export DEBIAN_FRONTEND=noninteractive\n");
         sb.append("export TMPDIR=/tmp\n");

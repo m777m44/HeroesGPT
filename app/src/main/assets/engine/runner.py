@@ -7,7 +7,7 @@
 قبل ما يشغّله — لو مش موجود بيكتب رسالة واضحة بدل خطأ غامض.
 
 يقرأ من البيئة: ENGINE, MODEL, TASK, MODE, SESS, REPO, GH_TOKEN.
-يكتب: .nadir/s/<sess>/session.json  و  .nadir/s/<sess>/reply.json
+يكتب: .heroes/s/<sess>/session.json  و  .heroes/s/<sess>/reply.json
 
 صيغة 4 (ندير 2.4): الجلسة والرد بينكتبوا على الباص قبل أي حاجة تقيلة،
 والملفات بتتقرا من GitHub API مش من النسخة المحلية (اللي بتفضل قديمة لحد
@@ -39,12 +39,12 @@ MODEL = os.environ.get("MODEL", "")
 TASK = os.environ.get("TASK", "")
 MODE = os.environ.get("MODE", "build")
 # ⚠ فرع الباص منفصل عن main — ده مهم جدًا:
-# كل كتابات الباص (.nadir/session/reply...) بتروح على فرع "bus" المنفصل،
+# كل كتابات الباص (.heroes/session/reply...) بتروح على فرع "bus" المنفصل،
 # وشغل الوكيل (الملفات اللي المستخدم طلبها) بتروح على main.
 # قبل التغيير ده: الباص كان بيكتب على main كل 1.5ث، والوكيل بيحاول يعمل
 # push على نفس main — فالـpush كان بيخسر السباق دايماً وشغل الوكيل كان
 # بيضيع، و«saved» كان بيرجع True وهو كاذب.
-BUS_BRANCH = os.environ.get("NADIR_BUS_BRANCH", "bus")
+BUS_BRANCH = os.environ.get("HEROES_BUS_BRANCH", "bus")
 BRANCH = os.environ.get("BRANCH", "") or BUS_BRANCH
 
 
@@ -59,29 +59,29 @@ def ensure_bus_branch():
         return
     st, r = gh("GET", "/repos/%s/git/ref/heads/main" % REPO)
     if st != 200 or not isinstance(r, dict):
-        print("[nadir] مفيش main — الباص على الفرع الافتراضي", flush=True)
+        print("[heroes] مفيش main — الباص على الفرع الافتراضي", flush=True)
         BRANCH = None
         return
     st2, _ = gh("POST", "/repos/%s/git/refs" % REPO,
                 {"ref": "refs/heads/" + BRANCH, "sha": r["object"]["sha"]})
     if st2 in (200, 201):
-        print("[nadir] أنشأنا فرع الباص: %s" % BRANCH, flush=True)
+        print("[heroes] أنشأنا فرع الباص: %s" % BRANCH, flush=True)
     else:
-        print("[nadir] إنشاء فرع الباص فشل (%s) — رجوع لـmain" % st2, flush=True)
+        print("[heroes] إنشاء فرع الباص فشل (%s) — رجوع لـmain" % st2, flush=True)
         BRANCH = None
-DIR = ".nadir/s/" + SESS
+DIR = ".heroes/s/" + SESS
 
 # الحد الزمني للوكيل: التطبيق بيسيب ٣٢ دقيقة والـjob سقفه ٩٠ دقيقة،
 # فـ٢٥ دقيقة للوكيل بتسيب وقت للتثبيت والحفظ والرد قبل أي قطع.
-AGENT_TIMEOUT = int(os.environ.get("NADIR_AGENT_TIMEOUT", "2400"))
+AGENT_TIMEOUT = int(os.environ.get("HEROES_AGENT_TIMEOUT", "2400"))
 
 KILO = "https://ai-gateway.kilo.ai/api/v1"
 
 # البوابة بترفض أي هيدر Authorization مش مفتاح حقيقي (401 INVALID_TOKEN)،
 # لكن من غير الهيدر خالص بترد عادي. فبنشغّل بروكسي محلي صغير بيشيل الهيدر
 # قبل ما يمرّر الطلب — كده أي وكيل بيصرّ على «مفتاح» بيشتغل من غير مفتاح.
-MINI_CFG = os.path.join(os.path.expanduser("~"), ".nadir", "mini.yaml")
-CONTINUE_CFG = os.path.join(os.path.expanduser("~"), ".nadir", "continue-config.yaml")
+MINI_CFG = os.path.join(os.path.expanduser("~"), ".heroes", "mini.yaml")
+CONTINUE_CFG = os.path.join(os.path.expanduser("~"), ".heroes", "continue-config.yaml")
 PROXY_PORT = 8787
 PROXY_BASE = "http://127.0.0.1:%d/api/v1" % PROXY_PORT
 GOOSE_URL = ("https://github.com/aaif-goose/goose/releases/download/"
@@ -96,7 +96,7 @@ def gh_raw(method, path, body=None, accept="application/vnd.github+json"):
     req = urllib.request.Request(API + path, data=data, method=method)
     req.add_header("Authorization", "Bearer " + TOKEN)
     req.add_header("Accept", accept)
-    req.add_header("User-Agent", "nadir-runner")
+    req.add_header("User-Agent", "heroes-runner")
     if data is not None:
         req.add_header("Content-Type", "application/json")
     try:
@@ -248,7 +248,7 @@ def say(step, text):
 
 def sess(phase, **kw):
     if NO_BUS:
-        print("[nadir]", phase, kw.get("step", ""), flush=True)
+        print("[heroes]", phase, kw.get("step", ""), flush=True)
         return
     obj = {"phase": phase, "engine": ENGINE, "model": MODEL, "updated": int(time.time()),
            "events": EVENTS}
@@ -257,8 +257,8 @@ def sess(phase, **kw):
     # ماكانوش بيتقابلوا فالتفكير ماوصلش للشاشة أبدًا. بنكتب الاتنين.
     if "live" in obj and "stream" not in obj:
         obj["stream"] = obj["live"]
-    put_text(DIR + "/session.json", json.dumps(obj, ensure_ascii=False), "nadir: " + phase)
-    print("[nadir]", phase, kw.get("step", ""), flush=True)
+    put_text(DIR + "/session.json", json.dumps(obj, ensure_ascii=False), "heroes: " + phase)
+    print("[heroes]", phase, kw.get("step", ""), flush=True)
 
 
 # ---------------------------------------------------------------- shell
@@ -393,7 +393,7 @@ def _pump(p, label, deadline=None):
             if deadline and time.time() > deadline:
                 kill_group(p)
                 cut = True
-                print("[nadir] " + label + ": الموعد خلص — قفلنا العملية", flush=True)
+                print("[heroes] " + label + ": الموعد خلص — قفلنا العملية", flush=True)
                 break
             continue
         if line is None:
@@ -425,7 +425,7 @@ def _pump(p, label, deadline=None):
             chunk = "\n".join(tail[-30:])
             if chunk != last_chunk:      # سجل محلي + كتابة تقدّم مخفّفة للشاشة
                 last_chunk = chunk
-                print("[nadir] " + label + ": " + chunk.splitlines()[-1][:160], flush=True)
+                print("[heroes] " + label + ": " + chunk.splitlines()[-1][:160], flush=True)
                 _live(chunk)
     try:
         rc = p.wait(timeout=5)
@@ -472,34 +472,34 @@ def run_argv(argv, label, env=None, deadline=None):
 
 
 # اسم الحزمة ← الأمر النهائي (كلها متحقَّق منها على npm / PyPI / GitHub Releases)
-# كل التثبيت في مجلدات المستخدم (~/.nadir/npm و ~/.local) عشان تتخزن في الكاش
+# كل التثبيت في مجلدات المستخدم (~/.heroes/npm و ~/.local) عشان تتخزن في الكاش
 # وتتستعمل تاني في التشغيل الجاي من غير ما تتحمّل من الشبكة
-NPM_PREFIX = '"$HOME/.nadir/npm"'
+NPM_PREFIX = '"$HOME/.heroes/npm"'
 
 INSTALL = {
     # opencode-ai الغلاف بيرمي ثنائي المنصّة جوه خوده، لكن أي فشل في الـpostinstall
     # بيسيب لينك مكسور — فبعد التثبيت بنتأكد إن الثنائي اتحل، وإلا بننزّل حزمة
     # المنصّة مباشرة (apt-get للتنسخ القديمة من npm).
     "opencode": ("npm i -g --prefix " + NPM_PREFIX + " opencode-ai@latest || true; "
-                 "OC=$(ls -d \"$HOME\"/.nadir/npm/lib/node_modules/opencode-linux-x64* 2>/dev/null | head -1); "
+                 "OC=$(ls -d \"$HOME\"/.heroes/npm/lib/node_modules/opencode-linux-x64* 2>/dev/null | head -1); "
                  "if [ -z \"$OC\" ]; then BENCH=$( [ \"$(uname -m)\" = aarch64 ] && echo arm64 || echo x64 ); "
                  "npm i -g --prefix " + NPM_PREFIX + " opencode-linux-$BENCH@latest; fi"),
     "aider": "pip install -q -U --user aider-chat",
-    "goose": ("mkdir -p \"$HOME/.local/bin\" \"$HOME/.nadir/tmp\" && "
-              "curl -fsSL " + GOOSE_URL + " -o \"$HOME/.nadir/tmp/goose.tbz\" && "
-              "tar -xjf \"$HOME/.nadir/tmp/goose.tbz\" -C \"$HOME/.nadir/tmp\" && "
-              "cp \"$HOME/.nadir/tmp/goose\" \"$HOME/.local/bin/goose\" && "
+    "goose": ("mkdir -p \"$HOME/.local/bin\" \"$HOME/.heroes/tmp\" && "
+              "curl -fsSL " + GOOSE_URL + " -o \"$HOME/.heroes/tmp/goose.tbz\" && "
+              "tar -xjf \"$HOME/.heroes/tmp/goose.tbz\" -C \"$HOME/.heroes/tmp\" && "
+              "cp \"$HOME/.heroes/tmp/goose\" \"$HOME/.local/bin/goose\" && "
               "chmod +x \"$HOME/.local/bin/goose\""),
     "qwen": "npm i -g --prefix " + NPM_PREFIX + " @qwen-code/qwen-code@latest",
     "cline": "npm i -g --prefix " + NPM_PREFIX + " cline@latest",
     # crush 0.105.0: ثنائي مباشر من GitHub Releases — مستقر وما بيتعلقش
     # باسم الحزمة على npm (الغلاف كان بيحمّل ثنائي وقت أول تشغيل).
-    "crush": ("mkdir -p \"$HOME/.nadir/bin\" \"$HOME/.nadir/tmp\" && "
+    "crush": ("mkdir -p \"$HOME/.heroes/bin\" \"$HOME/.heroes/tmp\" && "
               "curl -fsSL https://github.com/charmbracelet/crush/releases/download/v0.105.0/crush_0.105.0_Linux_x86_64.tar.gz "
-              "-o \"$HOME/.nadir/tmp/crush.tgz\" && "
-              "tar -xzf \"$HOME/.nadir/tmp/crush.tgz\" -C \"$HOME/.nadir/tmp\" && "
-              "bin=$(find \"$HOME/.nadir/tmp\" -maxdepth 2 -type f -name crush | head -1) && "
-              "cp \"$bin\" \"$HOME/.nadir/bin/crush\" && chmod +x \"$HOME/.nadir/bin/crush\""),
+              "-o \"$HOME/.heroes/tmp/crush.tgz\" && "
+              "tar -xzf \"$HOME/.heroes/tmp/crush.tgz\" -C \"$HOME/.heroes/tmp\" && "
+              "bin=$(find \"$HOME/.heroes/tmp\" -maxdepth 2 -type f -name crush | head -1) && "
+              "cp \"$bin\" \"$HOME/.heroes/bin/crush\" && chmod +x \"$HOME/.heroes/bin/crush\""),
     # pi@latest (1.8) بيفرض schema صارم على models.json بيرفض شكل openai-compat
     # البسيط ("Invalid models.json schema") ومافيش فيه طريقة مضمونة نحوّله للبروكسي.
     # 0.99.2 بيقرا نفس الملف البسيط وبيشتغل مع البروكسي (اتأكد بالاختبار المحلي
@@ -518,7 +518,7 @@ CHECK = {
     "goose": "command -v goose",
     "qwen": "command -v qwen",
     "cline": "command -v cline",
-    "crush": "command -v crush || test -x \"$HOME/.nadir/bin/crush\"",
+    "crush": "command -v crush || test -x \"$HOME/.heroes/bin/crush\"",
     "pi": "command -v pi",
     "continue": "command -v cn",
     "openhands": "command -v openhands",
@@ -558,19 +558,19 @@ ENVV = {
     # تنزيل LSP) اللي كان بيخلي خطوة الوكيل 78 ثانية على runner بارد.
     "opencode": {"OPENCODE_DISABLE_AUTOUPDATE": "1", "OPENCODE_DISABLE_MODELS_FETCH": "1",
                  "OPENCODE_DISABLE_LSP_DOWNLOAD": "1"},
-    "aider": {"OPENAI_API_BASE": PROXY_BASE, "OPENAI_API_KEY": "nadir-local"},
+    "aider": {"OPENAI_API_BASE": PROXY_BASE, "OPENAI_API_KEY": "heroes-local"},
     "goose": {"GOOSE_PROVIDER": "openai", "GOOSE_MODEL": model_id(MODEL),
-              "OPENAI_HOST": PROXY_BASE, "OPENAI_API_KEY": "nadir-local"},
-    "qwen": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "nadir-local",
+              "OPENAI_HOST": PROXY_BASE, "OPENAI_API_KEY": "heroes-local"},
+    "qwen": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "heroes-local",
              "OPENAI_MODEL": model_id(MODEL), "QWEN_MODEL": model_id(MODEL)},
-    "cline": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "nadir-local", "CLINE_MODEL": model_id(MODEL)},
+    "cline": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "heroes-local", "CLINE_MODEL": model_id(MODEL)},
     "crush": {},   # الإعداد في crushrc — متغيّرات OPENAI بتخليه يتجاهل العنوان
-    "pi": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "nadir-local", "PI_MODEL": model_id(MODEL)},
-    "continue": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "nadir-local", "CONTINUE_MODEL": model_id(MODEL)},
-    "openhands": {"LLM_BASE_URL": PROXY_BASE, "LLM_API_KEY": "nadir-local", "LLM_MODEL": "openai/" + model_id(MODEL)},
-    "mini": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "nadir-local", "MSWEA_CONFIGURED": "true",
+    "pi": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "heroes-local", "PI_MODEL": model_id(MODEL)},
+    "continue": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "heroes-local", "CONTINUE_MODEL": model_id(MODEL)},
+    "openhands": {"LLM_BASE_URL": PROXY_BASE, "LLM_API_KEY": "heroes-local", "LLM_MODEL": "openai/" + model_id(MODEL)},
+    "mini": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "heroes-local", "MSWEA_CONFIGURED": "true",
              "MSWEA_COST_TRACKING": "ignore_errors", "MSWEA_MODEL_NAME": "openai/" + model_id(MODEL)},
-    "xcode": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "nadir-local", "XCODE_MODEL": model_id(MODEL)},
+    "xcode": {"OPENAI_BASE_URL": PROXY_BASE, "OPENAI_API_KEY": "heroes-local", "XCODE_MODEL": model_id(MODEL)},
 }
 # opencode بيشتغل على Zen مباشرة — مش محتاج ENVV، محتاج بس يمنع الشبكة في الإقلاع
 
@@ -719,7 +719,7 @@ def prompt_text():
 
 
 def save_history():
-    """تاريخ المحادثة في .nadir/s (مستثنى من الكوميت زي باقي ملفات الباص)،
+    """تاريخ المحادثة في .heroes/s (مستثنى من الكوميت زي باقي ملفات الباص)،
     عشان أي لفة تقدر تلاقي السياق لو التطبيق مابعتهوش."""
     if NO_BUS or not CHAT:
         return
@@ -729,7 +729,7 @@ def save_history():
                            "model": MODEL, "reply": REPLY_TEXT[0][:2000]}, ensure_ascii=False)
         old, _sha = get_text(path)
         old = old or ""
-        put_text(path, (old + line + "\n")[-60000:], "nadir: hist")
+        put_text(path, (old + line + "\n")[-60000:], "heroes: hist")
     except Exception as e:
         print("حفظ التاريخ فشل: %s" % e, flush=True)
 
@@ -760,7 +760,7 @@ def build_argv():
             argv.append("--dry-run")    # قراءة فقط: مفيش تعديل ملفات
         argv += ["--model", "openai/" + m,
                  "--openai-api-base", PROXY_BASE,
-                 "--openai-api-key", "nadir-local",
+                 "--openai-api-key", "heroes-local",
                  "--message", task]
         return argv, None
 
@@ -822,7 +822,7 @@ def build_argv():
     if ENGINE == "xcode":               # xc 0.6 — x-code / xc --print
         script = ('if command -v x-code >/dev/null; then exec x-code -p "$1"; '
                   'else exec xc -p "$1"; fi')
-        return ["sh", "-c", script, "nadir", task], None
+        return ["sh", "-c", script, "heroes", task], None
 
     return None, "وكيل غير معروف: %s" % ENGINE
 
@@ -835,14 +835,14 @@ def fail(text, install_log=None, run_log=None):
         body.append("\n[التشغيل]\n" + "\n".join(run_log[-120:]))
     put_text(DIR + "/reply.json", json.dumps(
         {"status": "failed", "engine": ENGINE, "model": MODEL,
-         "text": "\n".join(body), "at": int(time.time())}, ensure_ascii=False), "nadir: reply")
+         "text": "\n".join(body), "at": int(time.time())}, ensure_ascii=False), "heroes: reply")
     sess("done", step="فشل", exit=1)
 
 
 def add_user_paths():
-    """~/.nadir/npm/bin و ~/.local/bin في المقدمة — مكان تثبيت الوكلاء اللي بيتخزّن في الكاش"""
+    """~/.heroes/npm/bin و ~/.local/bin في المقدمة — مكان تثبيت الوكلاء اللي بيتخزّن في الكاش"""
     home = os.path.expanduser("~")
-    extra = [os.path.join(home, ".nadir", "npm", "bin"), os.path.join(home, ".nadir", "bin"),
+    extra = [os.path.join(home, ".heroes", "npm", "bin"), os.path.join(home, ".heroes", "bin"),
              os.path.join(home, ".local", "bin")]
     cur = os.environ.get("PATH", "").split(os.pathsep)
     for p in reversed(extra):
@@ -862,11 +862,11 @@ def check_ok():
 
 # علامة الإعداد بره الريبو: جوه الريبو كانت بتعمل CONFLICT مع تشغيل تاني
 # بيكتب setup.json مختلف، وده كان بيوقّف الـpush.
-SETUP_MARK = os.path.join(os.path.expanduser("~"), ".nadir", "setup.json")
+SETUP_MARK = os.path.join(os.path.expanduser("~"), ".heroes", "setup.json")
 
 
 def cache_mark(engine=None):
-    return os.path.join(os.path.expanduser("~"), ".nadir", "cache-hit-" + (engine or ENGINE))
+    return os.path.join(os.path.expanduser("~"), ".heroes", "cache-hit-" + (engine or ENGINE))
 
 
 def mark_cache_hit(hit):
@@ -929,7 +929,7 @@ def opencode_config():
             "kilo": {
                 "npm": "@ai-sdk/openai-compatible",
                 "name": "Kilo Gateway",
-                "options": {"baseURL": PROXY_BASE, "apiKey": "nadir-local"},
+                "options": {"baseURL": PROXY_BASE, "apiKey": "heroes-local"},
                 "models": {}
             }
         },
@@ -941,9 +941,9 @@ def opencode_config():
     try:
         with open(f, "w", encoding="utf-8") as fh:
             json.dump(cfg, fh, ensure_ascii=False, indent=2)
-        print("[nadir] opencode → Kilo (%s)" % model_id(MODEL), flush=True)
+        print("[heroes] opencode → Kilo (%s)" % model_id(MODEL), flush=True)
     except Exception as e:
-        print("[nadir] كتابة إعداد opencode فشلت: %s" % e, flush=True)
+        print("[heroes] كتابة إعداد opencode فشلت: %s" % e, flush=True)
 
 
 def mini_config(quiet=False):
@@ -957,11 +957,11 @@ def mini_config(quiet=False):
         out = subprocess.run(["python3", "-c",
                               "import importlib.resources as r;"
                               "p = r.files('minisweagent').joinpath('config', 'mini.yaml');"
-                              "print('NADIR_PATH=' + str(p))"],
+                              "print('HEROES_PATH=' + str(p))"],
                              capture_output=True, text=True, timeout=60)
         for line in (out.stdout or "").splitlines():
             line = line.strip()
-            if line.startswith("NADIR_PATH="):
+            if line.startswith("HEROES_PATH="):
                 src_path = line.split("=", 1)[1].strip()
         if not src_path:
             # نسخة أقدم من الحزمة: آخر سطر بينتهي بـmini.yaml
@@ -999,11 +999,11 @@ def continue_config():
         os.makedirs(d, exist_ok=True)
         mid = model_id(MODEL)
         with open(CONTINUE_CFG, "w") as f:
-            f.write("name: nadir\nversion: 1.0.0\nschema: v1\n")
+            f.write("name: heroes\nversion: 1.0.0\nschema: v1\n")
             # "name" في أول الموديل إجباري في schema v1.0 — التجربة المحلية أثبتت
             # إن غيابه بيرجّع "models.0: Invalid input"
             f.write("models:\n  - name: kilo\n    provider: openai\n    model: %s\n" % mid)
-            f.write("    apiBase: %s\n    apiKey: nadir-local\n" % PROXY_BASE)
+            f.write("    apiBase: %s\n    apiKey: heroes-local\n" % PROXY_BASE)
             f.write("    roles: [chat, edit, apply]\n")
         return True
     except Exception as e:
@@ -1011,12 +1011,12 @@ def continue_config():
         return False
 
 
-CRUSH_DIR = os.path.join(os.path.expanduser("~"), ".nadir", "crush")
+CRUSH_DIR = os.path.join(os.path.expanduser("~"), ".heroes", "crush")
 
 
 def crush_config():
     """crush بيقرا مزوّداته من مجلد البيانات (crushrc جوه root).
-    بنستخدم مجلد خاص بينا (~/.nadir/crush) ونمرّره بـ--data-dir في build_argv،
+    بنستخدم مجلد خاص بينا (~/.heroes/crush) ونمرّره بـ--data-dir في build_argv،
     بدل ~/.config/crush اللي ممكن يكون محجوز أو فيه بقايا من نسخة قديمة
     (ده اللي كان بيرجّع ERROR صامت على GitHub Actions).
     كمان crushبيروح لـOpenAI مباشرة لو OPENAI_API_KEY في البيئة — عشان كده
@@ -1025,7 +1025,7 @@ def crush_config():
         os.makedirs(CRUSH_DIR, exist_ok=True)
         mid = model_id(MODEL)
         with open(os.path.join(CRUSH_DIR, "crushrc"), "w") as f:
-            f.write('provider add kilo --type openai --base-url "%s" --api-key "nadir-local"\n' % PROXY_BASE)
+            f.write('provider add kilo --type openai --base-url "%s" --api-key "heroes-local"\n' % PROXY_BASE)
             f.write('model add kilo/%s --name "%s"\n' % (mid, mid))
         return True
     except Exception as e:
@@ -1046,7 +1046,7 @@ def pi_config():
         os.makedirs(d, exist_ok=True)
         cfg = {"providers": {"kilo": {"baseUrl": PROXY_BASE,
                                       "api": "openai-completions",
-                                      "apiKey": "nadir-local",
+                                      "apiKey": "heroes-local",
                                       "models": [{"id": model_id(MODEL)}]}}}
         with open(os.path.join(d, "models.json"), "w") as f:
             json.dump(cfg, f, ensure_ascii=False)
@@ -1188,7 +1188,7 @@ def start_proxy():
         print("البروكسي شغّال قبل كده على %s" % PROXY_BASE, flush=True)
         return None
     srv.daemon_threads = True
-    t = threading.Thread(target=srv.serve_forever, name="nadir-proxy", daemon=True)
+    t = threading.Thread(target=srv.serve_forever, name="heroes-proxy", daemon=True)
     t.start()
     print("بروكسي المزوّد شغّال على %s" % PROXY_BASE, flush=True)
     return srv
@@ -1197,9 +1197,9 @@ def start_proxy():
 def commit_push():
     """حفظ شغل الوكيل: كوميت واحد، rebase على آخر main (سجلات المراحل بتتكتب عبر الـAPI
     فبتسبق الشيك أوت)، وبعدين push — وكود الخروج ما يتاكلش صامت"""
-    # بنكتب شغل الوكيل بس: ملفات الباص (.nadir/s) بتتكتب على main من
+    # بنكتب شغل الوكيل بس: ملفات الباص (.heroes/s) بتتكتب على main من
     # الـAPI بتاع الباص، ولو دخلت في كوميتنا الـrebase بيصطدم بها كل مرة
-    rc, log, _ = run("git add -A -- ':!.nadir/s' ':!.nadir/setup.json'", "stage")
+    rc, log, _ = run("git add -A -- ':!.heroes/s' ':!.heroes/setup.json'", "stage")
     if rc != 0:
         return rc, log, False
     rc, _, _ = run("git diff --cached --quiet", "staged?")
@@ -1213,11 +1213,11 @@ def commit_push():
             ahead = 0
         if ahead <= 0:
             return 0, ["مفيش تغييرات من الوكيل"], False
-        print("[nadir] فيه %d كوميت محلي لسه مش مدفوع — بجرّب push" % ahead, flush=True)
+        print("[heroes] فيه %d كوميت محلي لسه مش مدفوع — بجرّب push" % ahead, flush=True)
     # نسخ الباص اللي في الشيك أوت بقت قديمة ومعدّلة في الـworktree — بنرجّعها
     # لنسخة الـHEAD (المصدر الحقيقي هو الـAPI) عشان الـrebase ميلاقيش شغل مفتوح
-    run("git checkout -- .nadir/s .nadir/setup.json 2>/dev/null; git clean -fdq .nadir/s 2>/dev/null; true", "clean-bus")
-    rc, log, _ = run("git commit -m 'nadir: agent run'", "commit")
+    run("git checkout -- .heroes/s .heroes/setup.json 2>/dev/null; git clean -fdq .heroes/s 2>/dev/null; true", "clean-bus")
+    rc, log, _ = run("git commit -m 'heroes: agent run'", "commit")
     if rc != 0:
         return rc, log, True
     rc, log = 1, []
@@ -1231,7 +1231,7 @@ def commit_push():
     # يكون أعاد الـworktree لحالة origin.
     delays = (1, 2, 3, 5, 8)
     for attempt in range(1, 6):
-        run("git add -A -- ':!.nadir/s' ':!.nadir/setup.json'", "re-stage")
+        run("git add -A -- ':!.heroes/s' ':!.heroes/setup.json'", "re-stage")
         # لو سايبين كوميت من محاولة فاشلة، رجّعه فوق origin بالـrebase
         rc, log2, _ = run("git fetch origin main --quiet && git rebase origin/main", "rebase")
         if rc != 0:
@@ -1268,8 +1268,8 @@ def commit_push():
                             "verify-push")
             if vrc == 0:
                 return 0, log3, True
-            print("[nadir] push قال تمام لكن التحقق فشل — إعادة المحاولة", flush=True)
-        print("[nadir] push محاولة %d فشلت — إعادة المحاولة" % attempt, flush=True)
+            print("[heroes] push قال تمام لكن التحقق فشل — إعادة المحاولة", flush=True)
+        print("[heroes] push محاولة %d فشلت — إعادة المحاولة" % attempt, flush=True)
         time.sleep(delays[min(attempt - 1, len(delays) - 1)])
     return rc, log, True
 
@@ -1280,8 +1280,8 @@ def conflicted_paths():
 
 
 def only_bus_conflicts(paths):
-    """كل الملفات اللي عليها خلاف جوه .nadir؟ ساعتها origin هو الصح"""
-    return bool(paths) and all(p.startswith(".nadir/") for p in paths)
+    """كل الملفات اللي عليها خلاف جوه .heroes؟ ساعتها origin هو الصح"""
+    return bool(paths) and all(p.startswith(".heroes/") for p in paths)
 
 
 def resolve_bus_conflicts(paths):
@@ -1403,19 +1403,19 @@ def main():
     try:
         ensure_bus_branch()
     except Exception as e:
-        print("[nadir] ensure_bus_branch: %s" % e, flush=True)
+        print("[heroes] ensure_bus_branch: %s" % e, flush=True)
     # حماية: لو الـcheckout جاب نسخة قديمة من main بينما فيه نسخة أحدث على bus،
     # بنكتب نسختنا (اللي شغالة دلوقتي) على main — عشان التشغيل الجاي يستخدمها.
     try:
         if BRANCH and BRANCH != "main":
-            st_b, cur_b = bus_read_at(".nadir/runner.py", BRANCH)
+            st_b, cur_b = bus_read_at(".heroes/runner.py", BRANCH)
             if st_b == 200 and cur_b:
                 try:
                     mine = open(os.path.abspath(__file__), "r", encoding="utf-8").read()
                 except Exception:
                     mine = ""
                 if mine and mine != cur_b:
-                    base = "/repos/%s/contents/.nadir/runner.py" % REPO
+                    base = "/repos/%s/contents/.heroes/runner.py" % REPO
                     st_m, r_m = gh("GET", base + "?ref=main")
                     body = {"message": "ندير: مزامنة المشغّل من فرع الباص",
                             "content": base64.b64encode(mine.encode("utf-8")).decode("ascii"),
@@ -1423,12 +1423,12 @@ def main():
                     if st_m == 200 and isinstance(r_m, dict) and r_m.get("sha"):
                         body["sha"] = r_m["sha"]
                     st_p, r_p = gh("PUT", base, body)
-                    print("[nadir] مزامنة المشغّل على main: %s" % st_p, flush=True)
+                    print("[heroes] مزامنة المشغّل على main: %s" % st_p, flush=True)
     except Exception as e:
-        print("[nadir] مزامنة المشغّل فشلت: %s" % e, flush=True)
+        print("[heroes] مزامنة المشغّل فشلت: %s" % e, flush=True)
     sess("starting", step="تهيئة البيئة")
     say("بدء", "المشغّل بدأ — تهيئة البيئة")
-    run("git config user.email 'nadir@users.noreply.github.com' && git config user.name 'nadir'", "git")
+    run("git config user.email 'heroes@users.noreply.github.com' && git config user.name 'heroes'", "git")
 
     # التثبيت مكانه خطوة «إعداد الوكيل» قبل كده — هنا بنشوف بس، وما بنسطّبش.
     # لو خطوة الإعداد قالت إن الوكيل من الكاش، الفحص هنا تكرار ملهوش لازمة.
@@ -1445,7 +1445,7 @@ def main():
     # المتغيّرات بتروح لبيئة العملية نفسها — مفيش بادئة «env» قبل الأمر
     echo = "%s · %s · %s" % (ENGINE, model_id(MODEL), "plan" if MODE == "plan" else "build")
 
-    print("[nadir] running: " + shlex.join(argv), flush=True)   # محلي بس — الباص بيتكتب في الآخر
+    print("[heroes] running: " + shlex.join(argv), flush=True)   # محلي بس — الباص بيتكتب في الآخر
     # كل الوكلاء بيمرّوا على البروكسي المحلي — حتى opencode،
     # عشان يتوجّه لـKilo بدل Zen (اللي بينفد حده المجاني)
     try:
@@ -1464,7 +1464,7 @@ def main():
     # mini، أو المخرجات المنضّفة — مش آخر الـstdout الخام.
     final_answer = engine_answer(tail)
 
-    print("[nadir] saving", flush=True)      # مفيش كتابة على الباص قبل الـpush
+    print("[heroes] saving", flush=True)      # مفيش كتابة على الباص قبل الـpush
     t_save = time.time()
     # ⚠ نقفل الباص فعليًا أثناء الحفظ: الباص بيكتب كل 1.5ث على main،
     # والـpush كان بيخسر السباق دايمًا (شغل الوكيل كان بيضيع و«saved» كاذب).
@@ -1518,14 +1518,14 @@ def main():
     # ⚠ القفل بيتشال قبل كتابة reply.json النهائي — وإلا الشاشة بتبقى معلّقة
     if BUS_PAUSED[0]:
         BUS_PAUSED[0] = False
-    put_text(DIR + "/reply.json", json.dumps(reply, ensure_ascii=False), "nadir: reply")
+    put_text(DIR + "/reply.json", json.dumps(reply, ensure_ascii=False), "heroes: reply")
     # حماية أخيرة: لو put_text فشل في كتابة الـreply نفسه، اكتبه مرة تانية بـraw
     st, _ = gh("GET", "/repos/%s/contents/%s" % (REPO, DIR + "/reply.json"))
     if st >= 400 or st == 0:
-        print("[nadir] تحذير: reply.json مش مكتوب، بحاول مرة أخيرة", flush=True)
+        print("[heroes] تحذير: reply.json مش مكتوب، بحاول مرة أخيرة", flush=True)
     if push_rc != 0:
         # آخر فرصة: بعد ما الرد اتكتب مفيش حاجة بتكتب على main غيرنا
-        print("[nadir] محاولة push أخيرة بعد كتابة الرد", flush=True)
+        print("[heroes] محاولة push أخيرة بعد كتابة الرد", flush=True)
         BUS_PAUSED[0] = True
         try:
             push_rc2, push_log2, _ = commit_push()
@@ -1540,7 +1540,7 @@ def main():
                                "verify-push")
             landed = (vrc == 0)
             if not landed:
-                print("[nadir] push رجّع نجاح لكن HEAD مش على origin — الحفظ فشل", flush=True)
+                print("[heroes] push رجّع نجاح لكن HEAD مش على origin — الحفظ فشل", flush=True)
         if landed:
             reply["push_exit"] = 0
             reply["saved"] = True
@@ -1549,11 +1549,11 @@ def main():
             # ⚠ القفل بيتشال قبل كتابة reply.json النهائي — وإلا الشاشة بتبقى معلّقة
     if BUS_PAUSED[0]:
         BUS_PAUSED[0] = False
-    put_text(DIR + "/reply.json", json.dumps(reply, ensure_ascii=False), "nadir: reply")
+    put_text(DIR + "/reply.json", json.dumps(reply, ensure_ascii=False), "heroes: reply")
     # حماية أخيرة: لو put_text فشل في كتابة الـreply نفسه، اكتبه مرة تانية بـraw
     st, _ = gh("GET", "/repos/%s/contents/%s" % (REPO, DIR + "/reply.json"))
     if st >= 400 or st == 0:
-        print("[nadir] تحذير: reply.json مش مكتوب، بحاول مرة أخيرة", flush=True)
+        print("[heroes] تحذير: reply.json مش مكتوب، بحاول مرة أخيرة", flush=True)
     saved = reply.get("saved", saved)
     push_rc = reply.get("push_exit", push_rc)
     sess("done", step=("انتهى" if saved else "الرد وصل — الحفظ فشل") if ok else "فشل",

@@ -164,7 +164,7 @@ public final class BuddyTheme {
                     0xFF61AFEF, 0xFFC678DD, 0xFF98C379,
                     0xFF1E222A, 0xFF282C34, 0xFF323842, 0xFF434B59,
                     0xFFFAFAFA, 0xFFFFFFFF, false),
-            new Preset("mahdi_nadir_gold", "HEROES Agents Gold", "هيروز إيجنتس ذهبي", "HEROES v15", "dark",
+            new Preset("mahdi_heroes_gold", "HEROES Agents Gold", "هيروز إيجنتس ذهبي", "HEROES v15", "dark",
                     0xFF38BDF8, 0xFFFBBF24, 0xFF10B981,
                     0xFF040712, 0xFF0C1224, 0xFF151F38, 0xFF263558,
                     0xFFF0F9FF, 0xFFFFFFFF, true)

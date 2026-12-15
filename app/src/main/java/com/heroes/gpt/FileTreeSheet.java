@@ -140,6 +140,7 @@ final class FileTreeSheet {
         code.setTextSize(11f);
         code.setTextColor(light ? 0xFF1F2430 : 0xFFE6E1DA);
         code.setTextIsSelectable(true);
+        TextLoupe.attach(code, act);
         code.setPadding(dp(act, 10), dp(act, 8), dp(act, 10), dp(act, 8));
         HorizontalScrollView hsv = new HorizontalScrollView(act);
         hsv.addView(code, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,

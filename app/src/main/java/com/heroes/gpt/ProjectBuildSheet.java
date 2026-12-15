@@ -495,16 +495,16 @@ public final class ProjectBuildSheet {
                         addLinkBtn(activity, postBox, "🪵 جلب خطأ آخر بناء فاشل (لنسخه وإصلاحه)", s2, border, acc, () -> {
                             statusTv.setText("⏳ جارٍ فحص آخر سجل بناء فاشل من GitHub Actions…");
                             new Thread(() -> {
-                                String err = NadirCloudBridge.fetchLatestFailedLog(tok, targetRepo, 0L);
+                                String err = HeroesCloudBridge.fetchLatestFailedLog(tok, targetRepo, 0L);
                                 ui.post(() -> {
                                     Utils.copy(activity, err);
                                     statusTv.setText("🪵 (نُسخ تلقائيًا للحافظة):\n" + err);
                                 });
                             }).start();
                         });
-                        addLinkBtn(activity, postBox, "🤖 تشغيل وكيل سحابي CLI (11 وكلاء · Nadir)", s2,
+                        addLinkBtn(activity, postBox, "🤖 تشغيل وكيل سحابي CLI (11 وكلاء · Heroes)", s2,
                                 BuddyTheme.withAlpha(acc, 110), text, () -> {
-                                    NadirCloudBridge.showCloudAgentsSheet(activity,
+                                    HeroesCloudBridge.showCloudAgentsSheet(activity,
                                             "أصلح وطوّر وبناء APK لمشروع " + appN, "kilo");
                                 });
                     });
@@ -1124,7 +1124,7 @@ public final class ProjectBuildSheet {
                 if (failedRunId > 0) report = Github.failureReport(token, repo, failedRunId, 9000);
             } catch (Throwable ignored) { }
             if (report == null || report.trim().isEmpty()) {
-                try { report = NadirCloudBridge.fetchLatestFailedLog(token, repo, 0L); } catch (Throwable ignored) { }
+                try { report = HeroesCloudBridge.fetchLatestFailedLog(token, repo, 0L); } catch (Throwable ignored) { }
             }
             if (report == null) report = "";
             final String request = "The APK build of the app \"" + appName + "\" failed on GitHub Actions. "

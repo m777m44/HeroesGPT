@@ -1,22 +1,23 @@
 {
-  "versionCode": 56,
-  "versionName": "52.1.0",
-  "tag": "v52.1.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v52.1.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v52.1.0/HeroesGPT-v52.1.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v52.1.0.apk",
+  "versionCode": 57,
+  "versionName": "53.0.0",
+  "tag": "v53.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v53.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v53.0.0/HeroesGPT-v53.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v53.0.0.apk",
   "sha256": "pending-ci-sync",
   "added": [
-    "📊 لوحة تقدم حية كاملة (HEROES AGENTS): نسبة إنجاز كل مرحلة تتحرك مباشرة بتدرجات بنفسجية متحركة وميض وإشارة ✓ — مع نسبة إجمالية أعلى اللوحة",
-    "🟢 شريط المرحلة النشطة يتسلق تلقائيًا ويُظهر جولات التقييم والتشغيل لحظة بلحظة"
+    "🔍 عدسة تكبير حرفية للاختيار: اسحب فوق أي نص (محادثة/كود/طرفية) مع عدسة مكبّرة حية واهتزاز لكل حرف وقائمة زجاجية (نسخ/تحديد الكل/نسخ الكود/مشاركة)",
+    "🤖 OpenCode CLI كعدّاء برمجي داخلي حقيقي داخل بيئة لينكس PRoot — تثبيت ذاتي (npm→bun→go) وتحقق تلقائي وأداة opencode للوكلاء",
+    "🐧 توسيع PATH في بيئة لينكس: ~/.npm-global/bin و~/.bun/bin و~/go/bin محفوظة في .bashrc و.profile للقشريات التفاعلية وغير التفاعلية"
   ],
   "changed": [
-    "⚡ تسريع بث الردود الحية (تحديث أسرع للشاشة أثناء التوليد)",
-    "🎨 توحيد الأنيميشن والانتقالات لسلاسة أدق في لوحة الوكيل"
+    "🏷️ ترحيل هوية كامل: كل ما كان NADIR أصبح HEROES في الكود والأصول والسكربتات (.heroes/ بدل .nadir/) — صفر مراجع متبقية"
   ],
   "fixed": [
-    "🔍 حجم التحديث يُعرض الآن بدقة منزلتين (مثل 17.48 MB) ليظهر الحجم الحقيقي الفعلي لكل إصدار — الرقم حي ويُزامن من CI، ليس ثابتًا"
+    "🩺 سكربتات الساندبوكس تُكتب دائمًا بـchmod +x وسطر shebang صالح — لا مزيد exit=126",
+    "🌐 أدوات لينكس الناقصة (npm/git/go) تُثبَّت تلقائيًا عند أول تشغيل — لا مزيد exit=127"
   ],
-  "notes": "HEROESGPT v52.1.0: لوحة تقدم حية بنِسَب لكل مرحلة + تسريع البث + دقة الحجم منزلتين.",
+  "notes": "HEROESGPT v53.0.0: عدسة تكبير ونسخ حرفي + OpenCode CLI داخلي على لينكس حقيقي + إكمال هوية HEROES.",
   "sizeBytes": 0
 }

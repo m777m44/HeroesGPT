@@ -62,7 +62,7 @@ public final class ModelPickerSheet {
     private static final class Row {
         String providerId;                // "auto" (HEROES AGENTS) or saved Provider.id
         NexusModel nexusModel;            // NexusCatalog model
-        NadirCloudBridge.AgentEngine cli; // Nadir / MH-Agent CLI agent
+        HeroesCloudBridge.AgentEngine cli; // Heroes / MH-Agent CLI agent
         String title;
         String subtitle;
         String tag;
@@ -101,7 +101,7 @@ public final class ModelPickerSheet {
         int ok = BuddyTheme.ok(activity);
         int st = dp(activity, 1);
 
-        // Build unified list (models + 14 Nadir/MH-Agent CLI engines)
+        // Build unified list (models + 14 Heroes/MH-Agent CLI engines)
         final List<Row> all = new ArrayList<>();
         Set<String> seenIds = new HashSet<>();
 
@@ -160,7 +160,7 @@ public final class ModelPickerSheet {
             seenIds.add(tmp.id);
         }
 
-        for (NadirCloudBridge.AgentEngine eng : NadirCloudBridge.ALL_ENGINES) {
+        for (HeroesCloudBridge.AgentEngine eng : HeroesCloudBridge.ALL_ENGINES) {
             Row r = new Row();
             r.cli = eng;
             r.title = eng.icon + " " + eng.name;
@@ -459,7 +459,7 @@ public final class ModelPickerSheet {
             Row r = shown.get(pos);
             if (r.cli != null) {
                 dialog.dismiss();
-                NadirCloudBridge.showCloudAgentsSheet(activity, "", r.cli.id);
+                HeroesCloudBridge.showCloudAgentsSheet(activity, "", r.cli.id);
                 return;
             }
             String chosenId;

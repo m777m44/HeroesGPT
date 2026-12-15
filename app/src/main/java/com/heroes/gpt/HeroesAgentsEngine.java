@@ -288,7 +288,7 @@ public final class HeroesAgentsEngine {
             }
         }
 
-        // 2) Curated high-reliability multi-family keyless backbone (including Nadir's Kilo gateway!)
+        // 2) Curated high-reliability multi-family keyless backbone (including HEROES' Kilo gateway!)
         addUnique(raw, seenKeys, makeSlot("CLOUD", "Cloud · Kilo Auto",
                 "https://api.kilo.ai/api/gateway", "kilo-auto/free", "openai", ""));
         addUnique(raw, seenKeys, makeSlot("NEMOTRON", "Nemotron 3 Ultra 550B",

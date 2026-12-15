@@ -144,6 +144,7 @@ public final class AgentTools {
             case "dsh_status": case "dsh_engine": case "dsh_remote_pair": case "dsh_remote_call":
             case "dsh_remote_hosts": case "dsh_market":
             case "buddy_device": case "buddy_phone": case "buddy_routine": case "agent_signup":
+            case "opencode": case "linux_status":
                 return true;
             default:
                 return false;
@@ -203,6 +204,8 @@ public final class AgentTools {
                 case "dsh_remote_hosts": return DshRemote.hostsLine(c);
                 case "dsh_market": return dshMarket(c, args);
                 case "buddy_device": return BuddyTools.deviceStatus(c);
+                case "opencode": return OpCodeRunner.runTool(c, args.optString("task", ""));
+                case "linux_status": return LinuxSandbox.statusLine(c);
                 case "buddy_phone": return BuddyTools.phoneAction(c, args);
                 case "buddy_routine": return BuddyTools.routine(c, args);
                 case "agent_signup": return BuddyTools.agentSignup(c, args);

@@ -371,6 +371,7 @@ public final class HeroesEmulatorSheet {
         termOut.setTextIsSelectable(true);
         termOut.setPadding(dp(activity, 10), dp(activity, 10), dp(activity, 10), dp(activity, 10));
         termOut.setText("⚡ " + UniversalRunner.summaryBadge() + "\nاضغط «▶ تشغيل الآن» لتنفيذ الملف مباشرة.");
+        TextLoupe.attach(termOut, activity);
         outScroll.addView(termOut);
         runnerPane.addView(outScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -391,6 +392,7 @@ public final class HeroesEmulatorSheet {
         conTv.setTextIsSelectable(true);
         conTv.setPadding(dp(activity, 10), dp(activity, 10), dp(activity, 10), dp(activity, 10));
         conTv.setText("🪵 سجل المحاكي ووحدة تحكم JavaScript جاهز…");
+        TextLoupe.attach(conTv, activity);
         conScroll.addView(conTv);
         conPane.addView(conScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));

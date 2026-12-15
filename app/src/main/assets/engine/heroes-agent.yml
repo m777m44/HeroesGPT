@@ -1,5 +1,5 @@
-name: nadir-agent
-run-name: nadir ${{ inputs.engine }} / ${{ inputs.sess }}
+name: heroes-agent
+run-name: heroes ${{ inputs.engine }} / ${{ inputs.sess }}
 on:
   workflow_dispatch:
     inputs:
@@ -31,7 +31,7 @@ permissions:
   contents: write
 concurrency:
   # لكل جلسة مجموعتها: رسايل متتالية مابقتش تلغي بعضها، وكل واحدة بتخلص لوحدها
-  group: nadir-agent-${{ inputs.sess }}
+  group: heroes-agent-${{ inputs.sess }}
   cancel-in-progress: false
 jobs:
   agent:
@@ -61,22 +61,22 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            ~/.nadir/npm
+            ~/.heroes/npm
             ~/.local
             ~/.cache/pip
             ~/.cache/opencode
             ~/.local/share/opencode
             ~/.local/state/opencode
-          key: nadir-agent-${{ runner.os }}-${{ inputs.engine }}-v3-${{ steps.wk.outputs.w }}
+          key: heroes-agent-${{ runner.os }}-${{ inputs.engine }}-v3-${{ steps.wk.outputs.w }}
           restore-keys: |
-            nadir-agent-${{ runner.os }}-${{ inputs.engine }}-v3-
+            heroes-agent-${{ runner.os }}-${{ inputs.engine }}-v3-
       - name: إعداد الوكيل
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           SESS: ${{ inputs.sess }}
           ENGINE: ${{ inputs.engine }}
-        run: python3 .nadir/runner.py --setup
+        run: python3 .heroes/runner.py --setup
       - name: تشغيل الوكيل
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -88,4 +88,4 @@ jobs:
           MODE: ${{ inputs.mode }}
           HIST: ${{ inputs.hist }}
           CHAT: ${{ inputs.chat }}
-        run: python3 .nadir/runner.py
+        run: python3 .heroes/runner.py

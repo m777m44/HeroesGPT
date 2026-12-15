@@ -1331,7 +1331,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             case "mahdi_editor": openMahdiEditor(null); break;
             case "emulator": openHeroesEmulator(null); break;
             case "open_code": launchOpenAnyCodeFile(); break;
-            case "cloud_cli": NadirCloudBridge.showCloudAgentsSheet(this, "", "kilo"); break;
+            case "cloud_cli": HeroesCloudBridge.showCloudAgentsSheet(this, "", "kilo"); break;
             case "file": showAttachSheet(); break;
             case "folder":
                 Intent fi = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -4315,7 +4315,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (tool == null || isFinishing()) return;
         try {
             if (tool.startsWith(AutoTools.CLI_PREFIX)) {
-                NadirCloudBridge.showCloudAgentsSheet(this, task == null ? "" : task,
+                HeroesCloudBridge.showCloudAgentsSheet(this, task == null ? "" : task,
                         tool.substring(AutoTools.CLI_PREFIX.length()));
                 return;
             }
@@ -5115,6 +5115,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 TextView tv = row.findViewById(R.id.msg_user);
                 tv.setText(m[1]);
                 tv.setOnLongClickListener(v -> { showMessageActions(position); return true; });
+                TextLoupe.attach(tv, ConsoleActivity.this, null, null,
+                        () -> showMessageActions(position));
                 tv.setTextColor(textCol);
                 // Translucent frosted glass user bubble tinted softly with this chat's dynamic aura
                 int chatAccent = auroraView != null ? auroraView.currentPrimaryColor() : BuddyTheme.accent(ConsoleActivity.this);
@@ -5155,6 +5157,22 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             if (body != null) {
                 body.setOnLongClickListener(v -> { showMessageActions(position); return true; });
                 body.setOnTouchListener(LINK_TOUCH);
+                final TextView loupeTv = body;
+                TextLoupe.attach(loupeTv, ConsoleActivity.this, () -> {
+                    try {
+                        StringBuilder code = new StringBuilder();
+                        CodeArtifacts.ParsedMessage pm = getParsedForMessage(position, displayAiText(m[1]));
+                        if (pm != null) {
+                            for (CodeArtifacts.Artifact a : pm.artifacts) {
+                                if (code.length() > 0) code.append('\n\n');
+                                code.append(a.content == null ? "" : a.content);
+                            }
+                        }
+                        return code.toString();
+                    } catch (Throwable ignored) {
+                        return "";
+                    }
+                }, LINK_TOUCH, () -> showMessageActions(position));
             }
             TextView meta = row.findViewById(R.id.msg_meta);
             TextView reasoning = row.findViewById(R.id.msg_reasoning);
