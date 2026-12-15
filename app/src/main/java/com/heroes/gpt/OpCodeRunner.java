@@ -31,8 +31,7 @@ public final class OpCodeRunner {
     public static String ensureInstalled(Context ctx, LinuxSandbox.Output out) {
         Boolean known = cachedInstalled;
         if (known != null && known) return null;
-        Map<String, String> noFiles = null;
-        LinuxSandbox.Exec e = LinuxSandbox.runScript(ctx, installScript(), null, noFiles,
+        LinuxSandbox.Exec e = LinuxSandbox.runScript(ctx, installScript(), null, null,
                 INSTALL_TIMEOUT_MS, out, null);
         if (e.setupError != null) return e.setupError;
         if (e.exitCode != 0) {

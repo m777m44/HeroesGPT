@@ -5,7 +5,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.text.Layout;
-import android.text.Spanned;
 import android.text.Selection;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -121,8 +120,8 @@ public final class TextLoupe {
                         endSelection(ev);
                         return true;
                     }
-                    if (!longFired && tapFallback != null) {
-                        return tapFallback.onTouch(v, ev);
+                    if (!longFired && linkFallback != null) {
+                        return linkFallback.onTouch(v, ev);
                     }
                     return false;
                 case MotionEvent.ACTION_CANCEL:
@@ -191,7 +190,7 @@ public final class TextLoupe {
     private void clearSelection() {
         try {
             CharSequence text = tv.getText();
-            if (text instanceof Spanned) Selection.removeSelection((Spanned) text);
+            if (text instanceof android.text.Spannable) Selection.removeSelection((android.text.Spannable) text);
         } catch (Throwable ignored) { }
         selStart = selEnd = -1;
         lastOffset = -1;
@@ -236,13 +235,13 @@ public final class TextLoupe {
     private void applySelection() {
         try {
             CharSequence text = tv.getText();
-            if (!(text instanceof Spanned) || text == null) return;
+            if (!(text instanceof android.text.Spannable) || text == null) return;
             int len = text.length();
             int a = Math.max(0, Math.min(selStart, selEnd));
             int b = Math.max(0, Math.max(selStart, selEnd));
             if (b > len) b = len;
             if (a > b) a = b;
-            Selection.setSelection((Spanned) text, a, b);
+            Selection.setSelection((android.text.Spannable) text, a, b);
         } catch (Throwable ignored) { }
     }
 
@@ -260,38 +259,28 @@ public final class TextLoupe {
             if (magnifier == null) {
                 android.widget.Magnifier.Builder builder = null;
                 if (Build.VERSION.SDK_INT >= 29) {
-                    builder = new android.widget.Magnifier.Builder(tv)
-                            .setDefaultSizeToViewSize(false)
-                            .setInitialZoom(1.8f);
-                    magnifier = builder.build();
+                    magnifier = new android.widget.Magnifier.Builder(tv)
+                            .setInitialZoom(1.8f)
+                            .build();
                 } else {
                     magnifier = new android.widget.Magnifier(tv);
                 }
             }
-            float[] loc = new float[2];
+            int[] loc = new int[2];
             tv.getLocationOnScreen(loc);
-            int[] scr = new int[2];
-            android.view.Display display = act.get() == null ? null : act.get().getWindowManager().getDefaultDisplay();
-            float screenW = display == null ? 1080 : display.getWidth();
-            float screenH = display == null ? 1920 : display.getHeight();
+            android.util.DisplayMetrics dm = tv.getResources().getDisplayMetrics();
+            float screenW = dm.widthPixels;
+            float screenH = dm.heightPixels;
             float x = Math.max(0, Math.min(loc[0] + viewX, screenW));
             float y = Math.max(0, Math.min(loc[1] + viewY - dp(56), screenH));
-            if (Build.VERSION.SDK_INT >= 29) {
-                ((android.widget.Magnifier) magnifier).show(x, y);
-            } else {
-                ((android.widget.Magnifier) magnifier).show(x, y);
-            }
+            ((android.widget.Magnifier) magnifier).show(x, y);
         } catch (Throwable ignored) { }
     }
 
     private void hideMagnifier() {
         try {
             if (magnifier != null) {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    ((android.widget.Magnifier) magnifier).dismiss();
-                } else {
-                    ((android.widget.Magnifier) magnifier).dismiss();
-                }
+                ((android.widget.Magnifier) magnifier).dismiss();
             }
         } catch (Throwable ignored) { }
         magnifier = null;
@@ -315,9 +304,9 @@ public final class TextLoupe {
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(dp(16));
             bg.setColor(0xF2140E1E);
-            bg.setStroke(1, 0x669D4EDD);
+            bg.setStroke((int) dp(1), 0x669D4EDD);
             box.setBackground(bg);
-            box.setPadding(dp(4), dp(2), dp(4), dp(2));
+            box.setPadding((int) dp(4), (int) dp(2), (int) dp(4), (int) dp(2));
 
             boolean arabic = AppLocale.isArabic(a);
             addMenuBtn(box, arabic ? "📋 نسخ" : "📋 Copy", () -> copySelected(false));
@@ -341,15 +330,16 @@ public final class TextLoupe {
             try {
                 if (layout != null) {
                     int line = layout.getLineForOffset(a0);
-                    anchorY = loc[1] + tv.getTotalPaddingTop() + (int) layout.getLineTop(line) - dp(44);
+                    anchorY = loc[1] + tv.getTotalPaddingTop() + (int) layout.getLineTop(line) - (int) dp(44);
                     float lx = layout.getPrimaryHorizontal(a0);
                     anchorX = loc[0] + tv.getTotalPaddingLeft() + (int) lx;
                 }
             } catch (Throwable ignored) { }
-            anchorX = Math.max(dp(90), Math.min(anchorX,
-                    a.getResources().getDisplayMetrics().widthPixels - dp(90)));
-            anchorY = Math.max(dp(60), anchorY);
-            pw.showAtLocation(tv, Gravity.TOP | Gravity.START, anchorX - dp(90) / 2 + dp(45), anchorY);
+            int maxX = a.getResources().getDisplayMetrics().widthPixels - (int) dp(90);
+            anchorX = Math.max((int) dp(90), Math.min(anchorX, maxX));
+            anchorY = Math.max((int) dp(60), anchorY);
+            pw.showAtLocation(tv, Gravity.TOP | Gravity.START,
+                    anchorX - (int) dp(45), anchorY);
         } catch (Throwable ignored) { }
     }
 
@@ -369,7 +359,7 @@ public final class TextLoupe {
         b.setTextColor(0xFFF2F2F8);
         b.setTextSize(12.5f);
         b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setPadding(dp(10), dp(8), dp(10), dp(8));
+        b.setPadding((int) dp(10), (int) dp(8), (int) dp(10), (int) dp(8));
         b.setOnClickListener(v -> {
             dismissMenu();
             action.run();
