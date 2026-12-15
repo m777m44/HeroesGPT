@@ -109,6 +109,12 @@ public final class HeroesAllAgent {
     /** Runs the unified agent loop (CALL ON A BACKGROUND THREAD!). */
     public static void run(Context c, Provider preferred, String prompt, String conversationContext,
                            String teamMode, boolean allowPhoneTools, Callbacks cb) {
+        run(c, preferred, prompt, conversationContext, teamMode, allowPhoneTools, null, cb);
+    }
+
+    /** Binds CLI events to the owner supplied by the caller, never a model-provided session. */
+    public static void run(Context c, Provider preferred, String prompt, String conversationContext,
+                           String teamMode, boolean allowPhoneTools, String sessionId, Callbacks cb) {
         List<String> steps = new ArrayList<>();
         try {
             Api.CANCEL.set(false);
@@ -239,6 +245,10 @@ public final class HeroesAllAgent {
                     if (callsInTurn >= 4) break;
                     try {
                         JSONObject args = new JSONObject(call.arguments);
+                        if (sessionId != null && !sessionId.trim().isEmpty()
+                                && "cli_run".equalsIgnoreCase(call.tool)) {
+                            args.put("session", sessionId);
+                        }
                         String pretty = humanStepLabel(call.tool, args);
                         emitStep(steps, cb, "· " + pretty);
                         cb.onThinking(pretty, "✦");

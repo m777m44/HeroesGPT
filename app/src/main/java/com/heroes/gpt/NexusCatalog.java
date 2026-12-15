@@ -362,6 +362,9 @@ public final class NexusCatalog {
                 true, false, true, 200000));
 
         String ollama = "http://127.0.0.1:11434/v1";
+        out.add(m("nanbeige/Nanbeige4.3-3B:q6_k", "Nanbeige 4.3 3B · Ollama local", ollama,
+                "نموذج محلي يتطلب تشغيل Ollama وسحب النموذج؛ السياق الفعلي يعتمد على الذاكرة وإعداد الخادم",
+                true, false, true, 524288));
         out.add(m("llama3.2:3b", "Ollama · on-device", ollama,
                 "محلي عبر Ollama · يحتاج سحب النموذج مرة واحدة ثم يعمل دون إنترنت", false, false, true, 131072));
         out.add(m("qwen2.5-coder:7b", "Ollama · on-device", ollama,

@@ -552,19 +552,18 @@ jobs:
           failures=0
           while IFS='=' read -r name value; do
             if [ "$value" != "0" ]; then
-              echo "REGRESSION: $name=$value"
+              echo "::error title=Smoke check failed::$name=$value"
               failures=$((failures + 1))
             fi
           done < .ci-screens/checks.txt
           echo "smoke_failures=$failures"
           if [ "$failures" -ne 0 ]; then exit 1; fi
           exit 0
-      - name: Commit smoke artifacts
+      - name: Upload smoke artifacts
         if: always()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f .ci-screens || true
-          git commit -m "test: emulator smoke artifacts [skip ci]" || true
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push origin HEAD:"${GITHUB_REF_NAME}" || true
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-smoke-results
+          path: .ci-screens/
+          include-hidden-files: true
+          if-no-files-found: ignore

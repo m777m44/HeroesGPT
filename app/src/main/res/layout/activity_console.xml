@@ -346,51 +346,29 @@
                 android:clipToPadding="false"
                 android:divider="@android:color/transparent"
                 android:dividerHeight="4dp"
-                android:paddingStart="10dp"
+                android:paddingLeft="10dp"
                 android:paddingTop="4dp"
-                android:paddingEnd="10dp"
+                android:paddingRight="10dp"
                 android:paddingBottom="10dp"
                 android:stackFromBottom="false"
                 android:transcriptMode="normal"
                 android:visibility="gone" />
 
-            <!-- v28: jump to the first / latest message; fades with the scroll position -->
-            <LinearLayout
-                android:id="@+id/con_scroll_nav"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|right"
-                android:layout_marginRight="12dp"
+            <!-- Single jump-to-latest control, above the composer. -->
+            <ImageButton
+                android:id="@+id/con_scroll_bottom"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="bottom|center_horizontal"
                 android:layout_marginBottom="10dp"
-                android:orientation="vertical"
-                android:visibility="invisible">
-
-                <ImageButton
-                    android:id="@+id/con_scroll_top"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_buddy_pill"
-                    android:contentDescription="First message"
-                    android:padding="11dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_arrow_up"
-                    android:tint="@color/text"
-                    android:visibility="invisible" />
-
-                <ImageButton
-                    android:id="@+id/con_scroll_bottom"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_buddy_pill"
-                    android:contentDescription="Latest message"
-                    android:padding="11dp"
-                    android:rotation="180"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_arrow_up"
-                    android:tint="@color/text"
-                    android:visibility="invisible" />
-            </LinearLayout>
+                android:background="@drawable/bg_scroll_glass"
+                android:contentDescription="Latest message"
+                android:elevation="6dp"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_arrow_down"
+                android:tint="@color/text"
+                android:visibility="invisible" />
 
             <!-- Embedded HEROESGPT Studio Pane (smooth inline WebView, opened seamlessly when needed) -->
             <LinearLayout
@@ -693,6 +671,7 @@
             <!-- v28: Plugins pill above the composer -->
             <LinearLayout
                 android:id="@+id/con_plugins_bar"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
