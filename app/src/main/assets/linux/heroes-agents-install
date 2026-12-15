@@ -56,7 +56,7 @@ for t in $TARGETS; do
   if have "$t"; then
     ok_list="$ok_list $t"
   else
-    say "$t install failed (binary not available on PATH)"
+    say "$t install failed ($t binary is not available on PATH)"
     fail_list="$fail_list $t"
     rc=1
   fi
