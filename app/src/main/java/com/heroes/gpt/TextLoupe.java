@@ -100,6 +100,11 @@ public final class TextLoupe {
                     downX = ev.getX();
                     downY = ev.getY();
                     longFired = false;
+                    hideMagnifier();
+                    if (tv.getSelectionStart() >= 0 && tv.getSelectionStart() != tv.getSelectionEnd()) {
+                        // v54.1: tapping outside an active selection clears it (loupe hides too).
+                        clearSelection();
+                    }
                     tv.removeCallbacks(longPress);
                     tv.postDelayed(longPress, LONG_PRESS_MS);
                     return false;
@@ -127,6 +132,7 @@ public final class TextLoupe {
                 case MotionEvent.ACTION_CANCEL:
                     tv.removeCallbacks(longPress);
                     if (selecting) selecting = false;
+                    hideMagnifier();
                     return false;
                 default:
                     return false;
@@ -153,6 +159,10 @@ public final class TextLoupe {
         selEnd = selStart;
         lastOffset = selStart;
         dragged = false;
+        // v54.1: focus the word under the finger right away, then drag extends the selection.
+        selectWord(selStart);
+        selStart = Math.min(selStart, selEnd);
+        lastOffset = selEnd;
         applySelection();
         haptic();
         showMagnifier(downX, downY - tv.getTotalPaddingTop() + tv.getScrollY());
@@ -194,6 +204,7 @@ public final class TextLoupe {
         } catch (Throwable ignored) { }
         selStart = selEnd = -1;
         lastOffset = -1;
+        hideMagnifier();
     }
 
     private void selectWord(int off) {
@@ -377,6 +388,7 @@ public final class TextLoupe {
         try {
             CharSequence text = tv.getText();
             if (text == null) return;
+            hideMagnifier();
             selStart = 0;
             selEnd = text.length();
             applySelection();
@@ -403,6 +415,8 @@ public final class TextLoupe {
             android.content.ClipboardManager cm =
                     (android.content.ClipboardManager) ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(clip);
+            hideMagnifier();
+            if (!code) clearSelection();
             boolean arabic = AppLocale.isArabic(ctx);
             toast(arabic ? "✅ تم النسخ (" + out.length() + " حرفًا)"
                     : "✅ Copied (" + out.length() + " chars)");

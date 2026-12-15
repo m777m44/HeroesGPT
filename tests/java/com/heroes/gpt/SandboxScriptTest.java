@@ -106,6 +106,12 @@ public final class SandboxScriptTest {
                 "verify command exercises redirection and a pipe");
         yes(boot.contains("cd /workspace || exit 97"), "runs inside the workspace");
         yes(boot.indexOf("apt-get install") < boot.indexOf("exec bash"), "install happens before the user script");
+        yes(boot.contains("heroes_ensure_agents '/workspace/.heroes/run_1.sh'"),
+                "agents auto-install runs against the guest script");
+        yes(boot.contains("grep -E '^(opencode|claude|codex|antigravity|agy|grok|copilot|pi)$'"),
+                "agent references detected from script text");
+        yes(boot.indexOf("heroes_ensure_agents ") < boot.indexOf("cd /workspace || exit 97"),
+                "agent install happens before the user script");
         String quick = SandboxScript.bootScript("/workspace/a b.sh", false);
         yes(!quick.contains("apt-get"), "tool check can be skipped");
         yes(quick.contains("exec bash '/workspace/a b.sh'"), "script path is quoted");
