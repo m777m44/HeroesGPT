@@ -167,7 +167,9 @@ public final class PlanParser {
             }
             boolean doneMark = DONE_MARK.matcher(rest).find();
             int n = plan.steps.size();
-            boolean all = doneMark || (finished && (current == 0 || current >= n));
+            // Finishing a reply alone does not prove its plan was executed. Only the
+            // explicit marker completes the active and remaining stages.
+            boolean all = doneMark;
             for (int i = 0; i < n; i++) {
                 Step s = plan.steps.get(i);
                 if (all || i + 1 < current) s.state = DONE;

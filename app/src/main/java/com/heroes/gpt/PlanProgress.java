@@ -15,7 +15,30 @@ public final class PlanProgress {
         if (active >= 0 && active != index) plan.steps.get(active).state = PlanParser.DONE;
         active = index;
         plan.steps.get(index).state = PlanParser.ACTIVE;
-        plan.activeDetail = detail == null ? "" : detail;
+        updateDetail(detail);
+    }
+
+    /** Add an observed stage, for workflows whose steps are not known in advance. */
+    public void advance(String title, String detail) {
+        String clean = title == null ? "" : title.replace('\n', ' ').replace('\r', ' ').trim();
+        if (clean.isEmpty()) { updateDetail(detail); return; }
+        if (clean.length() > 160) clean = clean.substring(0, 160) + "…";
+        if (active >= 0 && clean.equals(plan.steps.get(active).title)) {
+            updateDetail(detail);
+            return;
+        }
+        // The persisted plan protocol supports at most 24 steps.
+        if (plan.steps.size() >= 24) { updateDetail(detail); return; }
+        if (active >= 0) plan.steps.get(active).state = PlanParser.DONE;
+        plan.steps.add(new PlanParser.Step(clean, PlanParser.ACTIVE));
+        active = plan.steps.size() - 1;
+        updateDetail(detail);
+    }
+
+    public void updateDetail(String detail) {
+        if (active < 0) return;
+        String text = detail == null ? "" : detail.replace('\n', ' ').replace('\r', ' ').trim();
+        plan.activeDetail = text.length() > 240 ? text.substring(0, 240) + "…" : text;
     }
 
     /** Completion ends the current stage; interruption leaves it pending, not falsely complete. */

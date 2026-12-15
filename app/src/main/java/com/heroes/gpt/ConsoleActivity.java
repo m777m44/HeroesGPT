@@ -112,6 +112,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private final Object liveLock = new Object();
     private String pendingLiveRaw;
     private int pendingLiveIdx = -1;
+    private boolean pendingLiveModelPlan;
     private boolean liveQueued;
     private long lastLiveApplyMs;
     private final Set<String> dismissedArtifacts = new HashSet<>();
@@ -3097,7 +3098,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             }
                             int ph = runList.indexOf(aiMsg);
                             if (ph >= 0) {
-                                buddyProgress.activate(0, line);
+                                buddyProgress.updateDetail(line);
                                 putPlan(ph, buddyProgress.plan());
                                 liveNotify();
                             }
@@ -3108,7 +3109,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         ui.post(() -> {
                             int ph = runList.indexOf(aiMsg);
                             if (ph >= 0) {
-                                buddyProgress.activate(0, statusLabel);
+                                buddyProgress.advance(statusLabel, "HEROES AGENTS");
                                 putPlan(ph, buddyProgress.plan());
                                 liveNotify();
                             }
@@ -3124,6 +3125,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             if (shortSnip.length() > 95) shortSnip = shortSnip.substring(0, 95) + "…";
                             if (teamPanelLog.length() > 0) teamPanelLog.append("\n");
                             teamPanelLog.append("● ").append(member).append(" (").append(role).append("): ").append(shortSnip);
+                            buddyProgress.updateDetail(AppLocale.t(ConsoleActivity.this, "Report: ", "تقرير: ")
+                                    + member + " · " + role);
+                            int ph = runList.indexOf(aiMsg);
+                            if (ph >= 0) { putPlan(ph, buddyProgress.plan()); liveNotify(); }
                             if (runOnScreen()) {
                                 if (teamLog != null) teamLog.setText(teamPanelLog.toString());
                                 if (teamPanel != null) teamPanel.setVisibility(View.VISIBLE);
@@ -3998,6 +4003,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         final String sessionSeed = runId != null ? runId : activeSessionSeed;
         final String runSection = section;
         final PlanProgress buildProgress = new PlanProgress(PlanParser.buildStages(AppLocale.isArabic(this)));
+        final PlanProgress directProgress = new PlanProgress(new String[]{
+                AppLocale.t(this, "Prepare request", "تهيئة الطلب")});
+        directProgress.activate(0, "HEROES AGENTS");
+        putPlan(ph, directProgress.plan());
+        liveNotify();
         final TextView stepsTv = findViewById(R.id.con_steps_strip);
         new Thread(() -> {
             StringBuilder trace = new StringBuilder();
@@ -4036,10 +4046,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         artifactSnapshot);
                 if (studioReply != null && !studioReply.isEmpty()) {
                     final String outStudio = studioReply;
-                    updateAi(ph, outStudio);
-                    setAiMeta(ph, "HEROES AGENTS · Studio Core ✓");
                     ui.post(() -> {
+                        if (ph >= 0 && ph < runList.size()) {
+                            directProgress.finish(!Api.CANCEL.get());
+                            removePlan(ph);
+                            runList.get(ph)[1] = (PlanParser.parse(outStudio, true) != null ? ""
+                                    : directProgress.plan().toBlock() + "\n") + outStudio;
+                            if (runList.get(ph).length > 2) runList.get(ph)[2] = "HEROES AGENTS · Studio Core";
+                        }
                         endThinking();
+                        liveNotify();
                         persistConversation(runList, runId);
                     });
                     return;
@@ -4170,6 +4186,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             boolean runWebNow = doWeb || OmegaInternalTools.needsLiveWeb(text);
             if (runWebNow && !Api.CANCEL.get()) {
                 ui.post(() -> {
+                    directProgress.advance(AppLocale.t(this, "Attempt web search", "محاولة البحث في الويب"),
+                            "HEROES AGENTS");
+                    putPlan(ph, directProgress.plan());
+                    liveNotify();
+                    if (!runOnScreen()) return;
                     ThinkingView th = findViewById(R.id.con_thinking);
                     if (th != null) th.start("Searching web…", "✦");
                     if (stepsTv != null) {
@@ -4213,6 +4234,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 });
             }
 
+            ui.post(() -> {
+                directProgress.advance(AppLocale.t(this, "Generate response", "إعداد الإجابة"),
+                        doDeep ? AppLocale.t(this, "Deep mode enabled", "التفكير المعمّق مفعّل")
+                                : "HEROES AGENTS");
+                putPlan(ph, directProgress.plan());
+                liveNotify();
+            });
             String sys = systemFor(doDeep, text, runSection);
             if (HeroesAgentsEngine.isProgrammingTask(text)) {
                 String refs = SkillLibrary.references(this, text, SkillReferenceSheet.selected(this));
@@ -4245,7 +4273,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     ctx,
                     0,
                     (header, partial) -> {
-                        updateAiLive(ph, partial);
+                        updateAiLive(ph, partial, true);
                     },
                     new HeroesAgentsEngine.Callbacks() {
                         @Override public void onStage(String s, String d, String g) {}
@@ -4278,6 +4306,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 finalText = "⚠️ " + relayRes.failureMessage(AppLocale.isArabic(this));
                 finalReason = trace.toString().trim();
             }
+            final boolean replyCompleted = out != null && !Api.CANCEL.get();
             final String metaLine = activeBadge + " · " + elapsed(startedAt)
                     + (relayRes.switches > 0 ? " · ↻" + relayRes.switches : "")
                     + (runWebNow ? " · 🌐 web" : "")
@@ -4286,7 +4315,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 cancelPendingLive();
                 if (stepsTv != null) stepsTv.setVisibility(View.GONE);
                 if (ph >= 0 && ph < runList.size()) {
-                    runList.get(ph)[1] = finalText;
+                    directProgress.finish(replyCompleted);
+                    removePlan(ph);
+                    runList.get(ph)[1] = (PlanParser.parse(finalText, true) != null ? ""
+                            : directProgress.plan().toBlock() + "\n") + finalText;
                     if (runList.get(ph).length > 2) runList.get(ph)[2] = metaLine;
                     if (!finalReason.isEmpty()) putReason(ph, finalReason);
                 }
@@ -4791,11 +4823,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
      * Safe to call from any thread.
      */
     private void updateAiLive(int idx, String raw) {
+        updateAiLive(idx, raw, false);
+    }
+
+    private void updateAiLive(int idx, String raw, boolean modelPlan) {
         if (raw == null) return;
         long wait;
         synchronized (liveLock) {
             pendingLiveRaw = raw;
             pendingLiveIdx = idx;
+            pendingLiveModelPlan = modelPlan;
             if (liveQueued) return;
             liveQueued = true;
             wait = Math.max(0L, 55L - (android.os.SystemClock.uptimeMillis() - lastLiveApplyMs));
@@ -4806,9 +4843,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void applyLiveUpdate() {
         String raw;
         int idx;
+        boolean modelPlan;
         synchronized (liveLock) {
             raw = pendingLiveRaw;
             idx = pendingLiveIdx;
+            modelPlan = pendingLiveModelPlan;
             pendingLiveRaw = null;
             liveQueued = false;
             lastLiveApplyMs = android.os.SystemClock.uptimeMillis();
@@ -4825,6 +4864,10 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         liveCompact = compact;
         liveRawPos = idx;
         tgt.get(idx)[1] = compact;
+        if (modelPlan && PlanParser.hasPlan(raw)) {
+            PlanParser.Plan parsedPlan = PlanParser.parse(raw, false);
+            if (parsedPlan != null) putPlan(idx, parsedPlan);
+        }
         liveNotify();
         liveScroll();
     }
