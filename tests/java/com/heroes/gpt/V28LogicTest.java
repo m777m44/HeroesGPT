@@ -171,6 +171,16 @@ public class V28LogicTest {
     }
 
     private static void memory() {
+        List<String[]> original = new ArrayList<>();
+        original.add(new String[]{"user", "private A", "meta"});
+        List<String[]> snapshot = ChatMemory.snapshot(original);
+        original.get(0)[1] = "private B";
+        original.add(new String[]{"user", "later B"});
+        String isolated = ChatMemory.build(snapshot, "question", 20000);
+        check(isolated.contains("private A") && !isolated.contains("private B")
+                && !isolated.contains("later B"), "background context keeps captured values");
+        check(ChatMemory.snapshot(null).isEmpty(), "null context snapshot");
+
         List<String[]> msgs = new ArrayList<>();
         check(ChatMemory.build(msgs, "hello", 20000).contains("المستخدم: hello"), "empty chat");
 
