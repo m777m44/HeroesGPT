@@ -210,6 +210,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         AgentEventBus.setListener(agentEventListener);
         BuddyGuard.attachActivityUi(this);
         BuddyMcpServer.ensureStarted(this);
+        HeroesBackendService.start(this);
         ViewGroup statusHost = findViewById(R.id.con_dsh_status);
         if (statusHost != null) statusHost.addView(DshStatusLine.view(this));
         buddyPool.execute(() -> BuddyEnvManager.extractBundledScripts(this));
@@ -259,17 +260,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             Stores.setSetting(this, "last_version_seen", current);
             return;
         }
-        String notes = InstalledReleaseNotes.forVersion(this, current);
-        if (notes.isEmpty()) {
+        org.json.JSONObject releaseJson = InstalledReleaseNotes.jsonForVersion(this, current);
+        if (releaseJson == null || InstalledReleaseNotes.forVersion(this, current).isEmpty()) {
             // Do not display notes for a different version; allow another attempt later.
             return;
         }
-        ThemeWrapper.dialog(this)
-                .setTitle(AppLocale.t(this, "What's new · v" + current, "الجديد في الإصدار · v" + current))
-                .setMessage(notes)
-                .setPositiveButton(AppLocale.t(this, "Close", "إغلاق"), null)
-                .setOnDismissListener(d -> Stores.setSetting(this, "last_version_seen", current))
-                .show();
+        WhatsNewSheet.show(this, current, releaseJson,
+                () -> Stores.setSetting(this, "last_version_seen", current));
     }
 
     /** The changelog manifest bundled into the APK by the copyLatestJson gradle task. */

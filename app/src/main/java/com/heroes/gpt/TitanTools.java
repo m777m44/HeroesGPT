@@ -63,8 +63,9 @@ final class TitanTools {
             {"move", "Rename or move a file inside the active project workspace."},
             {"grep", "Search file contents in the active project workspace by text or regex."},
             {"titan.workspace.search", "Find workspace files whose paths match a query."},
-            {"shell", "Execute a sandboxed /system/bin/sh command inside the active project folder."},
-            {"sandbox", "Run Python, JavaScript, C++, or Java source in the remote Runlet sandbox."},
+            {"shell", "Execute a sandboxed shell command with auto chmod +x, PRoot + Alpine auto-heal, and Wandbox fallback."},
+            {"sandbox", "Run Python, JavaScript, C++, or Java source in Runlet with automatic Wandbox Cloud fallback."},
+            {"download_file", "Download an HTTP/HTTPS file safely into the active project workspace (max 16 MB)."},
             {"web_search", "Multi-source web search across DuckDuckGo, Wikipedia (AR/EN), and GitHub."},
             {"web_fetch", "Fetch an HTTP/HTTPS web page and extract clean readable text."},
             {"github_search", "Search GitHub repositories, issues, or code via the GitHub API."},
@@ -88,6 +89,7 @@ final class TitanTools {
         if (t.equals("titan.workspace.grep") || t.equals("search_content")) return "grep";
         if (t.equals("titan.shell") || t.equals("bash") || t.equals("sh")) return "shell";
         if (t.equals("titan.sandbox.run") || t.equals("run_sandbox")) return "sandbox";
+        if (t.equals("titan.download") || t.equals("download") || t.equals("download-web-files")) return "download_file";
         if (t.equals("titan.web.search") || t.equals("search_web") || t.equals("search-all-web")) return "web_search";
         if (t.equals("titan.web.fetch") || t.equals("fetch_url") || t.equals("fetch")) return "web_fetch";
         if (t.equals("titan.github.search")) return "github_search";
@@ -118,7 +120,7 @@ final class TitanTools {
         String d = descriptionFor(name);
         if (d.isEmpty()) return null;
         return "# HEROES native Android tool: " + name + "\n# " + d + "\n\n"
-                + "# Ported directly from dark-ps/Titan for execution on Android without desktop Python.\n"
+                + "# Native Android implementation inside HEROESGPT without desktop Python.\n"
                 + "# Call in chat with: TOOL: {\"tool\":\"" + name + "\",\"arguments\":{...}}\n";
     }
 
@@ -142,9 +144,11 @@ final class TitanTools {
             case "grep":
                 return grepWorkspace(project, args);
             case "shell":
-                return runShell(project, args);
+                return runShell(ctx, project, args);
             case "sandbox":
-                return runSandbox(args);
+                return runSandbox(ctx, args);
+            case "download_file":
+                return downloadFile(project, args);
             case "web_search":
                 return webSearch(args);
             case "web_fetch":
@@ -341,13 +345,17 @@ final class TitanTools {
         return new ToolResult(hits == 0 ? "No matches for: " + query : sb.toString());
     }
 
-    // ---------------- Shell & remote Runlet sandbox ----------------
+    // ---------------- Shell (chmod + auto-fix + PRoot/Wandbox fallback) & remote sandbox ----------------
 
-    private static ToolResult runShell(String project, JSONObject args) throws Exception {
-        String command = args.optString("command", args.optString("cmd", "")).trim();
+    private static ToolResult runShell(Context ctx, String project, JSONObject args) throws Exception {
+        String rawCmd = args.optString("command", args.optString("cmd", ""));
+        String command = SandboxAutoFix.normalizeScript(rawCmd).trim();
         if (command.isEmpty()) throw new Exception("command is required");
         File cwd = TitanStore.workspace(project);
-        Process p = new ProcessBuilder("/system/bin/sh", "-c", command)
+        // Ensure any local workspace scripts have +x before running.
+        String pre = SandboxAutoFix.buildChmodPrepass(cwd.getAbsolutePath());
+        String wrapped = pre + command + "\n";
+        Process p = new ProcessBuilder("/system/bin/sh", "-c", wrapped)
                 .directory(cwd)
                 .redirectErrorStream(true)
                 .start();
@@ -357,20 +365,103 @@ final class TitanTools {
             throw new Exception("Command timed out after 45s");
         }
         int code = p.exitValue();
+        // Auto-heal via PRoot + Alpine (+ apk add + chmod) or Wandbox Cloud on exit=126/127.
+        if (ctx != null && (code == 126 || code == 127
+                || SandboxAutoFix.isPermissionOrExecError(code, output)
+                || SandboxAutoFix.isCommandNotFound(code, output))) {
+            String healed = SandboxAutoFix.buildHealedScript(command, code, output, "/workspace");
+            UniversalRunner.RunOptions opts = new UniversalRunner.RunOptions();
+            opts.shellTimeoutMs = 90_000L;
+            UniversalRunner.Result rr = UniversalRunner.run(ctx, "script.sh", "sh", healed, "", opts);
+            String combined = rr.combinedOutput();
+            return new ToolResult("[HEROES Auto-Fix · " + rr.engine + "]\n"
+                    + (combined.isEmpty() ? "(no output)" : combined) + "\n[exit " + rr.exitCode + "]");
+        }
         return new ToolResult((output.isEmpty() ? "(no output)" : output) + "\n[exit " + code + "]");
     }
 
-    private static ToolResult runSandbox(JSONObject args) throws Exception {
+    private static ToolResult runSandbox(Context ctx, JSONObject args) throws Exception {
         String language = args.optString("language", args.optString("lang", "python")).trim().toLowerCase(Locale.US);
-        String code = args.optString("code", "");
+        String code = SandboxAutoFix.normalizeScript(args.optString("code", ""));
         if (code.trim().isEmpty()) throw new Exception("code is required");
         if (!language.equals("python") && !language.equals("javascript")
-                && !language.equals("cpp") && !language.equals("java")) {
-            throw new Exception("Supported sandbox languages: python, javascript, cpp, java");
+                && !language.equals("cpp") && !language.equals("java")
+                && !language.equals("bash") && !language.equals("sh")) {
+            throw new Exception("Supported sandbox languages: python, javascript, cpp, java, bash, sh");
         }
-        JSONObject payload = new JSONObject().put("language", language).put("code", code);
-        String resp = httpPostJson("https://runlet.codealong.live/execute", payload.toString(), null, 30000);
-        return new ToolResult("[Remote Runlet sandbox · " + language + "]\n" + resp);
+        if (language.equals("python") || language.equals("javascript")
+                || language.equals("cpp") || language.equals("java")) {
+            try {
+                JSONObject payload = new JSONObject().put("language", language).put("code", code);
+                String resp = httpPostJson("https://runlet.codealong.live/execute", payload.toString(), null, 25000);
+                if (resp != null && !resp.trim().isEmpty() && !resp.contains("exit code 126")) {
+                    return new ToolResult("[Remote Runlet sandbox · " + language + "]\n" + resp);
+                }
+            } catch (Exception ignored) {
+                // Fall through seamlessly to Wandbox Cloud / PRoot sandbox.
+            }
+        }
+        if (ctx != null) {
+            String ext = SandboxAutoFix.wandboxLangForExt(language);
+            UniversalRunner.Result wb = UniversalRunner.run(ctx, "prog." + ext, ext, code, "");
+            return new ToolResult("[HEROES Fallback · " + wb.engine + " · " + language + "]\n"
+                    + wb.combinedOutput() + "\n[exit " + wb.exitCode + "]");
+        }
+        throw new Exception("Sandbox execution failed and no fallback context is available.");
+    }
+
+    private static ToolResult downloadFile(String project, JSONObject args) throws Exception {
+        String urlStr = args.optString("url", "").trim();
+        String rel = args.optString("path", args.optString("dest", "")).trim();
+        if (!urlStr.startsWith("https://") && !urlStr.startsWith("http://")) {
+            throw new Exception("url must start with https:// or http://");
+        }
+        URL url = new URL(urlStr);
+        String host = url.getHost() == null ? "" : url.getHost().toLowerCase(Locale.US);
+        if (host.equals("localhost") || host.equals("127.0.0.1") || host.equals("::1")
+                || host.startsWith("10.") || host.startsWith("192.168.") || host.equals("169.254.169.254")) {
+            throw new Exception("Refusing download from private/loopback host: " + host);
+        }
+        if (rel.isEmpty()) {
+            String p = url.getPath();
+            int sl = p.lastIndexOf('/');
+            rel = (sl >= 0 && sl < p.length() - 1) ? p.substring(sl + 1) : "downloaded_file";
+        }
+        File dst = TitanStore.safeFile(project, rel);
+        File parent = dst.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+        HttpURLConnection conn = NetRoute.open(url);
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(60000);
+        conn.setInstanceFollowRedirects(true);
+        conn.setRequestProperty("User-Agent", UA);
+        int code = conn.getResponseCode();
+        if (code < 200 || code >= 300) {
+            conn.disconnect();
+            throw new Exception("Download failed (HTTP " + code + ")");
+        }
+        long maxBytes = 16L * 1024 * 1024;
+        long written = 0;
+        try (InputStream in = conn.getInputStream();
+             FileOutputStream out = new FileOutputStream(dst)) {
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                written += n;
+                if (written > maxBytes) {
+                    throw new Exception("Download exceeds 16 MB safety limit");
+                }
+                out.write(buf, 0, n);
+            }
+        } finally {
+            conn.disconnect();
+        }
+        if (dst.getName().endsWith(".sh") || dst.getName().endsWith(".py")) {
+            try { dst.setExecutable(true, false); } catch (Throwable ignored) { }
+        }
+        ToolResult tr = new ToolResult("Downloaded " + written + " bytes to " + rel);
+        tr.touchedFiles.add(new String[]{rel, "write"});
+        return tr;
     }
 
     // ---------------- Web, GitHub & Hugging Face tools ----------------
@@ -628,8 +719,13 @@ final class TitanTools {
                 .put("workspace", ws.getAbsolutePath())
                 .put("project", project == null ? "" : project)
                 .put("app_version", Updater.currentVersionName(ctx))
-                .put("titan_native_tools", BUILTIN_CATALOG.length)
+                .put("heroes_native_tools", BUILTIN_CATALOG.length)
                 .put("omega_tools", OmegaTools.count())
+                .put("heroes_backend_running", HeroesBackendService.isRunning())
+                .put("mcp_local_port", BuddyMcpServer.PORT)
+                .put("mcp_local_running", BuddyMcpServer.isRunning())
+                .put("proot_supported", LinuxSandbox.isSupported(ctx))
+                .put("wandbox_fallback", !"0".equals(Stores.setting(ctx, "sandbox_cloud_fallback")))
                 .put("python_desktop_runtime", false)
                 .put("playwright_runtime", false)
                 .put("cloudflare_websocket", true)

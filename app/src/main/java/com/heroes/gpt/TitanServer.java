@@ -38,11 +38,10 @@ import java.util.zip.ZipOutputStream;
 
 
 /**
- * A loopback-only HTTP host for Titan's original React interface.
+ * A loopback-only HTTP host for the HEROES workspace UI and JSON-RPC 2.0 MCP bridge.
  *
- * Titan's desktop Python server cannot run inside a normal Android process. This
- * adapter keeps the original UI and implements its API against HEROESGPT's real
- * providers, encrypted private storage, local project files and OMEGA tools.
+ * Implements the workspace, skills, tools, provider relay, encrypted vault, and MCP
+ * server API natively on Android without requiring desktop Python.
  */
 final class TitanServer {
     static final int MAX_BODY = 16 * 1024 * 1024;
@@ -68,6 +67,14 @@ final class TitanServer {
     static synchronized TitanServer get(Context c) throws Exception {
         if (instance == null || !instance.running) instance = new TitanServer(c);
         return instance;
+    }
+
+    int port() {
+        return socket.getLocalPort();
+    }
+
+    boolean isRunning() {
+        return running && acceptThread != null && acceptThread.isAlive();
     }
 
     String baseUrl() {
@@ -321,9 +328,11 @@ final class TitanServer {
 
     private Object route(Request req) throws Exception {
         String p = req.path;
+        if (p.equals("/api/health")) return health();
         if (p.startsWith("/api/auth/")) return auth(req);
         String user = sessionUser(req);
         if (user == null) throw new ApiError("auth", 401);
+        if (p.equals("/api/mcp/rpc") && req.method.equals("POST")) return handleMcpRpc(jsonBody(req));
         if (p.equals("/api/app/boot")) {
             seedProviders();
             return boot();
@@ -1130,10 +1139,164 @@ final class TitanServer {
                 .put("default_model", db.optString("default_model"))
                 .put("mode", "native")
                 .put("checks", checks)
+                .put("heroes_backend_running", HeroesBackendService.isRunning())
+                .put("mcp_local_port", BuddyMcpServer.PORT)
+                .put("mcp_local_running", BuddyMcpServer.isRunning())
+                .put("proot_supported", LinuxSandbox.isSupported(c))
+                .put("wandbox_fallback", !"0".equals(Stores.setting(c, "sandbox_cloud_fallback")))
                 .put("python", "native Android")
                 .put("platform", "android")
                 .put("chats", TitanStore.obj(db, "chats").length())
                 .put("projects", TitanStore.arr(db, "projects").length());
+    }
+
+    private JSONObject health() throws Exception {
+        int skills = 0;
+        try { skills = listSkills().length(); } catch (Exception ignored) { }
+        return new JSONObject()
+                .put("ok", true)
+                .put("server", "heroes-backend")
+                .put("version", Updater.currentVersionName(c))
+                .put("port", port())
+                .put("bg_service", HeroesBackendService.isRunning())
+                .put("mcp_port", BuddyMcpServer.PORT)
+                .put("mcp_running", BuddyMcpServer.isRunning())
+                .put("tools", TitanTools.BUILTIN_CATALOG.length + OmegaTools.count())
+                .put("skills", skills)
+                .put("proot", LinuxSandbox.isSupported(c))
+                .put("wandbox_fallback", !"0".equals(Stores.setting(c, "sandbox_cloud_fallback")));
+    }
+
+    /** Loopback JSON-RPC 2.0 MCP endpoint sharing HEROES native tools, X-ray/Sweep/Snapshots, OMEGA & HTTP MCP servers. */
+    private JSONObject handleMcpRpc(JSONObject rpc) throws Exception {
+        Object id = rpc.has("id") ? rpc.get("id") : JSONObject.NULL;
+        String method = rpc.optString("method", "");
+        JSONObject params = rpc.optJSONObject("params");
+        if (params == null) params = new JSONObject();
+        JSONObject resp = new JSONObject().put("jsonrpc", "2.0").put("id", id);
+        switch (method) {
+            case "initialize":
+                resp.put("result", new JSONObject()
+                        .put("protocolVersion", "2025-06-18")
+                        .put("capabilities", new JSONObject().put("tools", new JSONObject()))
+                        .put("serverInfo", new JSONObject()
+                                .put("name", "heroes-backend-mcp")
+                                .put("version", Updater.currentVersionName(c))));
+                break;
+            case "ping":
+                resp.put("result", new JSONObject());
+                break;
+            case "tools/list": {
+                JSONArray list = new JSONArray();
+                for (String[] row : TitanTools.BUILTIN_CATALOG) {
+                    list.put(new JSONObject()
+                            .put("name", row[0])
+                            .put("description", row[1])
+                            .put("inputSchema", new JSONObject().put("type", "object")));
+                }
+                for (String extra : new String[]{"xray", "sweep", "snapshot_create", "snapshot_list"}) {
+                    list.put(new JSONObject()
+                            .put("name", extra)
+                            .put("description", "HEROES workspace " + extra + " tool")
+                            .put("inputSchema", new JSONObject().put("type", "object")));
+                }
+                resp.put("result", new JSONObject().put("tools", list));
+                break;
+            }
+            case "tools/call": {
+                String name = params.optString("name", "");
+                JSONObject args = params.optJSONObject("arguments");
+                if (args == null) args = new JSONObject();
+                String proj = args.optString("project", "default");
+                try {
+                    TitanTools.ToolResult tr = invokeTool(proj, name, args);
+                    resp.put("result", new JSONObject()
+                            .put("isError", false)
+                            .put("content", new JSONArray().put(new JSONObject()
+                                    .put("type", "text").put("text", tr.text))));
+                } catch (Exception e) {
+                    resp.put("result", new JSONObject()
+                            .put("isError", true)
+                            .put("content", new JSONArray().put(new JSONObject()
+                                    .put("type", "text").put("text", e.getMessage() == null ? e.toString() : e.getMessage()))));
+                }
+                break;
+            }
+            default:
+                resp.put("error", new JSONObject().put("code", -32601).put("message", "Method not found: " + method));
+                break;
+        }
+        return resp;
+    }
+
+    /** Executes any native HEROES, workspace, skill, X-ray/Sweep/Snapshot, MCP, or OMEGA tool. */
+    TitanTools.ToolResult invokeTool(String project, String tool, JSONObject args) throws Exception {
+        String effectiveProject = args.optString("project", project == null ? "" : project);
+        String canon = TitanTools.canonicalName(tool);
+
+        TitanTools.ToolResult nativeRes = TitanTools.runNative(
+                c, effectiveProject, canon, args, TitanStore.obj(TitanStore.db(), "env"));
+        if (nativeRes != null) return nativeRes;
+
+        if (canon.equals("titan.skill.search")) {
+            String q = args.optString("query", args.optString("q", "")).toLowerCase(Locale.US);
+            JSONArray all = listSkills();
+            JSONArray hits = new JSONArray();
+            for (int i = 0; i < all.length() && hits.length() < 20; i++) {
+                JSONObject s = all.optJSONObject(i);
+                if (s == null) continue;
+                String hay = (s.optString("name") + " " + s.optString("description")).toLowerCase(Locale.US);
+                if (q.isEmpty() || hay.contains(q)) {
+                    hits.put(new JSONObject().put("name", s.optString("name"))
+                            .put("description", s.optString("description")));
+                }
+            }
+            return new TitanTools.ToolResult(hits.toString(2));
+        }
+        if (canon.equals("titan.skill.read")) {
+            return new TitanTools.ToolResult(getSkill(args.optString("name")).toString(2));
+        }
+        if (canon.equals("titan.workspace.search")) {
+            String q = args.optString("query", "").toLowerCase(Locale.US);
+            JSONArray files = listFiles(effectiveProject);
+            JSONArray hits = new JSONArray();
+            for (int i = 0; i < files.length() && hits.length() < 40; i++) {
+                JSONObject f = files.getJSONObject(i);
+                if (f.optString("path").toLowerCase(Locale.US).contains(q)) hits.put(f);
+            }
+            return new TitanTools.ToolResult(hits.toString(2));
+        }
+        if (canon.equals("xray") || canon.equals("titan.xray")) {
+            return new TitanTools.ToolResult(xray(effectiveProject).toString(2));
+        }
+        if (canon.equals("sweep") || canon.equals("titan.sweep")) {
+            return new TitanTools.ToolResult(sweep(effectiveProject).toString(2));
+        }
+        if (canon.equals("snapshot_create") || canon.equals("titan.snapshot.create")) {
+            return new TitanTools.ToolResult(snapshotCreate(effectiveProject).toString(2));
+        }
+        if (canon.equals("snapshot_list") || canon.equals("titan.snapshot.list")) {
+            return new TitanTools.ToolResult(snapshotList(effectiveProject).toString(2));
+        }
+        if (tool.startsWith("mcp.")) {
+            String rest = tool.substring(4);
+            int dot = rest.indexOf('.');
+            if (dot <= 0) throw new Exception("Use mcp.<server>.<tool_name>");
+            String serverName = rest.substring(0, dot);
+            String mcpTool = rest.substring(dot + 1);
+            JSONObject servers = TitanStore.obj(TitanStore.obj(TitanStore.db(), "mcp"), "servers");
+            JSONObject cfg = servers.optJSONObject(serverName);
+            if (cfg == null) throw new Exception("MCP server not configured: " + serverName);
+            return new TitanTools.ToolResult(TitanTools.callHttpMcpTool(cfg, mcpTool, args));
+        }
+        if (OmegaTools.byId(tool) != null) {
+            return new TitanTools.ToolResult(OmegaTools.run(c, tool, args));
+        }
+        if (tool.startsWith("titan.interpreter.")) {
+            String name = tool.substring("titan.interpreter.".length());
+            return new TitanTools.ToolResult(getTool(name).optString("content"));
+        }
+        throw new Exception("Unknown tool: " + tool);
     }
 
     private JSONArray presets() throws Exception {
@@ -3041,77 +3204,7 @@ final class TitanServer {
         }
 
         private TitanTools.ToolResult executeTool(String project, String tool, JSONObject args) throws Exception {
-            String effectiveProject = args.optString("project", project == null ? "" : project);
-            String canon = TitanTools.canonicalName(tool);
-
-            // Native Titan workspace, web, GitHub, Hugging Face, Runlet sandbox, Catbox & shell tools
-            TitanTools.ToolResult nativeRes = TitanTools.runNative(
-                    c, effectiveProject, canon, args, TitanStore.obj(TitanStore.db(), "env"));
-            if (nativeRes != null) return nativeRes;
-
-            // Titan skill search & read
-            if (canon.equals("titan.skill.search")) {
-                String q = args.optString("query", args.optString("q", "")).toLowerCase(Locale.US);
-                JSONArray all = listSkills();
-                JSONArray hits = new JSONArray();
-                for (int i = 0; i < all.length() && hits.length() < 20; i++) {
-                    JSONObject s = all.optJSONObject(i);
-                    if (s == null) continue;
-                    String hay = (s.optString("name") + " " + s.optString("description")).toLowerCase(Locale.US);
-                    if (q.isEmpty() || hay.contains(q)) {
-                        hits.put(new JSONObject().put("name", s.optString("name"))
-                                .put("description", s.optString("description")));
-                    }
-                }
-                return new TitanTools.ToolResult(hits.toString(2));
-            }
-            if (canon.equals("titan.skill.read")) {
-                return new TitanTools.ToolResult(getSkill(args.optString("name")).toString(2));
-            }
-            if (canon.equals("titan.workspace.search")) {
-                String q = args.optString("query", "").toLowerCase(Locale.US);
-                JSONArray files = listFiles(effectiveProject);
-                JSONArray hits = new JSONArray();
-                for (int i = 0; i < files.length() && hits.length() < 40; i++) {
-                    JSONObject f = files.getJSONObject(i);
-                    if (f.optString("path").toLowerCase(Locale.US).contains(q)) hits.put(f);
-                }
-                return new TitanTools.ToolResult(hits.toString(2));
-            }
-            // Titan built-in feature shortcuts
-            if (canon.equals("xray") || canon.equals("titan.xray")) {
-                return new TitanTools.ToolResult(xray(effectiveProject).toString(2));
-            }
-            if (canon.equals("sweep") || canon.equals("titan.sweep")) {
-                return new TitanTools.ToolResult(sweep(effectiveProject).toString(2));
-            }
-            if (canon.equals("snapshot_create") || canon.equals("titan.snapshot.create")) {
-                return new TitanTools.ToolResult(snapshotCreate(effectiveProject).toString(2));
-            }
-            if (canon.equals("snapshot_list") || canon.equals("titan.snapshot.list")) {
-                return new TitanTools.ToolResult(snapshotList(effectiveProject).toString(2));
-            }
-            // Live HTTP/SSE MCP tool invocation: mcp.<server>.<tool>
-            if (tool.startsWith("mcp.")) {
-                String rest = tool.substring(4);
-                int dot = rest.indexOf('.');
-                if (dot <= 0) throw new Exception("Use mcp.<server>.<tool_name>");
-                String serverName = rest.substring(0, dot);
-                String mcpTool = rest.substring(dot + 1);
-                JSONObject servers = TitanStore.obj(TitanStore.obj(TitanStore.db(), "mcp"), "servers");
-                JSONObject cfg = servers.optJSONObject(serverName);
-                if (cfg == null) throw new Exception("MCP server not configured: " + serverName);
-                return new TitanTools.ToolResult(TitanTools.callHttpMcpTool(cfg, mcpTool, args));
-            }
-            // All 72 OMEGA native tools
-            if (OmegaTools.byId(tool) != null) {
-                return new TitanTools.ToolResult(OmegaTools.run(c, tool, args));
-            }
-            if (tool.startsWith("titan.interpreter.")) {
-                String name = tool.substring("titan.interpreter.".length());
-                return new TitanTools.ToolResult(getTool(name).optString("content"));
-            }
-            throw new Exception("Unknown tool: " + tool);
+            return invokeTool(project, tool, args);
         }
 
         private String systemPrompt(JSONObject chat) {

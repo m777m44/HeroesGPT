@@ -131,8 +131,12 @@ public class TitanIntegrationTest {
         String escape = AgentTools.run(c, "titan_workspace", new JSONObject()
                 .put("operation", "read").put("project", "agent-test").put("path", "../db.json"));
         assertTrue(escape.startsWith("Error:"));
-        assertTrue(InstalledReleaseNotes.forVersion(c, "55.0.0").contains("Titan"));
+        assertTrue(InstalledReleaseNotes.forVersion(c, "56.0.0").contains("HEROES"));
+        assertNotNull(InstalledReleaseNotes.jsonForVersion(c, "56.0.0"));
+        assertEquals("", InstalledReleaseNotes.forVersion(c, "55.0.0"));
         assertEquals("", InstalledReleaseNotes.forVersion(c, "44.1.0"));
+        assertEquals("echo hi\n", SandboxAutoFix.normalizeScript("\uFEFFecho hi\r\n"));
+        assertTrue(SandboxAutoFix.isPermissionOrExecError(126, "Permission denied"));
         assertEquals("debug", HeroesDoctrine.modeFor("fix bug"));
         assertEquals("defend", HeroesDoctrine.modeFor("security"));
 
@@ -156,6 +160,19 @@ public class TitanIntegrationTest {
                 .put("email", "titan@example.com").put("password", "correct horse battery staple"));
         session = setup.getString("session");
         assertFalse(session.isEmpty());
+
+        JSONObject health = json("GET", "/api/health", null);
+        assertTrue(health.optBoolean("ok"));
+        assertEquals("heroes-backend", health.optString("server"));
+        assertEquals("56.0.0", health.optString("version"));
+
+        JSONObject rpcInit = json("POST", "/api/mcp/rpc", new JSONObject()
+                .put("jsonrpc", "2.0").put("id", 1).put("method", "initialize"));
+        assertEquals("heroes-backend-mcp",
+                rpcInit.getJSONObject("result").getJSONObject("serverInfo").optString("name"));
+        JSONObject rpcList = json("POST", "/api/mcp/rpc", new JSONObject()
+                .put("jsonrpc", "2.0").put("id", 2).put("method", "tools/list"));
+        assertTrue(rpcList.getJSONObject("result").getJSONArray("tools").length() >= 20);
 
         JSONObject boot = json("GET", "/api/app/boot", null);
         assertTrue(boot.getJSONObject("engine").getBoolean("ready"));

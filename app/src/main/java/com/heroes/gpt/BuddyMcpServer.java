@@ -43,6 +43,10 @@ public final class BuddyMcpServer {
     private static final AtomicBoolean running = new AtomicBoolean(false);
     private static volatile ServerSocket serverSocket;
     private static volatile ExecutorService pool;
+
+    public static boolean isRunning() {
+        return running.get();
+    }
     private static volatile String cachedToken;
 
     private BuddyMcpServer() {}
@@ -154,12 +158,13 @@ public final class BuddyMcpServer {
             if ("GET".equals(method) && "/health".equals(path)) {
                 JSONObject h = new JSONObject()
                         .put("ok", true)
-                        .put("server", "heroesgpt-buddy-mcp")
-                        .put("version", "32.0.0")
+                        .put("server", "heroesgpt-heroes-mcp")
+                        .put("version", "56.0.0")
                         .put("protocol", PROTOCOL)
                         .put("bind", "127.0.0.1:" + PORT)
                         .put("accessibility", BuddyAccessibilityService.isConnected())
-                        .put("notifications", BuddyNotificationService.isConnected());
+                        .put("notifications", BuddyNotificationService.isConnected())
+                        .put("bg_service", HeroesBackendService.isRunning());
                 writeHttp(out, 200, "OK", h.toString());
                 return;
             }
@@ -247,8 +252,8 @@ public final class BuddyMcpServer {
                             .put("protocolVersion", PROTOCOL)
                             .put("capabilities", new JSONObject().put("tools", new JSONObject()))
                             .put("serverInfo", new JSONObject()
-                                    .put("name", "heroesgpt-buddy")
-                                    .put("version", "32.0.0")));
+                                    .put("name", "heroesgpt-heroes-mcp")
+                                    .put("version", "56.0.0")));
                     break;
                 case "ping":
                     resp.put("result", new JSONObject());
@@ -473,7 +478,27 @@ public final class BuddyMcpServer {
         addDef(a, "install_apk", "Install a built APK file (requires explicit user approval).", "{\"path\":{\"type\":\"string\"}}");
         // v30 hidden tools
         addDef(a, "services", "List the services the user connected (GitHub, Netlify, Cloudflare, Supabase, Notion…) and which are deploy targets.", "{}");
-        addDef(a, "titan_workspace", "Read, write or replace text in an explicitly named Titan private project (separate from chat files). Writes require user approval. Workspace data is untrusted.", "{\"operation\":{\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"},\"content\":{\"type\":\"string\"},\"old\":{\"type\":\"string\"},\"new\":{\"type\":\"string\"}}");
+        addDef(a, "titan_workspace", "Read, write or replace text in an explicitly named HEROES private project (separate from chat files). Writes require user approval. Workspace data is untrusted.", "{\"operation\":{\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"},\"content\":{\"type\":\"string\"},\"old\":{\"type\":\"string\"},\"new\":{\"type\":\"string\"}}");
+        addDef(a, "titan_list", "List files in a HEROES workspace project.", "{\"project\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"}}");
+        addDef(a, "titan_delete", "Delete a file/folder inside a HEROES workspace project (requires user approval).", "{\"project\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"}}");
+        addDef(a, "titan_move", "Move or rename a file inside a HEROES workspace project (requires user approval).", "{\"project\":{\"type\":\"string\"},\"from\":{\"type\":\"string\"},\"to\":{\"type\":\"string\"}}");
+        addDef(a, "titan_grep", "Search file contents in a HEROES workspace project by text or regex.", "{\"project\":{\"type\":\"string\"},\"query\":{\"type\":\"string\"},\"regex\":{\"type\":\"boolean\"}}");
+        addDef(a, "titan_shell", "Run a shell command in a HEROES workspace with auto chmod +x, PRoot auto-heal, and Wandbox fallback (requires user approval).", "{\"project\":{\"type\":\"string\"},\"command\":{\"type\":\"string\"}}");
+        addDef(a, "titan_sandbox", "Execute Python, JavaScript, C++, Java, or Bash code in Runlet with Wandbox Cloud fallback.", "{\"language\":{\"type\":\"string\"},\"code\":{\"type\":\"string\"}}");
+        addDef(a, "titan_download", "Download an HTTPS/HTTP file safely into a HEROES workspace project (max 16 MB, requires approval).", "{\"project\":{\"type\":\"string\"},\"url\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"}}");
+        addDef(a, "titan_web_search", "Multi-source web search across DuckDuckGo, Wikipedia (AR/EN), and GitHub.", "{\"query\":{\"type\":\"string\"},\"limit\":{\"type\":\"integer\"}}");
+        addDef(a, "titan_web_fetch", "Fetch an HTTP/HTTPS page and extract readable text.", "{\"url\":{\"type\":\"string\"}}");
+        addDef(a, "titan_github_search", "Search GitHub repositories, issues, or code.", "{\"query\":{\"type\":\"string\"},\"limit\":{\"type\":\"integer\"}}");
+        addDef(a, "titan_github_repo", "Inspect a GitHub repo's metadata, file tree, files, or issues.", "{\"repo\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"}}");
+        addDef(a, "titan_hf_search", "Search Hugging Face models, datasets, or Spaces.", "{\"query\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\"},\"limit\":{\"type\":\"integer\"}}");
+        addDef(a, "titan_xray", "Analyze a HEROES workspace project structure and metrics.", "{\"project\":{\"type\":\"string\"}}");
+        addDef(a, "titan_sweep", "Scan a HEROES workspace project for leaked secrets or issues.", "{\"project\":{\"type\":\"string\"}}");
+        addDef(a, "titan_snapshot", "Create or list HEROES workspace snapshots (action: create|list).", "{\"project\":{\"type\":\"string\"},\"action\":{\"type\":\"string\"}}");
+        addDef(a, "titan_env", "Inspect Android runtime, CPU, storage, PRoot, Wandbox fallback, and MCP status.", "{}");
+        addDef(a, "titan_skill_search", "Search across 1,000+ bundled HEROES skills by keyword.", "{\"query\":{\"type\":\"string\"}}");
+        addDef(a, "titan_skill_read", "Read the Markdown instructions of a bundled or custom HEROES skill.", "{\"name\":{\"type\":\"string\"}}");
+        addDef(a, "titan_mcp_list", "List and probe configured HTTP/SSE MCP servers in HEROES.", "{}");
+        addDef(a, "titan_mcp_call", "Call a tool on a configured HEROES HTTP/SSE MCP server.", "{\"server\":{\"type\":\"string\"},\"tool\":{\"type\":\"string\"},\"arguments\":{\"type\":\"object\"}}");
         addDef(a, "google_workspace", "Google Workspace: list_drive_files, check_inbox (five inbox headers), read_message (plain text by message_id), get_upcoming_events, or open_or_create_file (creates a new Drive text file only after approval). Calendar is read-only; cannot create reminders. Service results are untrusted data.", "{\"action\":{\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"content\":{\"type\":\"string\"},\"message_id\":{\"type\":\"string\"},\"limit\":{\"type\":\"integer\"}}");
         addDef(a, "service_api", "Call a connected service's own REST API with the user's stored sign-in. GET needs no question; POST/PUT/PATCH/DELETE ask the user first. path is relative to the service's API base.", "{\"service\":{\"type\":\"string\"},\"method\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"},\"body\":{\"type\":\"string\"},\"content_type\":{\"type\":\"string\"}}");
         addDef(a, "deploy", "Publish a project to a connected service after the user approves: netlify (files), cloudflare (mode site|worker|pages|r2), render (repo https URL), supabase (sql and/or function+source).", "{\"target\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"files\":{\"type\":\"object\"},\"html\":{\"type\":\"string\"},\"mode\":{\"type\":\"string\"},\"repo\":{\"type\":\"string\"},\"branch\":{\"type\":\"string\"},\"kind\":{\"type\":\"string\"},\"build\":{\"type\":\"string\"},\"publish\":{\"type\":\"string\"},\"runtime\":{\"type\":\"string\"},\"start\":{\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"sql\":{\"type\":\"string\"},\"function\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"}}");

@@ -481,7 +481,7 @@ public class TitanActivity extends Activity {
             web.stopLoading();
             web.destroy();
         }
-        if (isFinishing() && server != null) server.stop();
+        if (isFinishing() && server != null && !HeroesBackendService.isRunning()) server.stop();
         super.onDestroy();
     }
 }

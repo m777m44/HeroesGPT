@@ -429,8 +429,11 @@ public final class LinuxSandbox {
             // Check again after creating parents, before writing.
             dst = SandboxScript.workspaceFile(ws, rel);
             String content = e.getValue() == null ? "" : e.getValue();
-            writeText(dst, content);
             String low = rel.toLowerCase(Locale.US);
+            if (low.endsWith(".sh") || low.endsWith(".bash") || low.endsWith(".py") || content.startsWith("#!")) {
+                content = SandboxAutoFix.normalizeScript(content);
+            }
+            writeText(dst, content);
             if (low.endsWith(".sh") || low.endsWith(".bash") || low.endsWith(".py") || content.startsWith("#!")) {
                 try { Os.chmod(dst.getAbsolutePath(), 0755); } catch (Throwable ignored) { }
             }

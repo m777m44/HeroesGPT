@@ -218,6 +218,13 @@
                 android:value="Floating AI phone assistant bubble and local 127.0.0.1 MCP server" />
         </service>
 
+        <!-- v56: persistent background engine holding local HEROES backend & MCP (:8765) alive. -->
+        <service
+            android:name=".HeroesBackendService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- v29: keeps a running task alive in the background (ongoing notification with a stop button). -->
         <service
             android:name=".TaskService"

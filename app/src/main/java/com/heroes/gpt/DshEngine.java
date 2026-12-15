@@ -107,31 +107,32 @@ final class DshEngine {
             return "انتهت جلسة DSH.";
         }
         if (!LinuxSandbox.isSupported(c)) {
+            String fallbackBody = SandboxAutoFix.normalizeScript(script == null ? "" : script.trim());
+            if (!fallbackBody.isEmpty() && !"0".equals(Stores.setting(c, "sandbox_cloud_fallback"))
+                    && !SandboxAutoFix.containsPotentialSecret(fallbackBody)) {
+                UniversalRunner.Result wb = UniversalRunner.run(c, "dsh.sh", "bash", fallbackBody, "");
+                return "exit=" + wb.exitCode + " · " + wb.engine + "\n" + wb.combinedOutput();
+            }
             return "الصندوق غير مدعوم على هذه البنية — استخدم dsh_remote_call لتشغيل DSH على حاسوبك بدلًا من الهاتف.";
         }
         lastStatus = "يعمل";
         lastStartedAt = System.currentTimeMillis();
         sessionActive = true;
         DshStatusLine.push("dsh-engine", "جلسة " + mode + " بدأت");
-        String body = script == null ? "" : script.trim();
+        String body = SandboxAutoFix.normalizeScript(script == null ? "" : script.trim());
         if (body.isEmpty()) body = "echo 'DSH session: no script given'";
         String staged = ensureRuntime(c) + "\n";
-        String full = "set -e\nexport PATH=/usr/local/bin:/usr/bin:/bin:$PATH\n" + body + "\n";
+        String full = "set -e\nexport PATH=/usr/local/bin:/usr/bin:/bin:$PATH\n"
+                + SandboxAutoFix.buildChmodPrepass("/workspace")
+                + "chmod +x " + BRIDGE_DIR + "/boot.sh 2>/dev/null || true\n"
+                + body + "\n";
         LinuxSandbox.Exec r = LinuxSandbox.runScript(c, full, "", files(c), 120_000L,
                 line -> DshStatusLine.feed(line), null);
-        // Self-heal: 126 = not executable, 127 = command not found.
-        if (r.exitCode == 126 && !r.timedOut) {
-            String retry = "set -e\nchmod +x " + BRIDGE_DIR + "/boot.sh 2>/dev/null || true\n" + full;
-            r = LinuxSandbox.runScript(c, retry, "", files(c), 120_000L,
-                    line -> DshStatusLine.feed(line), null);
-        }
-        if (r.exitCode == 127 && !r.timedOut) {
-            String out = r.output == null ? "" : r.output;
-            String missing = missingBinary(out);
-            String heal = "set -e\n";
-            if (!missing.isEmpty()) heal += "apk add --no-cache " + missing + " >/dev/null 2>&1 || true\n";
-            heal += full;
-            r = LinuxSandbox.runScript(c, heal, "", files(c), 180_000L,
+        // Self-heal: 126 = not executable / bad interpreter, 127 = command not found.
+        if ((r.exitCode == 126 || r.exitCode == 127) && !r.timedOut) {
+            DshStatusLine.push("dsh-engine", "إصلاح ذاتي تلقائي (exit=" + r.exitCode + ")…");
+            String retry = SandboxAutoFix.buildHealedScript(full, r.exitCode, r.output, "/workspace");
+            r = LinuxSandbox.runScript(c, retry, "", files(c), 180_000L,
                     line -> DshStatusLine.feed(line), null);
         }
         if (r.exitCode == 0) {

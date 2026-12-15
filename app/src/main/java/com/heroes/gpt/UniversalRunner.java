@@ -360,7 +360,7 @@ public final class UniversalRunner {
                 File pf = new File(pp);
                 if (pf.exists() && pf.canExecute()) {
                     Result localPy = runLocalProcess(ctx, pp, src, stdin, ".py");
-                    if (localPy != null) {
+                    if (localPy != null && localPy.exitCode != 126) {
                         localPy.language = r.language;
                         localPy.installHint = r.installHint;
                         localPy.elapsedMs = System.currentTimeMillis() - t0;
@@ -400,26 +400,49 @@ public final class UniversalRunner {
         final LinuxSandbox.Cancel cancel = opts == null ? null : opts.cancel;
         StringBuilder notes = new StringBuilder();
 
+        // Strip BOM and CRLF before staging so /bin/sh^M never triggers exit=126/127.
+        String cleanSrc = SandboxAutoFix.normalizeScript(src);
         // Stage 1 — bundled PRoot + Alpine Linux.
         if (LinuxSandbox.isSupported(ctx)) {
-            LinuxSandbox.Exec e = LinuxSandbox.runScript(ctx, src, stdin,
+            LinuxSandbox.Exec e = LinuxSandbox.runScript(ctx, cleanSrc, stdin,
                     opts == null ? null : opts.projectFiles,
                     opts == null ? 20L * 60_000L : opts.shellTimeoutMs, out, cancel);
             if (e.setupError == null) {
-                Result r = new Result();
-                r.engine = LinuxSandbox.ENGINE;
-                r.exitCode = e.exitCode;
-                r.ok = e.exitCode == 0 && !e.timedOut && !e.cancelled;
-                r.stdout = e.output == null ? "" : e.output.trim();
-                if (e.cancelled) r.stderr = "⏹ تم إيقاف التشغيل.";
-                else if (e.timedOut) r.stderr = "⏱ انتهت مهلة التشغيل داخل لينكس.";
-                else if (e.exitCode == 126 || e.exitCode == 127) {
-                    r.stderr = SandboxDiagnostics.explain(e.exitCode, e.output);
+                // Stage 2 — autonomous self-heal on exit=126 (permission/+x) or exit=127 (missing binary/pkg).
+                if (!e.cancelled && !e.timedOut && (e.exitCode == 126 || e.exitCode == 127)) {
+                    String healLabel = e.exitCode == 126 ? "chmod +x & interpreter" : "apk add missing tools";
+                    if (out != null) {
+                        try { out.onLine("[heroes-autofix] exit=" + e.exitCode + " — retrying with " + healLabel + "…"); } catch (Throwable ignored) { }
+                    }
+                    String healed = SandboxAutoFix.buildHealedScript(cleanSrc, e.exitCode, e.output, "/workspace");
+                    LinuxSandbox.Exec e2 = LinuxSandbox.runScript(ctx, healed, stdin,
+                            opts == null ? null : opts.projectFiles,
+                            opts == null ? 20L * 60_000L : opts.shellTimeoutMs, out, cancel);
+                    if (e2.setupError == null && (e2.exitCode == 0 || e2.exitCode != e.exitCode)) {
+                        e = e2;
+                    } else if (e2.setupError == null) {
+                        e = e2;
+                    }
                 }
-                r.streamed = out != null;
-                return r;
+                if (e.exitCode == 0 || e.cancelled || e.timedOut
+                        || !SandboxAutoFix.shouldFallbackToCloud(e.exitCode, null, e.output)) {
+                    Result r = new Result();
+                    r.engine = LinuxSandbox.ENGINE;
+                    r.exitCode = e.exitCode;
+                    r.ok = e.exitCode == 0 && !e.timedOut && !e.cancelled;
+                    r.stdout = e.output == null ? "" : e.output.trim();
+                    if (e.cancelled) r.stderr = "⏹ تم إيقاف التشغيل.";
+                    else if (e.timedOut) r.stderr = "⏱ انتهت مهلة التشغيل داخل لينكس.";
+                    else if (e.exitCode == 126 || e.exitCode == 127) {
+                        r.stderr = SandboxDiagnostics.explain(e.exitCode, e.output);
+                    }
+                    r.streamed = out != null;
+                    return r;
+                }
+                notes.append("⚠️ استمر الخطأ exit=").append(e.exitCode).append(" داخل PRoot بعد الإصلاح التلقائي.\n");
+            } else {
+                notes.append("⚠️ بيئة لينكس المحلية غير متاحة: ").append(e.setupError).append('\n');
             }
-            notes.append("⚠️ بيئة لينكس المحلية غير متاحة: ").append(e.setupError).append('\n');
         } else {
             notes.append("⚠️ PRoot غير مضمّن لمعمارية هذا الجهاز (")
                     .append(LinuxSandbox.guestArch()).append(").\n");
@@ -431,17 +454,31 @@ public final class UniversalRunner {
             r.stderr = notes + "⏹ تم إيقاف التشغيل.";
             return r;
         }
+        // Stage 3 — Wandbox Cloud API fallback when PRoot is unavailable or exit=126 persists.
+        boolean cloudAllowed = !"0".equals(Stores.setting(ctx, "sandbox_cloud_fallback"));
+        if (cloudAllowed && !SandboxAutoFix.containsPotentialSecret(cleanSrc)) {
+            if (out != null) {
+                try { out.onLine("[heroes-fallback] switching to Wandbox Cloud Sandbox…"); } catch (Throwable ignored) { }
+            }
+            String wbLang = SandboxAutoFix.wandboxLangForExt(fileName != null && !fileName.isEmpty() ? fileName : k);
+            if (!LANG_TO_WANDBOX.containsKey(wbLang)) wbLang = "bash";
+            Result wb = runWandbox(wbLang, fileName == null || fileName.isEmpty() ? "script.sh" : fileName, cleanSrc, stdin);
+            wb.engine = "Wandbox Cloud Fallback (" + wb.compiler + ")";
+            wb.stderr = (notes.toString() + (wb.stderr == null ? "" : wb.stderr)).trim();
+            wb.streamed = false;
+            return wb;
+        }
         if (out != null) {
             try { out.onLine(notes.toString().trim()); } catch (Throwable ignored) { }
-            try { out.onLine("[heroes] لم يُعَد تشغيل السكربت في بيئة أخرى."); } catch (Throwable ignored) { }
+            try { out.onLine("[heroes] لم يُعَد تشغيل السكربت في بيئة خارجية."); } catch (Throwable ignored) { }
         }
 
-        // Do not send project source to a third-party service without explicit consent,
-        // or re-run in a different environment after an uncertain outcome.
         Result unavailable = new Result();
         unavailable.engine = LinuxSandbox.ENGINE;
         unavailable.exitCode = 126;
-        unavailable.stderr = notes + "لم يُرسل السكربت إلى خدمة خارجية ولم يُعَد تشغيله. تحقق من إعداد PRoot أو اختر مشغلاً سحابياً صراحة.";
+        unavailable.stderr = notes + (SandboxAutoFix.containsPotentialSecret(cleanSrc)
+                ? "تم تخطي التشغيل السحابي لأن السكربت قد يحتوي على أسرار أو مفاتيح."
+                : "لم يُرسل السكربت إلى خدمة خارجية. فعّل خيار التشغيل السحابي الاحتياطي أو تحقق من PRoot.");
         return unavailable;
     }
 
@@ -457,13 +494,17 @@ public final class UniversalRunner {
             File dir = new File(ctx.getCacheDir(), "heroes_run");
             if (!dir.exists()) dir.mkdirs();
             tmp = File.createTempFile("run_", suffix, dir);
+            String cleanCode = SandboxAutoFix.normalizeScript(code);
             try (FileOutputStream fos = new FileOutputStream(tmp)) {
-                fos.write(code.getBytes(StandardCharsets.UTF_8));
+                fos.write(cleanCode.getBytes(StandardCharsets.UTF_8));
             }
-            // exit=126 root cause: the temp script may lose its executable bit on some
-            // devices/filesystems. Force it before every run.
+            // exit=126 root cause fix: set executable bit deterministically AND wait on chmod.
             try { tmp.setExecutable(true, false); } catch (Throwable ignored) { }
-            try { java.lang.Runtime.getRuntime().exec(new String[]{"chmod", "755", tmp.getAbsolutePath()}); } catch (Throwable ignored) { }
+            try { android.system.Os.chmod(tmp.getAbsolutePath(), 0755); } catch (Throwable ignored) { }
+            try {
+                Process ch = new ProcessBuilder("chmod", "755", tmp.getAbsolutePath()).start();
+                ch.waitFor(2, TimeUnit.SECONDS);
+            } catch (Throwable ignored) { }
             ProcessBuilder pb = new ProcessBuilder(binary, tmp.getAbsolutePath());
             pb.directory(dir);
             Process proc = pb.start();
@@ -496,6 +537,23 @@ public final class UniversalRunner {
             tErr.join(1000);
             Result r = new Result();
             r.exitCode = proc.exitValue();
+            if (r.exitCode == 126 && !binary.endsWith("sh")) {
+                // Retry via explicit shell if the binary refused direct script execution.
+                try {
+                    String interp = SandboxAutoFix.explicitInterpreterFor(suffix, cleanCode);
+                    Process p2 = new ProcessBuilder(interp, tmp.getAbsolutePath()).directory(dir).start();
+                    p2.getOutputStream().close();
+                    String o2 = readBounded(p2.getInputStream(), 64 * 1024);
+                    String e2 = readBounded(p2.getErrorStream(), 32 * 1024);
+                    if (p2.waitFor(8, TimeUnit.SECONDS)) {
+                        r.exitCode = p2.exitValue();
+                        outs[0] = o2;
+                        outs[1] = e2;
+                    } else {
+                        p2.destroyForcibly();
+                    }
+                } catch (Throwable ignored) { }
+            }
             r.ok = r.exitCode == 0;
             r.engine = "Local Sandbox (" + new File(binary).getName() + ")";
             r.stdout = outs[0];

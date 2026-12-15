@@ -53,7 +53,7 @@ public final class ProviderDirectory {
                 "https://opencode.ai/zen", NATIVE, true));
         out.add(new Entry("HEROES — Cloudflare Workers AI Playground",
                 "مدمج · WebSocket بلا مفتاح",
-                "محرّك HEROES الأصلي المدمج من dark-ps/Titan عبر بث WebSocket مباشر إلى"
+                "محرّك HEROES الأصلي عبر بث WebSocket مباشر إلى"
                         + " playground.ai.cloudflare.com لنماذج glm-4.7-flash وglm-5.2"
                         + " ونماذج @cf/* مثل Llama 3.3 70B وQwen 2.5 Coder 32B وDeepSeek R1 Distill.",
                 "https://playground.ai.cloudflare.com", NATIVE, true));
