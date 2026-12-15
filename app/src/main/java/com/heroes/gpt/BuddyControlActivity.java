@@ -434,7 +434,19 @@ public class BuddyControlActivity extends Activity {
     private void addLocalModelsCard() {
         LinearLayout card = makeCard();
         card.addView(sectionTitle("OFFLINE LOCAL MODELS (GGUF · LLAMA.CPP / OLLAMA)"));
-        card.addView(bodyText("Download open-weight GGUF models directly to phone storage (files/models/) for 100% offline inference via llama.cpp (127.0.0.1:8080) or Ollama (127.0.0.1:11434)."));
+        boolean arabic = AppLocale.isArabic(this);
+        card.addView(bodyText(arabic
+                ? "تنزيل ملفات GGUF إلى مساحة التطبيق. التنزيل وحده لا يثبت خادم الاستدلال أو يشغّله؛ يلزم خادم متوافق وإعداد النموذج. يعتمد استهلاك الذاكرة والسياق على الجهاز."
+                : "Download GGUF files to app storage. Downloading a file does not install or start an inference server; a compatible configured runtime is required. Memory and context depend on the device."));
+        TextView terms = pillBtn(arabic ? "المصدر والترخيص" : "Source & license", false);
+        terms.setOnClickListener(v -> ThemeWrapper.dialog(this)
+                .setTitle(arabic ? "Nanbeige: المصدر والترخيص" : "Nanbeige: source and license")
+                .setMessage(arabic
+                        ? "Nanbeige4.3-3B من Nanbeige؛ توزّع الأوزان الرسمية وفق Apache-2.0. راجع نص الترخيص وشروط النموذج قبل الاستخدام. التنزيل يتطلب الإنترنت وذاكرة تخزين كافية.\nhttps://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF"
+                        : "Nanbeige4.3-3B by Nanbeige; the official GGUF model card identifies Apache-2.0. Review the license and model terms before use. Downloading requires internet and sufficient storage.\nhttps://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF")
+                .setPositiveButton(R.string.close, null).show());
+        card.addView(terms);
+
 
         downloadStatusTv = new TextView(this);
         downloadStatusTv.setTextColor(BuddyTheme.accent(this));
@@ -454,7 +466,7 @@ public class BuddyControlActivity extends Activity {
             card.addView(actionRow(
                     m.name + "  ·  " + m.sizeLabel,
                     m.note + (done ? " · ✓ downloaded" : ""),
-                    done ? "Ready ✓" : "Download",
+                    done ? "Downloaded ✓" : "Download",
                     done,
                     () -> {
                         if (done) {

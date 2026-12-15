@@ -29,18 +29,41 @@ public final class BuddyEnvManager {
         public final String filename;
         public final String downloadUrl;
         public final String note;
+        public final long expectedBytes;
+        public final String sha256;
 
         LocalModelSpec(String id, String name, String sizeLabel, String filename, String downloadUrl, String note) {
+            this(id, name, sizeLabel, filename, downloadUrl, note, 0, null);
+        }
+
+        LocalModelSpec(String id, String name, String sizeLabel, String filename, String downloadUrl,
+                       String note, long expectedBytes, String sha256) {
             this.id = id;
             this.name = name;
             this.sizeLabel = sizeLabel;
             this.filename = filename;
             this.downloadUrl = downloadUrl;
             this.note = note;
+            this.expectedBytes = expectedBytes;
+            this.sha256 = sha256;
         }
     }
 
+    // Sizes and SHA-256 from the official repository's LFS metadata at the pinned revision.
+    private static final String NANBEIGE = "https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/c7c67e71910e2bcd363d05d8808c155c9c72cea7/";
     public static final LocalModelSpec[] GGUF_MODELS = {
+            new LocalModelSpec("nanbeige-4.3-3b-q4", "Nanbeige 4.3 3B (Q4_K_M)", "2.60 GiB",
+                    "Nanbeige4.3-3B-Q4_K_M.gguf", NANBEIGE + "Nanbeige4.3-3B-Q4_K_M.gguf",
+                    "Official GGUF · 8 GB RAM tier; compatible runtime required", 2793675360L,
+                    "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8"),
+            new LocalModelSpec("nanbeige-4.3-3b-q6", "Nanbeige 4.3 3B (Q6_K)", "3.47 GiB",
+                    "Nanbeige4.3-3B-Q6_K.gguf", NANBEIGE + "Nanbeige4.3-3B-Q6_K.gguf",
+                    "Official GGUF · 8–16 GB RAM tier; compatible runtime required", 3722832480L,
+                    "5d89fb9600b8ffa82a5291f13b5f1f7f6a3ff38d1c6158668621fbbff4bfca1c"),
+            new LocalModelSpec("nanbeige-4.3-3b-q8", "Nanbeige 4.3 3B (Q8_0)", "4.13 GiB",
+                    "Nanbeige4.3-3B-Q8_0.gguf", NANBEIGE + "Nanbeige4.3-3B-Q8_0.gguf",
+                    "Official GGUF · 16 GB RAM tier; compatible runtime required", 4434786912L,
+                    "ce7e36fe9782fbe45d960d3dcca0fce46026b7cffdc7c209ddb8b10b75aad097"),
             new LocalModelSpec(
                     "gemma-4-e2b",
                     "Gemma 4 E2B (Q4_K_M)",
@@ -167,31 +190,22 @@ public final class BuddyEnvManager {
     /** Downloads a local GGUF model from Hugging Face into files/models/ and checks GGUF magic bytes. */
     public static String downloadGgufModel(Context c, LocalModelSpec spec, ProgressCallback cb) {
         File out = new File(modelsDir(c), spec.filename);
-        String msg = downloadFile(spec.downloadUrl, out, spec.name, cb);
-        if (msg.startsWith("✓") && out.exists()) {
-            if (!hasGgufMagic(out)) {
-                return "Downloaded " + spec.filename + " (" + (out.length() / (1024 * 1024))
-                        + " MB), note: unexpected header — verify URL or HF access.";
-            }
-        }
-        return msg;
+        return downloadFile(spec.downloadUrl, out, spec.name, cb, spec);
     }
 
+    /** A downloaded file is not the same as a running model server. */
     public static boolean isModelDownloaded(Context c, LocalModelSpec spec) {
         File f = new File(modelsDir(c), spec.filename);
-        return f.exists() && f.length() > 1_000_000;
-    }
-
-    private static boolean hasGgufMagic(File f) {
-        try (FileInputStream fis = new FileInputStream(f)) {
-            byte[] h = new byte[4];
-            return fis.read(h) == 4 && h[0] == 'G' && h[1] == 'G' && h[2] == 'U' && h[3] == 'F';
-        } catch (Throwable t) {
-            return false;
-        }
+        return f.isFile() && (spec.expectedBytes > 0 ? f.length() == spec.expectedBytes : f.length() > 1_000_000)
+                && GgufIntegrity.hasHeader(f);
     }
 
     private static String downloadFile(String urlStr, File dst, String label, ProgressCallback cb) {
+        return downloadFile(urlStr, dst, label, cb, null);
+    }
+
+    private static String downloadFile(String urlStr, File dst, String label, ProgressCallback cb,
+                                       LocalModelSpec model) {
         HttpURLConnection conn = null;
         File part = new File(dst.getParentFile(), dst.getName() + ".part");
         try {
@@ -218,6 +232,8 @@ public final class BuddyEnvManager {
             }
             long total = conn.getContentLengthLong();
             long done = 0;
+            java.security.MessageDigest digest = model != null && model.sha256 != null
+                    ? GgufIntegrity.sha256() : null;
             int lastPct = -1;
             try (InputStream in = conn.getInputStream();
                  FileOutputStream fos = new FileOutputStream(part)) {
@@ -229,6 +245,7 @@ public final class BuddyEnvManager {
                         return "Cancelled downloading " + label;
                     }
                     fos.write(buf, 0, r);
+                    if (digest != null) digest.update(buf, 0, r);
                     done += r;
                     if (total > 0) {
                         int pct = (int) Math.min(100, (done * 100L) / total);
@@ -244,7 +261,14 @@ public final class BuddyEnvManager {
                     }
                 }
             }
-            if (dst.exists()) dst.delete();
+            if (total >= 0 && done != total) throw new Exception("Incomplete download");
+            if (model != null) {
+                String error = GgufIntegrity.validate(part, model.expectedBytes, model.sha256,
+                        digest == null ? null : digest.digest());
+                if (error != null) throw new Exception(error);
+            }
+            // On Android's Linux filesystem rename replaces an existing file atomically;
+            // keep the previous download intact if the rename itself fails.
             if (!part.renameTo(dst)) throw new Exception("Could not rename downloaded file");
             if (cb != null) cb.onProgress(100, "✓ Downloaded " + label);
             return String.format("✓ Downloaded %s (%.1f MB) -> %s", label, dst.length() / 1048576.0, dst.getAbsolutePath());
