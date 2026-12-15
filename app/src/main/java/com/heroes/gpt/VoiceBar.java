@@ -73,7 +73,7 @@ public final class VoiceBar {
         bg.setColor(0xF2160F22);
         bg.setStroke(1, 0x779D4EDD);
         host.setBackground(bg);
-        host.setPadding(dp(12), dp(8), dp(12), dp(8));
+        host.setPadding((int) dp(12), (int) dp(8), (int) dp(12), (int) dp(8));
 
         status = new TextView(a);
         status.setText(AppLocale.isArabic(a) ? "🎙️ تحدّث الآن…" : "🎙️ Speak now…");
@@ -103,7 +103,7 @@ public final class VoiceBar {
         int[] loc = new int[2];
         input.getLocationOnScreen(loc);
         pw.showAtLocation(input, Gravity.BOTTOM, 0,
-                a.getResources().getDisplayMetrics().heightPixels - loc[1] + dp(56));
+                a.getResources().getDisplayMetrics().heightPixels - loc[1] + (int) dp(56));
         startListening();
     }
 
@@ -112,14 +112,14 @@ public final class VoiceBar {
         b.setText(label);
         b.setTextSize(15f);
         b.setTextColor(0xFFF2F2F8);
-        b.setPadding(dp(14), dp(8), dp(14), dp(8));
+        b.setPadding((int) dp(14), (int) dp(8), (int) dp(14), (int) dp(8));
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(12));
         g.setColor(0x339D4EDD);
         b.setBackground(g);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(dp(5), 0, dp(5), 0);
+        lp.setMargins((int) dp(5), 0, (int) dp(5), 0);
         b.setLayoutParams(lp);
         b.setOnClickListener(v -> {
             try { v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); } catch (Throwable ignored) { }
