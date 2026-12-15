@@ -180,7 +180,7 @@ jobs:
           failures=0
           while IFS='=' read -r name value; do
             if [ "$value" != "0" ]; then
-              echo "REGRESSION: $name=$value"
+              echo "::error title=Smoke check failed::$name=$value"
               failures=$((failures + 1))
             fi
           done < .nexus-smoke/checks.txt

@@ -153,6 +153,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private final java.util.Map<Integer, List<SearchEngines.Result>> runSearchBg = new java.util.HashMap<>();
     private final java.util.Map<Integer, AutoDeployManager.DeployState> runDeployBg = new java.util.HashMap<>();
     private volatile String suppressedChatId = null;
+    // Restore requests made by a background run remain associated with its chat.
+    private final Map<String, Map<String, String>> pendingProjectRestores = new HashMap<>();
 
     /** A send waiting for the current run to end; it starts automatically afterwards. */
     private static final class QueuedSend {
@@ -1906,6 +1908,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         suppressedChatId = chat.id;
                         Api.CANCEL.set(true);
                     }
+                    pendingProjectRestores.remove(chat.id);
                     Stores.deleteChat(this, chat.id);
                     if (chat.id.equals(currentChatId)) clearChat();
                     refreshRecents();
@@ -1964,6 +1967,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             messages.add(new String[]{"ai", chat.text, ""});
         }
         showChat();
+        Map<String, String> restore = pendingProjectRestores.remove(chat.id);
+        if (restore != null) projectSink.write(restore);
         ((TextView) findViewById(R.id.con_title)).setText(
                 chat.title == null || chat.title.trim().isEmpty() ? "Saved chat" : chat.title);
         updateSectionUi();
@@ -2797,6 +2802,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         boolean ar = AppLocale.isArabic(this);
         try { Api.CANCEL.set(true); } catch (Throwable ignored) { }
         queuedSends.clear();
+        pendingProjectRestores.clear();
         suppressedChatId = runChatId;
         runMessages = null;
         runChatId = null;
@@ -3076,8 +3082,25 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         buddyProgress.activate(0, "HEROES AGENTS");
         putPlan(runList.indexOf(aiMsg), buddyProgress.plan());
         liveNotify();
+        final Map<String, String> runProject = new java.util.LinkedHashMap<>(projectSource.files());
+        ScopedProjectFiles.Source runSource = () -> {
+            synchronized (runProject) { return new java.util.LinkedHashMap<>(runProject); }
+        };
+        ScopedProjectFiles.Sink runSink = incoming -> {
+            final Map<String, String> restore = new java.util.LinkedHashMap<>(incoming);
+            synchronized (runProject) { runProject.putAll(restore); }
+            ui.post(() -> {
+                if (runId == null || runId.equals(suppressedChatId)
+                        || Stores.loadChat(this, runId) == null) return;
+                if (runId.equals(currentChatId)) projectSink.write(restore);
+                else pendingProjectRestores.computeIfAbsent(runId,
+                        ignored -> new java.util.LinkedHashMap<>()).putAll(restore);
+            });
+        };
 
-        buddyPool.execute(() -> HeroesAllAgent.run(this, prefProvider, prompt, ctxStr, mode, true, runId,
+        buddyPool.execute(() -> {
+            try (ScopedProjectFiles.Binding ignored = ScopedProjectFiles.open(runSource, runSink)) {
+                HeroesAllAgent.run(this, prefProvider, prompt, ctxStr, mode, true, runId,
                 new HeroesAllAgent.Callbacks() {
                     @Override public void onStep(String stepLine) {
                         TaskService.update(stepLine);
@@ -3199,7 +3222,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                             persistConversation(runList, runId);
                         });
                     }
-                }));
+                });
+            }
+        });
     }
 
     private void cycleTeamMode() {

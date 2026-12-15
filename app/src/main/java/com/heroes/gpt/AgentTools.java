@@ -49,7 +49,7 @@ public final class AgentTools {
     private static final int MAX_RESULT = 12000;
 
     /** Gives the tools the files of the project in the open chat. */
-    public interface ProjectSource {
+    public interface ProjectSource extends ScopedProjectFiles.Source {
         /** path → content of the newest version of every file; empty when the chat has none. */
         Map<String, String> files();
     }
@@ -66,7 +66,7 @@ public final class AgentTools {
      * v44: lets the tools write files back into the open chat — the undo path of the vibe
      * checkpoint loop. Implementations must hop to the main thread themselves.
      */
-    public interface ProjectSink {
+    public interface ProjectSink extends ScopedProjectFiles.Sink {
         /** Replaces the content of the given chat files (path → content). */
         void write(Map<String, String> files);
     }
@@ -90,7 +90,8 @@ public final class AgentTools {
      * null when no chat sink is open.
      */
     public static List<String> writeChatFiles(Map<String, String> files) {
-        ProjectSink sink = projectSink;
+        ScopedProjectFiles.Binding binding = ScopedProjectFiles.current();
+        ScopedProjectFiles.Sink sink = binding == null ? projectSink : binding.sink;
         if (sink == null || files == null || files.isEmpty()) return null;
         try {
             sink.write(files);
@@ -101,7 +102,8 @@ public final class AgentTools {
     }
 
     private static Map<String, String> chatFiles() {
-        ProjectSource src = projectSource;
+        ScopedProjectFiles.Binding binding = ScopedProjectFiles.current();
+        ScopedProjectFiles.Source src = binding == null ? projectSource : binding.source;
         try {
             Map<String, String> m = src == null ? null : src.files();
             return m == null ? new LinkedHashMap<String, String>() : m;
