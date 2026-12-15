@@ -257,7 +257,6 @@ public final class TextLoupe {
         if (Build.VERSION.SDK_INT < MAG_MIN_API) return;
         try {
             if (magnifier == null) {
-                android.widget.Magnifier.Builder builder = null;
                 if (Build.VERSION.SDK_INT >= 29) {
                     magnifier = new android.widget.Magnifier.Builder(tv)
                             .setInitialZoom(1.8f)
