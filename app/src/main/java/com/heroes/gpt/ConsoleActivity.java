@@ -5164,7 +5164,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         CodeArtifacts.ParsedMessage pm = getParsedForMessage(position, displayAiText(m[1]));
                         if (pm != null) {
                             for (CodeArtifacts.Artifact a : pm.artifacts) {
-                                if (code.length() > 0) code.append('\n\n');
+                                if (code.length() > 0) code.append("\n\n");
                                 code.append(a.content == null ? "" : a.content);
                             }
                         }
