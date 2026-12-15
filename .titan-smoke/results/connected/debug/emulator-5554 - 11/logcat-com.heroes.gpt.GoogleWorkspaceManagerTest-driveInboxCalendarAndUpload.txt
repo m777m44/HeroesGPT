@@ -1,2 +1,2 @@
-12-13 16:00:37.388  2390  2412 I TestRunner: started: driveInboxCalendarAndUpload(com.heroes.gpt.GoogleWorkspaceManagerTest)
-12-13 16:00:37.392  2390  2412 I TestRunner: finished: driveInboxCalendarAndUpload(com.heroes.gpt.GoogleWorkspaceManagerTest)
+12-15 17:23:53.998  2402  2423 I TestRunner: started: driveInboxCalendarAndUpload(com.heroes.gpt.GoogleWorkspaceManagerTest)
+12-15 17:23:54.000  2402  2423 I TestRunner: finished: driveInboxCalendarAndUpload(com.heroes.gpt.GoogleWorkspaceManagerTest)
