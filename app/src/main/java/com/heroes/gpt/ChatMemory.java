@@ -33,6 +33,15 @@ public final class ChatMemory {
 
     private ChatMemory() { }
 
+    /** Capture message values on the owning thread before a background request starts. */
+    public static List<String[]> snapshot(List<String[]> messages) {
+        List<String[]> copy = new ArrayList<>();
+        if (messages != null) {
+            for (String[] row : messages) copy.add(row == null ? null : row.clone());
+        }
+        return copy;
+    }
+
     /** One turn after cleaning. */
     private static final class Turn {
         final boolean user;

@@ -1899,6 +1899,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 .setTitle("Delete permanently?")
                 .setMessage("This removes the conversation only because you explicitly chose Delete.")
                 .setPositiveButton("Delete", (d, w) -> {
+                    // The worker still owns its run list until its callback finishes. Stop it
+                    // without rebinding that list to the next visible conversation.
+                    if (busy && chat.id.equals(runChatId)) {
+                        suppressedChatId = chat.id;
+                        Api.CANCEL.set(true);
+                    }
                     Stores.deleteChat(this, chat.id);
                     if (chat.id.equals(currentChatId)) clearChat();
                     refreshRecents();
@@ -1919,6 +1925,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         }
         boolean returningToRun = busy && runMessages != null
                 && runChatId != null && runChatId.equals(chat.id);
+        if (busy && !returningToRun && runOnScreen()) saveRunMaps();
         currentChatId = chat.id;
         activeSessionSeed = chat.id;
         section = "chat";
@@ -1934,6 +1941,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         resetMessageViewState();
         parsedCache.clear();
         parsedHashCache.clear();
+        reasoningByPos.clear();
         evalByPos.clear();
         searchByPos.clear();
         cancelActiveDeploys();
@@ -2077,6 +2085,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     /** Re-binds the run scope for entries that bypass the send box (retry, resume). */
     private void ensureFreshRunScope() {
+        // These maps belong to the previous run until this new execution starts.
+        runPlanBg.clear();
+        runReasonBg.clear();
+        runEvalBg.clear();
+        runSearchBg.clear();
+        runDeployBg.clear();
         if (runMessages == null || runMessages != messages
                 || runChatId == null || !runChatId.equals(currentChatId)) {
             runChatId = currentChatId;
@@ -2109,6 +2123,15 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
 
     private void putDeploy(int idx, AutoDeployManager.DeployState state) {
         if (runOnScreen()) deployByPos.put(idx, state); else runDeployBg.put(idx, state);
+    }
+
+    /** Preserve the run's cards before replacing the visible conversation. */
+    private void saveRunMaps() {
+        runPlanBg.putAll(planByPos);
+        runReasonBg.putAll(reasoningByPos);
+        runEvalBg.putAll(evalByPos);
+        runSearchBg.putAll(searchByPos);
+        runDeployBg.putAll(deployByPos);
     }
 
     /** Returns to a chat with a live background run: bring its cards back. */
@@ -2149,7 +2172,6 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void persistConversation(List<String[]> msgs, String chatId) {
         if (msgs == null || msgs.isEmpty()) return;
         if (chatId != null && chatId.equals(suppressedChatId)) return;
-        if (messages.isEmpty()) return;
         StringBuilder transcript = new StringBuilder();
         String title = null;
         for (String[] m : msgs) {
@@ -2173,7 +2195,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         Stores.SavedChat existing = chatId == null ? null : Stores.loadChat(this, chatId);
         if (existing != null && existing.title != null && !existing.title.trim().isEmpty()) title = existing.title;
         Stores.SavedChat sc = Stores.upsertChat(this, chatId, title,
-                transcript.toString(), section, arr.toString());
+                transcript.toString(), existing != null ? existing.mode : section, arr.toString());
         if (msgs == messages) currentChatId = sc.id;
         if (!sc.saved) {
             Toast.makeText(this, AppLocale.t(this, "Could not save chat on this device.",
@@ -2904,13 +2926,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private void clearChat() {
-        if (busy && runMessages != null) {
-            // A background run keeps writing into its own list; clear only the visible one.
-            runPlanBg.putAll(planByPos);
-            runReasonBg.putAll(reasoningByPos);
-            runEvalBg.putAll(evalByPos);
-            runSearchBg.putAll(searchByPos);
-            runDeployBg.putAll(deployByPos);
+        if (busy && runMessages != null && runOnScreen()) {
+            // Do not copy an unrelated visible chat's cards into the background run.
+            saveRunMaps();
         }
         if (!busy) { runMessages = null; runChatId = null; }
         messages = new ArrayList<>();
@@ -4050,6 +4068,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         final List<String[]> runList = liveTarget();
         final String runId = runChatId;
         final List<Attachment> attSnap = attachments == null ? null : new ArrayList<>(attachments);
+        // These inputs belong to the originating chat, even if navigation occurs while
+        // attachments or web results are being read on the worker thread.
+        final List<String[]> contextSnapshot = ChatMemory.snapshot(runList);
+        final List<CodeArtifacts.Artifact> artifactSnapshot = collectAllArtifacts();
+        final String sessionSeed = runId != null ? runId : activeSessionSeed;
+        final String runSection = section;
         final TextView stepsTv = findViewById(R.id.con_steps_strip);
         new Thread(() -> {
             StringBuilder trace = new StringBuilder();
@@ -4083,9 +4107,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 String studioReply = HeroesAgentsEngine.isBuildOrAppPrompt(text) ? null
                         : StudioCoreEngine.tryHandleDirectStudioCommand(
                         this,
-                        currentChatId != null ? currentChatId : activeSessionSeed,
+                        sessionSeed,
                         text,
-                        collectAllArtifacts());
+                        artifactSnapshot);
                 if (studioReply != null && !studioReply.isEmpty()) {
                     final String outStudio = studioReply;
                     updateAi(ph, outStudio);
@@ -4101,8 +4125,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             // 1.5) Autonomous HEROES AGENTS Multi-Agent Build/Relay/Verify/Fix/Grade pipeline for App & Game requests!
             if (HeroesAgentsEngine.isBuildOrAppPrompt(text) && !Api.CANCEL.get()) {
                 ui.post(this::askBackgroundPermissionsOnce);
-                List<CodeArtifacts.Artifact> existing = collectAllArtifacts();
-                String priorCtx = buildChatContext(text + extraContext.toString());
+                List<CodeArtifacts.Artifact> existing = artifactSnapshot;
+                String priorCtx = ChatMemory.build(contextSnapshot, text + extraContext.toString(),
+                        ChatMemory.DEFAULT_BUDGET);
                 startAgentDashboard(PlanParser.buildStages(AppLocale.isArabic(this)));
             HeroesAgentsEngine.runAutonomousBuild(
                         this,
@@ -4270,7 +4295,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 });
             }
 
-            String sys = systemFor(doDeep);
+            String sys = systemFor(doDeep, text, runSection);
             if (HeroesAgentsEngine.isProgrammingTask(text)) {
                 String refs = SkillLibrary.references(this, text, SkillReferenceSheet.selected(this));
                 if (!refs.isEmpty()) {
@@ -4290,7 +4315,8 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 sys = sys + "\n" + progHint;
                 trace.append("💻 Auto-Programming Mode · 10-specialist Agent Heroes team active\n");
             }
-            String ctx = buildChatContext(text + extraContext.toString());
+            String ctx = ChatMemory.build(contextSnapshot, text + extraContext.toString(),
+                    ChatMemory.DEFAULT_BUDGET);
 
             // Fast-path direct chat with SILENT cross-family auto-relay on 429/limit/timeout!
             HeroesAgentsEngine.RelayCallResult relayRes = HeroesAgentsEngine.callWithAutoRelay(
@@ -4671,11 +4697,15 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     }
 
     private String systemFor(boolean forceDeep) {
+        return systemFor(forceDeep, lastUserText, section);
+    }
+
+    private String systemFor(boolean forceDeep, String request, String requestSection) {
         StringBuilder sb = new StringBuilder();
         sb.append("أنت HEROESGPT ⚡ — منصة ذكاء اصطناعي موحّدة وتلقائية تعمل كفريق متكامل (دردشة، تفكير، بحث، برمجة، وبناء تطبيقات). ")
           .append("ردّ بلغة المستخدم بدقة واحترافية واختصار منظّم. ")
           .append("عند كتابة أي كود أو سكربت أو ملف تطبيق، ضع كل ملف في كتلة ``` منفصلة مع تحديد اللغة واسم الملف مباشرة مثل ```html index.html أو ```java MainActivity.java أو ```python main.py ليظهر تلقائيًا داخل بطاقة ملف جاهزة للنسخ والمعاينة وبناء APK، واكتب كودًا كاملاً قابلاً للتشغيل بلا اختصار أو placeholders.");
-        if (section.equals("code")) {
+        if ("code".equals(requestSection)) {
             sb.append(" الأولوية الآن لبناء مشروع برمجي متكامل متعدد الملفات جاهز للمعاينة الحية أو التحويل إلى APK.");
         }
         sb.append("\nFor scripts intended to run in HEROES Linux Sandbox, target its existing Alpine PRoot /workspace. "
@@ -4684,7 +4714,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 + "local script as a separate correctly named file; check dependencies and paths. "
                 + "If the requested task genuinely needs Docker, say so rather than pretending it ran.");
         // v28: skills are picked per request; plans and hidden tools have a small text protocol.
-        String skillBlock = SkillsSheet.promptFor(this, lastUserText);
+        String skillBlock = SkillsSheet.promptFor(this, request);
         if (!skillBlock.isEmpty()) sb.append("\n\n").append(skillBlock);
         sb.append("\n\n").append(PlanParser.protocolPrompt());
         sb.append("\n\n").append(AutoTools.protocolPrompt());
@@ -4692,7 +4722,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         if (!pluginHint.isEmpty()) sb.append("\n\n").append(pluginHint);
         // v30: long-term memory across chats, the note-saving protocol and the self-check.
         try {
-            String remembered = LongMemory.promptBlock(AgentTools.memory(this).recall(lastUserText, 8, 1800));
+            String remembered = LongMemory.promptBlock(AgentTools.memory(this).recall(request, 8, 1800));
             if (!remembered.isEmpty()) sb.append("\n\n").append(remembered);
         } catch (Throwable ignored) { }
         sb.append("\n\n").append(LongMemory.protocolPrompt());
