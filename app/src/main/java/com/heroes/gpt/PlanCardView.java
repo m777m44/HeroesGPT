@@ -115,12 +115,17 @@ public final class PlanCardView {
 
         if (!folded) {
             for (PlanParser.Step s : plan.steps) {
-                LinearLayout row = new LinearLayout(c);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.TOP);
+                // v63 (pack 3.7): one unified row per step — icon, title, percentage and a
+                // thin progress bar underneath (✅ 100% · 🔄 live · ○ 0%).
+                LinearLayout item = new LinearLayout(c);
+                item.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 rlp.topMargin = BuddyTheme.dp(c, 9);
+
+                LinearLayout row = new LinearLayout(c);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
 
                 StepDot dot = new StepDot(c, s.state, s.state == PlanParser.ACTIVE ? accent : faint);
                 LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(BuddyTheme.dp(c, 20), BuddyTheme.dp(c, 20));
@@ -144,7 +149,43 @@ public final class PlanCardView {
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 vlp.setMarginStart(BuddyTheme.dp(c, 10));
                 row.addView(tv, vlp);
-                card.addView(row, rlp);
+
+                TextView pct = new TextView(c);
+                pct.setTextSize(11.5f);
+                if (s.state == PlanParser.DONE) {
+                    pct.setText("100%");
+                    pct.setTextColor(GREEN);
+                } else if (s.state == PlanParser.ACTIVE) {
+                    pct.setText("\u2026");
+                    pct.setTextColor(accent);
+                } else {
+                    pct.setText("0%");
+                    pct.setTextColor(faint);
+                }
+                pct.setPadding(BuddyTheme.dp(c, 6), 0, 0, 0);
+                row.addView(pct);
+                item.addView(row);
+
+                float frac = s.state == PlanParser.DONE ? 1f : s.state == PlanParser.ACTIVE ? 0.6f : 0f;
+                LinearLayout bar = new LinearLayout(c);
+                bar.setOrientation(LinearLayout.HORIZONTAL);
+                bar.setGravity(Gravity.CENTER_VERTICAL);
+                View fill = new View(c);
+                fill.setBackgroundColor(s.state == PlanParser.DONE ? GREEN : accent);
+                LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(0, BuddyTheme.dp(c, 3), frac);
+                View rest = new View(c);
+                rest.setBackgroundColor(BuddyTheme.withAlpha(faint, 70));
+                LinearLayout.LayoutParams rlp2 = new LinearLayout.LayoutParams(
+                        0, BuddyTheme.dp(c, 3), Math.max(0.0001f, 1f - frac));
+                bar.addView(fill, flp);
+                bar.addView(rest, rlp2);
+                LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                barLp.topMargin = BuddyTheme.dp(c, 4);
+                barLp.bottomMargin = BuddyTheme.dp(c, 2);
+                barLp.marginStart = BuddyTheme.dp(c, 30);
+                item.addView(bar, barLp);
+                card.addView(item, rlp);
             }
         }
 

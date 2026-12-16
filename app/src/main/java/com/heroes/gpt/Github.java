@@ -4,6 +4,7 @@ import android.content.Context;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -67,7 +68,7 @@ public class Github {
 
     public static List<Repo> myRepos(String token) throws Exception {
         List<Repo> out = new ArrayList<>();
-        JSONArray a = getArray("/user/repos?sort=updated&per_page=50", token);
+        JSONArray a = getArrayPaged("/user/repos?sort=updated", token);
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.getJSONObject(i);
             Repo r = new Repo();
@@ -119,13 +120,7 @@ public class Github {
     private static JSONArray getArray(String path, String token) throws Exception {
         HttpEntity e = getRaw(path, token);
         if (e.code >= 400) throw new HttpException(e.code, friendly(e.code, e.body));
-        String body = e.body == null ? "" : e.body.trim();
-        if (body.isEmpty()) return new JSONArray();
-        if (body.startsWith("[")) return new JSONArray(body);
-        // A single object where a list was expected (a file path instead of a folder).
-        JSONArray one = new JSONArray();
-        one.put(new JSONObject(body));
-        return one;
+        return parseArray(e.body);
     }
 
     private static GFile toFile(JSONObject o) {
@@ -148,7 +143,7 @@ public class Github {
         String p = path == null || path.isEmpty() ? "" : "/" + encode(path);
         JSONArray a;
         try {
-            a = getArray("/repos/" + repo + "/contents" + p, token);
+            a = getArray("/repos/" + repo + "/contents" + p + "?per_page=100", token);
         } catch (HttpException e) {
             if (e.code == 404) return out;
             throw e;
@@ -617,6 +612,8 @@ public class Github {
     public static class HttpEntity {
         public int code;
         public String body = "";
+        /** v63: the RFC 5988 Link header (rel="next") for paginated list endpoints. */
+        public String link = "";
     }
 
     private static HttpEntity getRaw(String path, String token) throws Exception {
@@ -627,10 +624,12 @@ public class Github {
         c.setInstanceFollowRedirects(true);
         int code = c.getResponseCode();
         String body = readStream(code >= 400 ? c.getErrorStream() : c.getInputStream());
+        String link = c.getHeaderField("Link");
         c.disconnect();
         HttpEntity e = new HttpEntity();
         e.code = code;
         e.body = body;
+        e.link = link == null ? "" : link;
         return e;
     }
 
@@ -642,12 +641,72 @@ public class Github {
     private static JSONObject safeObj(String body) {
         try {
             if (body == null || body.trim().isEmpty()) return new JSONObject();
-            String t = body.trim();
-            if (t.startsWith("[")) return new JSONObject().put("_array", true);
-            return new JSONObject(t);
+            Object v = new JSONTokener(body).nextValue();
+            if (v instanceof JSONObject) return (JSONObject) v;
+            // List endpoints answer with a JSON array — never crash converting it to an object.
+            if (v instanceof JSONArray) return new JSONObject().put("_array", true).put("items", v);
+            return new JSONObject();
         } catch (Throwable ignored) {
             return new JSONObject();
         }
+    }
+
+    /**
+     * v63: parses any list answer without throwing — an array body becomes the array, a single
+     * object body becomes a one-element array (GitHub answers that way for a file path), and
+     * malformed JSON raises one clear error instead of the historic JSONArray/JSONObject crash.
+     */
+    private static JSONArray parseArray(String body) throws Exception {
+        String t = body == null ? "" : body.trim();
+        if (t.isEmpty()) return new JSONArray();
+        Object v = new JSONTokener(t).nextValue();
+        if (v instanceof JSONArray) return (JSONArray) v;
+        if (v instanceof JSONObject) {
+            JSONArray one = new JSONArray();
+            one.put(v);
+            return one;
+        }
+        throw new Exception("GitHub أعاد استجابة JSON غير صالحة — أعد المحاولة لاحقًا.");
+    }
+
+    /** Follows the {@code rel="next"} entry of an RFC 5988 Link header; "" when there is none. */
+    private static String nextPage(String linkHeader) {
+        if (linkHeader == null || linkHeader.isEmpty()) return "";
+        for (String part : linkHeader.split(",")) {
+            int semi = part.indexOf(';');
+            if (semi < 0) continue;
+            String urlPart = part.substring(0, semi).trim();
+            if (!urlPart.startsWith("<") || !urlPart.endsWith(">")) continue;
+            if (!part.substring(semi).contains("rel=\"next\"")) continue;
+            String url = urlPart.substring(1, urlPart.length() - 1);
+            try {
+                // Absolute URL (api.github.com or a GHES host): keep only path + query so it
+                // can be appended to API exactly like every other request path.
+                URL u = new URL(url);
+                if (u.getHost().equalsIgnoreCase(new URL(API).getHost())) return u.getFile();
+                int q = url.indexOf("/api/v3/");
+                if (q >= 0) return url.substring(q + "/api/v3".length());
+            } catch (Exception ignored) { }
+        }
+        return "";
+    }
+
+    /**
+     * Paginated list reader: {@code per_page=100} pages joined through the Link header, so a
+     * big account or repository list is complete instead of silently cut at the first page.
+     */
+    private static JSONArray getArrayPaged(String path, String token) throws Exception {
+        String sep = path.contains("?") ? "&" : "?";
+        String next = path + sep + "per_page=100";
+        JSONArray out = new JSONArray();
+        for (int page = 0; page < 10 && !next.isEmpty(); page++) {
+            HttpEntity e = getRaw(next, token);
+            if (e.code >= 400) throw new HttpException(e.code, friendly(e.code, e.body));
+            JSONArray chunk = parseArray(e.body);
+            for (int i = 0; i < chunk.length(); i++) out.put(chunk.get(i));
+            next = nextPage(e.link);
+        }
+        return out;
     }
 
     private static JSONObject get(String path, String token, int expected) throws Exception {

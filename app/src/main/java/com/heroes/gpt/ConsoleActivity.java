@@ -897,7 +897,29 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         String greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
         ((TextView) findViewById(R.id.con_greeting)).setText(greeting);
 
-        findViewById(R.id.con_menu).setOnClickListener(v -> openDrawer());
+        // v63 (pack 4.2): the top-left button is now the two-section switch —
+        // 💬 chat (instant, light) vs 💻 coding (deep builds, terminal, GitHub).
+        // A long press (or the edge swipe) still opens the history drawer.
+        View menuBtn = findViewById(R.id.con_menu);
+        if (menuBtn != null) {
+            menuBtn.setOnClickListener(v -> {
+                boolean toCode = !"code".equals(section);
+                applySection(toCode ? "code" : "chat");
+                menuBtn.setContentDescription(toCode ? "Coding section" : "Chat section");
+                Toast.makeText(this, toCode
+                        ? "\uD83D\uDCBB " + AppLocale.t(this,
+                                "Coding section — deep builds, terminal, GitHub, CLI agents",
+                                "قسم البرمجة — بناء عميق، تيرمينال، GitHub وكلاء CLI")
+                        : "\uD83D\uDCAC " + AppLocale.t(this,
+                                "Chat section — instant replies, light interface",
+                                "قسم الدردشة — رد فوري وواجهة خفية"),
+                        Toast.LENGTH_SHORT).show();
+            });
+            menuBtn.setOnLongClickListener(v -> {
+                openDrawer();
+                return true;
+            });
+        }
         setupPluginsBar();
         setupScrollArrows();
         setupTitleEditing();
@@ -1247,25 +1269,11 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 return;
             case "code":
                 if (studioVisible) exitStudioMode();
-                activeOmniMode = "code";
-                if (!"code".equals(section)) {
-                    section = "code";
-                    updateSectionUi();
-                    EditText inp = findViewById(R.id.con_input);
-                    if (inp != null && !chatStarted) inp.setHint("Describe an app or script to build…");
-                }
-                buildModeStrip();
+                applySection("code");
                 return;
             case "chat":
                 if (studioVisible) exitStudioMode();
-                activeOmniMode = "chat";
-                if (!"chat".equals(section)) {
-                    section = "chat";
-                    updateSectionUi();
-                    EditText inp = findViewById(R.id.con_input);
-                    if (inp != null && !chatStarted) inp.setHint("How can I help you today?");
-                }
-                buildModeStrip();
+                applySection("chat");
                 return;
             default:
                 if (studioVisible) exitStudioMode();
@@ -1274,6 +1282,31 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                 updateSectionUi();
                 buildModeStrip();
         }
+    }
+
+    /**
+     * v63 (pack 4.2): applies one of the two sections ("chat" or "code") from any entry
+     * point — the mode strip chips and the top-left section switch — so both stay in sync.
+     */
+    private void applySection(String next) {
+        boolean toCode = "code".equals(next);
+        activeOmniMode = toCode ? "code" : "chat";
+        if (toCode) {
+            if (!"code".equals(section)) {
+                section = "code";
+                updateSectionUi();
+                EditText inp = findViewById(R.id.con_input);
+                if (inp != null && !chatStarted) inp.setHint("Describe an app or script to build…");
+            }
+        } else {
+            if (!"chat".equals(section)) {
+                section = "chat";
+                updateSectionUi();
+                EditText inp = findViewById(R.id.con_input);
+                if (inp != null && !chatStarted) inp.setHint("How can I help you today?");
+            }
+        }
+        buildModeStrip();
     }
 
     private void buildQuickTray() {
@@ -1725,6 +1758,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         code.setBackground(codeMode ? BuddyTheme.round(selBg, selBorder, rad, st) : null);
         chat.setTextColor(codeMode ? BuddyTheme.textDim(this) : BuddyTheme.text(this));
         code.setTextColor(codeMode ? BuddyTheme.text(this) : BuddyTheme.textDim(this));
+        // v63 (pack 4.2): the top-left switch wears the icon of the section it is in.
+        View menuIcon = findViewById(R.id.con_menu);
+        if (menuIcon instanceof android.widget.ImageView) {
+            ((android.widget.ImageView) menuIcon).setImageResource(
+                    codeMode ? R.drawable.ic_code : R.drawable.ic_chat);
+        }
         if (!chatStarted) {
             ((TextView) findViewById(R.id.con_greeting)).setText(
                     AppLocale.greeting(this, Calendar.getInstance().get(Calendar.HOUR_OF_DAY)));
@@ -1985,19 +2024,29 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private ProgressDashboardView agentDash;
     private int dashStageIdx = -1;
 
-    /** Creates (or recreates) the live dashboard just above the team panel. */
+    /**
+     * v63 (pack 3.7): the live stage dashboard is rendered INSIDE the unified plan/team
+     * panel instead of as a second card above it — one panel, no duplicated progress chrome.
+     */
     private void startAgentDashboard(String[] stageNames) {
         ui.post(() -> {
             try {
-                View teamPanel = findViewById(R.id.con_team_panel);
+                LinearLayout teamPanel = findViewById(R.id.con_team_panel);
                 if (teamPanel == null) return;
-                ViewGroup parent = (ViewGroup) teamPanel.getParent();
-                if (parent == null) return;
-                if (agentDash != null) parent.removeView(agentDash);
+                if (agentDash != null) {
+                    ViewGroup dashParent = (ViewGroup) agentDash.getParent();
+                    if (dashParent != null) dashParent.removeView(agentDash);
+                }
                 agentDash = new ProgressDashboardView(this);
                 agentDash.setStages(stageNames);
-                int idx = parent.indexOfChild(teamPanel);
-                parent.addView(agentDash, Math.max(0, idx));
+                teamPanel.addView(agentDash, 0);
+                teamPanel.setVisibility(View.VISIBLE);
+                // Solo/direct runs never set the team title: give the unified panel a label.
+                TextView dashTitle = findViewById(R.id.con_team_panel_title);
+                if (dashTitle != null && "TEAM · 0".contentEquals(dashTitle.getText())) {
+                    dashTitle.setText(AppLocale.t(this, "HEROES AGENTS · live",
+                            "لوحة تقدم الوكلاء · مباشر"));
+                }
                 agentDash.setAlpha(0f);
                 agentDash.animate().alpha(1f).setDuration(260).start();
             } catch (Throwable ignored) {
@@ -4474,7 +4523,7 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         int surf = BuddyTheme.surface(this);
         int border = BuddyTheme.border(this);
         int acc = BuddyTheme.accent(this);
-        for (int id : new int[]{R.id.con_scroll_top, R.id.con_scroll_bottom}) {
+        for (int id : new int[]{R.id.con_scroll_bottom}) {
             ImageView arrow = findViewById(id);
             if (arrow == null) continue;
             arrow.setBackground(BuddyTheme.round(surf, BuddyTheme.withAlpha(acc, 120), dp(99), dp(1)));
@@ -4516,30 +4565,15 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         refreshPluginsPill();
     }
 
-    /** Arrows that jump to the first / latest message; each fades in only when it is useful. */
+    /**
+     * v63 (pack 3.7): a single down-arrow centered at the bottom — the up/down pair on the
+     * right edge was removed. It fades in only while there is newer content below.
+     */
     private void setupScrollArrows() {
         final ListView list = findViewById(R.id.con_list);
         final View nav = findViewById(R.id.con_scroll_nav);
-        final View up = findViewById(R.id.con_scroll_top);
         final View down = findViewById(R.id.con_scroll_bottom);
-        if (list == null || nav == null || up == null || down == null) return;
-        up.setOnClickListener(v -> {
-            chatPinnedToEnd = false;
-            if (adapter != null && adapter.getCount() > 0) {
-                if (adapter.getCount() > 40) {
-                    list.setSelection(0);
-                } else {
-                    list.smoothScrollToPositionFromTop(0, 0, 220);
-                    // The smooth scroll stops early on rows taller than the screen: finish the jump.
-                    ui.postDelayed(() -> {
-                        if (chatPinnedToEnd || !list.canScrollVertically(-1)) return;
-                        list.smoothScrollBy(0, 0);
-                        list.setSelection(0);
-                        list.post(this::updateScrollArrows);
-                    }, 320L);
-                }
-            }
-        });
+        if (list == null || nav == null || down == null) return;
         down.setOnClickListener(v -> {
             chatPinnedToEnd = true;
             scrollChat();
@@ -4564,15 +4598,14 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void updateScrollArrows() {
         ListView list = findViewById(R.id.con_list);
         View nav = findViewById(R.id.con_scroll_nav);
-        View up = findViewById(R.id.con_scroll_top);
         View down = findViewById(R.id.con_scroll_bottom);
-        if (list == null || nav == null || up == null || down == null) return;
+        if (list == null || nav == null || down == null) return;
         boolean chat = chatStarted && list.getVisibility() == View.VISIBLE && list.getCount() > 0;
         // Never GONE: this is called from inside the list's layout pass, and a view that turns
         // from GONE to VISIBLE there keeps a zero size until some later layout.
         nav.setVisibility(chat ? View.VISIBLE : View.INVISIBLE);
         if (!chat) return;
-        fadeArrow(up, list.canScrollVertically(-1));
+        // Only the down-arrow remains: visible while scrolled up, gone at the latest message.
         fadeArrow(down, list.canScrollVertically(1));
     }
 
