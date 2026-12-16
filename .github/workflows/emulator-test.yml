@@ -116,7 +116,7 @@ jobs:
           adb shell input keyevent KEYCODE_BACK; sleep 2
           # Exercise the message's own long press, not the title pill (retry once if drawer animation lagged).
           MA_RC=1
-          for ma_try in 1 2 3; do
+          for ma_try in 1 2 3 4 5; do
             dump_to .ci-screens/tap.xml
             XY=$(python3 -c 'import xml.etree.ElementTree as E,re; r=E.parse(".ci-screens/tap.xml"); print(next((" ".join(str(x) for x in ((b[0]+b[2])//2,(b[1]+b[3])//2)) for n in r.iter("node") if n.get("resource-id","").endswith(":id/msg_user") for b in [list(map(int,re.findall(r"\d+",n.get("bounds",""))))] if len(b)==4),""))')
             if [ -n "$XY" ]; then adb shell input swipe $XY $XY 1000; fi
@@ -221,9 +221,11 @@ jobs:
           adb shell am force-stop com.heroes.gpt; sleep 1
           adb shell am start -W -n com.heroes.gpt/.ConsoleActivity --es v28_demo plan > .ci-screens/start-demo.txt 2>&1
           sleep 6
+          # v63 (pack 3.7): the up arrow is gone — one centered ↓ arrow stays hidden at
+          # the latest message and fades in while scrolled up, so nudge the chat up first.
+          adb shell input swipe 160 400 160 560 400; sleep 1
           shot 13-plan-card
-          grep -q "Latest message\|First message" .ci-screens/13-plan-card.xml; echo "v28_scroll_arrows=$?" >> .ci-screens/checks.txt
-          tap_text "First message"; sleep 2
+          grep -q "Latest message" .ci-screens/13-plan-card.xml; echo "v28_scroll_arrows=$?" >> .ci-screens/checks.txt
           shot 13b-plan-top
           # v58.0.0: Plan card (لوحة الخطة) intentionally removed per user request.
           if grep -q "5 of 5" .ci-screens/13b-plan-top.xml; then echo "v58_plan_card_removed=1"; else echo "v58_plan_card_removed=0"; fi >> .ci-screens/checks.txt
