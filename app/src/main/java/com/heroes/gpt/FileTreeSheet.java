@@ -2,6 +2,9 @@ package com.heroes.gpt;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -15,6 +18,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -139,7 +143,7 @@ final class FileTreeSheet {
         code.setTypeface(BuddyTheme.mono(act));
         code.setTextSize(11f);
         code.setTextColor(light ? 0xFF1F2430 : 0xFFE6E1DA);
-        code.setTextIsSelectable(true);
+        code.setTextIsSelectable(false);
         code.setPadding(dp(act, 10), dp(act, 8), dp(act, 10), dp(act, 8));
         HorizontalScrollView hsv = new HorizontalScrollView(act);
         hsv.addView(code, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -185,6 +189,13 @@ final class FileTreeSheet {
             dialog.dismiss();
             if (cb != null) cb.onOpen(a);
         }), weightLp(act, 0));
+        actions.addView(actionBtn(act, AppLocale.t(act, "📋 Copy", "📋 نسخ"), false, v -> {
+            CodeArtifacts.Artifact a = byPath.get(selected[0]);
+            if (a == null) return;
+            ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(a.fileName, a.content == null ? "" : a.content));
+            Toast.makeText(act, AppLocale.t(act, "Copied", "تم النسخ"), Toast.LENGTH_SHORT).show();
+        }), weightLp(act, 6));
         actions.addView(actionBtn(act, AppLocale.t(act, "✏ Edit", "✏ تعديل"), false, v -> {
             CodeArtifacts.Artifact a = byPath.get(selected[0]);
             if (a == null) return;

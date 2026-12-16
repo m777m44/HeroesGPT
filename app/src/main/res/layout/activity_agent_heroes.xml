@@ -185,7 +185,7 @@
                     android:layout_marginTop="10dp"
                     android:lineSpacingExtra="4dp"
                     android:textColor="@color/text"
-                    android:textIsSelectable="true"
+                    android:textIsSelectable="false"
                     android:textSize="14sp" />
 
                 <LinearLayout

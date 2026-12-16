@@ -59,7 +59,7 @@
             android:fontFamily="monospace"
             android:lineSpacingExtra="3dp"
             android:textColor="@color/text_dim"
-            android:textIsSelectable="true"
+            android:textIsSelectable="false"
             android:textSize="12sp" />
     </ScrollView>
 

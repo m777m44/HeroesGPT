@@ -16,10 +16,10 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: setup java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -117,7 +117,7 @@ jobs:
           ls -la out/app.apk
 
       - name: رفع الـAPK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: apk
           path: out/app.apk
