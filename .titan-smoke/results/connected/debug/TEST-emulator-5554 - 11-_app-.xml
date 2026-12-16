@@ -1,16 +1,16 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuite name="com.heroes.gpt.ConnectionsIntegrationTest" tests="8" failures="0" errors="0" skipped="0" time="2.422" timestamp="2026-12-16T08:02:44" hostname="localhost">
+<testsuite name="com.heroes.gpt.ConnectionsIntegrationTest" tests="8" failures="0" errors="0" skipped="0" time="2.51" timestamp="2026-12-16T08:17:19" hostname="localhost">
   <properties>
     <property name="device" value="emulator-5554 - 11" />
     <property name="flavor" value="" />
     <property name="project" value=":app" />
   </properties>
-  <testcase name="switchOpensDetailsWithoutChangingConnection" classname="com.heroes.gpt.ConnectionsIntegrationTest" time="0.017" />
+  <testcase name="switchOpensDetailsWithoutChangingConnection" classname="com.heroes.gpt.ConnectionsIntegrationTest" time="0.008" />
   <testcase name="failuresDoNotReplayWritesOrRetryForbiddenReads" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.0" />
-  <testcase name="encryptedPreferencesMigrateLegacyWithoutPlaintext" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.096" />
-  <testcase name="driveInboxCalendarAndUpload" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.003" />
-  <testcase name="retryPolicyIsBoundedAndOnlyReads" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.001" />
-  <testcase name="servesEntryStylesAndModuleDependencies" classname="com.heroes.gpt.ProjectWebPreviewTest" time="0.331" />
+  <testcase name="encryptedPreferencesMigrateLegacyWithoutPlaintext" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.066" />
+  <testcase name="driveInboxCalendarAndUpload" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.001" />
+  <testcase name="retryPolicyIsBoundedAndOnlyReads" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.006" />
+  <testcase name="servesEntryStylesAndModuleDependencies" classname="com.heroes.gpt.ProjectWebPreviewTest" time="0.431" />
   <testcase name="referencesRespectSwitchAndAutoMode" classname="com.heroes.gpt.SkillsIntegrationTest" time="0.131" />
-  <testcase name="testTitanAdapterAgainstAndroidRuntime" classname="com.heroes.gpt.TitanIntegrationTest" time="0.981" />
+  <testcase name="testTitanAdapterAgainstAndroidRuntime" classname="com.heroes.gpt.TitanIntegrationTest" time="1.029" />
 </testsuite>
