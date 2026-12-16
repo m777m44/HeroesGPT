@@ -293,9 +293,15 @@ jobs:
           # A 10-second task that finishes while the app is in the background: completion alert opens the chat.
           demo task_short; sleep 3
           adb shell input keyevent KEYCODE_HOME; sleep 14
-          notif > .ci-screens/20-notification-done.txt
+          for w in $(seq 1 10); do
+            notif > .ci-screens/20-notification-done.txt
+            adb shell dumpsys activity services com.heroes.gpt > .ci-screens/20-services-done.txt 2>&1
+            if grep -q "Task completed successfully" .ci-screens/20-notification-done.txt && ! grep -q "isForeground=true" .ci-screens/20-services-done.txt; then
+              break
+            fi
+            sleep 2
+          done
           grep -q "Task completed successfully" .ci-screens/20-notification-done.txt; echo "v29_task_done_alert=$?" >> .ci-screens/checks.txt
-          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/20-services-done.txt 2>&1
           if grep -q "isForeground=true" .ci-screens/20-services-done.txt; then echo "v29_task_service_released=1"; else echo "v29_task_service_released=0"; fi >> .ci-screens/checks.txt
           adb shell cmd statusbar expand-notifications; sleep 3
           shot 20-shade-done
