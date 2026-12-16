@@ -26,7 +26,7 @@ public final class PinchZoomText implements View.OnTouchListener {
         return attach(tv, null);
     }
 
-    /** Pinch first; any other gesture goes to {@code delegate} (e.g. the TextLoupe). */
+    /** Pinch first; any other gesture goes to {@code delegate}. */
     public static PinchZoomText attach(TextView tv, final View.OnTouchListener delegate) {
         if (tv == null) return null;
         final PinchZoomText z = new PinchZoomText(tv);

@@ -131,8 +131,8 @@ public class TitanIntegrationTest {
         String escape = AgentTools.run(c, "titan_workspace", new JSONObject()
                 .put("operation", "read").put("project", "agent-test").put("path", "../db.json"));
         assertTrue(escape.startsWith("Error:"));
-        assertTrue(InstalledReleaseNotes.forVersion(c, "60.0.0").contains("HEROES"));
-        assertNotNull(InstalledReleaseNotes.jsonForVersion(c, "60.0.0"));
+        assertTrue(InstalledReleaseNotes.forVersion(c, "61.0.0").contains("HEROES"));
+        assertNotNull(InstalledReleaseNotes.jsonForVersion(c, "61.0.0"));
         assertEquals("", InstalledReleaseNotes.forVersion(c, "55.0.0"));
         assertEquals("", InstalledReleaseNotes.forVersion(c, "44.1.0"));
         assertEquals("echo hi\n", SandboxAutoFix.normalizeScript("\uFEFFecho hi\r\n"));
@@ -167,7 +167,7 @@ public class TitanIntegrationTest {
         JSONObject health = json("GET", "/api/health", null);
         assertTrue(health.optBoolean("ok"));
         assertEquals("heroes-backend", health.optString("server"));
-        assertEquals("60.0.0", health.optString("version"));
+        assertEquals("61.0.0", health.optString("version"));
 
         JSONObject rpcInit = json("POST", "/api/mcp/rpc", new JSONObject()
                 .put("jsonrpc", "2.0").put("id", 1).put("method", "initialize"));

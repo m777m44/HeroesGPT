@@ -5190,9 +5190,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                         .inflate(R.layout.item_message_user, parent, false);
                 TextView tv = row.findViewById(R.id.msg_user);
                 tv.setText(m[1]);
+                tv.setTextIsSelectable(false);
+                tv.setOnTouchListener(null);
                 tv.setOnLongClickListener(v -> { showMessageActions(position); return true; });
-                TextLoupe.attach(tv, ConsoleActivity.this, null, null,
-                        () -> showMessageActions(position));
                 tv.setTextColor(textCol);
                 // Translucent frosted glass user bubble tinted softly with this chat's dynamic aura
                 int chatAccent = auroraView != null ? auroraView.currentPrimaryColor() : BuddyTheme.accent(ConsoleActivity.this);
@@ -5231,24 +5231,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             }
             TextView body = row.findViewById(R.id.msg_ai);
             if (body != null) {
+                body.setTextIsSelectable(false);
                 body.setOnLongClickListener(v -> { showMessageActions(position); return true; });
                 body.setOnTouchListener(LINK_TOUCH);
-                final TextView loupeTv = body;
-                TextLoupe.attach(loupeTv, ConsoleActivity.this, () -> {
-                    try {
-                        StringBuilder code = new StringBuilder();
-                        CodeArtifacts.ParsedMessage pm = getParsedForMessage(position, displayAiText(m[1]));
-                        if (pm != null) {
-                            for (CodeArtifacts.Artifact a : pm.artifacts) {
-                                if (code.length() > 0) code.append("\n\n");
-                                code.append(a.content == null ? "" : a.content);
-                            }
-                        }
-                        return code.toString();
-                    } catch (Throwable ignored) {
-                        return "";
-                    }
-                }, LINK_TOUCH, () -> showMessageActions(position));
             }
             TextView meta = row.findViewById(R.id.msg_meta);
             TextView reasoning = row.findViewById(R.id.msg_reasoning);
