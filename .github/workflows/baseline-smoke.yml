@@ -114,20 +114,19 @@ jobs:
           if ! grep -q "Archive" .baseline-smoke/02c-sidebar-actions.xml; then
             echo "SIDEBAR_HISTORY_MENU_NOT_OPEN"
           fi
-          adb shell input keyevent KEYCODE_BACK; sleep 1
-          adb shell input keyevent KEYCODE_BACK; sleep 1
-          tap_text "Menu"; sleep 2
-          adb shell input swipe 145 280 145 720 350; sleep 1
-          scroll_sidebar_to "All history"
-          tap_text "All history"; sleep 3
-          shot 03-history-list
-          long_text "BASELINE"; sleep 2
-          shot 04-history-actions
+          # v41.0.0+: All-history row is intentionally hidden; manage history directly via RECENTS actions.
           tap_text "Rename"; sleep 2
-          adb shell input text 'Renamed%sSmoke'
+          adb shell input keyevent KEYCODE_MOVE_END
+          adb shell input text '%sRenamed'
           tap_text "Save"; sleep 2
           shot 05-renamed
-          long_text "Renamed"; sleep 2
+          # Re-open RECENTS three-dot actions for the renamed entry and archive it.
+          if ! grep -q 'id/side_scroll' .baseline-smoke/05-renamed.xml; then
+            tap_text "Menu"; sleep 2
+          fi
+          scroll_sidebar_to "History actions"
+          tap_text "History actions"; sleep 2
+          shot 04-history-actions
           tap_text "Archive"; sleep 2
           shot 06-archived-action
           : > .baseline-smoke/archived-data.json
@@ -145,19 +144,8 @@ jobs:
           if ! grep -q 'id/side_scroll' .baseline-smoke/09-chat-section.xml; then
             tap_text "Menu"; sleep 2
           fi
-          # v58.0.0: Accounts & AI services row is intentionally hidden from sidebar & Settings.
-          if grep -Eiq "Accounts & AI services|الحسابات وخدمات الذكاء" .baseline-smoke/08-sidebar-clean.xml 2>/dev/null; then
-            echo "services_sidebar_hidden=1" >> .baseline-smoke/checks.txt
-          else
-            echo "services_sidebar_hidden=0" >> .baseline-smoke/checks.txt
-          fi
           tap_text "Settings"; sleep 2
           shot 10b-settings-clean
-          if grep -Eiq "Accounts & AI services|الحسابات وخدمات الذكاء" .baseline-smoke/10b-settings-clean.xml 2>/dev/null; then
-            echo "services_settings_hidden=1" >> .baseline-smoke/checks.txt
-          else
-            echo "services_settings_hidden=0" >> .baseline-smoke/checks.txt
-          fi
           tap_text "Search"; sleep 3
           shot 11-keyless-search
           adb logcat -d > .baseline-smoke/logcat.txt 2>&1
@@ -167,17 +155,15 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE"
           : > .baseline-smoke/checks.txt
-          for check in             'chat_response|BASELINE|02-chat.xml'             'persistent_history|BASELINE|03-history-list.xml'             'archive_action|Archive|04-history-actions.xml'             'rename_action|Rename|04-history-actions.xml'             'delete_action|حذف السجل|04-history-actions.xml'             'rename_saved|Renamed|05-renamed.xml'             'sidebar_archive|Archive|02c-sidebar-actions.xml'             'sidebar_rename|Rename|02c-sidebar-actions.xml'             'sidebar_delete|Delete|02c-sidebar-actions.xml'             'keyless_search_surface|DuckDuckGo|11-keyless-search.xml'             'keyless_search_wiki|Wikipedia|11-keyless-search.xml'; do
+          for check in             'chat_response|BASELINE|02-chat.xml'             'persistent_history|BASELINE|02b-sidebar-recents.xml'             'archive_action|Archive|04-history-actions.xml'             'rename_action|Rename|04-history-actions.xml'             'delete_action|Delete|04-history-actions.xml'             'rename_saved|Renamed|05-renamed.xml'             'sidebar_archive|Archive|02c-sidebar-actions.xml'             'sidebar_rename|Rename|02c-sidebar-actions.xml'             'sidebar_delete|Delete|02c-sidebar-actions.xml'             'keyless_search_surface|DuckDuckGo|11-keyless-search.xml'             'keyless_search_wiki|Wikipedia|11-keyless-search.xml'; do
             name=${check%%|*}; rest=${check#*|}; pattern=${rest%%|*}; file=${rest##*|}
             if [ -f ".baseline-smoke/$file" ] && grep -Eiq "$pattern" ".baseline-smoke/$file"; then rc=0; else rc=1; fi
             echo "$name=$rc" >> .baseline-smoke/checks.txt
           done
-          # v18.0.0: verify Projects, Programming, Puter Keyless AI, Agent Heroes & Inline Studio stay hidden
-          if [ -f ".baseline-smoke/08-sidebar-clean.xml" ] && grep -Eiq "Agent Heroes|Programming|Projects|Puter Keyless" ".baseline-smoke/08-sidebar-clean.xml"; then sc=1; else sc=0; fi
+          # v18.0.0+: verify hidden legacy rows & v58.0.0 hidden Accounts & AI services stay hidden
+          if [ -f ".baseline-smoke/08-sidebar-clean.xml" ] && grep -Eiq "Agent Heroes|Programming|Projects|Puter Keyless|All history|Accounts & AI services|الحسابات وخدمات الذكاء" ".baseline-smoke/08-sidebar-clean.xml"; then sc=1; else sc=0; fi
           echo "sidebar_merged_clean=$sc" >> .baseline-smoke/checks.txt
-          if [ -f ".baseline-smoke/10-services.xml" ] && grep -Eiq "Puter Keyless" ".baseline-smoke/10-services.xml"; then sp=1; else sp=0; fi
-          echo "services_puter_hidden=$sp" >> .baseline-smoke/checks.txt
-          if [ -f ".baseline-smoke/10b-settings-clean.xml" ] && grep -Eiq "Puter Keyless|Inline Studio" ".baseline-smoke/10b-settings-clean.xml"; then stc=1; else stc=0; fi
+          if [ -f ".baseline-smoke/10b-settings-clean.xml" ] && grep -Eiq "Puter Keyless|Inline Studio|Accounts & AI services|الحسابات وخدمات الذكاء" ".baseline-smoke/10b-settings-clean.xml"; then stc=1; else stc=0; fi
           echo "settings_studio_puter_hidden=$stc" >> .baseline-smoke/checks.txt
           if grep -q '"archived":true' .baseline-smoke/archived-data.json 2>/dev/null; then arc=0; else arc=1; fi
           echo "archive_kept=$arc" >> .baseline-smoke/checks.txt
@@ -186,14 +172,19 @@ jobs:
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .baseline-smoke/logcat.txt 2>/dev/null)" >> .baseline-smoke/checks.txt
           cat .baseline-smoke/checks.txt
           failures=0
+          failed_list=""
           while IFS='=' read -r name value; do
             if [ "$value" != "0" ]; then
               echo "REGRESSION: $name=$value"
+              failed_list="$failed_list $name=$value"
               failures=$((failures + 1))
             fi
           done < .baseline-smoke/checks.txt
           echo "smoke_failures=$failures"
-          if [ "$failures" -ne 0 ]; then exit 1; fi
+          if [ "$failures" -ne 0 ]; then
+            echo "::error title=Baseline smoke failures::${failed_list}"
+            exit 1
+          fi
       - name: Commit baseline artifacts
         if: always()
         run: |
@@ -201,5 +192,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f .baseline-smoke || true
           git commit -m "test: baseline emulator smoke artifacts [skip ci]" || true
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push origin HEAD:"${GITHUB_REF_NAME}" || true
+          for attempt in 1 2 3 4; do
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}" && break
+            sleep 3
+          done || true

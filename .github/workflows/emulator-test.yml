@@ -549,14 +549,19 @@ jobs:
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .ci-screens/logcat.txt)" >> .ci-screens/checks.txt
           cat .ci-screens/checks.txt
           failures=0
+          failed_list=""
           while IFS='=' read -r name value; do
             if [ "$value" != "0" ]; then
               echo "REGRESSION: $name=$value"
+              failed_list="$failed_list $name=$value"
               failures=$((failures + 1))
             fi
           done < .ci-screens/checks.txt
           echo "smoke_failures=$failures"
-          if [ "$failures" -ne 0 ]; then exit 1; fi
+          if [ "$failures" -ne 0 ]; then
+            echo "::error title=Emulator smoke failures::${failed_list}"
+            exit 1
+          fi
           exit 0
       - name: Commit smoke artifacts
         if: always()
@@ -565,5 +570,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f .ci-screens || true
           git commit -m "test: emulator smoke artifacts [skip ci]" || true
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push origin HEAD:"${GITHUB_REF_NAME}" || true
+          for attempt in 1 2 3 4; do
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}" && break
+            sleep 3
+          done || true
