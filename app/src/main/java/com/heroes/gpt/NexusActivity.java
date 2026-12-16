@@ -337,7 +337,7 @@ public class NexusActivity extends Activity {
                 String answer = Api.chatQuick(p,
                         "You are a connectivity test. Be concise.",
                         "Reply with NEXUS_OK and your model name.",
-                        10_000, 18_000);
+                        15_000, 30_000);
                 ui.post(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     progress.setTitle("Connection successful");

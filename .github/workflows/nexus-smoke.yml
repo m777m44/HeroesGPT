@@ -181,14 +181,20 @@ jobs:
           cat .nexus-smoke/providers-audit.txt
           cat .nexus-smoke/checks.txt
           failures=0
+          failed_list=""
           while IFS='=' read -r name value; do
             if [ "$value" != "0" ]; then
               echo "REGRESSION: $name=$value"
+              failed_list="$failed_list $name=$value"
               failures=$((failures + 1))
             fi
           done < .nexus-smoke/checks.txt
           echo "smoke_failures=$failures"
-          if [ "$failures" -ne 0 ]; then exit 1; fi
+          if [ "$failures" -ne 0 ]; then
+            TEST_MSG=$(python3 -c 'import pathlib, xml.etree.ElementTree as ET; p=pathlib.Path(".nexus-smoke/05b-model-test.xml"); r=ET.parse(p).getroot() if p.exists() else None; print(" | ".join(n.attrib.get("text","") for n in (r.iter("node") if r is not None else []) if n.attrib.get("text",""))[:300])')
+            echo "::error title=NEXUS smoke failures::${failed_list} :: ${TEST_MSG}"
+            exit 1
+          fi
           exit 0
       - name: Commit smoke artifacts
         if: always()
@@ -197,5 +203,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f .nexus-smoke || true
           git commit -m "test: NEXUS emulator smoke artifacts [skip ci]" || true
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push origin HEAD:"${GITHUB_REF_NAME}" || true
+          for attempt in 1 2 3 4; do
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}" && break
+            sleep 3
+          done || true

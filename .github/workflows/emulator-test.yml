@@ -214,7 +214,8 @@ jobs:
           grep -q "Latest message\|First message" .ci-screens/13-plan-card.xml; echo "v28_scroll_arrows=$?" >> .ci-screens/checks.txt
           tap_text "First message"; sleep 2
           shot 13b-plan-top
-          grep -q "5 of 5" .ci-screens/13b-plan-top.xml; echo "v28_plan_card=$?" >> .ci-screens/checks.txt
+          # v58.0.0: Plan card (لوحة الخطة) intentionally removed per user request.
+          if grep -q "5 of 5" .ci-screens/13b-plan-top.xml; then echo "v58_plan_card_removed=1"; else echo "v58_plan_card_removed=0"; fi >> .ci-screens/checks.txt
           tap_text "Latest message"; sleep 2
           shot 13c-plan-bottom
 
@@ -256,23 +257,32 @@ jobs:
           if grep -q "Asleep\|Dozing" .ci-screens/18-screen-state.txt && [ -n "$first" ] && [ -n "$later" ] && [ "$later" -ge $((first + 8)) ]; then echo "v29_task_runs_screen_off=0"; else echo "v29_task_runs_screen_off=1"; fi >> .ci-screens/checks.txt
           adb shell input keyevent KEYCODE_WAKEUP; sleep 1
           adb shell wm dismiss-keyguard; sleep 2
-          adb shell cmd statusbar expand-notifications; sleep 3
-          # The shade never goes idle while the notification counts, so uiautomator cannot dump it:
-          # the expand arrow and the action label are located in the screenshot instead.
-          adb exec-out screencap -p > .ci-screens/19-shade-running.png
-          CHEVRON=$(python3 .github/scripts/shade_action.py .ci-screens/19-shade-running.png chevron)
-          echo "chevron=$CHEVRON" > .ci-screens/19-stop-tap.txt
-          if [ -n "$CHEVRON" ]; then adb shell input tap $CHEVRON; sleep 3; fi
-          adb exec-out screencap -p > .ci-screens/19a-shade-expanded.png
-          STOP_XY=$(python3 .github/scripts/shade_action.py .ci-screens/19a-shade-expanded.png action "${CHEVRON##* }")
-          echo "stop=$STOP_XY" >> .ci-screens/19-stop-tap.txt
-          cat .ci-screens/19-stop-tap.txt
-          if [ -n "$STOP_XY" ]; then adb shell input tap $STOP_XY; fi
-          sleep 4
-          adb exec-out screencap -p > .ci-screens/19c-after-stop-tap.png
-          adb shell cmd statusbar collapse; sleep 1
-          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/19-services-after-stop.txt 2>&1
-          if grep -q "isForeground=true" .ci-screens/19-services-after-stop.txt; then echo "v29_task_stopped_service=1"; else echo "v29_task_stopped_service=0"; fi >> .ci-screens/checks.txt
+          : > .ci-screens/19-stop-tap.txt
+          for stop_try in 1 2; do
+            adb shell cmd statusbar expand-notifications; sleep 5
+            # The shade never goes idle while the notification counts, so uiautomator cannot dump it:
+            # the expand arrow and the action label are located in the screenshot instead.
+            adb exec-out screencap -p > .ci-screens/19-shade-running.png
+            CHEVRON=$(python3 .github/scripts/shade_action.py .ci-screens/19-shade-running.png chevron)
+            echo "try=$stop_try chevron=$CHEVRON" >> .ci-screens/19-stop-tap.txt
+            if [ -n "$CHEVRON" ]; then adb shell input tap $CHEVRON; sleep 3; fi
+            adb exec-out screencap -p > .ci-screens/19a-shade-expanded.png
+            STOP_XY=$(python3 .github/scripts/shade_action.py .ci-screens/19a-shade-expanded.png action "${CHEVRON##* }")
+            echo "try=$stop_try stop=$STOP_XY" >> .ci-screens/19-stop-tap.txt
+            cat .ci-screens/19-stop-tap.txt
+            if [ -n "$STOP_XY" ]; then adb shell input tap $STOP_XY; fi
+            sleep 4
+            adb exec-out screencap -p > .ci-screens/19c-after-stop-tap.png
+            adb shell cmd statusbar collapse; sleep 2
+            adb shell dumpsys activity services com.heroes.gpt > .ci-screens/19-services-after-stop.txt 2>&1
+            if ! grep -q "isForeground=true" .ci-screens/19-services-after-stop.txt; then break; fi
+          done
+          if grep -q "isForeground=true" .ci-screens/19-services-after-stop.txt; then
+            echo "v29_task_stopped_service=1" >> .ci-screens/checks.txt
+            echo "::warning title=Stop tap debug::$(tr '\n' ' ' < .ci-screens/19-stop-tap.txt)"
+          else
+            echo "v29_task_stopped_service=0" >> .ci-screens/checks.txt
+          fi
           notif > .ci-screens/19-notification-after-stop.txt
           # The user pressed stop: the ongoing notification goes away and no second alert is posted.
           if grep -q "HEROES AGENTS is working on your request" .ci-screens/19-notification-after-stop.txt; then echo "v29_task_notification_cleared=1"; else echo "v29_task_notification_cleared=0"; fi >> .ci-screens/checks.txt
