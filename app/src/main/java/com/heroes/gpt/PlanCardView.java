@@ -183,7 +183,7 @@ public final class PlanCardView {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 barLp.topMargin = BuddyTheme.dp(c, 4);
                 barLp.bottomMargin = BuddyTheme.dp(c, 2);
-                barLp.marginStart = BuddyTheme.dp(c, 30);
+                barLp.setMarginStart(BuddyTheme.dp(c, 30));
                 item.addView(bar, barLp);
                 card.addView(item, rlp);
             }

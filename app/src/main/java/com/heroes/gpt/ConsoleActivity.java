@@ -2323,10 +2323,32 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
         view.findViewById(R.id.attach_photos).setOnClickListener(v -> {
             dialog.dismiss();
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-            i.setType("image/*");
+            i.setType("*/*");
+            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
             i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             launchForResult(i, REQ_PHOTOS);
         });
+        View plusPlugins = view.findViewById(R.id.attach_plugins);
+        if (plusPlugins != null) {
+            plusPlugins.setOnClickListener(v -> {
+                dialog.dismiss();
+                openPluginsSheet();
+            });
+        }
+        View plusSkills = view.findViewById(R.id.attach_skills);
+        if (plusSkills != null) {
+            plusSkills.setOnClickListener(v -> {
+                dialog.dismiss();
+                SkillsSheet.show(this, this::refreshPluginsPill);
+            });
+        }
+        View plusFiles = view.findViewById(R.id.attach_project_files);
+        if (plusFiles != null) {
+            plusFiles.setOnClickListener(v -> {
+                dialog.dismiss();
+                openFileExplorer(null);
+            });
+        }
         view.findViewById(R.id.attach_files).setOnClickListener(v -> {
             dialog.dismiss();
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -5745,11 +5767,12 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             return;
         }
         List<CodeArtifacts.Artifact> all = collectAllArtifacts();
+        // v63 (pack 3.7): the merged preview/APK bar is gone — its actions live in the
+        // unified (+) sheet, so the bar only ever stays hidden.
+        bar.setVisibility(View.GONE);
         if (all.isEmpty()) {
-            bar.setVisibility(View.GONE);
             return;
         }
-        bar.setVisibility(View.VISIBLE);
         TextView cnt = findViewById(R.id.con_project_count);
         if (cnt != null) {
             cnt.setText("📁 " + all.size() + (all.size() == 1 ? " ملف جاهز" : " ملفات مدمجة"));
