@@ -1,24 +1,22 @@
 {
-  "versionCode": 63,
-  "versionName": "58.0.0",
-  "tag": "v58.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v58.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v58.0.0/HeroesGPT-v58.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v58.0.0.apk",
-  "sha256": "109328d0063efb8b12aaf6f23d04aba4fd06c43f95530b926c0898099ef9703c",
+  "versionCode": 64,
+  "versionName": "59.0.0",
+  "tag": "v59.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v59.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v59.0.0/HeroesGPT-v59.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v59.0.0.apk",
+  "sha256": "579f3b80c66de9c123c89c5e2489bc59b71570732552db7298aca4d6b2f72640",
   "added": [
-    "توحيد جميع محركات ووكلاء البرمجة والردود السحابية والمحلية تحت اسم وهوية HEROES AGENTS داخل تطبيق واحد.",
-    "توجيه الردود والمحادثات والبرمجة تلقائيًا عبر HEROES AGENTS بدل الارتباط التلقائي بمستودع nadir-bus."
+    "دالة اتصال سريع (Api.chatQuick) بمهلة محددة ومحاولة واحدة لفحص النماذج في HEROESGPT دون تعليق نافذة الاختبار."
   ],
   "changed": [
-    "إعادة تسمية أوصاف وتسميات MH-Agent وGpt.Nader.heroes في واجهة التطبيق وقائمة الوكلاء وتذييل الإعدادات والشريط الجانبي إلى HEROES AGENTS.",
-    "إصلاح عنوان لوحة تقدم الوكلاء (ProgressDashboardView) ليظهر بوضوح ودون تداخل اتجاه النص (⚡ HEROES AGENTS).",
-    "تنظيف قائمة الإعدادات والأدوات وإبقاء الخيارات الأساسية فقط مع الحفاظ على إشعارات التراخيص القانونية المطلوبة في THIRD_PARTY_NOTICES.md."
+    "تحديث فحوصات CI التلقائية (NEXUS UI Smoke وBaseline Feature Smoke وEmulator Smoke Test) لتتطابق مع حزم HEROES AGENTS الفعلية وقائمة v58 النظيفة.",
+    "تحديث فحص الاتصال المباشر بعنوان IP في الاختبار الذاتي لقبول استجابة التحقق من TLS عند تحديد معدل طلبات GitHub من عناوين CI المشتركة."
   ],
   "fixed": [
-    "إزالة لوحة الخطة المكررة (PlanCardView) بالكامل وإيقاف إرسال بروتوكول [PLAN] داخل الردود لتظهر لوحة التقدم الواحدة فقط دون تكرار أو تداخل مع سهم التمرير.",
-    "إزالة أزرار: حفظ المحادثة، تصدير Markdown، مسح المحادثة الحالية، أذونات التطبيقات، وكلاء لينكس، فتح ملف من الهاتف، والحسابات وخدمات الذكاء."
+    "منع تعليق نافذة TEST CONNECTION في شاشة النماذج على رسالة الانتظار عبر مهلة اتصال 10 ثوانٍ وقراءة 18 ثانية والتحقق من isDestroyed().",
+    "إصلاح فحص الحزم المدمجة في nexus-smoke.yml، وفحص إعادة التسمية والأرشفة عبر قائمة RECENTS في baseline-smoke.yml، وفحص إخفاء الحسابات وخدمات الذكاء في emulator-test.yml."
   ],
   "notes": "",
-  "sizeBytes": 18310445
+  "sizeBytes": 18310173
 }
