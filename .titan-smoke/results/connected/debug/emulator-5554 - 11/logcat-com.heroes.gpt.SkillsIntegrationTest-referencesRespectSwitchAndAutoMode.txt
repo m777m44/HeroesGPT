@@ -1,11 +1,9 @@
-12-16 15:48:12.093  3846  3889 I TestRunner: started: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
-12-16 15:48:12.101  2233  2233 I Zygote  : Process 3515 exited due to signal 9 (Killed)
-12-16 15:48:12.126  2598  2598 I Zygote  : Process 3924 exited due to signal 9 (Killed)
-12-16 15:48:12.132  2268  2311 I libprocessgroup: Successfully killed process cgroup uid 1000 pid 3515 in 45ms
-12-16 15:48:12.132  2268  2311 I libprocessgroup: Successfully killed process cgroup uid 99000 pid 3924 in 0ms
-12-16 15:48:12.138   201   204 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup32: Permission denied
-12-16 15:48:12.140   201   204 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup33: Permission denied
-12-16 15:48:12.132   201   201 W Binder:201_2: type=1400 audit(0.0:69): avc: denied { read } for name="wakeup32" dev="sysfs" ino=18830 scontext=u:r:system_suspend:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0
-12-16 15:48:12.136   201   201 W Binder:201_2: type=1400 audit(0.0:70): avc: denied { read } for name="wakeup33" dev="sysfs" ino=18893 scontext=u:r:system_suspend:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0
-12-16 15:48:12.184  3846  3857 I com.heroes.gpt: JIT allocated 55KB for compiled code of void com.heroes.gpt.SkillCatalog.<clinit>()
-12-16 15:48:12.231  3846  3889 I TestRunner: finished: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
+12-16 17:23:25.585  2389  2410 I TestRunner: started: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
+12-16 17:23:25.586  1060  1060 D Telephony: isEmergencyPreferredAccount: subId=1, activeData=1
+12-16 17:23:25.586  1060  1060 D Telephony: isEmergencyPreferredAccount: Device does not require preference.
+12-16 17:23:25.623   201   204 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup32: Permission denied
+12-16 17:23:25.626   201   204 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup33: Permission denied
+12-16 17:23:25.641   899   899 I Zygote  : Process 2436 exited cleanly (0)
+12-16 17:23:25.616   201   201 W Binder:201_2: type=1400 audit(0.0:47): avc: denied { read } for name="wakeup32" dev="sysfs" ino=18847 scontext=u:r:system_suspend:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0
+12-16 17:23:25.620   201   201 W Binder:201_2: type=1400 audit(0.0:48): avc: denied { read } for name="wakeup33" dev="sysfs" ino=18910 scontext=u:r:system_suspend:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0
+12-16 17:23:25.707  2389  2410 I TestRunner: finished: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)

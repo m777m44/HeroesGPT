@@ -1,6 +1,6 @@
-12-16 15:48:11.573  3846  3889 I TestRunner: started: encryptedPreferencesMigrateLegacyWithoutPlaintext(com.heroes.gpt.GoogleWorkspaceManagerTest)
-12-16 15:48:11.582   440   440 I keystore: del USRPKEY__androidx_security_master_key_ 10130
-12-16 15:48:11.583   440   440 I keystore: del USRSKEY__androidx_security_master_key_ 10130
-12-16 15:48:11.584   440   440 I keystore: del USRCERT__androidx_security_master_key_ 10130
-12-16 15:48:11.584   440   440 I keystore: del CACERT__androidx_security_master_key_ 10130
-12-16 15:48:11.700  3846  3889 I TestRunner: finished: encryptedPreferencesMigrateLegacyWithoutPlaintext(com.heroes.gpt.GoogleWorkspaceManagerTest)
+12-16 17:23:25.184  2389  2410 I TestRunner: started: encryptedPreferencesMigrateLegacyWithoutPlaintext(com.heroes.gpt.GoogleWorkspaceManagerTest)
+12-16 17:23:25.206   441   441 I keystore: del USRPKEY__androidx_security_master_key_ 10130
+12-16 17:23:25.206   441   441 I keystore: del USRSKEY__androidx_security_master_key_ 10130
+12-16 17:23:25.207   441   441 I keystore: del USRCERT__androidx_security_master_key_ 10130
+12-16 17:23:25.207   441   441 I keystore: del CACERT__androidx_security_master_key_ 10130
+12-16 17:23:25.282  2389  2410 I TestRunner: finished: encryptedPreferencesMigrateLegacyWithoutPlaintext(com.heroes.gpt.GoogleWorkspaceManagerTest)
