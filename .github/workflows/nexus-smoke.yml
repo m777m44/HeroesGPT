@@ -169,8 +169,11 @@ jobs:
           sleep 20
           shot 07-chat-reply
 
-          # 8) Verify bundled 130-repo background archive is intact inside APK
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "assets/repos/sanu7-bundle.tar.xz"
+          # 8) Verify bundled 130-repo background archives are intact inside APK
+          unzip -l app/build/outputs/apk/debug/app-debug.apk > .nexus-smoke/apk-list.txt
+          grep -q "assets/repos/buddy-bundle.tar.xz" .nexus-smoke/apk-list.txt \
+            && grep -q "assets/repos/titan-bundle.tar.xz" .nexus-smoke/apk-list.txt \
+            && grep -q "assets/repos/index.json" .nexus-smoke/apk-list.txt
           echo "background_vault_bundled=$?" >> .nexus-smoke/checks.txt
 
           adb logcat -d > .nexus-smoke/logcat.txt 2>&1

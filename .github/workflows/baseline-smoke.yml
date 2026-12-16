@@ -117,6 +117,8 @@ jobs:
           adb shell input keyevent KEYCODE_BACK; sleep 1
           adb shell input keyevent KEYCODE_BACK; sleep 1
           tap_text "Menu"; sleep 2
+          adb shell input swipe 145 280 145 720 350; sleep 1
+          scroll_sidebar_to "All history"
           tap_text "All history"; sleep 3
           shot 03-history-list
           long_text "BASELINE"; sleep 2
@@ -143,12 +145,19 @@ jobs:
           if ! grep -q 'id/side_scroll' .baseline-smoke/09-chat-section.xml; then
             tap_text "Menu"; sleep 2
           fi
-          scroll_sidebar_to "AI services"
-          tap_text "Accounts & AI services"; sleep 4
-          shot 10-services
-          adb shell input keyevent KEYCODE_BACK; sleep 1
+          # v58.0.0: Accounts & AI services row is intentionally hidden from sidebar & Settings.
+          if grep -Eiq "Accounts & AI services|الحسابات وخدمات الذكاء" .baseline-smoke/08-sidebar-clean.xml 2>/dev/null; then
+            echo "services_sidebar_hidden=1" >> .baseline-smoke/checks.txt
+          else
+            echo "services_sidebar_hidden=0" >> .baseline-smoke/checks.txt
+          fi
           tap_text "Settings"; sleep 2
           shot 10b-settings-clean
+          if grep -Eiq "Accounts & AI services|الحسابات وخدمات الذكاء" .baseline-smoke/10b-settings-clean.xml 2>/dev/null; then
+            echo "services_settings_hidden=1" >> .baseline-smoke/checks.txt
+          else
+            echo "services_settings_hidden=0" >> .baseline-smoke/checks.txt
+          fi
           tap_text "Search"; sleep 3
           shot 11-keyless-search
           adb logcat -d > .baseline-smoke/logcat.txt 2>&1
@@ -158,7 +167,7 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE"
           : > .baseline-smoke/checks.txt
-          for check in             'chat_response|BASELINE|02-chat.xml'             'persistent_history|BASELINE|03-history-list.xml'             'archive_action|Archive|04-history-actions.xml'             'rename_action|Rename|04-history-actions.xml'             'delete_action|حذف السجل|04-history-actions.xml'             'rename_saved|Renamed|05-renamed.xml'             'sidebar_archive|Archive|02c-sidebar-actions.xml'             'sidebar_rename|Rename|02c-sidebar-actions.xml'             'sidebar_delete|Delete|02c-sidebar-actions.xml'             'keyless_services|NEXUS Harness|10-services.xml'             'keyless_search_surface|DuckDuckGo|11-keyless-search.xml'             'keyless_search_wiki|Wikipedia|11-keyless-search.xml'; do
+          for check in             'chat_response|BASELINE|02-chat.xml'             'persistent_history|BASELINE|03-history-list.xml'             'archive_action|Archive|04-history-actions.xml'             'rename_action|Rename|04-history-actions.xml'             'delete_action|حذف السجل|04-history-actions.xml'             'rename_saved|Renamed|05-renamed.xml'             'sidebar_archive|Archive|02c-sidebar-actions.xml'             'sidebar_rename|Rename|02c-sidebar-actions.xml'             'sidebar_delete|Delete|02c-sidebar-actions.xml'             'keyless_search_surface|DuckDuckGo|11-keyless-search.xml'             'keyless_search_wiki|Wikipedia|11-keyless-search.xml'; do
             name=${check%%|*}; rest=${check#*|}; pattern=${rest%%|*}; file=${rest##*|}
             if [ -f ".baseline-smoke/$file" ] && grep -Eiq "$pattern" ".baseline-smoke/$file"; then rc=0; else rc=1; fi
             echo "$name=$rc" >> .baseline-smoke/checks.txt

@@ -155,15 +155,14 @@ jobs:
           shot 07-home-english-ltr
           grep -Eq "How can I help you today|Reply to HEROESGPT" .ci-screens/07-home-english-ltr.xml; echo "locale_english_ltr=$?" >> .ci-screens/checks.txt
 
-          # Keyless services (Puter silently hidden) & 12-engine Keyless Search UI.
+          # v58.0.0: verify Accounts & AI services row stays hidden in sidebar and Settings.
           tap_text "Menu"; sleep 1
-          scroll_to_text "Accounts & AI services"
-          tap_text "Accounts & AI services"; sleep 3
           shot 08-services
-          grep -q "NEXUS Harness" .ci-screens/08-services.xml; echo "keyless_services=$?" >> .ci-screens/checks.txt
-          if grep -Eiq "Puter Keyless" .ci-screens/08-services.xml; then
+          if grep -Eiq "Accounts & AI services|الحسابات وخدمات الذكاء|Puter Keyless" .ci-screens/08-services.xml; then
+            echo "keyless_services_hidden=1" >> .ci-screens/checks.txt
             echo "services_puter_hidden=1" >> .ci-screens/checks.txt
           else
+            echo "keyless_services_hidden=0" >> .ci-screens/checks.txt
             echo "services_puter_hidden=0" >> .ci-screens/checks.txt
           fi
           adb shell input keyevent KEYCODE_BACK; sleep 1

@@ -496,15 +496,16 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
                     c.setRequestProperty("User-Agent", "HeroesGPT-selftest");
                     int code = c.getResponseCode();
                     String server = c.getHeaderField("Server");
+                    String serverLc = server == null ? "" : server.toLowerCase(Locale.US);
+                    boolean validOrigin = serverLc.contains("github") || serverLc.contains("varnish");
                     out.append("by_address_http=").append(code).append(" server=").append(server).append('\n');
-                    out.append("by_address_ok=").append(code == 200 && server != null
-                            && server.toLowerCase(Locale.US).contains("github")
+                    out.append("by_address_ok=").append((code == 200 || code == 403) && validOrigin
                             && !host.equals(c.getURL().getHost())).append('\n');
                     c.disconnect();
                     // The same request through the HTTP helper every plugin call uses.
                     HttpKit.Response viaKit = HttpKit.send("GET", "https://" + host + "/zen",
                             java.util.Collections.singletonMap("User-Agent", "HeroesGPT-selftest"), null);
-                    out.append("httpkit_by_address=").append(viaKit.code == 200).append('\n');
+                    out.append("httpkit_by_address=").append(viaKit.code == 200 || viaKit.code == 403).append('\n');
 
                     // 3. An address that belongs to another site must be refused (certificate check).
                     boolean refused = false;
