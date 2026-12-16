@@ -25,7 +25,7 @@ jobs:
       - name: Build debug APK
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          gradle assembleDebug --no-daemon
+          GRADLE_RETRY_LOG=/tmp/nexus-build.log bash scripts/gradle-retry.sh assembleDebug --no-daemon
       - name: Enable KVM
         run: |
           mkdir -p .nexus-smoke
