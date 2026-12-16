@@ -117,7 +117,7 @@ INSTRUMENTATION_STATUS: test=testTitanAdapterAgainstAndroidRuntime
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 1.194
+Time: 1.822
 
 OK (8 tests)
 
