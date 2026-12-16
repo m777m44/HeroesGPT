@@ -181,6 +181,12 @@ public final class HeroesV60LogicTest {
                 "detects mixed Prompt Engineer drift");
         check(!SandboxAutoFix.looksLikePromptEngineerDrift("void main() { runApp(const App()); }"),
                 "does not flag real code as drift");
+        check("dart".equals(SandboxAutoFix.wandboxLangForExt("lib/presentation/screens/auth/profile_setup_screen.dart")),
+                "wandboxLangForExt maps .dart to dart instead of sh");
+        check("kt".equals(SandboxAutoFix.wandboxLangForExt("MainActivity.kt")),
+                "wandboxLangForExt maps .kt to kt");
+        check("swift".equals(SandboxAutoFix.wandboxLangForExt("ContentView.swift")),
+                "wandboxLangForExt maps .swift to swift");
 
         List<String> ordered = SandboxAutoFix.prioritizeAutoFixFiles(
                 Arrays.asList("response.md", "lib/core/utils/haptic_feedback.dart",

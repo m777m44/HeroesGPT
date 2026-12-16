@@ -219,6 +219,29 @@ public final class SandboxAutoFix {
             case "go": return "go";
             case "rs":
             case "rust": return "rs";
+            case "dart":
+            case "flutter": return "dart";
+            case "kt":
+            case "kotlin": return "kt";
+            case "kts": return "kts";
+            case "swift": return "swift";
+            case "zig": return "zig";
+            case "nim": return "nim";
+            case "lua": return "lua";
+            case "pl":
+            case "perl": return "pl";
+            case "r": return "r";
+            case "cs":
+            case "csharp": return "cs";
+            case "hs":
+            case "haskell": return "hs";
+            case "scala": return "scala";
+            case "groovy": return "groovy";
+            case "ex":
+            case "elixir": return "ex";
+            case "erl":
+            case "erlang": return "erl";
+            case "sql": return "sql";
             default: return "sh";
         }
     }
