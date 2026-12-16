@@ -131,14 +131,17 @@ public class TitanIntegrationTest {
         String escape = AgentTools.run(c, "titan_workspace", new JSONObject()
                 .put("operation", "read").put("project", "agent-test").put("path", "../db.json"));
         assertTrue(escape.startsWith("Error:"));
-        assertTrue(InstalledReleaseNotes.forVersion(c, "59.0.0").contains("HEROES"));
-        assertNotNull(InstalledReleaseNotes.jsonForVersion(c, "59.0.0"));
+        assertTrue(InstalledReleaseNotes.forVersion(c, "60.0.0").contains("HEROES"));
+        assertNotNull(InstalledReleaseNotes.jsonForVersion(c, "60.0.0"));
         assertEquals("", InstalledReleaseNotes.forVersion(c, "55.0.0"));
         assertEquals("", InstalledReleaseNotes.forVersion(c, "44.1.0"));
         assertEquals("echo hi\n", SandboxAutoFix.normalizeScript("\uFEFFecho hi\r\n"));
         assertTrue(SandboxAutoFix.isPermissionOrExecError(126, "Permission denied"));
         assertEquals("debug", HeroesDoctrine.modeFor("fix bug"));
         assertEquals("defend", HeroesDoctrine.modeFor("security"));
+        assertTrue(HeroesDoctrine.appBuilderBlueprint().contains("0 إلى 100"));
+        assertTrue(HeroesDoctrine.activeBlock("ابنِ تطبيق متجر كامل").contains("مُهندس برومبتات"));
+        assertTrue(WandboxCompat.isUnknownCompilerError(500, "Error: Unknown compiler"));
 
         File oversized = TitanStore.safeFile("agent-test", "large.txt");
         try (java.io.RandomAccessFile largeFile = new java.io.RandomAccessFile(oversized, "rw")) {
@@ -164,7 +167,7 @@ public class TitanIntegrationTest {
         JSONObject health = json("GET", "/api/health", null);
         assertTrue(health.optBoolean("ok"));
         assertEquals("heroes-backend", health.optString("server"));
-        assertEquals("59.0.0", health.optString("version"));
+        assertEquals("60.0.0", health.optString("version"));
 
         JSONObject rpcInit = json("POST", "/api/mcp/rpc", new JSONObject()
                 .put("jsonrpc", "2.0").put("id", 1).put("method", "initialize"));

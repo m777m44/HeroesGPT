@@ -90,8 +90,8 @@ public final class SandboxRunUi {
 
         final UniversalRunner.RunOptions opts = new UniversalRunner.RunOptions();
         opts.cancel = session.cancel;
+        opts.projectFiles = projectFiles(project);
         if (shell) {
-            opts.projectFiles = projectFiles(project);
             opts.output = line -> {
                 boolean schedule;
                 synchronized (live) {

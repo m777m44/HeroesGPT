@@ -746,7 +746,7 @@ public final class HeroesAgentsEngine {
                 trace.append("🧠 Enabled built-in skills selected for the builder\n");
             }
 
-            buildSystem += HeroesDoctrine.activeBlock(goal);
+            buildSystem += HeroesDoctrine.activeBlock(goal) + "\n";
             StringBuilder buildPrompt = new StringBuilder();
             buildPrompt.append("المطلوب بناؤه:\n").append(goal).append("\n\n");
             buildPrompt.append("التوجيه التقني الأمثل:\n").append(stack.guidance).append("\n\n");

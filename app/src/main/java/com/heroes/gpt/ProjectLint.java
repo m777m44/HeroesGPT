@@ -130,8 +130,64 @@ public final class ProjectLint {
         if (manifestPath != null && rep.files.containsKey(manifestPath)) {
             android(rep, paths, manifestPath, resRoot);
         }
+        flutter(rep, paths);
         web(rep, paths);
         return rep;
+    }
+
+    // ------------------------------------------------------------------ Flutter / Dart
+
+    private static void flutter(Report rep, Set<String> paths) {
+        String pubspecPath = null;
+        boolean hasDart = false;
+        for (String p : paths) {
+            if (p.equals("pubspec.yaml") || p.endsWith("/pubspec.yaml")) pubspecPath = p;
+            if (p.endsWith(".dart")) hasDart = true;
+        }
+        if (pubspecPath == null && !hasDart) return;
+        String pubspec = pubspecPath == null ? null : rep.files.get(pubspecPath);
+        if (pubspecPath != null && (pubspec == null || pubspec.trim().isEmpty())) {
+            rep.issues.add(new Issue(pubspecPath, "flutter_pubspec_empty", "pubspec.yaml is empty", true, false));
+        }
+        if (hasDart && pubspec != null) {
+            boolean hasMain = false;
+            for (String p : paths) {
+                if (p.endsWith("main.dart")) {
+                    String txt = rep.files.get(p);
+                    if (txt != null && (txt.contains("main(") || txt.contains("runApp("))) {
+                        hasMain = true;
+                        break;
+                    }
+                }
+            }
+            if (!hasMain) {
+                rep.issues.add(new Issue(pubspecPath, "flutter_missing_main",
+                        "missing lib/main.dart entry point with main()/runApp()", true, false));
+            }
+            for (String asset : WandboxCompat.parsePubspecAssets(pubspec)) {
+                if (asset.endsWith("/")) {
+                    boolean any = false;
+                    for (String p : paths) if (p.startsWith(asset)) { any = true; break; }
+                    if (!any) {
+                        rep.issues.add(new Issue(pubspecPath, "flutter_missing_asset_dir",
+                                "declared asset directory has no files in project: " + asset, false, false));
+                    }
+                } else if (!paths.contains(asset)) {
+                    rep.issues.add(new Issue(pubspecPath, "flutter_missing_asset",
+                            "declared asset/font file is missing: " + asset, false, false));
+                }
+            }
+        }
+        for (Map.Entry<String, String> e : rep.files.entrySet()) {
+            String path = e.getKey();
+            if (!path.endsWith(".dart")) continue;
+            WandboxCompat.StaticCheck chk = WandboxCompat.analyzeFlutterDart(path, e.getValue(), rep.files);
+            for (String err : chk.errors) {
+                // Skip duplicate main/bracket issues already recorded by generic() or above.
+                if (err.contains("غير مكتملة أو مقتطعة") || err.contains("نقطة الدخول lib/main.dart")) continue;
+                rep.issues.add(new Issue(path, "flutter_import_or_dep", err, true, false));
+            }
+        }
     }
 
     // ------------------------------------------------------------------ checks for any project

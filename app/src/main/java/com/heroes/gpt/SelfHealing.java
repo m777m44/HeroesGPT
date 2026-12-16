@@ -54,6 +54,11 @@ public final class SelfHealing {
 
                     String errText = (r.stderr == null ? "" : r.stderr)
                             + (r.stdout == null || r.stdout.isEmpty() ? "" : "\n[stdout]\n" + r.stdout);
+                    if (WandboxCompat.isToolchainOrInfraError(r.exitCode, r.engine, r.stderr)) {
+                        report = "⚠️ لم يُعدَّل الكود لأن المشكلة من بيئة التشغيل/المترجم وليس من الكود نفسه:\n"
+                                + errText.trim();
+                        break;
+                    }
                     if (loop != null) loop.onProgress("🔍 سبب الفشل: " + firstLine(errText));
 
                     String analysis = ask(c,
@@ -75,8 +80,13 @@ public final class SelfHealing {
 
                     if (loop != null) loop.onProgress("🛠 تطبيق الإصلاح تلقائيًا…");
                     String fixed = ask(c, fixInstructions, "");
+                    if (SandboxAutoFix.looksLikePromptEngineerDrift(fixed)) {
+                        continue;
+                    }
                     String extracted = extractCode(fixed);
-                    if (extracted == null || extracted.trim().isEmpty() || extracted.trim().equals(current.trim())) {
+                    if (extracted == null || extracted.trim().isEmpty()
+                            || extracted.trim().equals(current.trim())
+                            || SandboxAutoFix.looksLikePromptEngineerDrift(extracted)) {
                         // No usable fix came back — keep looping with full-file re-read instructions.
                         continue;
                     }
