@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.webkit.MimeTypeMap;
 
+import java.io.File;
 import java.io.InputStream;
 
 /**
@@ -67,6 +68,41 @@ public final class AttachmentInspector {
             info.tooLarge = true;
             info.error = "الملف أكبر من 1 GB؛ الحد الأقصى للفحص هو 1 GB.";
             return info;
+        }
+        // v63 (pack 3.7): a ZIP goes through the deep engine — unpacked into an isolated
+        // scratch directory and fully indexed (tree + catalogue + text) for the prompt.
+        if (ZipEngine.isZip(attachment.name)
+                && attachment.size <= ZipEngine.MAX_TOTAL_BYTES + 8L * 1024 * 1024) {
+            InputStream zin = null;
+            try {
+                zin = c.getContentResolver().openInputStream(Uri.parse(attachment.uri));
+                if (zin != null) {
+                    java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[64 * 1024];
+                    long cap = ZipEngine.MAX_TOTAL_BYTES + 8L * 1024 * 1024;
+                    long total = 0;
+                    int n;
+                    while ((n = zin.read(buf)) > 0 && total + n <= cap) {
+                        bos.write(buf, 0, n);
+                        total += n;
+                    }
+                    byte[] raw = bos.toByteArray();
+                    String safe = attachment.name.replaceAll("[^A-Za-z0-9._-]", "_");
+                    File dest = new File(c.getCacheDir(), "zip_scratch/" + safe);
+                    ZipEngine.Index idx = ZipEngine.open(raw, dest);
+                    info.bytesRead = total;
+                    if (info.size < 0) info.size = total;
+                    info.binary = false;
+                    info.sample = idx.summaryText()
+                            + "\n[extracted to] " + dest.getAbsolutePath();
+                    return info;
+                }
+            } catch (Throwable t) {
+                info.error = t.getMessage() == null ? "تعذّر فكّ الأرشيف." : t.getMessage();
+                return info;
+            } finally {
+                try { if (zin != null) zin.close(); } catch (Exception ignored) { }
+            }
         }
         InputStream in = null;
         try {
