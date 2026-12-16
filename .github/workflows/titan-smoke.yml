@@ -53,6 +53,7 @@ jobs:
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 5; done'
           adb install -r app/build/outputs/apk/debug/app-debug.apk > .titan-smoke/install.txt 2>&1
           adb shell pm clear com.heroes.gpt > .titan-smoke/clear.txt 2>&1
+          adb logcat -c || true
           gradle connectedDebugAndroidTest --no-daemon > .titan-smoke/instrumentation.log 2>&1
           TEST_RC=$?
           if grep -q 'Starting 0 tests on' .titan-smoke/instrumentation.log; then
@@ -89,7 +90,7 @@ jobs:
           adb shell uiautomator dump /sdcard/titan-ui.xml > /dev/null 2>&1
           adb pull /sdcard/titan-ui.xml .titan-smoke/01-titan-first-run.xml > /dev/null 2>&1
           adb logcat -d > .titan-smoke/logcat.txt 2>&1
-          echo "fatal_crashes=$(grep -c 'FATAL EXCEPTION' .titan-smoke/logcat.txt)" | tee -a .titan-smoke/checks.txt
+          python3 -c 'import re; t=open(".titan-smoke/logcat.txt",errors="replace").read(); blocks=re.split(r"(?=FATAL EXCEPTION)",t); app=sum(1 for b in blocks if b.startswith("FATAL EXCEPTION") and re.search(r"Process:\s*com\.heroes\.gpt(?::|\s|,|$)",b[:400])); tot=sum(1 for b in blocks if b.startswith("FATAL EXCEPTION")); print(f"fatal_crashes={app}\nsystem_fatal_crashes={tot-app}")' | tee -a .titan-smoke/checks.txt
           # WebView DOM text is exposed to UiAutomator intermittently on the
           # emulator image. Verify the activity was displayed and the captured
           # frame is a non-trivial rendered surface instead of a blank canvas.

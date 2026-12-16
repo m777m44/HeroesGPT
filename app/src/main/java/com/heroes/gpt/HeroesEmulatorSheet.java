@@ -588,15 +588,16 @@ public final class HeroesEmulatorSheet {
             runSession[0] = SandboxRunUi.run(activity, termOut, f.fileName, f.ext, f.content, sin, files, r -> {
                 runNowBtn.setEnabled(true);
                 runNowBtn.setText(runLabel);
-                termOut.setTextColor(r.ok ? 0xFF6EE7B7 : 0xFFFCA5A5);
-                termOut.setText((r.ok ? "✅ SUCCESS" : "❌ ERROR") + " · " + r.engine
+                boolean infra = !r.ok && WandboxCompat.isToolchainOrInfraError(r.exitCode, r.engine, r.stderr);
+                termOut.setTextColor(r.ok ? 0xFF6EE7B7 : infra ? 0xFFFCD34D : 0xFFFCA5A5);
+                termOut.setText((r.ok ? "✅ SUCCESS" : infra ? "⚠️ TOOLCHAIN UNAVAILABLE" : "❌ ERROR") + " · " + r.engine
                         + (r.compiler.isEmpty() ? "" : " [" + r.compiler + "]")
                         + " · " + r.elapsedMs + "ms · exit=" + r.exitCode
                         + "\n────────────────────────\n" + r.combinedOutput()
                         + (r.installHint.isEmpty() ? "" : "\n\n🐧 Linux:\n" + r.installHint));
                 if (!r.ok) {
                     String why = r.stderr != null && !r.stderr.isEmpty() ? r.stderr : tailOf(r.stdout, 1200);
-                    if (!why.isEmpty()) {
+                    if (!why.isEmpty() && !infra) {
                         runtimeErrors.clear();
                         runtimeErrors.add("file=" + f.fileName + " · engine=" + r.engine + " · exit=" + r.exitCode
                                 + "\n" + why + (r.installHint.isEmpty() ? "" : "\n" + r.installHint));

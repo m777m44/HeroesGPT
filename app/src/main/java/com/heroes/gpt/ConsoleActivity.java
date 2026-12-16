@@ -5871,14 +5871,32 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
     private void openHeroesEmulator(CodeArtifacts.Artifact focus) {
         HeroesEmulatorSheet.show(this, collectAllArtifacts(), focus, new HeroesEmulatorSheet.Callbacks() {
             @Override public void onAutoFixErrors(String errorReport) {
+                boolean infraErr = WandboxCompat.isToolchainOrInfraError(0, "", errorReport);
                 StringBuilder prompt = new StringBuilder("حلل تقرير التشغيل التالي وأصلح السبب في ملفات المشروع المتاحة. "
-                        + "اذكر الدليل والملفات المعدلة واختبارات التحقق وحدودها. إذا كان ملف أو مفسر مفقوداً، "
-                        + "اطلبه ولا تخترعه أو تكرر الأمر دون تحقق، ولا تدّع نجاح الاختبار دون تشغيله.\nتقرير الخطأ:\n")
-                        .append(errorReport).append("\nالملفات المتاحة (قد تكون مقتطعة):\n");
-                int budget = 16000;
+                        + "اذكر الدليل والملفات المعدلة واختبارات التحقق وحدودها. إذا كان ملف أو مفسر أو SDK مفقوداً، "
+                        + "اطلبه ولا تخترعه أو تكرر الأمر دون تحقق، ولا تدّع نجاح الاختبار دون تشغيله. "
+                        + "ممنوع التحوّل إلى «مُهندس برومبتات» — أصلح ملفات المشروع الفعلية مباشرة.");
+                if (infraErr) {
+                    prompt.append("\nتنبيه: التقرير يتضمن خطأ بيئة/مترجم سحابي مفقود (مثل Wandbox HTTP 500 أو Unknown compiler). "
+                            + "لا تفسد أو تعيد كتابة الكود السليم بسبب نقص المترجم؛ افحص الكود بنيوياً وأعطِ أمر التشغيل/البناء الصحيح (مثل flutter pub get && flutter run).");
+                }
+                prompt.append("\nتقرير الخطأ:\n").append(errorReport).append("\nالملفات المتاحة (قد تكون مقتطعة):\n");
+
+                java.util.Map<String, CodeArtifacts.Artifact> byName = new java.util.LinkedHashMap<>();
                 for (CodeArtifacts.Artifact artifact : collectAllArtifacts()) {
-                    if (artifact == null || artifact.content == null || budget <= 0) continue;
-                    String part = artifact.content.substring(0, Math.min(artifact.content.length(), Math.min(4000, budget)));
+                    if (artifact == null || artifact.content == null || artifact.fileName == null) continue;
+                    // Exclude synthetic chat prose (response.md / #doc) so real source files keep the budget.
+                    if (SandboxAutoFix.isSyntheticDocArtifact(artifact.fileName, artifact.id)) continue;
+                    byName.put(artifact.fileName, artifact);
+                }
+                java.util.List<String> ordered = SandboxAutoFix.prioritizeAutoFixFiles(byName.keySet(), errorReport);
+                int budget = 24000;
+                for (int idx = 0; idx < ordered.size() && budget > 0; idx++) {
+                    String name = ordered.get(idx);
+                    CodeArtifacts.Artifact artifact = byName.get(name);
+                    if (artifact == null || artifact.content == null) continue;
+                    int perFile = idx == 0 ? 6000 : 4000;
+                    String part = artifact.content.substring(0, Math.min(artifact.content.length(), Math.min(perFile, budget)));
                     prompt.append("\n--- ").append(artifact.fileName).append(" ---\n").append(part);
                     if (part.length() < artifact.content.length()) prompt.append("\n[مقتطع]");
                     budget -= part.length();

@@ -370,9 +370,35 @@ public final class UniversalRunner {
             }
         }
 
+        // 7b) Multi-file mobile/web framework files (Flutter/Dart, Android SDK, React/Next/Vue)
+        //     cannot compile as standalone snippets on Wandbox — verify structurally locally instead!
+        Map<String, String> projFiles = opts == null ? null : opts.projectFiles;
+        if (WandboxCompat.isFlutterFile(fileName, src, projFiles)) {
+            WandboxCompat.StaticCheck chk = WandboxCompat.analyzeFlutterDart(fileName, src, projFiles);
+            r.ok = chk.ok;
+            r.exitCode = chk.ok ? 0 : 1;
+            r.engine = chk.engine;
+            r.stdout = chk.stdout;
+            r.stderr = chk.stderr;
+            r.installHint = chk.installHint;
+            r.elapsedMs = System.currentTimeMillis() - t0;
+            return r;
+        }
+        if (WandboxCompat.isAndroidSdkFile(fileName, src) || WandboxCompat.isFrontendModuleFile(fileName, src)) {
+            WandboxCompat.StaticCheck chk = WandboxCompat.analyzeFrameworkModule(fileName, src);
+            r.ok = chk.ok;
+            r.exitCode = chk.ok ? 0 : 1;
+            r.engine = chk.engine;
+            r.stdout = chk.stdout;
+            r.stderr = chk.stderr;
+            r.installHint = chk.installHint;
+            r.elapsedMs = System.currentTimeMillis() - t0;
+            return r;
+        }
+
         // 8) Free keyless Wandbox Cloud Sandbox (40+ compiled & interpreted languages!)
         if (LANG_TO_WANDBOX.containsKey(k)) {
-            Result wb = runWandbox(k, fileName, src, stdin);
+            Result wb = runWandbox(k, fileName, src, stdin, r.installHint);
             wb.language = r.language;
             wb.installHint = r.installHint;
             wb.elapsedMs = System.currentTimeMillis() - t0;
@@ -462,8 +488,10 @@ public final class UniversalRunner {
             }
             String wbLang = SandboxAutoFix.wandboxLangForExt(fileName != null && !fileName.isEmpty() ? fileName : k);
             if (!LANG_TO_WANDBOX.containsKey(wbLang)) wbLang = "bash";
-            Result wb = runWandbox(wbLang, fileName == null || fileName.isEmpty() ? "script.sh" : fileName, cleanSrc, stdin);
-            wb.engine = "Wandbox Cloud Fallback (" + wb.compiler + ")";
+            Result wb = runWandbox(wbLang, fileName == null || fileName.isEmpty() ? "script.sh" : fileName, cleanSrc, stdin, installCommandFor(wbLang));
+            if (wb.compiler != null && !wb.compiler.isEmpty()) {
+                wb.engine = "Wandbox Cloud Fallback (" + wb.compiler + ")";
+            }
             wb.stderr = (notes.toString() + (wb.stderr == null ? "" : wb.stderr)).trim();
             wb.streamed = false;
             return wb;
@@ -567,9 +595,28 @@ public final class UniversalRunner {
     }
 
     private static Result runWandbox(String langKey, String fileName, String code, String stdin) {
-        // A remote timeout or container error does not prove the script had no side effects.
-        // Return the first result; a user can inspect it before choosing another run.
-        Result result = runWandboxOnce(langKey, fileName, code, stdin, resolveWandboxCompiler(langKey));
+        return runWandbox(langKey, fileName, code, stdin, installCommandFor(langKey));
+    }
+
+    private static Result runWandbox(String langKey, String fileName, String code, String stdin,
+                                     String installHint) {
+        String compiler = resolveWandboxCompiler(langKey, false);
+        if (compiler == null) {
+            return wandboxUnavailable(langKey, installHint,
+                    "لا يتوفر مترجم/مفسّر «" + languageLabel(langKey) + "» في محرك Wandbox السحابي.");
+        }
+        Result result = runWandboxOnce(langKey, fileName, code, stdin, compiler, installHint);
+        // Safe one-time refresh ONLY when Wandbox rejected the compiler ID before running any code.
+        if (!result.ok && WandboxCompat.isUnknownCompilerError(result.exitCode, result.stderr)) {
+            String refreshed = resolveWandboxCompiler(langKey, true);
+            if (refreshed != null && !refreshed.equals(compiler)) {
+                result = runWandboxOnce(langKey, fileName, code, stdin, refreshed, installHint);
+            }
+            if (!result.ok && WandboxCompat.isUnknownCompilerError(result.exitCode, result.stderr)) {
+                return wandboxUnavailable(langKey, installHint,
+                        "المترجم «" + compiler + "» غير مدعوم على Wandbox لملف «" + languageLabel(langKey) + "».");
+            }
+        }
         if (result.exitCode == 126) {
             result.stderr = (SandboxDiagnostics.explain(126, result.stderr + " " + result.stdout)
                     + "\n" + (result.stderr == null ? "" : result.stderr)).trim();
@@ -577,11 +624,23 @@ public final class UniversalRunner {
         return result;
     }
 
+    private static Result wandboxUnavailable(String langKey, String installHint, String reason) {
+        Result r = new Result();
+        r.ok = false;
+        r.exitCode = 127;
+        r.engine = "Wandbox Cloud Sandbox (Unavailable)";
+        r.installHint = installHint == null ? "" : installHint;
+        r.stderr = "⚠️ " + reason + "\nلم يتم تنفيذ الكود — هذا نقص في المترجم السحابي وليس خطأً في الكود نفسه."
+                + (r.installHint.isEmpty() ? "" : ("\n\n💡 للتشغيل محليًا:\n" + r.installHint));
+        return r;
+    }
+
     private static Result runWandboxOnce(String langKey, String fileName, String code, String stdin,
-                                         String compiler) {
+                                         String compiler, String installHint) {
         Result r = new Result();
         r.engine = "Wandbox Cloud Sandbox (Keyless)";
         r.compiler = compiler;
+        r.installHint = installHint == null ? "" : installHint;
 
         // Java on Wandbox uses prog.java -> avoid public class mismatch if not named prog/Main
         String payloadCode = code;
@@ -606,7 +665,7 @@ public final class UniversalRunner {
             conn.setReadTimeout(30000);
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            conn.setRequestProperty("User-Agent", "HEROESGPT/15.0");
+            conn.setRequestProperty("User-Agent", "HEROESGPT/60.0");
             try (OutputStream os = conn.getOutputStream()) {
                 os.write(bytes);
             }
@@ -663,37 +722,36 @@ public final class UniversalRunner {
         }
     }
 
-    private static String resolveWandboxCompiler(String langKey) {
+    private static String resolveWandboxCompiler(String langKey, boolean forceRefresh) {
         String[] prefs = LANG_TO_WANDBOX.get(langKey);
-        if (prefs == null || prefs.length == 0) return "gcc-head";
+        if (prefs == null || prefs.length == 0) return null;
         try {
             long now = System.currentTimeMillis();
-            if (cachedWandboxCompilers == null || (now - cacheTimestamp) > 3600_000L) {
-                fetchWandboxList();
+            if (forceRefresh || cachedWandboxCompilers == null || (now - cacheTimestamp) > 3600_000L) {
+                fetchWandboxList(forceRefresh);
             }
             Map<String, String> map = cachedWandboxCompilers;
             if (map != null && !map.isEmpty()) {
-                for (String p : prefs) {
-                    if (map.containsKey(p)) return p;
-                }
-                for (String p : prefs) {
-                    for (String name : map.keySet()) {
-                        if (name.startsWith(p)) return name;
-                    }
-                }
+                return WandboxCompat.pickCompiler(map, langKey, prefs);
             }
         } catch (Throwable ignored) {}
+        // Offline / catalog unreachable: do NOT blindly guess unsupported compilers like dart-head.
+        if ("dart".equals(langKey) || "swift".equals(langKey) || "zig".equals(langKey)
+                || "nim".equals(langKey) || "kt".equals(langKey) || "kts".equals(langKey)) {
+            return null;
+        }
         return prefs[0];
     }
 
-    private static synchronized void fetchWandboxList() {
-        if (cachedWandboxCompilers != null && (System.currentTimeMillis() - cacheTimestamp) < 3600_000L) return;
+    private static synchronized void fetchWandboxList(boolean forceRefresh) {
+        if (!forceRefresh && cachedWandboxCompilers != null
+                && (System.currentTimeMillis() - cacheTimestamp) < 3600_000L) return;
         HttpURLConnection conn = null;
         try {
             conn = NetRoute.open(new URL(WANDBOX_LIST));
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(12000);
-            conn.setRequestProperty("User-Agent", "HEROESGPT/15.0");
+            conn.setRequestProperty("User-Agent", "HEROESGPT/60.0");
             if (conn.getResponseCode() != 200) return;
             String raw = readBounded(conn.getInputStream(), 512 * 1024);
             JSONArray arr = new JSONArray(raw);

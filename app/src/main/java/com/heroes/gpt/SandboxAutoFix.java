@@ -1,6 +1,7 @@
 package com.heroes.gpt;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -218,8 +219,85 @@ public final class SandboxAutoFix {
             case "go": return "go";
             case "rs":
             case "rust": return "rs";
+            case "dart":
+            case "flutter": return "dart";
+            case "kt":
+            case "kotlin": return "kt";
+            case "kts": return "kts";
+            case "swift": return "swift";
+            case "zig": return "zig";
+            case "nim": return "nim";
+            case "lua": return "lua";
+            case "pl":
+            case "perl": return "pl";
+            case "r": return "r";
+            case "cs":
+            case "csharp": return "cs";
+            case "hs":
+            case "haskell": return "hs";
+            case "scala": return "scala";
+            case "groovy": return "groovy";
+            case "ex":
+            case "elixir": return "ex";
+            case "erl":
+            case "erlang": return "erl";
+            case "sql": return "sql";
             default: return "sh";
         }
+    }
+
+    /** True when an artifact is synthetic chat prose (e.g. response.md / #doc), not project source code. */
+    public static boolean isSyntheticDocArtifact(String fileName, String id) {
+        if (id != null && id.endsWith("#doc")) return true;
+        String n = fileName == null ? "" : fileName.trim().toLowerCase(Locale.US);
+        return n.equals("response.md") || n.endsWith("/response.md");
+    }
+
+    /** True when a model drifted into a "Prompt Engineer" chatbot persona instead of writing/fixing app code. */
+    public static boolean looksLikePromptEngineerDrift(String reply) {
+        if (reply == null || reply.isEmpty()) return false;
+        String low = reply.toLowerCase(Locale.US);
+        return low.contains("مُهندس برومبتات")
+                || low.contains("مهندس برومبتات")
+                || (low.contains("prompt engineer") && low.contains("أرسل لي أول مدخل"))
+                || low.contains("send me your first raw input");
+    }
+
+    /** Orders project files for auto-fix: failing file first, then manifests, entry points, then other source files. */
+    public static List<String> prioritizeAutoFixFiles(Collection<String> fileNames, String errorReport) {
+        List<String> failing = new ArrayList<>();
+        List<String> manifests = new ArrayList<>();
+        List<String> entries = new ArrayList<>();
+        List<String> others = new ArrayList<>();
+        String target = WandboxCompat.extractReportFile(errorReport);
+        String targetLow = target == null ? "" : target.toLowerCase(Locale.US);
+        if (fileNames == null) return others;
+        for (String name : fileNames) {
+            if (name == null || name.trim().isEmpty()) continue;
+            if (isSyntheticDocArtifact(name, null)) continue;
+            String low = name.trim().toLowerCase(Locale.US);
+            if (!targetLow.isEmpty() && (low.equals(targetLow) || low.endsWith("/" + targetLow) || targetLow.endsWith("/" + low))) {
+                failing.add(name);
+            } else if (low.endsWith("pubspec.yaml") || low.endsWith("package.json")
+                    || low.endsWith("androidmanifest.xml") || low.endsWith("build.gradle")
+                    || low.endsWith("build.gradle.kts") || low.endsWith("requirements.txt")
+                    || low.endsWith("cargo.toml") || low.endsWith("go.mod")) {
+                manifests.add(name);
+            } else if (low.endsWith("main.dart") || low.endsWith("index.html")
+                    || low.endsWith("app.py") || low.endsWith("main.py")
+                    || low.endsWith("mainactivity.java") || low.endsWith("mainactivity.kt")
+                    || low.endsWith("index.js") || low.endsWith("index.ts") || low.endsWith("app.tsx")) {
+                entries.add(name);
+            } else {
+                others.add(name);
+            }
+        }
+        List<String> out = new ArrayList<>(failing.size() + manifests.size() + entries.size() + others.size());
+        out.addAll(failing);
+        out.addAll(manifests);
+        out.addAll(entries);
+        out.addAll(others);
+        return out;
     }
 
     /** Replaces user-facing upstream brand names with HEROES while leaving license attribution untouched. */

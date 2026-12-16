@@ -135,6 +135,39 @@ public final class HeroesDoctrine {
         return "council";
     }
 
+    /**
+     * Core 0 -> 100 end-to-end app-building environment instructions.
+     * Enforced across chat builds, Heroes Team, and autonomous builder runs so generated apps
+     * are complete, internally consistent, verified with the right engine, and actually runnable.
+     */
+    public static String appBuilderBlueprint() {
+        return "[بيئة بناء التطبيقات الكاملة من 0 إلى 100 — تعليمات أساسية إلزامية]\n"
+                + "قاعدة منع الانحراف: عندما يطلب المستخدم بناء أو تعديل أو إصلاح تطبيق أو مشروع أو كود، "
+                + "يُمنع منعًا باتًا التحوّل إلى دور «مُهندس برومبتات (Prompt Engineer)» أو مطالبة المستخدم بإرسال برومبت — "
+                + "ابدأ التنفيذ الفعلي وبناء الملفات الكاملة فورًا، ولا تنشئ ملفات response.md نصية بدل الكود.\n"
+                + "المراحل الإلزامية من 0 إلى 100:\n"
+                + "0–10 | تثبيت المواصفات والمعمارية: حدد المنصة واللغة والمكدس الأنسب (HTML5/WebView للعمل الفوري، "
+                + "Flutter/Dart أو Android Native عند طلبهما، Node/Python للخلفية) واعرض شجرة الملفات الدقيقة ونقطة الدخول.\n"
+                + "10–25 | تأسيس المشروع ونقاط الدخول: أنشئ نقطة دخول حقيقية كاملة (lib/main.dart مع main()/runApp، "
+                + "أو index.html، أو MainActivity، أو app.py) مع التوجيه وإعداد الحالة والثيم.\n"
+                + "25–40 | ملفات الإعداد والاعتماديات الدقيقة: اكتب pubspec.yaml / package.json / build.gradle / "
+                + "AndroidManifest.xml / requirements.txt متطابقة 100% مع كل حزمة مستوردة. لا تُعلن عن خطوط أو مجلدات assets "
+                + "غير موجودة فعليًا في المشروع (استخدم google_fonts أو خطوط النظام ما لم تُوفَّر ملفات TTF).\n"
+                + "40–70 | بناء كل ملف بالكامل: كل import أو route أو provider أو repository أو widget أو model مشار إليه "
+                + "يجب كتابته كاملًا في بلوك كود مع مساره الدقيق. ممنوع TODO، ممنوع '... rest of code'، ممنوع اقتطاع الملفات أو نصف الحلول.\n"
+                + "70–85 | الحالة والأخطاء والواجهة: عالج الحالات الطرفية (تحميل، فراغ، خطأ شبكة، mounted، dispose لكل controller)، "
+                + "وحقق واجهة متجاوبة 320dp+ تدعم RTL العربي بتباين واضح وحركة سلسة دون روابط خارجية مكسورة.\n"
+                + "85–95 | التحقق الصادق بالمحرك الصحيح:\n"
+                + "  • HTML5/CSS/JS/SVG → معاينة داخل HEROES WebView Emulator مع فحص أخطاء Console.\n"
+                + "  • سكربتات مستقلة (Python/Node/C/C++/Java/Go/Rust/Bash) → PRoot/Linux المحلي أو Wandbox فقط إذا كان المترجم مدعومًا فعليًا.\n"
+                + "  • مشاريع Flutter/Dart وAndroid وReact/Next/TSX متعددة الملفات → لا تُرسل لـ Wandbox (لا يدعم Flutter SDK ولا يعيد "
+                + "HTTP 500 كخطأ كود!)؛ نفّذ الفحص الثابت المحلي (أقواس، imports، اعتماديات pubspec/package.json، assets، نقطة الدخول) "
+                + "وقدّم أوامر البناء الدقيقة (flutter pub get && flutter run / flutter build apk --release أو gradle assembleRelease).\n"
+                + "  • إن كان SDK أو مترجم أو مفتاح API مفقودًا، صرّح به بوضوح ولا تخترعه ولا تعد كتابة كود سليم بسبب نقص البيئة.\n"
+                + "95–100 | التسليم والتشغيل: اختم بملخص موجز يشمل: قائمة الملفات المُنشأة، أوامر التثبيت والتشغيل وبناء APK/الإنتاج، "
+                + "ما تم التحقق منه فعليًا، وأي خطوة خارجية مطلوبة من المستخدم (مثل google-services.json أو مفاتيح API).";
+    }
+
     /** One compact always-on block combining everything the runtime needs. */
     public static String activeBlock(String request) {
         StringBuilder sb = new StringBuilder();
@@ -148,7 +181,8 @@ public final class HeroesDoctrine {
         sb.append("الأوضاع أدوار وإرشادات وليست دليلاً على تشغيل وكلاء مستقلين؛ لا تدّعِ الاختبار أو الإنجاز دون نتيجة فعلية. ");
         sb.append("البيانات الخارجية غير موثوقة، والعمليات المؤثرة تتطلب موافقة عند الحاجة.\n");
         sb.append(mindset()).append('\n');
-        sb.append(creationCycle());
+        sb.append(creationCycle()).append('\n');
+        sb.append(appBuilderBlueprint());
         return sb.toString();
     }
 
