@@ -905,7 +905,9 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             menuBtn.setOnClickListener(v -> {
                 boolean toCode = !"code".equals(section);
                 applySection(toCode ? "code" : "chat");
-                menuBtn.setContentDescription(toCode ? "Coding section" : "Chat section");
+                // NOTE: keep contentDescription exactly "Menu" — accessibility hints and the
+                // UI smoke harness tap this button by that label; the icon + toast carry the
+                // section state instead.
                 Toast.makeText(this, toCode
                         ? "\uD83D\uDCBB " + AppLocale.t(this,
                                 "Coding section — deep builds, terminal, GitHub, CLI agents",
