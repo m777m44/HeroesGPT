@@ -187,6 +187,12 @@ public final class HeroesV60LogicTest {
                 "wandboxLangForExt maps .kt to kt");
         check("swift".equals(SandboxAutoFix.wandboxLangForExt("ContentView.swift")),
                 "wandboxLangForExt maps .swift to swift");
+        check(WandboxCompat.isToolchainOrInfraError(0, "",
+                "file=lib/a.dart · engine=Wandbox Cloud Sandbox (Keyless) · exit=500\ntimeout"),
+                "detects Wandbox exit=500 in pasted errorReport string");
+        check(WandboxCompat.isFlutterFile("lib/presentation/screens/auth/profile_setup_screen.dart",
+                "return TextFormField(controller: _c", null),
+                "detects truncated Flutter screen without imports or pubspec");
 
         List<String> ordered = SandboxAutoFix.prioritizeAutoFixFiles(
                 Arrays.asList("response.md", "lib/core/utils/haptic_feedback.dart",

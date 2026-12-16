@@ -83,6 +83,10 @@ public final class WandboxCompat {
         if (eng.contains("wandbox") && (exitCode == 500 || exitCode == 502 || exitCode == 503 || exitCode == 504 || exitCode == -1)) {
             return true;
         }
+        if (err.contains("engine=wandbox") && (err.contains("exit=500") || err.contains("exit=502")
+                || err.contains("exit=503") || err.contains("exit=504") || err.contains("exit=127"))) {
+            return true;
+        }
         return false;
     }
 
@@ -194,7 +198,13 @@ public final class WandboxCompat {
                 || src.contains("package:go_router/") || src.contains("package:firebase_")
                 || src.contains("extends StatelessWidget") || src.contains("extends StatefulWidget")
                 || src.contains("extends ConsumerWidget") || src.contains("extends ConsumerStatefulWidget")
-                || src.contains("BuildContext")) {
+                || src.contains("BuildContext") || src.contains("Widget build(")
+                || src.contains("TextFormField(") || src.contains("Scaffold(")
+                || src.contains("MaterialApp(")) {
+            return true;
+        }
+        String normFile = normalizePath(fileName);
+        if (normFile.contains("/presentation/") || normFile.startsWith("lib/presentation/")) {
             return true;
         }
         Matcher m = DART_IMPORT.matcher(src);

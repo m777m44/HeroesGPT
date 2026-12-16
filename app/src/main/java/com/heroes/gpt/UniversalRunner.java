@@ -488,8 +488,10 @@ public final class UniversalRunner {
             }
             String wbLang = SandboxAutoFix.wandboxLangForExt(fileName != null && !fileName.isEmpty() ? fileName : k);
             if (!LANG_TO_WANDBOX.containsKey(wbLang)) wbLang = "bash";
-            Result wb = runWandbox(wbLang, fileName == null || fileName.isEmpty() ? "script.sh" : fileName, cleanSrc, stdin);
-            wb.engine = "Wandbox Cloud Fallback (" + wb.compiler + ")";
+            Result wb = runWandbox(wbLang, fileName == null || fileName.isEmpty() ? "script.sh" : fileName, cleanSrc, stdin, installCommandFor(wbLang));
+            if (wb.compiler != null && !wb.compiler.isEmpty()) {
+                wb.engine = "Wandbox Cloud Fallback (" + wb.compiler + ")";
+            }
             wb.stderr = (notes.toString() + (wb.stderr == null ? "" : wb.stderr)).trim();
             wb.streamed = false;
             return wb;
