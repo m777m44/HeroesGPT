@@ -1,22 +1,25 @@
 {
-  "versionCode": 64,
-  "versionName": "59.0.0",
-  "tag": "v59.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v59.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v59.0.0/HeroesGPT-v59.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v59.0.0.apk",
-  "sha256": "579f3b80c66de9c123c89c5e2489bc59b71570732552db7298aca4d6b2f72640",
+  "versionCode": 65,
+  "versionName": "60.0.0",
+  "tag": "v60.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v60.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v60.0.0/HeroesGPT-v60.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v60.0.0.apk",
+  "sha256": "73a31bb35e3e43513741271ed94a7da69c034117eadf6af626e19bc65ae81e6f",
   "added": [
-    "دالة اتصال سريع (Api.chatQuick) بمهلة محددة ومحاولة واحدة لفحص النماذج في HEROESGPT دون تعليق نافذة الاختبار."
+    "بيئة بناء التطبيقات الكاملة من 0 إلى 100 كتعليمات أساسية مفعّلة دائمًا داخل HEROESGPT (HeroesDoctrine وSKILL.md وHeroesAllAgent وHeroesAgentsEngine) مع قاعدة صارمة لمنع الانحراف إلى دور «مُهندس برومبتات».",
+    "مدقق WandboxCompat الجديد للفحص الثابت المحلي لمشاريع Flutter/Dart وAndroid وReact/Next/Vue (الأقواس، الاقتطاع، الاستيرادات النسبية، اعتماديات pubspec.yaml، الأصول والخطوط المفقودة، ونقطة الدخول lib/main.dart)."
   ],
   "changed": [
-    "تحديث فحوصات CI التلقائية (NEXUS UI Smoke وBaseline Feature Smoke وEmulator Smoke Test) لتتطابق مع حزم HEROES AGENTS الفعلية وقائمة v58 النظيفة.",
-    "تحديث فحص الاتصال المباشر بعنوان IP في الاختبار الذاتي لقبول استجابة التحقق من TLS عند تحديد معدل طلبات GitHub من عناوين CI المشتركة."
+    "تحديث UniversalRunner لاختيار مترجمات Wandbox الفعلية فقط من /api/list.json وعدم إرسال مشاريع Flutter/Android/React متعددة الملفات أو أسماء مترجمات وهمية مثل dart-head إلى Wandbox.",
+    "ترقية فحص ProjectLint لإضافة قواعد Flutter/Dart، وتحسين SandboxAutoFix وConsoleActivity لاستبعاد response.md وترتيب الملف المعطوب وملفات الإعداد أولًا ضمن ميزانية 24 ألف حرف.",
+    "تمييز نقص بيئة التشغيل/المترجم بلون تحذيري واضح في المحاكي وإيقاف إعادة الكتابة التلقائية للكود السليم داخل SelfHealing عند غياب SDK أو مترجم."
   ],
   "fixed": [
-    "منع تعليق نافذة TEST CONNECTION في شاشة النماذج على رسالة الانتظار عبر مهلة اتصال 10 ثوانٍ وقراءة 18 ثانية والتحقق من isDestroyed().",
-    "إصلاح فحص الحزم المدمجة في nexus-smoke.yml، وفحص إعادة التسمية والأرشفة عبر قائمة RECENTS في baseline-smoke.yml، وفحص إخفاء الحسابات وخدمات الذكاء في emulator-test.yml."
+    "إصلاح خطأ Wandbox Cloud Sandbox (HTTP 500 / Error: Unknown compiler) عند تشغيل ملفات Flutter/Dart مثل profile_setup_screen.dart.",
+    "إصلاح دخول ملفات response.md النصية في برومبت الإصلاح التلقائي وحرمان ملفات الكود الفعلية من المساحة.",
+    "منع SelfHealing من استبدال الكود بردود نصية غير برمجية أو تكرار محاولات فاشلة على أخطاء البيئة."
   ],
   "notes": "",
-  "sizeBytes": 18310173
+  "sizeBytes": 18324273
 }
