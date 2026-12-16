@@ -257,6 +257,22 @@ public class Api {
         return chatRequest(p, system, userContent);
     }
 
+    /** Fast single-attempt connectivity check with explicit bounded connect/read timeouts. */
+    public static String chatQuick(Provider p, String system, String userContent,
+                                   int connectMs, int readMs) throws Exception {
+        long started = System.currentTimeMillis();
+        try {
+            String result = chatOnce(p, system, userContent, false, null, null, connectMs, readMs);
+            NexusTelemetry.record(App.context(), p, true, System.currentTimeMillis() - started,
+                    len(system) + len(userContent), len(result));
+            return result;
+        } catch (Exception e) {
+            NexusTelemetry.record(App.context(), p, false, System.currentTimeMillis() - started,
+                    len(system) + len(userContent), 0);
+            throw e;
+        }
+    }
+
     /** OpenAI-compatible multimodal request (text + image_url content parts). */
     public static String chatParts(Provider p, String system, JSONArray content) throws Exception {
         return chatRequest(p, system, content);

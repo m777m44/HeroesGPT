@@ -334,17 +334,18 @@ public class NexusActivity extends Activity {
                 if (!saved.isEmpty()) p.key = saved;
                 if (m.provider.startsWith("Qwen")) p.kind = "qwen_guest";
                 else if (NexusCatalog.isTitanCloudflare(m)) p.kind = "cloudflare";
-                String answer = Api.chat(p,
+                String answer = Api.chatQuick(p,
                         "You are a connectivity test. Be concise.",
-                        "Reply with NEXUS_OK and your model name.");
+                        "Reply with NEXUS_OK and your model name.",
+                        15_000, 30_000);
                 ui.post(() -> {
-                    if (isFinishing()) return;
+                    if (isFinishing() || isDestroyed()) return;
                     progress.setTitle("Connection successful");
                     progress.setMessage(answer);
                 });
             } catch (Exception e) {
                 ui.post(() -> {
-                    if (isFinishing()) return;
+                    if (isFinishing() || isDestroyed()) return;
                     progress.setTitle("Connection failed");
                     progress.setMessage(String.valueOf(e.getMessage()));
                 });

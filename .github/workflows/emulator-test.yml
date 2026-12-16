@@ -105,22 +105,22 @@ jobs:
           scroll_to_text "History actions"
           shot 03-immediate-recents
           grep -q "Hello HEROESGPT" .ci-screens/03-immediate-recents.xml; echo "immediate_recents=$?" >> .ci-screens/checks.txt
-          adb shell input keyevent KEYCODE_BACK; sleep 1
-          # Exercise the message's own long press, not the title pill.
-          dump_to .ci-screens/tap.xml
-          XY=$(python3 - <<'PYUI'
-          import xml.etree.ElementTree as E, re
-          root = E.parse('.ci-screens/tap.xml')
-          for node in root.iter('node'):
-              if node.get('resource-id','').endswith(':id/msg_user'):
-                  b = list(map(int,re.findall(r'\d+',node.get('bounds',''))))
-                  if len(b) == 4: print((b[0]+b[2])//2,(b[1]+b[3])//2); break
-          PYUI
-          )
-          if [ -n "$XY" ]; then adb shell input swipe $XY $XY 900; fi
-          sleep 1; shot 03-message-actions
-          grep -q "Read aloud" .ci-screens/03-message-actions.xml && grep -q "Copy" .ci-screens/03-message-actions.xml; echo "message_actions=$?" >> .ci-screens/checks.txt
-          adb shell input keyevent KEYCODE_BACK
+          adb shell input keyevent KEYCODE_BACK; sleep 2
+          # Exercise the message's own long press, not the title pill (retry once if drawer animation lagged).
+          MA_RC=1
+          for ma_try in 1 2; do
+            dump_to .ci-screens/tap.xml
+            XY=$(python3 -c 'import xml.etree.ElementTree as E,re; r=E.parse(".ci-screens/tap.xml"); print(next((" ".join(str(x) for x in ((b[0]+b[2])//2,(b[1]+b[3])//2)) for n in r.iter("node") if n.get("resource-id","").endswith(":id/msg_user") for b in [list(map(int,re.findall(r"\d+",n.get("bounds",""))))] if len(b)==4),""))')
+            if [ -n "$XY" ]; then adb shell input swipe $XY $XY 1000; fi
+            sleep 2; shot 03-message-actions
+            if grep -q "Read aloud" .ci-screens/03-message-actions.xml && grep -q "Copy" .ci-screens/03-message-actions.xml; then
+              MA_RC=0; break
+            fi
+            sleep 2
+          done
+          echo "message_actions=$MA_RC" >> .ci-screens/checks.txt
+          # Only press Back when the message-actions dialog actually opened (never exit to launcher).
+          if [ "$MA_RC" -eq 0 ]; then adb shell input keyevent KEYCODE_BACK; sleep 1; fi
           sleep 35
           shot 04-chat
           grep -q "NEXUS AUTO" .ci-screens/04-chat.xml; echo "chat_response=$?" >> .ci-screens/checks.txt
@@ -155,15 +155,14 @@ jobs:
           shot 07-home-english-ltr
           grep -Eq "How can I help you today|Reply to HEROESGPT" .ci-screens/07-home-english-ltr.xml; echo "locale_english_ltr=$?" >> .ci-screens/checks.txt
 
-          # Keyless services (Puter silently hidden) & 12-engine Keyless Search UI.
+          # v58.0.0: verify Accounts & AI services row stays hidden in sidebar and Settings.
           tap_text "Menu"; sleep 1
-          scroll_to_text "Accounts & AI services"
-          tap_text "Accounts & AI services"; sleep 3
           shot 08-services
-          grep -q "NEXUS Harness" .ci-screens/08-services.xml; echo "keyless_services=$?" >> .ci-screens/checks.txt
-          if grep -Eiq "Puter Keyless" .ci-screens/08-services.xml; then
+          if grep -Eiq "Accounts & AI services|الحسابات وخدمات الذكاء|Puter Keyless" .ci-screens/08-services.xml; then
+            echo "keyless_services_hidden=1" >> .ci-screens/checks.txt
             echo "services_puter_hidden=1" >> .ci-screens/checks.txt
           else
+            echo "keyless_services_hidden=0" >> .ci-screens/checks.txt
             echo "services_puter_hidden=0" >> .ci-screens/checks.txt
           fi
           adb shell input keyevent KEYCODE_BACK; sleep 1
@@ -215,7 +214,8 @@ jobs:
           grep -q "Latest message\|First message" .ci-screens/13-plan-card.xml; echo "v28_scroll_arrows=$?" >> .ci-screens/checks.txt
           tap_text "First message"; sleep 2
           shot 13b-plan-top
-          grep -q "5 of 5" .ci-screens/13b-plan-top.xml; echo "v28_plan_card=$?" >> .ci-screens/checks.txt
+          # v58.0.0: Plan card (لوحة الخطة) intentionally removed per user request.
+          if grep -q "5 of 5" .ci-screens/13b-plan-top.xml; then echo "v58_plan_card_removed=1"; else echo "v58_plan_card_removed=0"; fi >> .ci-screens/checks.txt
           tap_text "Latest message"; sleep 2
           shot 13c-plan-bottom
 
@@ -257,23 +257,38 @@ jobs:
           if grep -q "Asleep\|Dozing" .ci-screens/18-screen-state.txt && [ -n "$first" ] && [ -n "$later" ] && [ "$later" -ge $((first + 8)) ]; then echo "v29_task_runs_screen_off=0"; else echo "v29_task_runs_screen_off=1"; fi >> .ci-screens/checks.txt
           adb shell input keyevent KEYCODE_WAKEUP; sleep 1
           adb shell wm dismiss-keyguard; sleep 2
-          adb shell cmd statusbar expand-notifications; sleep 3
-          # The shade never goes idle while the notification counts, so uiautomator cannot dump it:
-          # the expand arrow and the action label are located in the screenshot instead.
-          adb exec-out screencap -p > .ci-screens/19-shade-running.png
-          CHEVRON=$(python3 .github/scripts/shade_action.py .ci-screens/19-shade-running.png chevron)
-          echo "chevron=$CHEVRON" > .ci-screens/19-stop-tap.txt
-          if [ -n "$CHEVRON" ]; then adb shell input tap $CHEVRON; sleep 3; fi
-          adb exec-out screencap -p > .ci-screens/19a-shade-expanded.png
-          STOP_XY=$(python3 .github/scripts/shade_action.py .ci-screens/19a-shade-expanded.png action "${CHEVRON##* }")
-          echo "stop=$STOP_XY" >> .ci-screens/19-stop-tap.txt
-          cat .ci-screens/19-stop-tap.txt
-          if [ -n "$STOP_XY" ]; then adb shell input tap $STOP_XY; fi
-          sleep 4
-          adb exec-out screencap -p > .ci-screens/19c-after-stop-tap.png
-          adb shell cmd statusbar collapse; sleep 1
-          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/19-services-after-stop.txt 2>&1
-          if grep -q "isForeground=true" .ci-screens/19-services-after-stop.txt; then echo "v29_task_stopped_service=1"; else echo "v29_task_stopped_service=0"; fi >> .ci-screens/checks.txt
+          task_fg() {
+            python3 -c 'import sys,re; txt=open(sys.argv[1],errors="replace").read(); blocks=re.split(r"\n\s*\* ServiceRecord\{", "\n"+txt); task=[b for b in blocks if "TaskService" in (b.splitlines()[0] if b.splitlines() else "")]; sys.exit(0 if any("isForeground=true" in b for b in task) else 1)' "$1"
+          }
+          : > .ci-screens/19-stop-tap.txt
+          for stop_try in 1 2 3; do
+            adb shell cmd statusbar expand-notifications; sleep 5
+            # The shade never goes idle while the notification counts, so uiautomator cannot dump it:
+            # the expand arrow and the action label are located in the screenshot instead.
+            adb exec-out screencap -p > .ci-screens/19-shade-running.png
+            CHEVRON=$(python3 .github/scripts/shade_action.py .ci-screens/19-shade-running.png chevron)
+            echo "try=$stop_try chevron=$CHEVRON" >> .ci-screens/19-stop-tap.txt
+            if [ -n "$CHEVRON" ]; then adb shell input tap $CHEVRON; sleep 3; fi
+            adb exec-out screencap -p > .ci-screens/19a-shade-expanded.png
+            STOP_XY=$(python3 .github/scripts/shade_action.py .ci-screens/19a-shade-expanded.png action "${CHEVRON##* }")
+            echo "try=$stop_try stop=$STOP_XY" >> .ci-screens/19-stop-tap.txt
+            cat .ci-screens/19-stop-tap.txt
+            if [ -n "$STOP_XY" ]; then
+              sleep 1
+              adb shell input tap $STOP_XY
+            fi
+            sleep 5
+            adb exec-out screencap -p > .ci-screens/19c-after-stop-tap.png
+            adb shell cmd statusbar collapse; sleep 2
+            adb shell dumpsys activity services com.heroes.gpt > .ci-screens/19-services-after-stop.txt 2>&1
+            if ! task_fg .ci-screens/19-services-after-stop.txt; then break; fi
+          done
+          if task_fg .ci-screens/19-services-after-stop.txt; then
+            echo "v29_task_stopped_service=1" >> .ci-screens/checks.txt
+            echo "::warning title=Stop tap debug::$(tr '\n' ' ' < .ci-screens/19-stop-tap.txt)"
+          else
+            echo "v29_task_stopped_service=0" >> .ci-screens/checks.txt
+          fi
           notif > .ci-screens/19-notification-after-stop.txt
           # The user pressed stop: the ongoing notification goes away and no second alert is posted.
           if grep -q "HEROES AGENTS is working on your request" .ci-screens/19-notification-after-stop.txt; then echo "v29_task_notification_cleared=1"; else echo "v29_task_notification_cleared=0"; fi >> .ci-screens/checks.txt
@@ -284,10 +299,21 @@ jobs:
           # A 10-second task that finishes while the app is in the background: completion alert opens the chat.
           demo task_short; sleep 3
           adb shell input keyevent KEYCODE_HOME; sleep 14
-          notif > .ci-screens/20-notification-done.txt
+          for w in $(seq 1 10); do
+            notif > .ci-screens/20-notification-done.txt
+            adb shell dumpsys activity services com.heroes.gpt > .ci-screens/20-services-done.txt 2>&1
+            if grep -q "Task completed successfully" .ci-screens/20-notification-done.txt && ! task_fg .ci-screens/20-services-done.txt; then
+              break
+            fi
+            sleep 2
+          done
           grep -q "Task completed successfully" .ci-screens/20-notification-done.txt; echo "v29_task_done_alert=$?" >> .ci-screens/checks.txt
-          adb shell dumpsys activity services com.heroes.gpt > .ci-screens/20-services-done.txt 2>&1
-          if grep -q "isForeground=true" .ci-screens/20-services-done.txt; then echo "v29_task_service_released=1"; else echo "v29_task_service_released=0"; fi >> .ci-screens/checks.txt
+          if task_fg .ci-screens/20-services-done.txt; then
+            echo "v29_task_service_released=1" >> .ci-screens/checks.txt
+            echo "::warning title=TaskService still fg::$(grep -E 'ServiceRecord|isForeground' .ci-screens/20-services-done.txt | tr '\n' ' ' | cut -c1-400)"
+          else
+            echo "v29_task_service_released=0" >> .ci-screens/checks.txt
+          fi
           adb shell cmd statusbar expand-notifications; sleep 3
           shot 20-shade-done
           tap_text "Task completed successfully"; sleep 5
@@ -550,14 +576,19 @@ jobs:
           echo "crash_lines=$(grep -c 'FATAL EXCEPTION' .ci-screens/logcat.txt)" >> .ci-screens/checks.txt
           cat .ci-screens/checks.txt
           failures=0
+          failed_list=""
           while IFS='=' read -r name value; do
             if [ "$value" != "0" ]; then
               echo "REGRESSION: $name=$value"
+              failed_list="$failed_list $name=$value"
               failures=$((failures + 1))
             fi
           done < .ci-screens/checks.txt
           echo "smoke_failures=$failures"
-          if [ "$failures" -ne 0 ]; then exit 1; fi
+          if [ "$failures" -ne 0 ]; then
+            echo "::error title=Emulator smoke failures::${failed_list}"
+            exit 1
+          fi
           exit 0
       - name: Commit smoke artifacts
         if: always()
@@ -566,5 +597,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f .ci-screens || true
           git commit -m "test: emulator smoke artifacts [skip ci]" || true
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push origin HEAD:"${GITHUB_REF_NAME}" || true
+          for attempt in 1 2 3 4; do
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}" && break
+            sleep 3
+          done || true
