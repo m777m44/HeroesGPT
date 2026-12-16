@@ -29,4 +29,16 @@ INFO: Execute com.heroes.gpt.GoogleWorkspaceManagerTest.driveInboxCalendarAndUpl
 INFO: Execute com.heroes.gpt.GoogleWorkspaceManagerTest.retryPolicyIsBoundedAndOnlyReads: PASSED
 INFO: Execute com.heroes.gpt.ProjectWebPreviewTest.servesEntryStylesAndModuleDependencies: PASSED
 INFO: Execute com.heroes.gpt.SkillsIntegrationTest.referencesRespectSwitchAndAutoMode: PASSED
-INFO: Execute com.heroes.gpt.TitanIntegrationTest.testTitanAdapterAgainstAndroidRuntime: PASSED
+SEVERE: Execute com.heroes.gpt.TitanIntegrationTest.testTitanAdapterAgainstAndroidRuntime: FAILED
+java.lang.AssertionError
+at org.junit.Assert.fail(Assert.java: java.lang.AssertionError
+at org.junit.Assert.fail(Assert.java:87)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at org.junit.Assert.assertTrue(Assert.java:53)
+at com.heroes.gpt.TitanIntegrationTest.testTitanAdapterAgainstAndroidRuntime(TitanIntegrationTest.java:134)
+
+java.lang.AssertionError
+at org.junit.Assert.fail(Assert.java:87)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at org.junit.Assert.assertTrue(Assert.java:53)
+at com.heroes.gpt.TitanIntegrationTest.testTitanAdapterAgainstAndroidRuntime(TitanIntegrationTest.java:134)
