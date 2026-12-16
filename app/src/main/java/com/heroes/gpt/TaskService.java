@@ -128,7 +128,7 @@ public class TaskService extends Service {
                     if (app != null) prefs(app).edit().putString(K_STATUS, clipped).apply();
                 } catch (Throwable ignored) { }
             }
-            if (s == null || !s.foreground || now - lastPost < 900) return;
+            if (s == null || !s.foreground || now - lastPost < 2000) return;
             lastPost = now;
             s.postRunning();
         });

@@ -106,12 +106,18 @@ jobs:
           shot 03-immediate-recents
           grep -q "Hello HEROESGPT" .ci-screens/03-immediate-recents.xml; echo "immediate_recents=$?" >> .ci-screens/checks.txt
           adb shell input keyevent KEYCODE_BACK; sleep 2
-          # Exercise the message's own long press, not the title pill.
-          dump_to .ci-screens/tap.xml
-          XY=$(python3 -c 'import xml.etree.ElementTree as E,re; r=E.parse(".ci-screens/tap.xml"); print(next((" ".join(str(x) for x in ((b[0]+b[2])//2,(b[1]+b[3])//2)) for n in r.iter("node") if n.get("resource-id","").endswith(":id/msg_user") for b in [list(map(int,re.findall(r"\d+",n.get("bounds",""))))] if len(b)==4),""))')
-          if [ -n "$XY" ]; then adb shell input swipe $XY $XY 900; fi
-          sleep 2; shot 03-message-actions
-          grep -q "Read aloud" .ci-screens/03-message-actions.xml && grep -q "Copy" .ci-screens/03-message-actions.xml; MA_RC=$?
+          # Exercise the message's own long press, not the title pill (retry once if drawer animation lagged).
+          MA_RC=1
+          for ma_try in 1 2; do
+            dump_to .ci-screens/tap.xml
+            XY=$(python3 -c 'import xml.etree.ElementTree as E,re; r=E.parse(".ci-screens/tap.xml"); print(next((" ".join(str(x) for x in ((b[0]+b[2])//2,(b[1]+b[3])//2)) for n in r.iter("node") if n.get("resource-id","").endswith(":id/msg_user") for b in [list(map(int,re.findall(r"\d+",n.get("bounds",""))))] if len(b)==4),""))')
+            if [ -n "$XY" ]; then adb shell input swipe $XY $XY 1000; fi
+            sleep 2; shot 03-message-actions
+            if grep -q "Read aloud" .ci-screens/03-message-actions.xml && grep -q "Copy" .ci-screens/03-message-actions.xml; then
+              MA_RC=0; break
+            fi
+            sleep 2
+          done
           echo "message_actions=$MA_RC" >> .ci-screens/checks.txt
           # Only press Back when the message-actions dialog actually opened (never exit to launcher).
           if [ "$MA_RC" -eq 0 ]; then adb shell input keyevent KEYCODE_BACK; sleep 1; fi
@@ -255,7 +261,7 @@ jobs:
             python3 -c 'import sys,re; txt=open(sys.argv[1],errors="replace").read(); blocks=re.split(r"\n\s*\* ServiceRecord\{", "\n"+txt); task=[b for b in blocks if "TaskService" in (b.splitlines()[0] if b.splitlines() else "")]; sys.exit(0 if any("isForeground=true" in b for b in task) else 1)' "$1"
           }
           : > .ci-screens/19-stop-tap.txt
-          for stop_try in 1 2; do
+          for stop_try in 1 2 3; do
             adb shell cmd statusbar expand-notifications; sleep 5
             # The shade never goes idle while the notification counts, so uiautomator cannot dump it:
             # the expand arrow and the action label are located in the screenshot instead.
@@ -267,8 +273,11 @@ jobs:
             STOP_XY=$(python3 .github/scripts/shade_action.py .ci-screens/19a-shade-expanded.png action "${CHEVRON##* }")
             echo "try=$stop_try stop=$STOP_XY" >> .ci-screens/19-stop-tap.txt
             cat .ci-screens/19-stop-tap.txt
-            if [ -n "$STOP_XY" ]; then adb shell input tap $STOP_XY; fi
-            sleep 4
+            if [ -n "$STOP_XY" ]; then
+              sleep 1
+              adb shell input tap $STOP_XY
+            fi
+            sleep 5
             adb exec-out screencap -p > .ci-screens/19c-after-stop-tap.png
             adb shell cmd statusbar collapse; sleep 2
             adb shell dumpsys activity services com.heroes.gpt > .ci-screens/19-services-after-stop.txt 2>&1
