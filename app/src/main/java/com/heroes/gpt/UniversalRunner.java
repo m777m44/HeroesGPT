@@ -522,7 +522,7 @@ public final class UniversalRunner {
             File dir = new File(ctx.getCacheDir(), "heroes_run");
             if (!dir.exists()) dir.mkdirs();
             tmp = File.createTempFile("run_", suffix, dir);
-            String cleanCode = SandboxAutoFix.normalizeScript(code);
+            String cleanCode = SandboxAutoFix.prepareGeneratedScript(code);
             try (FileOutputStream fos = new FileOutputStream(tmp)) {
                 fos.write(cleanCode.getBytes(StandardCharsets.UTF_8));
             }

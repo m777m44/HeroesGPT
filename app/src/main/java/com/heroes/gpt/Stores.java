@@ -735,6 +735,9 @@ public class Stores {
     }
 
     public static void deleteChat(Context c, String id) {
+        // v63 (pack 3.8): a deleted conversation must not keep a background job, sandbox
+        // process or streaming socket alive — cancel its execution before the record goes.
+        SessionExecutionManager.remove(id, null);
         new File(chatsDir(c), id + ".json").delete();
     }
 }

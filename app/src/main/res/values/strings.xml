@@ -274,7 +274,6 @@
 اكتب رسالتك وسأبدأ فورًا 🚀</string>
     <string name="console_hint">اكتب رسالتك لـ HEROESGPT…</string>
     <string name="console_send">إرسال</string>
-    <string name="console_busy">⏳ انتظر انتهاء الطلب الحالي…</string>
     <string name="console_mode_chat">💬 دردشة</string>
     <string name="console_mode_code">💻 برمجة</string>
     <string name="console_mode_apps">📱 تطبيقات</string>

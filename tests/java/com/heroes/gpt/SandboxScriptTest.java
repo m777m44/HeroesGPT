@@ -20,6 +20,7 @@ public final class SandboxScriptTest {
         diagnostics();
         resolvConf();
         fakeProc();
+        generatedScriptPass();
         bootScriptShape();
         shellSyntax();
         bootRunsAndWritesBothProfiles();
@@ -95,13 +96,51 @@ public final class SandboxScriptTest {
         yes(SandboxScript.fakeProcStat(0).contains("\ncpu0 "), "at least one core");
     }
 
+    /** v63 (pack 3.1): shebang, docker neutralization and the combined pre-run pass. */
+    private static void generatedScriptPass() {
+        eq("#!/bin/sh\necho hi\n", SandboxAutoFix.ensureShebang("echo hi\n"));
+        eq("#!/usr/bin/env python3\nprint(1)\n", SandboxAutoFix.ensureShebang("#!/usr/bin/env python3\nprint(1)\n"));
+        eq("", SandboxAutoFix.ensureShebang(null));
+        eq("", SandboxAutoFix.ensureShebang(""));
+
+        String stripped = SandboxAutoFix.neutralizeDocker(
+                "set -e\ndocker run --rm alpine echo hi\n./after.sh\n");
+        yes(stripped.contains("# [heroes] skipped (docker is unavailable inside PRoot): docker run"),
+                "docker command is commented out");
+        yes(stripped.contains("./after.sh"), "commands after docker still run");
+        yes(!stripped.contains("\ndocker run"), "no live docker invocation remains");
+
+        String continued = SandboxAutoFix.neutralizeDocker(
+                "docker run --rm \\\n  -v /x:/y \\\n  alpine echo done\nnext\n");
+        yes(count(continued, "# [heroes] skipped") == 3, "a continued docker command is fully skipped");
+        yes(continued.endsWith("next\n"), "the line after the continuation runs");
+
+        String heredoc = SandboxAutoFix.neutralizeDocker(
+                "cat <<EOF\n docker run alpine\nEOF\necho ok\n");
+        yes(heredoc.contains("\n docker run alpine\n"), "heredoc data is left intact");
+        yes(heredoc.contains("echo ok"), "code after the heredoc runs");
+
+        String combined = SandboxAutoFix.prepareGeneratedScript("\r\n#!/bin/sh\r\ndocker ps\r\n");
+        yes(combined.startsWith("#!/bin/sh\n"), "CRLF fixed and shebang kept");
+        yes(!combined.contains("\ndocker ps"), "docker stripped by the combined pass");
+        eq(SandboxAutoFix.prepareGeneratedScript("echo x\n"), SandboxAutoFix.prepareGeneratedScript(
+                SandboxAutoFix.prepareGeneratedScript("echo x\n")));
+    }
+
     private static void bootScriptShape() {
         String boot = SandboxScript.bootScript("/workspace/.heroes/run_1.sh", true);
         yes(boot.startsWith("#!/bin/sh\n"), "shebang");
         yes(boot.contains("export DEBIAN_FRONTEND=noninteractive"), "noninteractive frontend exported");
-        yes(boot.contains("apt-get update -qq && apt-get install -y bash git nodejs npm"),
-                "requested install command is run when tools are missing");
-        yes(boot.contains("for heroes_t in bash git node npm; do"), "all four tools are checked");
+        yes(boot.contains("apt-get update -qq && apt-get install -y bash git nodejs npm python3 py3-pip curl wget tar unzip"),
+                "requested install command covers the pack's first-run toolchain");
+        yes(boot.contains("for heroes_t in bash git node npm python3 curl; do"),
+                "every eager tool is checked before the user script");
+        yes(boot.contains("busybox --install -s 2>/dev/null || true"),
+                "busybox applet links are rebuilt as root (PRoot symlink repair)");
+        yes(boot.contains("heroes_ensure_build '/workspace/.heroes/run_1.sh'"),
+                "build-base/go are installed on demand against the guest script");
+        yes(boot.contains("apk add --no-progress build-base") && boot.contains("apk add --no-progress go"),
+                "the heavy toolchain install commands exist");
         yes(boot.contains("export PATH=" + SandboxScript.GUEST_PATH), "PATH maps /usr/local/bin and /usr/bin");
         yes(boot.contains("for heroes_profile in /root/.bashrc /root/.profile; do"), "both interactive profiles are configured separately");
         yes(boot.contains("export npm_config_prefix=/root/.npm-global"), "global npm binary path matches PATH");
