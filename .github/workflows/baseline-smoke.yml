@@ -106,7 +106,7 @@ jobs:
           done
           sleep 2
           adb shell run-as com.heroes.gpt sh -c 'find files/data -maxdepth 4 -type f -print -exec head -c 180 {} \;' > .baseline-smoke/chats-debug.txt 2>&1
-          tap_text "Menu"; sleep 2
+          long_text "Menu"; sleep 2
           scroll_sidebar_to "History actions"
           shot 02b-sidebar-recents
           tap_text "History actions"; sleep 2
@@ -122,7 +122,7 @@ jobs:
           shot 05-renamed
           # Re-open RECENTS three-dot actions for the renamed entry and archive it.
           if ! grep -q 'id/side_scroll' .baseline-smoke/05-renamed.xml; then
-            tap_text "Menu"; sleep 2
+            long_text "Menu"; sleep 2
           fi
           scroll_sidebar_to "History actions"
           tap_text "History actions"; sleep 2
@@ -136,7 +136,7 @@ jobs:
             echo >> .baseline-smoke/archived-data.json
           done
           adb shell input keyevent KEYCODE_BACK; sleep 1
-          tap_text "Menu"; sleep 2
+          long_text "Menu"; sleep 2
           shot 08-sidebar-clean
           # Open Settings & Tools directly from the open sidebar (no stale Chat row).
           tap_text "Settings & Tools"; sleep 2
