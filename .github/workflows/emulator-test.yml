@@ -105,22 +105,16 @@ jobs:
           scroll_to_text "History actions"
           shot 03-immediate-recents
           grep -q "Hello HEROESGPT" .ci-screens/03-immediate-recents.xml; echo "immediate_recents=$?" >> .ci-screens/checks.txt
-          adb shell input keyevent KEYCODE_BACK; sleep 1
+          adb shell input keyevent KEYCODE_BACK; sleep 2
           # Exercise the message's own long press, not the title pill.
           dump_to .ci-screens/tap.xml
-          XY=$(python3 - <<'PYUI'
-          import xml.etree.ElementTree as E, re
-          root = E.parse('.ci-screens/tap.xml')
-          for node in root.iter('node'):
-              if node.get('resource-id','').endswith(':id/msg_user'):
-                  b = list(map(int,re.findall(r'\d+',node.get('bounds',''))))
-                  if len(b) == 4: print((b[0]+b[2])//2,(b[1]+b[3])//2); break
-          PYUI
-          )
+          XY=$(python3 -c 'import xml.etree.ElementTree as E,re; r=E.parse(".ci-screens/tap.xml"); print(next((" ".join(str(x) for x in ((b[0]+b[2])//2,(b[1]+b[3])//2)) for n in r.iter("node") if n.get("resource-id","").endswith(":id/msg_user") for b in [list(map(int,re.findall(r"\d+",n.get("bounds",""))))] if len(b)==4),""))')
           if [ -n "$XY" ]; then adb shell input swipe $XY $XY 900; fi
-          sleep 1; shot 03-message-actions
-          grep -q "Read aloud" .ci-screens/03-message-actions.xml && grep -q "Copy" .ci-screens/03-message-actions.xml; echo "message_actions=$?" >> .ci-screens/checks.txt
-          adb shell input keyevent KEYCODE_BACK
+          sleep 2; shot 03-message-actions
+          grep -q "Read aloud" .ci-screens/03-message-actions.xml && grep -q "Copy" .ci-screens/03-message-actions.xml; MA_RC=$?
+          echo "message_actions=$MA_RC" >> .ci-screens/checks.txt
+          # Only press Back when the message-actions dialog actually opened (never exit to launcher).
+          if [ "$MA_RC" -eq 0 ]; then adb shell input keyevent KEYCODE_BACK; sleep 1; fi
           sleep 35
           shot 04-chat
           grep -q "NEXUS AUTO" .ci-screens/04-chat.xml; echo "chat_response=$?" >> .ci-screens/checks.txt
