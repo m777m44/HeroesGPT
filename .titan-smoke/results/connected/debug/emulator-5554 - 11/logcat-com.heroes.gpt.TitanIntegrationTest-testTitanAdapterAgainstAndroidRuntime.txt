@@ -1,15 +1,47 @@
-12-15 21:37:43.848  2408  2430 I TestRunner: started: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
-12-15 21:37:43.947  2408  2430 I com.heroes.gpt: Waiting for a blocking GC Alloc
-12-15 21:37:43.965  2408  2420 I com.heroes.gpt: Background young concurrent copying GC freed 158622(7920KB) AllocSpace objects, 51(67MB) LOS objects, 18% free, 108MB/132MB, paused 11.570ms total 89.368ms
-12-15 21:37:43.965  2408  2430 I com.heroes.gpt: WaitForGcToComplete blocked Alloc on ClassLinker for 18.651ms
-12-15 21:37:43.965  2408  2430 I com.heroes.gpt: Starting a blocking GC Alloc
-12-15 21:37:44.231  2408  2544 I com.heroes.gpt: Starting a blocking GC Alloc
-12-15 21:37:44.231  2408  2544 I com.heroes.gpt: Starting a blocking GC Alloc
-12-15 21:37:44.249  2408  2544 I com.heroes.gpt: Alloc concurrent copying GC freed 219054(14MB) AllocSpace objects, 35(70MB) LOS objects, 23% free, 77MB/101MB, paused 11us total 17.639ms
-12-15 21:37:44.761  2408  2430 I com.heroes.gpt: Waiting for a blocking GC Alloc
-12-15 21:37:44.764  2408  2430 I com.heroes.gpt: Starting a blocking GC Alloc
-12-15 21:37:44.779  2408  2430 I chatty  : uid=10130(com.heroes.gpt) roidJUnitRunner identical 2 lines
-12-15 21:37:44.782  2408  2430 I com.heroes.gpt: Starting a blocking GC Alloc
-12-15 21:37:44.795  2408  2430 I com.heroes.gpt: Alloc concurrent copying GC freed 79(27KB) AllocSpace objects, 3(48MB) LOS objects, 14% free, 141MB/165MB, paused 8us total 13.421ms
-12-15 21:37:44.796  2408  2420 I com.heroes.gpt: WaitForGcToComplete blocked Background on ClassLinker for 14.297ms
-12-15 21:37:44.866  2408  2430 I TestRunner: finished: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-16 07:49:03.629  2410  2432 I TestRunner: started: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-16 07:49:03.763  2410  2432 I com.heroes.gpt: Waiting for a blocking GC Alloc
+12-16 07:49:03.778  2410  2422 I com.heroes.gpt: Background young concurrent copying GC freed 133952(6981KB) AllocSpace objects, 51(67MB) LOS objects, 18% free, 108MB/132MB, paused 106us total 106.865ms
+12-16 07:49:03.778  2410  2432 I com.heroes.gpt: WaitForGcToComplete blocked Alloc on ClassLinker for 15.531ms
+12-16 07:49:03.778  2410  2432 I com.heroes.gpt: Starting a blocking GC Alloc
+12-16 07:49:03.918  2410  2432 E TestRunner: failed: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-16 07:49:03.918  2410  2432 E TestRunner: ----- begin exception -----
+12-16 07:49:03.919  2410  2432 E TestRunner: java.lang.AssertionError
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.Assert.fail(Assert.java:87)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.Assert.assertTrue(Assert.java:42)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.Assert.assertTrue(Assert.java:53)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at com.heroes.gpt.TitanIntegrationTest.testTitanAdapterAgainstAndroidRuntime(TitanIntegrationTest.java:134)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at java.lang.reflect.Method.invoke(Native Method)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at androidx.test.ext.junit.runners.AndroidJUnit4.run(AndroidJUnit4.java:162)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.Suite.runChild(Suite.java:128)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.Suite.runChild(Suite.java:27)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:67)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:58)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:446)
+12-16 07:49:03.919  2410  2432 E TestRunner: 	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2205)
+12-16 07:49:03.919  2410  2432 E TestRunner: ----- end exception -----
+12-16 07:49:03.920  2410  2432 I TestRunner: finished: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
