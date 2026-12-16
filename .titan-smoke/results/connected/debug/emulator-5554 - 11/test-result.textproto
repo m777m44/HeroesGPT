@@ -1,20 +1,20 @@
-# 2026-12-16T07:49:05.214975247Z:
+# 2026-12-16T08:02:44.313595062Z:
 test_suite_meta_data {
   scheduled_test_case_count: 8
 }
-test_status: FAILED
+test_status: PASSED
 test_result {
   test_case {
     test_class: "ConnectionsIntegrationTest"
     test_package: "com.heroes.gpt"
     test_method: "switchOpensDetailsWithoutChangingConnection"
     start_time {
-      seconds: 1797407343
-      nanos: 293000000
+      seconds: 1797408161
+      nanos: 798000000
     }
     end_time {
-      seconds: 1797407343
-      nanos: 322000000
+      seconds: 1797408161
+      nanos: 844000000
     }
   }
   test_status: PASSED
@@ -61,12 +61,12 @@ test_result {
     test_package: "com.heroes.gpt"
     test_method: "failuresDoNotReplayWritesOrRetryForbiddenReads"
     start_time {
-      seconds: 1797407343
-      nanos: 341000000
+      seconds: 1797408161
+      nanos: 871000000
     }
     end_time {
-      seconds: 1797407343
-      nanos: 341000000
+      seconds: 1797408161
+      nanos: 872000000
     }
   }
   test_status: PASSED
@@ -113,12 +113,12 @@ test_result {
     test_package: "com.heroes.gpt"
     test_method: "encryptedPreferencesMigrateLegacyWithoutPlaintext"
     start_time {
-      seconds: 1797407343
-      nanos: 344000000
+      seconds: 1797408161
+      nanos: 876000000
     }
     end_time {
-      seconds: 1797407343
-      nanos: 470000000
+      seconds: 1797408161
+      nanos: 979000000
     }
   }
   test_status: PASSED
@@ -165,12 +165,12 @@ test_result {
     test_package: "com.heroes.gpt"
     test_method: "driveInboxCalendarAndUpload"
     start_time {
-      seconds: 1797407343
-      nanos: 472000000
+      seconds: 1797408161
+      nanos: 983000000
     }
     end_time {
-      seconds: 1797407343
-      nanos: 473000000
+      seconds: 1797408161
+      nanos: 984000000
     }
   }
   test_status: PASSED
@@ -217,12 +217,12 @@ test_result {
     test_package: "com.heroes.gpt"
     test_method: "retryPolicyIsBoundedAndOnlyReads"
     start_time {
-      seconds: 1797407343
-      nanos: 477000000
+      seconds: 1797408161
+      nanos: 986000000
     }
     end_time {
-      seconds: 1797407343
-      nanos: 478000000
+      seconds: 1797408161
+      nanos: 987000000
     }
   }
   test_status: PASSED
@@ -269,12 +269,12 @@ test_result {
     test_package: "com.heroes.gpt"
     test_method: "servesEntryStylesAndModuleDependencies"
     start_time {
-      seconds: 1797407343
-      nanos: 483000000
+      seconds: 1797408161
+      nanos: 990000000
     }
     end_time {
-      seconds: 1797407343
-      nanos: 886000000
+      seconds: 1797408162
+      nanos: 319000000
     }
   }
   test_status: PASSED
@@ -321,12 +321,12 @@ test_result {
     test_package: "com.heroes.gpt"
     test_method: "referencesRespectSwitchAndAutoMode"
     start_time {
-      seconds: 1797407343
-      nanos: 890000000
+      seconds: 1797408162
+      nanos: 347000000
     }
     end_time {
-      seconds: 1797407344
-      nanos: 66000000
+      seconds: 1797408162
+      nanos: 475000000
     }
   }
   test_status: PASSED
@@ -373,20 +373,15 @@ test_result {
     test_package: "com.heroes.gpt"
     test_method: "testTitanAdapterAgainstAndroidRuntime"
     start_time {
-      seconds: 1797407344
-      nanos: 69000000
+      seconds: 1797408162
+      nanos: 478000000
     }
     end_time {
-      seconds: 1797407344
-      nanos: 371000000
+      seconds: 1797408163
+      nanos: 459000000
     }
   }
-  test_status: FAILED
-  error {
-    error_message: "java.lang.AssertionError\nat org.junit.Assert.fail(Assert.java:87)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat org.junit.Assert.assertTrue(Assert.java:53)\nat com.heroes.gpt.TitanIntegrationTest.testTitanAdapterAgainstAndroidRuntime(TitanIntegrationTest.java:134)\n"
-    error_type: "java.lang.AssertionError\nat org.junit.Assert.fail(Assert.java"
-    stack_trace: "java.lang.AssertionError\nat org.junit.Assert.fail(Assert.java:87)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat org.junit.Assert.assertTrue(Assert.java:53)\nat com.heroes.gpt.TitanIntegrationTest.testTitanAdapterAgainstAndroidRuntime(TitanIntegrationTest.java:134)\n"
-  }
+  test_status: PASSED
   output_artifact {
     label {
       label: "logcat"

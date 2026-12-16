@@ -1,13 +1,11 @@
-12-16 07:49:03.455  2410  2432 I TestRunner: started: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
-12-16 07:49:03.466   717   717 V KeyguardUpdateMonitor: onSubscriptionInfoChanged()
-12-16 07:49:03.466  1032  1032 D Telephony: isEmergencyPreferredAccount: subId=1, activeData=1
-12-16 07:49:03.466  1032  1032 D Telephony: isEmergencyPreferredAccount: Device does not require preference.
-12-16 07:49:03.467   717   717 V KeyguardUpdateMonitor: SubInfo:{id=1 iccId=89014103211118510720 simSlotIndex=0 carrierId=1 displayName=T-Mobile carrierName=T-Mobile nameSource=3 iconTint=-16746133 number=+15555215554 dataRoaming=0 iconBitmap=android.graphics.Bitmap@a481844 mcc=310 mnc=260 countryIso=us isEmbedded=false nativeAccessRules=null cardString=89014103211118510720 cardId=-1 isOpportunistic=false groupUUID=null isGroupDisabled=false profileClass=-1 ehplmns=null hplmns=null subscriptionType=0 groupOwner=null carrierConfigAccessRules=null areUiccApplicationsEnabled=true}
-12-16 07:49:03.491   905   905 I Zygote  : Process 2468 exited due to signal 9 (Killed)
-12-16 07:49:03.512   201   204 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup32: Permission denied
-12-16 07:49:03.513   281   281 I Zygote  : Process 2066 exited due to signal 9 (Killed)
-12-16 07:49:03.520   201   204 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup33: Permission denied
-12-16 07:49:03.496   201   201 W Binder:201_2: type=1400 audit(0.0:53): avc: denied { read } for name="wakeup32" dev="sysfs" ino=18812 scontext=u:r:system_suspend:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0
-12-16 07:49:03.516   201   201 W Binder:201_2: type=1400 audit(0.0:54): avc: denied { read } for name="wakeup33" dev="sysfs" ino=18875 scontext=u:r:system_suspend:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0
-12-16 07:49:03.540   511   552 I libprocessgroup: Successfully killed process cgroup uid 10098 pid 2066 in 44ms
-12-16 07:49:03.626  2410  2432 I TestRunner: finished: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
+12-16 08:02:41.345  2404  2426 I TestRunner: started: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
+12-16 08:02:41.362   714   714 V KeyguardUpdateMonitor: onSubscriptionInfoChanged()
+12-16 08:02:41.362  1037  1037 D Telephony: isEmergencyPreferredAccount: subId=1, activeData=1
+12-16 08:02:41.362  1037  1037 D Telephony: isEmergencyPreferredAccount: Device does not require preference.
+12-16 08:02:41.366   200   203 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup32: Permission denied
+12-16 08:02:41.369   200   203 E android.system.suspend@1.0-service: Error opening kernel wakelock stats for: wakeup33: Permission denied
+12-16 08:02:41.378   714   714 V KeyguardUpdateMonitor: SubInfo:{id=1 iccId=89014103211118510720 simSlotIndex=0 carrierId=1 displayName=T-Mobile carrierName=T-Mobile nameSource=3 iconTint=-16746133 number=+15555215554 dataRoaming=0 iconBitmap=android.graphics.Bitmap@d835157 mcc=310 mnc=260 countryIso=us isEmbedded=false nativeAccessRules=null cardString=89014103211118510720 cardId=-1 isOpportunistic=false groupUUID=null isGroupDisabled=false profileClass=-1 ehplmns=null hplmns=null subscriptionType=0 groupOwner=null carrierConfigAccessRules=null areUiccApplicationsEnabled=true}
+12-16 08:02:41.380   935   935 I Zygote  : Process 2448 exited cleanly (0)
+12-16 08:02:41.364   200   200 W Binder:200_2: type=1400 audit(0.0:51): avc: denied { read } for name="wakeup32" dev="sysfs" ino=18830 scontext=u:r:system_suspend:s0 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0
+12-16 08:02:41.424  2441  2505 I cr_VariationsSeedFetch: Fetched first run seed in 206 ms
+12-16 08:02:41.474  2404  2426 I TestRunner: finished: referencesRespectSwitchAndAutoMode(com.heroes.gpt.SkillsIntegrationTest)
