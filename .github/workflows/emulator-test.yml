@@ -182,6 +182,8 @@ jobs:
 
           # v28: Plugins menu, Skills sheet, themes and wallpapers, plan card and scroll arrows.
           adb shell input keyevent KEYCODE_BACK; sleep 2
+          # v63: the Plugins/Skills pills moved into the unified (+) glass sheet.
+          tap_text "Add to chat"; sleep 1
           tap_text "Plugins"; sleep 3
           shot 10-plugins
           grep -q "GitHub" .ci-screens/10-plugins.xml && grep -q "Google Drive" .ci-screens/10-plugins.xml; echo "v28_plugins=$?" >> .ci-screens/checks.txt
@@ -190,6 +192,7 @@ jobs:
           grep -q "Client ID" .ci-screens/10b-plugin-github.xml; echo "v28_plugin_signin=$?" >> .ci-screens/checks.txt
           adb shell input keyevent KEYCODE_BACK; sleep 1
           adb shell input keyevent KEYCODE_BACK; sleep 1
+          tap_text "Add to chat"; sleep 1
           tap_text "Skills"; sleep 3
           shot 11-skills
           grep -q "agent-planning" .ci-screens/11-skills.xml; echo "v28_skills=$?" >> .ci-screens/checks.txt
