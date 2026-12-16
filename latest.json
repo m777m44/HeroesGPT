@@ -1,19 +1,21 @@
 {
-  "versionCode": 66,
-  "versionName": "61.0.0",
-  "tag": "v61.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v61.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v61.0.0/HeroesGPT-v61.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v61.0.0.apk",
-  "sha256": "d3d2ebcffa65da24b1b44be23a6d0ee3c120ffb5c03b979acbc43ca1abb6e5dd",
-  "added": [],
+  "versionCode": 67,
+  "versionName": "62.0.0",
+  "tag": "v62.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v62.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v62.0.0/HeroesGPT-v62.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v62.0.0.apk",
+  "sha256": "b87716d354a2b2d9503325408f67487d114302e08b825f9dfae6804dfe894b67",
+  "added": [
+    "إضافة أزرار نسخ سريعة بضغطة واحدة داخل مستعرض الملفات (FileTreeSheet) ومخرجات/سجل المحاكي (HeroesEmulatorSheet) ونافذة مخرجات Agent Heroes في HEROESGPT."
+  ],
   "changed": [
-    "إزالة ميزة المكبر (TextLoupe / Magnifier) والمربع العائم الذي كان يظهر عند الضغط المطوّل على النص في HEROESGPT.",
-    "إيقاف التحديد المباشر على فقاعات المحادثة لإزالة مكبر النظام أيضًا، مع بقاء قائمة إجراءات الرسالة (نسخ / قراءة بصوت عالٍ / إعادة التوليد) تعمل بالضغط المطوّل بشكل نظيف."
+    "تعطيل التحديد المباشر ومكبر النظام في عارض الكود والمحاكي ونافذة الملفات المولّدة ونتائج Agent Heroes مع الاعتماد على أزرار النسخ السريعة لتجربة نظيفة بدون مربع مكبر.",
+    "ترقية إجراءات GitHub Actions إلى Node.js 24 (checkout@v5 وsetup-java@v5 وupload-artifact@v6 وsetup-gradle@v5) وتوحيد إعادة المحاولة عند أخطاء الشبكة العابرة في apk-build.yml."
   ],
   "fixed": [
-    "منع تداخل مربع المكبر أو قائمة النسخ العائمة مع النقر على الروابط والتمرير وقائمة إجراءات الرسالة داخل المحادثة."
+    "إزالة تحذيرات تقادم Node.js 20 وactions/setup-java@v4 من جميع مسارات البناء والاختبار في CI."
   ],
   "notes": "",
-  "sizeBytes": 18318029
+  "sizeBytes": 18317457
 }
