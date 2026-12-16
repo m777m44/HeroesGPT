@@ -31,7 +31,7 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           set -o pipefail
-          if ! gradle clean assembleRelease --no-daemon 2>&1 | tee /tmp/release-build.log; then
+          if ! GRADLE_RETRY_LOG=/tmp/release-build.log bash scripts/gradle-retry.sh clean assembleRelease --no-daemon; then
             python3 - <<'PYERR'
           import pathlib
           text = pathlib.Path('/tmp/release-build.log').read_text(errors='replace')

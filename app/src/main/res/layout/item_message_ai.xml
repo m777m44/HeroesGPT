@@ -84,7 +84,7 @@
         android:paddingEnd="10dp"
         android:paddingBottom="8dp"
         android:textColor="@color/text"
-        android:textIsSelectable="true"
+        android:textIsSelectable="false"
         android:textSize="14.5sp" />
 
     <!-- Long-text folding control: "▼ Show more · +N lines" / "▲ Show less" -->
