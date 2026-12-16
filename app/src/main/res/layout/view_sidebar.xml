@@ -339,7 +339,7 @@
                 android:gravity="center"
                 android:paddingTop="6dp"
                 android:paddingBottom="4dp"
-                android:text="&#x2066;© 2026 HEROES AGENTS · v61.0.0&#x2069;"
+                android:text="&#x2066;© 2026 HEROES AGENTS · v62.0.0&#x2069;"
                 android:textColor="@color/text_faint"
                 android:textSize="10sp" />
         </LinearLayout>

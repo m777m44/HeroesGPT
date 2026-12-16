@@ -3,6 +3,8 @@ package com.heroes.gpt;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -355,12 +357,20 @@ public final class HeroesEmulatorSheet {
         runNowBtn.setGravity(Gravity.CENTER);
         runNowBtn.setPadding(dp(activity, 10), dp(activity, 9), dp(activity, 10), dp(activity, 9));
         runNowBtn.setBackground(BuddyTheme.gradientRound(ok, acc2, 0, dp(activity, 99), 0));
+        LinearLayout runRow = new LinearLayout(activity);
+        runRow.setOrientation(LinearLayout.HORIZONTAL);
+        runRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams rnLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rnLp.topMargin = dp(activity, 6);
         rnLp.bottomMargin = dp(activity, 6);
-        runNowBtn.setLayoutParams(rnLp);
-        runnerPane.addView(runNowBtn);
+        runRow.setLayoutParams(rnLp);
+        runRow.addView(runNowBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        runRow.addView(gap(activity, 6));
+        TextView copyTermBtn = pill(activity, "📋", s2, border, txt, st);
+        copyTermBtn.setContentDescription(AppLocale.t(activity, "Copy output", "نسخ المخرجات"));
+        runRow.addView(copyTermBtn);
+        runnerPane.addView(runRow);
 
         ScrollView outScroll = new ScrollView(activity);
         outScroll.setBackground(BuddyTheme.round(0xFF05070C, border, dp(activity, 10), st));
@@ -368,9 +378,14 @@ public final class HeroesEmulatorSheet {
         termOut.setTextColor(0xFFE2E8F0);
         termOut.setTextSize(11f);
         termOut.setTypeface(BuddyTheme.mono(activity));
-        termOut.setTextIsSelectable(true);
+        termOut.setTextIsSelectable(false);
         termOut.setPadding(dp(activity, 10), dp(activity, 10), dp(activity, 10), dp(activity, 10));
         termOut.setText("⚡ " + UniversalRunner.summaryBadge() + "\nاضغط «▶ تشغيل الآن» لتنفيذ الملف مباشرة.");
+        copyTermBtn.setOnClickListener(v -> {
+            ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("output", termOut.getText()));
+            Toast.makeText(activity, AppLocale.t(activity, "Output copied", "تم نسخ المخرجات"), Toast.LENGTH_SHORT).show();
+        });
         PinchZoomText.attach(termOut);
         outScroll.addView(termOut);
         runnerPane.addView(outScroll, new LinearLayout.LayoutParams(
@@ -389,7 +404,7 @@ public final class HeroesEmulatorSheet {
         conTv.setTextColor(0xFFCBD5E1);
         conTv.setTextSize(10.5f);
         conTv.setTypeface(BuddyTheme.mono(activity));
-        conTv.setTextIsSelectable(true);
+        conTv.setTextIsSelectable(false);
         conTv.setPadding(dp(activity, 10), dp(activity, 10), dp(activity, 10), dp(activity, 10));
         conTv.setText("🪵 سجل المحاكي ووحدة تحكم JavaScript جاهز…");
         PinchZoomText.attach(conTv);
@@ -423,9 +438,18 @@ public final class HeroesEmulatorSheet {
                 conTv.setText(consoleBuf.toString());
             });
         });
+        TextView copyConBtn = pill(activity, "📋", s2, border, txt, st);
+        copyConBtn.setContentDescription(AppLocale.t(activity, "Copy console", "نسخ السجل"));
+        copyConBtn.setOnClickListener(v -> {
+            ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("console", conTv.getText()));
+            Toast.makeText(activity, AppLocale.t(activity, "Console copied", "تم نسخ السجل"), Toast.LENGTH_SHORT).show();
+        });
         replRow.addView(replEd, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         replRow.addView(gap(activity, 5));
         replRow.addView(replRun);
+        replRow.addView(gap(activity, 5));
+        replRow.addView(copyConBtn);
         conPane.addView(replRow);
         stage.addView(conPane);
 

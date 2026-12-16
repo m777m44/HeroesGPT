@@ -1,6 +1,9 @@
 package com.heroes.gpt;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -116,13 +119,18 @@ public class AgentHeroesActivity extends Activity implements AgentTeam.Listener 
     private void showAgentOutput(AgentTeam.Agent agent, String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextIsSelectable(true);
+        tv.setTextIsSelectable(false);
         tv.setTextColor(getColor(R.color.text));
         tv.setTextSize(14);
         tv.setPadding(dp(22), dp(16), dp(22), dp(8));
         ThemeWrapper.dialog(this)
                 .setTitle(agent.emoji + " " + agent.name + " · " + agent.role)
                 .setView(tv)
+                .setNeutralButton(AppLocale.t(this, "Copy", "نسخ"), (d, w) -> {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(agent.name, text == null ? "" : text));
+                    Toast.makeText(this, AppLocale.t(this, "Copied", "تم النسخ"), Toast.LENGTH_SHORT).show();
+                })
                 .setPositiveButton(R.string.close, null)
                 .show();
     }
