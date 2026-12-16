@@ -1,25 +1,19 @@
 {
-  "versionCode": 65,
-  "versionName": "60.0.0",
-  "tag": "v60.0.0",
-  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v60.0.0/app-release.apk",
-  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v60.0.0/HeroesGPT-v60.0.0.apk",
-  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v60.0.0.apk",
-  "sha256": "73a31bb35e3e43513741271ed94a7da69c034117eadf6af626e19bc65ae81e6f",
-  "added": [
-    "بيئة بناء التطبيقات الكاملة من 0 إلى 100 كتعليمات أساسية مفعّلة دائمًا داخل HEROESGPT (HeroesDoctrine وSKILL.md وHeroesAllAgent وHeroesAgentsEngine) مع قاعدة صارمة لمنع الانحراف إلى دور «مُهندس برومبتات».",
-    "مدقق WandboxCompat الجديد للفحص الثابت المحلي لمشاريع Flutter/Dart وAndroid وReact/Next/Vue (الأقواس، الاقتطاع، الاستيرادات النسبية، اعتماديات pubspec.yaml، الأصول والخطوط المفقودة، ونقطة الدخول lib/main.dart)."
-  ],
+  "versionCode": 66,
+  "versionName": "61.0.0",
+  "tag": "v61.0.0",
+  "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v61.0.0/app-release.apk",
+  "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v61.0.0/HeroesGPT-v61.0.0.apk",
+  "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v61.0.0.apk",
+  "sha256": "d3d2ebcffa65da24b1b44be23a6d0ee3c120ffb5c03b979acbc43ca1abb6e5dd",
+  "added": [],
   "changed": [
-    "تحديث UniversalRunner لاختيار مترجمات Wandbox الفعلية فقط من /api/list.json وعدم إرسال مشاريع Flutter/Android/React متعددة الملفات أو أسماء مترجمات وهمية مثل dart-head إلى Wandbox.",
-    "ترقية فحص ProjectLint لإضافة قواعد Flutter/Dart، وتحسين SandboxAutoFix وConsoleActivity لاستبعاد response.md وترتيب الملف المعطوب وملفات الإعداد أولًا ضمن ميزانية 24 ألف حرف.",
-    "تمييز نقص بيئة التشغيل/المترجم بلون تحذيري واضح في المحاكي وإيقاف إعادة الكتابة التلقائية للكود السليم داخل SelfHealing عند غياب SDK أو مترجم."
+    "إزالة ميزة المكبر (TextLoupe / Magnifier) والمربع العائم الذي كان يظهر عند الضغط المطوّل على النص في HEROESGPT.",
+    "إيقاف التحديد المباشر على فقاعات المحادثة لإزالة مكبر النظام أيضًا، مع بقاء قائمة إجراءات الرسالة (نسخ / قراءة بصوت عالٍ / إعادة التوليد) تعمل بالضغط المطوّل بشكل نظيف."
   ],
   "fixed": [
-    "إصلاح خطأ Wandbox Cloud Sandbox (HTTP 500 / Error: Unknown compiler) عند تشغيل ملفات Flutter/Dart مثل profile_setup_screen.dart.",
-    "إصلاح دخول ملفات response.md النصية في برومبت الإصلاح التلقائي وحرمان ملفات الكود الفعلية من المساحة.",
-    "منع SelfHealing من استبدال الكود بردود نصية غير برمجية أو تكرار محاولات فاشلة على أخطاء البيئة."
+    "منع تداخل مربع المكبر أو قائمة النسخ العائمة مع النقر على الروابط والتمرير وقائمة إجراءات الرسالة داخل المحادثة."
   ],
   "notes": "",
-  "sizeBytes": 18324273
+  "sizeBytes": 18318029
 }
