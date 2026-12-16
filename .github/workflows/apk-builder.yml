@@ -1,0 +1,1972 @@
+# APK_BUILDER_WORKFLOW_VERSION: 28
+name: APK Builder
+on:
+  workflow_dispatch:
+    inputs:
+      build_variant:
+        description: APK build mode
+        required: true
+        type: choice
+        options:
+          - debug
+          - release
+        default: debug
+      accept_android_sdk_licenses:
+        description: I agree to accept the Android SDK component licenses required for this build
+        required: true
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [build]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: apkbuilder-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: Detect project type
+    runs-on: ubuntu-latest
+    outputs:
+      type: ${{ steps.detect.outputs.type }}
+      project_dir: ${{ steps.detect.outputs.project_dir }}
+      build_variant: ${{ steps.detect.outputs.build_variant }}
+      build_system: ${{ steps.detect.outputs.build_system }}
+      decision: ${{ steps.detect.outputs.decision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.branch || github.ref }}
+          persist-credentials: false
+      - name: Safely unpack uploaded source ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYJOIN'
+          import pathlib
+
+          root = pathlib.Path.cwd()
+          parts = sorted(root.glob('.apkbuilder-source.zip.part-*'))
+          if parts:
+              expected = [root / f'.apkbuilder-source.zip.part-{index:04d}' for index in range(len(parts))]
+              if parts != expected:
+                  raise SystemExit('ZIP source parts are missing or out of order')
+              total = sum(part.stat().st_size for part in parts)
+              if total <= 0 or total > 220 * 1024 * 1024:
+                  raise SystemExit('Reassembled ZIP exceeds the 220MiB source archive limit')
+              archive = root / '.apkbuilder-source.zip'
+              with archive.open('wb') as output:
+                  for part in parts:
+                      with part.open('rb') as source:
+                          while True:
+                              block = source.read(1024 * 1024)
+                              if not block:
+                                  break
+                              output.write(block)
+              for part in parts:
+                  part.unlink()
+              print(f'Reassembled {len(parts)} ZIP parts ({total} bytes).')
+          PYJOIN
+          if [ -f .apkbuilder-source.zip ]; then
+            python3 - <<'PYZIP'
+          import os
+          import pathlib
+          import zipfile
+          root = pathlib.Path.cwd().resolve()
+          archive = root / ".apkbuilder-source.zip"
+          total = 0
+          with zipfile.ZipFile(archive) as z:
+              entries = z.infolist()
+              if len(entries) > 10000:
+                  raise SystemExit("ZIP contains too many entries")
+              for item in entries:
+                  name = item.filename.replace("\\", "/")
+                  path = pathlib.PurePosixPath(name)
+                  if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+                      raise SystemExit(f"Unsafe ZIP entry: {name}")
+                  if ((item.external_attr >> 16) & 0o170000) == 0o120000:
+                      raise SystemExit(f"Symbolic links are not allowed: {name}")
+                  total += item.file_size
+                  if total > 200 * 1024 * 1024:
+                      raise SystemExit("ZIP expands beyond the 200MiB total project limit")
+                  target = (root / pathlib.Path(*path.parts)).resolve()
+                  if os.path.commonpath((str(root), str(target))) != str(root):
+                      raise SystemExit(f"ZIP path escapes project root: {name}")
+                  if item.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with z.open(item) as src, target.open("wb") as dst:
+                          while True:
+                              block = src.read(64 * 1024)
+                              if not block:
+                                  break
+                              dst.write(block)
+          archive.unlink()
+          PYZIP
+          fi
+      - id: detect
+        name: Deep project scan
+        shell: bash
+        env:
+          REQUESTED_BUILD_VARIANT: ${{ github.event.inputs.build_variant || github.event.client_payload.build_variant || 'debug' }}
+        run: |
+          set -euo pipefail
+          find_file() {
+            find . -maxdepth 12 -type f "$@" \
+              ! -path './.git/*' ! -path '*/node_modules/*' ! -path '*/.gradle/*' \
+              ! -path '*/build/*' ! -path '*/.dart_tool/*' \
+              -printf '%d\t%p\n' | sort -n -k1,1 -k2,2 | head -n 1 | cut -f2- || true
+          }
+          FLUTTER_FILE=$(find_file -name pubspec.yaml)
+          WRAPPER_FILE=$(find_file -name gradlew)
+          SETTINGS_FILE=$(find_file \( -name settings.gradle -o -name settings.gradle.kts \))
+          GRADLE_FILE=$(find_file \( -name build.gradle -o -name build.gradle.kts \))
+          MANIFEST_FILE=$(find_file -name AndroidManifest.xml)
+          BUILD_SCRIPT=$(find_file -name build.sh)
+          GO_FILE=$(find_file -name go.mod)
+          RUST_FILE=$(find_file -name Cargo.toml)
+          DOTNET_FILE=$(find_file \( -name "*.sln" -o -name "*.csproj" \))
+          ANDROID_PLUGIN_FILE=$(grep -rIl --include='build.gradle' --include='build.gradle.kts' \
+            --exclude-dir=.git --exclude-dir=build --exclude-dir=node_modules --exclude-dir=.gradle \
+            -E 'com[.]android[.](application|library)|com[.]android[.]tools[.]build:gradle' . 2>/dev/null \
+            | awk '{ n=split($0,a,"/"); printf "%d\t%s\n",n,$0 }' | sort -n -k1,1 -k2,2 | head -n 1 | cut -f2- || true)
+          TYPE=generic
+          BUILD_SYSTEM=none
+          PROJECT_FILE=
+          if [ -n "$FLUTTER_FILE" ]; then
+            TYPE=flutter
+            PROJECT_FILE="$FLUTTER_FILE"
+            BUILD_SYSTEM=flutter
+          elif [ -n "$MANIFEST_FILE" ] || [ -n "$ANDROID_PLUGIN_FILE" ]; then
+            TYPE=android
+            if [ -n "$WRAPPER_FILE" ]; then
+              PROJECT_FILE="$WRAPPER_FILE"
+              BUILD_SYSTEM=gradle
+            elif [ -n "$SETTINGS_FILE" ]; then
+              PROJECT_FILE="$SETTINGS_FILE"
+              BUILD_SYSTEM=gradle
+            elif [ -n "$ANDROID_PLUGIN_FILE" ]; then
+              PROJECT_FILE="$ANDROID_PLUGIN_FILE"
+              BUILD_SYSTEM=gradle
+            elif [ -n "$GRADLE_FILE" ]; then
+              PROJECT_FILE="$GRADLE_FILE"
+              BUILD_SYSTEM=gradle
+            elif [ -n "$BUILD_SCRIPT" ]; then
+              PROJECT_FILE="$BUILD_SCRIPT"
+              BUILD_SYSTEM=script
+            else
+              PROJECT_FILE="$MANIFEST_FILE"
+              BUILD_SYSTEM=missing
+            fi
+          elif [ -n "$WRAPPER_FILE" ] || [ -n "$SETTINGS_FILE" ] || [ -n "$GRADLE_FILE" ]; then
+            TYPE=java-gradle
+            PROJECT_FILE="${WRAPPER_FILE:-${SETTINGS_FILE:-$GRADLE_FILE}}"
+            BUILD_SYSTEM=gradle
+          else
+            POM_FILE=$(find_file -name pom.xml)
+            NODE_FILE=$(find_file -name package.json)
+            PYTHON_FILE=$(find_file \( -name requirements.txt -o -name requirements-dev.txt -o -name pyproject.toml -o -name setup.py -o -name setup.cfg -o -name Pipfile -o -name Pipfile.lock -o -name poetry.lock -o -name uv.lock -o -name pdm.lock \))
+            if [ -n "$POM_FILE" ]; then
+              TYPE=maven; PROJECT_FILE="$POM_FILE"; BUILD_SYSTEM=maven
+            elif [ -n "$NODE_FILE" ]; then
+              TYPE=node; PROJECT_FILE="$NODE_FILE"; BUILD_SYSTEM=node
+            elif [ -n "$PYTHON_FILE" ]; then
+              TYPE=python; PROJECT_FILE="$PYTHON_FILE"; BUILD_SYSTEM=python
+            elif [ -n "$GO_FILE" ]; then
+              TYPE=go; PROJECT_FILE="$GO_FILE"; BUILD_SYSTEM=go
+            elif [ -n "$RUST_FILE" ]; then
+              TYPE=rust; PROJECT_FILE="$RUST_FILE"; BUILD_SYSTEM=rust
+            elif [ -n "$DOTNET_FILE" ]; then
+              TYPE=dotnet; PROJECT_FILE="$DOTNET_FILE"; BUILD_SYSTEM=dotnet
+            fi
+          fi
+          PROJECT_DIR=.
+          if [ -n "$PROJECT_FILE" ]; then
+            PROJECT_DIR=$(dirname "$PROJECT_FILE" | sed 's#^\./##')
+            [ -n "$PROJECT_DIR" ] || PROJECT_DIR=.
+          fi
+          case "$REQUESTED_BUILD_VARIANT" in
+            debug|release) BUILD_VARIANT="$REQUESTED_BUILD_VARIANT" ;;
+            *) BUILD_VARIANT=debug ;;
+          esac
+          if [ "$TYPE" = android ] && [ "$BUILD_SYSTEM" = gradle ] && [ -n "$BUILD_SCRIPT" ]; then
+            echo "Android Gradle configuration detected; prioritizing Gradle over build.sh. Debug builds use the standard debug signing config and do not require release keystore files."
+          fi
+          if printf '%s' "$PROJECT_DIR" | LC_ALL=C grep -q '[[:cntrl:]]'; then
+            echo "::error::The detected project path contains unsupported control characters. Rename the path and retry."
+            exit 1
+          fi
+          printf 'type=%s\n' "$TYPE" >> "$GITHUB_OUTPUT"
+          printf 'project_dir=%s\n' "$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          printf 'build_system=%s\n' "$BUILD_SYSTEM" >> "$GITHUB_OUTPUT"
+          printf 'build_variant=%s\n' "$BUILD_VARIANT" >> "$GITHUB_OUTPUT"
+          DECISION="type=$TYPE; system=$BUILD_SYSTEM; directory=$PROJECT_DIR; variant=$BUILD_VARIANT"
+          printf 'decision=%s\n' "$DECISION" >> "$GITHUB_OUTPUT"
+          echo "Smart build decision: $DECISION"
+          echo "Gradle wrapper: ${WRAPPER_FILE:-not found}"
+          echo "Gradle settings: ${SETTINGS_FILE:-not found}"
+          echo "Android Gradle plugin: ${ANDROID_PLUGIN_FILE:-not found}"
+          echo "Android manifest: ${MANIFEST_FILE:-not found}"
+          echo "Build script: ${BUILD_SCRIPT:-not found}"
+          find "$PROJECT_DIR" -maxdepth 5 -type f \
+            ! -path '*/.git/*' ! -path '*/node_modules/*' ! -path '*/.gradle/*' ! -path '*/build/*' \
+            | sort | sed -n '1,250p'
+      - name: Smart read-only project audit on GitHub runner
+        id: project_audit
+        if: always()
+        continue-on-error: true
+        env:
+          SCAN_PROJECT_DIR: ${{ steps.detect.outputs.project_dir }}
+          SCAN_PROJECT_TYPE: ${{ steps.detect.outputs.type }}
+          SCAN_BUILD_SYSTEM: ${{ steps.detect.outputs.build_system }}
+          SCAN_BUILD_VARIANT: ${{ steps.detect.outputs.build_variant }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT=$(mktemp -p . --suffix=.md "apkbuilder-project-analysis-${GITHUB_RUN_ID}-XXXXXX")
+          REPORT="${REPORT#./}"
+          echo "report=$REPORT" >> "$GITHUB_OUTPUT"
+          echo "APKBUILDER_REPORT=$REPORT" >> "$GITHUB_ENV"
+          python3 - "$SCAN_PROJECT_DIR" "$SCAN_PROJECT_TYPE" "$REPORT" <<'PYPROJECT' || printf '%s\n' '## فحص المشروع الساكن' '' 'تعذر إكمال الفحص؛ تابع البناء وراجع سجل GitHub.' > "$REPORT"
+          import ast
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          workspace = Path.cwd().resolve()
+          project = (workspace / sys.argv[1]).resolve()
+          project_type = sys.argv[2]
+          build_system = os.environ.get('SCAN_BUILD_SYSTEM', 'unknown')
+          build_variant = os.environ.get('SCAN_BUILD_VARIANT', 'debug')
+          report_path = workspace / sys.argv[3]
+          if project != workspace and workspace not in project.parents:
+              raise SystemExit('Detected project directory is outside the workspace')
+          project_label = project.relative_to(workspace).as_posix().replace('`', "'").replace('[', '(').replace(']', ')').replace('\n', ' ')
+
+          ignored = {'.git', '.gradle', 'build', 'node_modules', 'target', 'dist', 'out', '.next', '.nuxt', '.dart_tool', '.venv', 'venv', '__pycache__', '.pytest_cache', '.mypy_cache', '.tox', 'vendor'}
+          files = []
+          truncated = False
+          for current, dirs, names in os.walk(project, topdown=True, followlinks=False):
+              base = Path(current)
+              dirs[:] = sorted(d for d in dirs if d not in ignored and not (base / d).is_symlink())
+              for name in sorted(names):
+                  path = base / name
+                  if path.is_symlink() or not path.is_file():
+                      continue
+                  files.append(path)
+                  if len(files) >= 12000:
+                      truncated = True
+                      dirs[:] = []
+                      break
+              if truncated:
+                  break
+
+          def relative(path):
+              value = path.relative_to(project).as_posix()
+              return value.replace('`', "'").replace('[', '(').replace(']', ')').replace('\n', ' ')
+
+          issues = []
+          def add(level, title, advice, evidence=''):
+              issues.append((level, title, advice, evidence))
+
+          names = {p.name.lower() for p in files}
+          paths = {p.relative_to(project).as_posix().lower() for p in files}
+          manifests = {'package.json', 'pyproject.toml', 'requirements.txt', 'go.mod', 'cargo.toml', 'pom.xml'}
+          manifest_files = [p for p in files if p.name.lower() in manifests]
+          tests = [p for p in files if p.relative_to(project).as_posix().lower().startswith(('test/', 'tests/')) or '/test/' in p.relative_to(project).as_posix().lower() or '/tests/' in p.relative_to(project).as_posix().lower() or p.name.lower().startswith('test_') or p.name.lower().endswith(('_test.py', '_test.go', '.spec.ts', '.spec.js', '.test.ts', '.test.js'))]
+          extensions = {'.kt': 'Kotlin', '.java': 'Java', '.dart': 'Dart', '.js': 'JavaScript', '.ts': 'TypeScript', '.py': 'Python', '.go': 'Go', '.rs': 'Rust', '.cs': 'C#'}
+          languages = sorted({label for p in files for ext, label in extensions.items() if p.suffix.lower() == ext})
+          gradle_files = [p for p in files if p.name.lower() in {'build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'}]
+          wrappers = [p for p in files if p.name == 'gradlew']
+          manifests_android = [p for p in files if p.name.lower() == 'androidmanifest.xml']
+          build_scripts = [p for p in files if p.name == 'build.sh']
+
+          for manifest in manifests_android[:100]:
+              try:
+                  ET.parse(manifest)
+              except ET.ParseError as exc:
+                  line = exc.position[0] if exc.position else '?'
+                  add('تحذير', 'خطأ صياغة في AndroidManifest.xml', 'صحح XML في السطر المحدد قبل متابعة بناء Android.', f'{relative(manifest)}:{line}')
+              except OSError:
+                  add('معلومة', 'تعذر قراءة AndroidManifest.xml', 'تحقق من سلامة الملف وصلاحيات قراءته.', relative(manifest))
+
+          if project_type == 'android' and not gradle_files and not build_scripts:
+              add('حرج', 'ملفات Android لا تحتوي نظام بناء معروفًا', 'أضف Gradle/Gradle Wrapper أو build.sh صالحًا؛ وجود AndroidManifest وحده لا يكفي لإنتاج APK.', 'AndroidManifest.xml')
+          if wrappers:
+              for wrapper in wrappers[:3]:
+                  wrapper_dir = wrapper.parent
+                  required = [wrapper_dir / 'gradle' / 'wrapper' / 'gradle-wrapper.properties', wrapper_dir / 'gradle' / 'wrapper' / 'gradle-wrapper.jar']
+                  missing = [p for p in required if not p.is_file()]
+                  if missing:
+                      add('تحذير', 'Gradle Wrapper غير مكتمل', 'أضف ملفات Wrapper الناقصة أو تحقق من إعداد Gradle؛ قد يضطر سير العمل لاستخدام إصدار عام.', relative(wrapper))
+          elif gradle_files and project_type in {'android', 'java-gradle'}:
+              add('معلومة', 'Gradle Wrapper غير موجود', 'وجود Wrapper يثبت إصدار Gradle ويجعل البناء أكثر قابلية للتكرار بين الأجهزة.', relative(gradle_files[0]))
+
+          for script in build_scripts[:5]:
+              try:
+                  result = subprocess.run(['bash', '-n', str(script)], cwd=project, capture_output=True, text=True, timeout=10)
+                  if result.returncode:
+                      match = re.search(r'line\s+([0-9]+)', result.stderr or '', re.I)
+                      location = f':{match.group(1)}' if match else ''
+                      add('تحذير', 'يوجد خطأ صياغة في build.sh', 'أصلح صياغة Bash قبل تشغيل سكربت البناء؛ الفاحص لم ينفّذ السكربت.', f'{relative(script)}{location}')
+              except (OSError, subprocess.TimeoutExpired):
+                  add('معلومة', 'تعذر فحص صياغة build.sh', 'تحقق من توفر Bash ومن سلامة ملف البناء.', relative(script))
+
+          config_suffixes = {'.gradle', '.kts', '.properties', '.sh', '.toml'}
+          hard_path = re.compile(r'org\.gradle\.java\.home\s*[:=]|/(?:home|Users)/[^\s\'"`]+/(?:\.cache/(?:android-sdk|jdk)|Android/Sdk)|[A-Za-z]:\\Users\\[^\\]+\\', re.I)
+          local_paths = []
+          signing_values = re.compile(r'(?im)^\s*(?:storePassword|keyPassword|keyAlias)\s*[:=]\s*\S+')
+          signing_config_files = []
+          config_contents = []
+          config_bytes = 0
+          config_count = 0
+          for path in files:
+              if config_count >= 500 or config_bytes >= 20 * 1024 * 1024:
+                  break
+              if path.suffix.lower() not in config_suffixes or path.stat().st_size > 1024 * 1024:
+                  continue
+              config_bytes += path.stat().st_size
+              config_count += 1
+              try:
+                  content = path.read_text(encoding='utf-8', errors='ignore')
+              except OSError:
+                  continue
+              config_contents.append((path, content))
+              if hard_path.search(content):
+                  local_paths.append(relative(path))
+              if path.name.lower() in {'gradle.properties', 'local.properties', 'keystore.properties', 'key.properties', 'signing.properties'} and signing_values.search(content):
+                  signing_config_files.append(relative(path))
+          if local_paths:
+              add('تحذير', 'احتمال وجود مسارات محلية ثابتة', 'استبدل مسارات JDK/SDK الخاصة بجهاز بعينه بمتغيرات البيئة JAVA_HOME وANDROID_SDK_ROOT.', ', '.join(local_paths[:5]))
+          if signing_config_files:
+              add('تنبيه أمني', 'ملف إعداد بناء يحتوي أسماء حقول توقيع مع قيم', 'لا ترفع كلمات مرور التوقيع أو ملف keystore. لم ينسخ الفاحص القيم إلى التقرير؛ راجع الملف محليًا.', ', '.join(signing_config_files[:5]))
+
+          lockfiles = {'package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb', 'poetry.lock', 'pdm.lock', 'uv.lock', 'pipfile.lock', 'cargo.lock', 'go.sum'}
+          if 'package.json' in names and not (names & {'package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'}):
+              add('تحذير', 'مشروع Node.js بلا ملف قفل اعتماديات', 'أضف lockfile لمدير الحزم المستخدم لتثبيت إصدارات قابلة للتكرار.', 'package.json')
+          if 'go.mod' in names and 'go.sum' not in names:
+              add('تحذير', 'مشروع Go بلا go.sum', 'أنشئ go.sum وثبّته في المستودع لتثبيت بصمات الاعتماديات.', 'go.mod')
+          if 'cargo.toml' in names and 'cargo.lock' not in names:
+              add('معلومة', 'مشروع Rust بلا Cargo.lock', 'إذا كان المشروع تطبيقًا أو برنامجًا تنفيذيًا، ثبّت Cargo.lock لتكرار البناء.', 'Cargo.toml')
+          if manifest_files and not tests:
+              add('معلومة', 'لم تُكتشف ملفات اختبارات واضحة', 'أضف اختبارات مناسبة أو تحقق يدويًا من المخرجات؛ هذا تنبيه فقط ولا يمنع البناء.')
+          if truncated:
+              add('معلومة', 'توقف جرد الملفات عند الحد الوقائي', 'راجع حجم المشروع؛ فُحصت أول 12,000 ملف فقط لتجنب استهلاك موارد runner.')
+
+          parse_errors = []
+          parsed = 0
+          parsed_bytes = 0
+          for path in files:
+              if parsed >= 300 or parsed_bytes >= 20 * 1024 * 1024:
+                  break
+              try:
+                  size = path.stat().st_size
+              except OSError:
+                  continue
+              if size > 512 * 1024:
+                  continue
+              parsed_bytes += size
+              try:
+                  if path.suffix.lower() == '.py':
+                      ast.parse(path.read_text(encoding='utf-8', errors='replace'), filename=relative(path))
+                      parsed += 1
+                  elif path.name.lower() in {'package.json', 'tsconfig.json', 'composer.json', 'app.json'}:
+                      json.loads(path.read_text(encoding='utf-8', errors='replace'))
+                      parsed += 1
+              except (SyntaxError, json.JSONDecodeError) as exc:
+                  line = getattr(exc, 'lineno', None)
+                  parse_errors.append(f'{relative(path)}{":" + str(line) if line else ""}: {type(exc).__name__}')
+              except (OSError, UnicodeError):
+                  continue
+          for error in parse_errors[:8]:
+              add('تحذير', 'فشل فحص صياغة ملف مصدر أو JSON', 'صحح الخطأ النحوي قبل البناء؛ لم يشغّل الفاحص الشيفرة.', error)
+          if len(parse_errors) > 8:
+              add('معلومة', f'توجد {len(parse_errors)} أخطاء صياغة مكتشفة', 'يعرض التقرير أول 8 فقط؛ راجع بقية الملفات في السجل.')
+
+          config_text = '\n'.join(content for _, content in config_contents)
+          tool_plan = []
+          if project_type == 'android':
+              agp_patterns = [
+                  re.compile(r'com\.android\.tools\.build:gradle:([0-9]+(?:\.[0-9]+){1,2})'),
+                  re.compile(r'id\s*\(?[\'"]com\.android\.(?:application|library)[\'"]\)?\s*version\s*[\'"]([^\'"]+)'),
+                  re.compile(r'com\.android\.(?:application|library)\s+version\s*[= ]+\s*[\'"]([^\'"]+)'),
+              ]
+              agp_version = ''
+              for pattern in agp_patterns:
+                  match = pattern.search(config_text)
+                  if match:
+                      agp_version = match.group(1).split('-')[0]
+                      break
+              if not agp_version:
+                  match = re.search(r'(?m)^\s*(?:agp|androidGradlePlugin|androidPlugin)\s*=\s*[\'"]([^\'"]+)', config_text)
+                  if match:
+                      agp_version = match.group(1)
+              agp_numbers = tuple(int(x) for x in re.findall(r'\d+', agp_version)[:2]) if agp_version else ()
+              java_version = 17
+              compatible_gradle = '8.5'
+              if agp_numbers:
+                  major = agp_numbers[0]
+                  minor = agp_numbers[1] if len(agp_numbers) > 1 else 0
+                  if major >= 9:
+                      compatible_gradle = '9.1'
+                  elif major >= 8:
+                      compatible_gradle = {'0': '8.0', '1': '8.0', '2': '8.2', '3': '8.4', '4': '8.6', '5': '8.7', '6': '8.7', '7': '8.9', '8': '8.10', '9': '8.11'}.get(str(minor), '8.14')
+                  elif major >= 7:
+                      java_version = 11
+                      compatible_gradle = {'0': '7.0.2', '1': '7.2', '2': '7.3.3', '3': '7.4.2', '4': '7.5.1'}.get(str(minor), '7.6.4')
+                  elif major >= 4:
+                      java_version = 11
+                      compatible_gradle = {'4.0': '6.1.1', '4.1': '6.5', '4.2': '6.7.1'}.get(f'{major}.{minor}', '6.9.4')
+                  else:
+                      java_version = 8
+                      compatible_gradle = {'3.6': '5.6.4', '3.5': '5.4.1', '3.4': '5.1.1'}.get(f'{major}.{minor}', '4.10.3')
+              wrapper_properties = project / 'gradle' / 'wrapper' / 'gradle-wrapper.properties'
+              wrapper_text = ''
+              if wrapper_properties.is_file():
+                  try:
+                      wrapper_text = wrapper_properties.read_text(encoding='utf-8', errors='ignore')
+                  except OSError:
+                      pass
+              wrapper_match = re.search(r'gradle-([0-9]+(?:\.[0-9]+){1,2})(?:-(?:bin|all))?\.zip', wrapper_text)
+              wrapper_version = wrapper_match.group(1) if wrapper_match else ''
+              wrapper_complete = (project / 'gradlew').is_file() and (project / 'gradle' / 'wrapper' / 'gradle-wrapper.jar').is_file() and wrapper_properties.is_file()
+              if wrapper_properties.is_file():
+                  java_version = 17
+              gradle_tool = f'Gradle Wrapper {wrapper_version}' if wrapper_complete and wrapper_version else f'Gradle {wrapper_version or compatible_gradle} من runner' if build_system == 'gradle' else 'Gradle غير مثبت تلقائيًا لمسار build.sh؛ قد يحتاج السكربت إلى إضافة أداة Gradle صراحةً'
+              sdk_versions = [int(x) for x in re.findall(r'\bcompileSdk(?:Version)?\s*(?:=\s*|\(\s*)?[\'"]?(\d{2})\b', config_text)]
+              sdk_versions += [int(x) for x in re.findall(r'platforms[;/]android-(\d{2})', config_text)]
+              sdk_version = max(sdk_versions) if sdk_versions else 35
+              if not sdk_versions:
+                  add('تحذير', 'تعذر استخراج compileSdk بثقة', 'سيستخدم workflow الافتراضي Android API 35؛ إذا كان compileSdk داخل دالة أو متغير مخصص فتحقق من تطابقه قبل البناء.')
+              build_tools_map = {36: '36.0.0', 35: '35.0.0', 34: '34.0.0', 33: '33.0.2', 32: '32.0.0', 31: '31.0.0', 30: '30.0.3', 29: '29.0.3', 28: '28.0.3', 27: '27.0.3', 26: '26.0.2', 25: '25.0.3', 24: '24.0.3', 23: '23.0.3', 22: '22.0.1', 21: '21.1.2'}
+              build_tools_text = '\n'.join(text for path, text in config_contents if path.suffix.lower() in {'.gradle', '.kts', '.sh'})
+              explicit_tools = re.findall(r'build-tools/([0-9]+\.[0-9]+\.[0-9]+)', build_tools_text)
+              explicit_tools += re.findall(r'buildToolsVersion\s*(?:=\s*)?[\'"]([0-9]+\.[0-9]+\.[0-9]+)', build_tools_text, re.I)
+              build_tools = sorted(explicit_tools, key=lambda value: tuple(int(part) for part in value.split('.')))[-1] if explicit_tools else build_tools_map.get(sdk_version, '35.0.0')
+              native_files = any(p.suffix.lower() in {'.c', '.cc', '.cpp', '.cxx'} or p.name in {'Android.mk', 'Application.mk'} for p in files)
+              native_settings = bool(re.search(r'externalNativeBuild|ndkVersion|ndkBuild|cmake\s*\{', config_text, re.I))
+              native_script = bool(re.search(r'\bndk-build\b|ANDROID_NDK|NDK_HOME|\bcmake\b', '\n'.join(text for path, text in config_contents if path.suffix.lower() == '.sh'), re.I))
+              native_needed = (native_settings or native_script) if build_system == 'script' else (native_files or native_script)
+              ndk_candidates = []
+              cmake_candidates = []
+              for config_path, content in config_contents:
+                  if config_path.suffix.lower() not in {'.gradle', '.kts', '.toml', '.properties', '.sh'}:
+                      continue
+                  ndk_match = re.search(r'\bndkVersion\b\s*(?:=\s*|\s+)[\'"]?(\d+(?:\.\d+){2})|\bndk[;/](\d+(?:\.\d+){2})', content)
+                  if ndk_match:
+                      ndk_candidates.append((relative(config_path), ndk_match.group(1) or ndk_match.group(2)))
+                  cmake_patterns = [
+                      r'cmake\s*\{[^}]*?\bversion\s*(?:=\s*)?[\'"]?(\d+\.\d+(?:\.\d+)?)',
+                      r'cmake(?:Version)?\s*(?:=\s*|\(\s*)[\'"]?(\d+\.\d+(?:\.\d+)?)',
+                      r'cmake[;/](\d+\.\d+(?:\.\d+)?)',
+                  ]
+                  for pattern in cmake_patterns:
+                      cmake_match = re.search(pattern, content, re.I | re.S)
+                      if cmake_match:
+                          cmake_candidates.append((relative(config_path), cmake_match.group(1)))
+                          break
+              ndk_version = sorted(ndk_candidates)[0][1] if ndk_candidates else '27.0.12077973'
+              cmake_version = sorted(cmake_candidates)[0][1] if cmake_candidates else '3.22.1'
+              if not native_needed:
+                  ndk_version = cmake_version = 'غير مطلوب'
+              tool_plan += [
+                  f'Ubuntu GitHub runner؛ نوع البناء `{build_system}` والنسخة `{build_variant}`.',
+                  f'JDK runtime {java_version}' + (f' بناءً على Android Gradle Plugin {agp_version}.' if agp_version else '؛ الإصدار 17 افتراضي عند تعذر تحديد AGP.'),
+                  gradle_tool + (f'؛ إصدار AGP المكتشف {agp_version}.' if agp_version else '؛ لم تُكتشف نسخة AGP صريحة.'),
+                  f'Android SDK Platform android-{sdk_version} + Build Tools {build_tools} + platform-tools.',
+                  f'NDK {ndk_version} وCMake {cmake_version} ' + ('مطلوبان حسب مؤشرات ملفات/إعدادات native.' if native_needed else 'غير مطلوبين حسب الفحص الساكن الحالي.'),
+                  'قبول تراخيص Android SDK شرط قبل التثبيت والبناء.',
+                  f'أمر APK المتوقع: `assemble{build_variant.title()}`' if build_system == 'gradle' else 'سيُشغّل `bash build.sh` دون أسرار توقيع؛ تحقق من أدوات السكربت الإضافية.'
+              ]
+              if not agp_version:
+                  add('تحذير', 'إصدار Android Gradle Plugin غير قابل للاستخراج بثقة', 'استخدم Gradle Wrapper للمشروع أو صرّح بإصدار AGP؛ اختيار JDK/Gradle العام قد لا يطابق إعدادًا ديناميكيًا.')
+              elif wrapper_properties.is_file() and agp_numbers and agp_numbers[0] < 8:
+                  add('تحذير', 'قد لا يتوافق JDK 17 مع إصدار Android Gradle Plugin القديم', 'وجود Gradle Wrapper يجعل مسار التهيئة الحالي يختار JDK 17؛ تحقق من توافق AGP/Gradle أو حدّد JDK المناسب قبل البناء.', f'AGP {agp_version}')
+              if build_system == 'script':
+                  extra = []
+                  for marker, label in [('pubspec.yaml', 'Flutter/Dart'), ('package.json', 'Node.js ومدير الحزم'), ('requirements.txt', 'Python/pip'), ('pyproject.toml', 'Python ومدير الاعتماديات'), ('go.mod', 'Go'), ('cargo.toml', 'Rust/Cargo')]:
+                      if marker in names:
+                          extra.append(label)
+                  if extra:
+                      add('تحذير', 'قد يحتاج build.sh أدوات إضافية غير مُثبتة لمسار Android القياسي', 'راجع أوامر السكربت وثبّت الأدوات المطلوبة صراحةً؛ workflow يهيئ JDK وAndroid SDK وNDK/CMake عند اكتشافها فقط.', ', '.join(extra))
+          elif project_type == 'flutter':
+              tool_plan += ['Ubuntu runner + Flutter channel stable (ويتضمن Dart) + JDK 17 + Android SDK المتاح على runner.', f'الأمر المتوقع: `flutter pub get` ثم `flutter build apk --{build_variant}`.']
+              if '.fvmrc' in names or '.flutter-version' in names:
+                  add('تحذير', 'إصدار Flutter المثبت في المشروع غير مستخدم مباشرةً', 'workflow يختار قناة stable؛ ثبّت نسخة Flutter المطابقة لملف FVM/نسخة المشروع عند الحاجة.')
+          elif project_type == 'node':
+              package_file = next((p for p in files if p.name == 'package.json'), None)
+              manager = 'npm'
+              node_version = '20 (افتراضي)'
+              if package_file:
+                  try:
+                      package_data = json.loads(package_file.read_text(encoding='utf-8'))
+                      declared = str(package_data.get('packageManager', '')).lower()
+                      manager = next((m for m in ('pnpm', 'yarn', 'bun') if declared.startswith(m + '@')), 'npm')
+                      if manager == 'npm' and 'pnpm-lock.yaml' in names: manager = 'pnpm'
+                      elif manager == 'npm' and 'yarn.lock' in names: manager = 'yarn'
+                      elif manager == 'npm' and ('bun.lock' in names or 'bun.lockb' in names): manager = 'bun'
+                      engines = str(package_data.get('engines', {}).get('node', ''))
+                      match = re.search(r'(?<!\d)(18|20|22)(?!\d)', engines)
+                      if match: node_version = match.group(1)
+                      elif engines: add('تحذير', 'قيد إصدار Node.js غير مدعوم بالكامل من الاختيار الحالي', 'workflow يختار Node 18 أو 20 أو 22؛ راجع engines.node وحدث قاعدة اختيار الإصدار إذا كان المشروع يتطلب إصدارًا آخر.', 'package.json')
+                  except (OSError, json.JSONDecodeError, AttributeError):
+                      add('تحذير', 'تعذر استخراج مدير الحزم أو Node.js من package.json', 'صحح JSON وحدد packageManager/engines.node عند الحاجة.', 'package.json')
+              tool_plan += [f'Node.js {node_version} + مدير الحزم `{manager}` حسب lockfile/packageManager.', 'ينفذ workflow install، ثم build/test إذا كانت scripts معرفة.']
+          elif project_type == 'python':
+              manager = 'pip'
+              pyproject_file = next((p for p in files if p.name.lower() == 'pyproject.toml'), None)
+              pyproject_text = ''
+              if pyproject_file:
+                  try: pyproject_text = pyproject_file.read_text(encoding='utf-8', errors='ignore')
+                  except OSError: pass
+              if 'uv.lock' in names or '[tool.uv' in pyproject_text: manager = 'uv'
+              elif 'poetry.lock' in names or '[tool.poetry' in pyproject_text: manager = 'Poetry'
+              elif 'pdm.lock' in names or '[tool.pdm' in pyproject_text: manager = 'PDM'
+              elif 'pipfile' in names or 'pipfile.lock' in names: manager = 'Pipenv'
+              py_version = ''
+              unsupported_python_pin = False
+              py_file = next((p for p in files if p.name == '.python-version'), None)
+              if py_file:
+                  try:
+                      declared = py_file.read_text(encoding='utf-8').strip().splitlines()[0].strip()
+                      if re.fullmatch(r'3\.(?:9|10|11|12|13)', declared): py_version = declared
+                      else: unsupported_python_pin = True
+                  except (OSError, IndexError):
+                      pass
+              if not py_version:
+                  requirement = re.search(r'(?:requires-python|python_requires)[^0-9]*(3\.(?:9|10|11|12|13))', pyproject_text)
+                  py_version = requirement.group(1) if requirement else '3.11'
+              if unsupported_python_pin:
+                  add('تحذير', 'قيمة .python-version غير مدعومة آليًا', 'workflow يتراجع إلى requires-python في pyproject.toml أو Python 3.11؛ تحقق من توافق ذلك مع المشروع.')
+              if py_version == '3.11' and not re.search(r'(?:requires-python|python_requires)[^0-9]*3\.11', pyproject_text) and not (py_file and py_file.is_file()):
+                  add('معلومة', 'لم يُحدد إصدار Python صريح', 'سيستخدم workflow الإصدار الافتراضي 3.11؛ أضف .python-version أو requires-python لتثبيت نسخة متوافقة.')
+              tool_plan += [f'Python {py_version} + مدير اعتماديات `{manager}` المكتشف من ملفات القفل.', 'تثبيت المتطلبات، compileall، وتشغيل pytest عند اكتشاف الاختبارات.']
+          elif project_type in {'java-gradle', 'maven'}:
+              tool_plan += ['JDK 17 على Ubuntu runner.', 'Java Gradle: Gradle Wrapper إن اكتمل، وإلا Gradle 8.5؛ Maven يستخدم `mvn` المثبت على runner.', 'تُستثنى اختبارات Java من أمر البناء الحالي (`-x test` / `-DskipTests`).']
+          elif project_type == 'go':
+              go_mod = next((p for p in files if p.name == 'go.mod'), None)
+              go_version = 'من go.mod'
+              if go_mod:
+                  try:
+                      match = re.search(r'(?m)^\s*go\s+([0-9.]+)', go_mod.read_text(encoding='utf-8', errors='ignore'))
+                      if match: go_version = match.group(1)
+                  except OSError:
+                      pass
+              tool_plan += [f'Go {go_version} + modules؛ actions/setup-go يقرأ go.mod.', 'ينفذ gofmt وgo vet وgo test وgo build.']
+          elif project_type == 'rust':
+              tool_plan += ['Rust stable + Cargo؛ ينفذ cargo fetch وcargo test وcargo build --release.']
+              if 'rust-toolchain.toml' in names or 'rust-toolchain' in names:
+                  add('تحذير', 'المشروع يحدد Rust toolchain خاصة', 'تحقق من توافق النسخة المثبتة مع rust-toolchain(.toml)؛ workflow يهيئ stable.')
+          elif project_type == 'dotnet':
+              tool_plan += ['.NET SDK 8.0.x + restore/test/build على Ubuntu runner.']
+              if 'global.json' in names:
+                  add('تحذير', 'المشروع يحتوي global.json بينما workflow يثبت .NET 8.0.x', 'قارن النسخة المطلوبة في global.json؛ عدّل setup-dotnet ليتوافق معها قبل البناء.')
+          elif project_type == 'generic':
+              tool_plan += ['لا يوجد نظام بناء معروف؛ يحفظ workflow المصدر كأثر ولا ينتج ملف APK أو binary تلقائيًا.']
+
+          level_rank = {'حرج': 0, 'تنبيه أمني': 1, 'تحذير': 2, 'معلومة': 3}
+          issues.sort(key=lambda item: level_rank.get(item[0], 9))
+          lines = [
+              '## فحص المشروع الساكن',
+              '',
+              'أُجري الفحص داخل GitHub Actions قبل البناء. الفحص للقراءة فقط: لا يشغّل شيفرة المشروع ولا يعدّل ملفاته ولا يرسلها إلى خدمة خارجية.',
+              '',
+              f'- نوع المشروع المكتشف: `{project_type}`',
+              f'- نظام البناء: `{build_system}`؛ النسخة المطلوبة: `{build_variant}`',
+              f'- مجلد الفحص: `{project_label or "."}`',
+              f'- الملفات المفحوصة: {len(files)}' + (' (وصل الجرد إلى الحد الوقائي)' if truncated else ''),
+              f'- اللغات المعروفة: {", ".join(languages) if languages else "لم تُكتشف من الامتدادات المدعومة"}',
+              f'- ملفات الاختبار المعروفة: {len(tests)}',
+              '',
+          ]
+          if tool_plan:
+              lines += ['### خطة الأدوات قبل البناء', *[f'- {item}' for item in tool_plan], '']
+          if issues:
+              lines.append('### الملاحظات')
+              for level, title, advice, evidence in issues[:30]:
+                  lines.append(f'- **{level}: {title}.** {advice}' + (f' (الدليل: `{evidence}`)' if evidence else ''))
+          else:
+              lines.append('لم تظهر مشكلات ساكنة معروفة ضمن القواعد الحالية. هذا لا يضمن نجاح البناء أو خلو المشروع من الأخطاء.')
+          lines += ['', 'الفاحص محدود بقواعد ساكنة؛ راجع السجل بعد البناء للتحقق من أخطاء الأدوات والاعتماديات والاختبارات.']
+          report_path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          PYPROJECT
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          cat "$REPORT"
+      - name: Upload project audit report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-analysis
+          path: ${{ steps.project_audit.outputs.report }}
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Package prepared sources for isolated build jobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYPACK'
+          import os
+          import pathlib
+          import tarfile
+          root = pathlib.Path.cwd()
+          excluded = {".git", ".gradle", "build", "node_modules", "target", "dist", "out", ".next", ".nuxt", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".tox"}
+          secrets = {"keystore.properties", "key.properties", "signing.properties", "signing.conf", "keystore-info.txt", "credentials.json", "service-account.json", "id_rsa", "id_ed25519", ".npmrc", ".pypirc", ".netrc", ".git-credentials", "pip.conf"}
+          sensitive_paths = {".aws/credentials", ".docker/config.json", ".kube/config"}
+          suffixes = (".jks", ".keystore", ".p12", ".pfx", ".pem", ".key")
+          count = 0
+          total = 0
+          with tarfile.open(root / "prepared-source.tar.gz", "w:gz") as archive:
+              for current, dirs, files in os.walk(root, topdown=True, followlinks=False):
+                  base = pathlib.Path(current)
+                  dirs[:] = [d for d in dirs if d not in excluded and not (base / d).is_symlink()]
+                  for filename in files:
+                      path = base / filename
+                      if path.name in {".apkbuilder-source.zip", "prepared-source.tar.gz"} or path.is_symlink():
+                          continue
+                      if path.relative_to(root).as_posix() == os.environ.get("APKBUILDER_REPORT", ""):
+                          continue
+                      name = path.name.lower()
+                      rel_lower = path.relative_to(root).as_posix().lower()
+                      if name in secrets or any(rel_lower == item or rel_lower.endswith("/" + item) for item in sensitive_paths) or name == ".env" or name.endswith(suffixes):
+                          continue
+                      if name.startswith(".env.") and name not in {".env.example", ".env.sample", ".env.template"}:
+                          continue
+                      rel = path.relative_to(root).as_posix()
+                      if any(ord(ch) < 32 or ord(ch) == 127 for ch in rel):
+                          raise SystemExit("Source path contains control characters")
+                      size = path.stat().st_size
+                      count += 1
+                      total += size
+                      if count > 10000 or total > 200 * 1024 * 1024:
+                          raise SystemExit("Prepared sources exceed the 10,000-file or 200MiB safety limit")
+                      archive.add(path, arcname=rel, recursive=False)
+          PYPACK
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prepared-source
+          path: prepared-source.tar.gz
+          retention-days: 1
+
+  build_android:
+    name: Build Android APK
+    needs: detect
+    if: needs.detect.outputs.type == 'android'
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_DIR: ${{ needs.detect.outputs.project_dir }}
+      BUILD_VARIANT: ${{ needs.detect.outputs.build_variant }}
+      BUILD_SYSTEM: ${{ needs.detect.outputs.build_system }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.branch || github.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-source
+          path: prepared-source
+      - name: Restore prepared source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name prepared-source -exec rm -rf -- {} +
+          tar -xzf prepared-source/prepared-source.tar.gz -C .
+          rm -rf prepared-source
+
+      - name: Prepare and inspect Android toolchain
+        id: prepare
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd -- "$PROJECT_DIR"
+          JAVA=17
+          GRADLE_VER=8.5
+          if [ -f gradle/wrapper/gradle-wrapper.properties ]; then
+            DIST=$(grep '^distributionUrl=' gradle/wrapper/gradle-wrapper.properties | tr -d '\r' || true)
+            echo "Gradle wrapper configured: ${DIST:-distributionUrl missing}"
+            WRAPPER_VERSION=$(printf '%s' "$DIST" | grep -oE 'gradle-[0-9]+([.][0-9]+){1,2}' | sed 's/^gradle-//' || true)
+            [ -z "$WRAPPER_VERSION" ] || GRADLE_VER="$WRAPPER_VERSION"
+          else
+            AGP_VERSION=$(python3 - "$PWD" <<'PYAGP'
+          import pathlib, re, sys
+          root = pathlib.Path(sys.argv[1])
+          ignored = {'.git', '.gradle', 'build', 'node_modules'}
+          patterns = [
+              re.compile(r'com\.android\.tools\.build:gradle:([0-9]+(?:\.[0-9]+){1,2})'),
+              re.compile(r'id\s*\(?[\'\"]com\.android\.(?:application|library)[\'\"]\)?\s*version\s*[\'\"]([^\'\"]+)'),
+              re.compile(r'com\.android\.(?:application|library)\s+version\s*[= ]+\s*[\'\"]([^\'\"]+)'),
+          ]
+          version = ''
+          for path in root.rglob('*'):
+              if not path.is_file() or any(part in ignored for part in path.parts):
+                  continue
+              if path.name not in {'build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts', 'libs.versions.toml'}:
+                  continue
+              try: text = path.read_text(errors='ignore')
+              except OSError: continue
+              for pattern in patterns:
+                  match = pattern.search(text)
+                  if match:
+                      version = match.group(1).split('-')[0]
+                      break
+              if version: break
+              if path.name == 'libs.versions.toml':
+                  match = re.search(r'(?m)^\s*(?:agp|androidGradlePlugin|androidPlugin)\s*=\s*[\'\"]([^\'\"]+)', text)
+                  if match:
+                      version = match.group(1); break
+          print(version)
+          PYAGP
+          )
+            if [ -n "$AGP_VERSION" ]; then
+              AGP_MAJOR=${AGP_VERSION%%.*}
+              AGP_MINOR=$(printf '%s' "$AGP_VERSION" | cut -d. -f2)
+              if [ "$AGP_MAJOR" -ge 9 ]; then
+                GRADLE_VER=9.1
+              elif [ "$AGP_MAJOR" -ge 8 ]; then
+                case "$AGP_MINOR" in
+                  0|1) GRADLE_VER=8.0 ;;
+                  2) GRADLE_VER=8.2 ;;
+                  3) GRADLE_VER=8.4 ;;
+                  4) GRADLE_VER=8.6 ;;
+                  5|6) GRADLE_VER=8.7 ;;
+                  7) GRADLE_VER=8.9 ;;
+                  8) GRADLE_VER=8.10 ;;
+                  9) GRADLE_VER=8.11 ;;
+                  *) GRADLE_VER=8.14 ;;
+                esac
+              elif [ "$AGP_MAJOR" -ge 7 ]; then
+                JAVA=11
+                case "$AGP_MINOR" in
+                  0) GRADLE_VER=7.0.2 ;;
+                  1) GRADLE_VER=7.2 ;;
+                  2) GRADLE_VER=7.3.3 ;;
+                  3) GRADLE_VER=7.4.2 ;;
+                  4) GRADLE_VER=7.5.1 ;;
+                  *) GRADLE_VER=7.6.4 ;;
+                esac
+              elif [ "$AGP_MAJOR" -ge 4 ]; then
+                JAVA=11
+                case "$AGP_MAJOR.$AGP_MINOR" in
+                  4.0) GRADLE_VER=6.1.1 ;;
+                  4.1) GRADLE_VER=6.5 ;;
+                  4.2) GRADLE_VER=6.7.1 ;;
+                  *) GRADLE_VER=6.9.4 ;;
+                esac
+              else
+                JAVA=8
+                case "$AGP_MAJOR.$AGP_MINOR" in
+                  3.6) GRADLE_VER=5.6.4 ;;
+                  3.5) GRADLE_VER=5.4.1 ;;
+                  3.4) GRADLE_VER=5.1.1 ;;
+                  *) GRADLE_VER=4.10.3 ;;
+                esac
+              fi
+              echo "Detected Android Gradle Plugin $AGP_VERSION; selected Gradle $GRADLE_VER / Java $JAVA"
+            else
+              echo "::warning::No Gradle wrapper or explicit Android Gradle Plugin version found; using Gradle $GRADLE_VER. Add the project's Gradle wrapper for exact reproducibility."
+            fi
+          fi
+          SDK_VER=$(grep -rhoE 'compileSdk(Version)?[[:space:]]*(=[[:space:]]*)?\(?[[:space:]]*[0-9]{2}|platforms[;/]android-[0-9]{2}' --include='build.gradle*' --include='*.toml' --include='gradle.properties' --include='*.sh' . 2>/dev/null | grep -oE '[0-9]{2}$' | sort -rn | head -1 || true)
+          [ -n "$SDK_VER" ] || SDK_VER=35
+          case "$SDK_VER" in
+            36) BUILD_TOOLS=36.0.0 ;;
+            35) BUILD_TOOLS=35.0.0 ;;
+            34) BUILD_TOOLS=34.0.0 ;;
+            33) BUILD_TOOLS=33.0.2 ;;
+            32) BUILD_TOOLS=32.0.0 ;;
+            31) BUILD_TOOLS=31.0.0 ;;
+            30) BUILD_TOOLS=30.0.3 ;;
+            29) BUILD_TOOLS=29.0.3 ;;
+            28) BUILD_TOOLS=28.0.3 ;;
+            27) BUILD_TOOLS=27.0.3 ;;
+            26) BUILD_TOOLS=26.0.2 ;;
+            25) BUILD_TOOLS=25.0.3 ;;
+            24) BUILD_TOOLS=24.0.3 ;;
+            23) BUILD_TOOLS=23.0.3 ;;
+            22) BUILD_TOOLS=22.0.1 ;;
+            21) BUILD_TOOLS=21.1.2 ;;
+            *) BUILD_TOOLS=35.0.0 ;;
+          esac
+          SCRIPT_BUILD_TOOLS=$(python3 - <<'PYBT'
+          import pathlib, re
+          ignored = {'.git', '.gradle', 'build', 'node_modules'}
+          versions = []
+          for path in pathlib.Path('.').rglob('*'):
+              if not path.is_file() or any(part in ignored for part in path.parts):
+                  continue
+              if path.suffix.lower() not in {'.gradle', '.kts', '.sh'}:
+                  continue
+              try: text = path.read_text(errors='ignore')
+              except OSError: continue
+              for match in re.finditer(r'build-tools/([0-9]+\.[0-9]+\.[0-9]+)|buildToolsVersion\s*(?:=\s*)?[\'"]([0-9]+\.[0-9]+\.[0-9]+)', text, re.I):
+                  versions.append(match.group(1) or match.group(2))
+          print(sorted(set(versions), key=lambda value: tuple(int(part) for part in value.split('.')))[-1] if versions else '')
+          PYBT
+          )
+          [ -z "$SCRIPT_BUILD_TOOLS" ] || BUILD_TOOLS="$SCRIPT_BUILD_TOOLS"
+          NEED_NDK=false
+          if [ "$BUILD_SYSTEM" = script ]; then
+            # A custom script may package native sources without compiling them.
+            # Request NDK only when the script or its Gradle project explicitly invokes/configures native tooling.
+            if grep -Rqs --include='*.sh' -E '(^|[^[:alnum:]_])(ndk-build|cmake)([^[:alnum:]_]|$)|ANDROID_NDK|NDK_HOME' . \
+                || grep -Rqs --include='build.gradle' --include='build.gradle.kts' --include='settings.gradle' --include='settings.gradle.kts' --include='gradle.properties' --include='*.toml' \
+                  -E 'externalNativeBuild|ndkVersion|ndkBuild|cmake[[:space:]]*\{' .; then
+              NEED_NDK=true
+            fi
+          elif find . -type f \( -name '*.c' -o -name '*.cc' -o -name '*.cpp' -o -name 'Android.mk' -o -name 'Application.mk' \) \
+              ! -path '*/.git/*' ! -path '*/build/*' -print -quit | grep -q . || grep -Rqs --include='*.sh' -E 'ndk-build|ANDROID_NDK|cmake' .; then
+            NEED_NDK=true
+          fi
+          NDK_VERSION=$(python3 - <<'PYNDK'
+          import pathlib, re
+          ignored = {'.git', '.gradle', 'build', 'node_modules'}
+          candidates = []
+          for path in pathlib.Path('.').rglob('*'):
+              if not path.is_file() or any(part in ignored for part in path.parts):
+                  continue
+              if path.suffix.lower() not in {'.gradle', '.kts', '.toml', '.properties', '.sh'}:
+                  continue
+              try: text = path.read_text(errors='ignore')
+              except OSError: continue
+              match = re.search(r'\bndkVersion\b\s*(?:=\s*|\s+)[\'"]?(\d+(?:\.\d+){2})|\bndk[;/](\d+(?:\.\d+){2})', text)
+              if match:
+                  candidates.append((str(path), match.group(1) or match.group(2)))
+          print(sorted(candidates)[0][1] if candidates else '')
+          PYNDK
+          )
+          if [ "$NEED_NDK" = true ] && [ -z "$NDK_VERSION" ]; then NDK_VERSION=27.0.12077973; fi
+          CMAKE_VERSION=$(python3 - <<'PYCMAKE'
+          import pathlib, re
+          ignored = {'.git', '.gradle', 'build', 'node_modules'}
+          candidates = []
+          for path in pathlib.Path('.').rglob('*'):
+              if not path.is_file() or any(part in ignored for part in path.parts):
+                  continue
+              if path.suffix.lower() not in {'.gradle', '.kts', '.toml', '.properties', '.sh'}:
+                  continue
+              try: text = path.read_text(errors='ignore')
+              except OSError: continue
+              patterns = [
+                  r'cmake\s*\{[^}]*?\bversion\s*(?:=\s*)?[\'"]?(\d+\.\d+(?:\.\d+)?)',
+                  r'cmake(?:Version)?\s*(?:=\s*|\(\s*)[\'"]?(\d+\.\d+(?:\.\d+)?)',
+                  r'cmake[;/](\d+\.\d+(?:\.\d+)?)',
+              ]
+              for pattern in patterns:
+                  match = re.search(pattern, text, re.I | re.S)
+                  if match:
+                      candidates.append((str(path), match.group(1)))
+                      break
+          print(sorted(candidates)[0][1] if candidates else '')
+          PYCMAKE
+          )
+          if [ "$NEED_NDK" = true ]; then
+            [ -n "$CMAKE_VERSION" ] || CMAKE_VERSION=3.22.1
+          else
+            NDK_VERSION=none
+            CMAKE_VERSION=none
+          fi
+          echo "java=$JAVA" >> "$GITHUB_OUTPUT"
+          echo "gradle=$GRADLE_VER" >> "$GITHUB_OUTPUT"
+          echo "sdk=$SDK_VER" >> "$GITHUB_OUTPUT"
+          echo "buildtools=$BUILD_TOOLS" >> "$GITHUB_OUTPUT"
+          echo "ndk=$NEED_NDK" >> "$GITHUB_OUTPUT"
+          echo "ndk_version=$NDK_VERSION" >> "$GITHUB_OUTPUT"
+          echo "cmake_version=$CMAKE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Build system: $BUILD_SYSTEM; SDK: android-$SDK_VER; build-tools: $BUILD_TOOLS; NDK: ${NDK_VERSION:-not required}"
+          echo "Project build markers:"
+          find . -maxdepth 5 -type f \( -name 'gradlew' -o -name 'settings.gradle*' -o -name 'build.gradle*' -o -name 'build.sh' -o -name 'AndroidManifest.xml' \) -print | sort
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.prepare.outputs.java }}
+
+      - name: Verify explicit Android SDK license consent
+        if: needs.detect.outputs.build_system != 'missing'
+        shell: bash
+        env:
+          ACCEPT_ANDROID_SDK_LICENSES: ${{ github.event.inputs.accept_android_sdk_licenses || github.event.client_payload.accept_android_sdk_licenses || 'false' }}
+        run: |
+          if [ "$ACCEPT_ANDROID_SDK_LICENSES" != true ]; then
+            echo "::error::Android SDK licenses were not accepted. Confirm the license prompt in APK Builder or check the GitHub Actions consent input before retrying."
+            exit 1
+          fi
+
+      - uses: android-actions/setup-android@v3
+        if: needs.detect.outputs.build_system != 'missing'
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: platform-tools
+      - name: Resolve Android SDK cache path
+        if: needs.detect.outputs.build_system != 'missing'
+        id: android_sdk_path
+        shell: bash
+        run: |
+          SDK_CACHE_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_CACHE_ROOT" ]; then
+            echo "::error::Android SDK setup did not provide ANDROID_HOME or ANDROID_SDK_ROOT."
+            exit 1
+          fi
+          echo "path=$SDK_CACHE_ROOT" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: needs.detect.outputs.build_system != 'missing'
+        with:
+          path: |
+            ${{ steps.android_sdk_path.outputs.path }}/platform-tools
+            ${{ steps.android_sdk_path.outputs.path }}/platforms/android-${{ steps.prepare.outputs.sdk }}
+            ${{ steps.android_sdk_path.outputs.path }}/build-tools/${{ steps.prepare.outputs.buildtools }}
+            ${{ steps.android_sdk_path.outputs.path }}/ndk/${{ steps.prepare.outputs.ndk_version }}
+            ${{ steps.android_sdk_path.outputs.path }}/cmake/${{ steps.prepare.outputs.cmake_version }}
+          key: ${{ runner.os }}-android-sdk-${{ steps.prepare.outputs.sdk }}-bt-${{ steps.prepare.outputs.buildtools }}-ndk-${{ steps.prepare.outputs.ndk_version }}-cmake-${{ steps.prepare.outputs.cmake_version }}
+          restore-keys: |
+            ${{ runner.os }}-android-sdk-${{ steps.prepare.outputs.sdk }}-
+
+      - name: Install Android SDK and optional NDK packages
+        if: needs.detect.outputs.build_system != 'missing'
+        shell: bash
+        env:
+          ACCEPT_ANDROID_SDK_LICENSES: ${{ github.event.inputs.accept_android_sdk_licenses || github.event.client_payload.accept_android_sdk_licenses || 'false' }}
+        run: |
+          set -euo pipefail
+          if [ "$ACCEPT_ANDROID_SDK_LICENSES" != true ]; then
+            echo "::error::Android SDK licenses were not accepted. Start the build again and explicitly confirm the license prompt in APK Builder or check the GitHub Actions consent input."
+            exit 1
+          fi
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "::error::Android SDK path is missing after setup-android."
+            exit 1
+          fi
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          accept_licenses() {
+            python3 - "$SDK_ROOT" <<'PYLIC'
+          import subprocess, sys
+          sdk_root = sys.argv[1]
+          try:
+              result = subprocess.run(
+                  ["sdkmanager", f"--sdk_root={sdk_root}", "--licenses"],
+                  input="y\n" * 100, text=True,
+                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                  timeout=120,
+              )
+          except (OSError, subprocess.TimeoutExpired) as exc:
+              print(f"::error::Android SDK license acceptance could not complete: {exc}")
+              raise SystemExit(1)
+          if result.returncode:
+              print(f"::error::Android SDK license acceptance failed (sdkmanager exit {result.returncode}).")
+              raise SystemExit(result.returncode)
+          PYLIC
+          }
+          accept_licenses
+          PACKAGES=("platform-tools" "platforms;android-${{ steps.prepare.outputs.sdk }}" "build-tools;${{ steps.prepare.outputs.buildtools }}")
+          if [ "${{ steps.prepare.outputs.ndk }}" = true ]; then
+            PACKAGES+=("ndk;${{ steps.prepare.outputs.ndk_version }}" "cmake;${{ steps.prepare.outputs.cmake_version }}")
+          fi
+          if ! sdkmanager --sdk_root="$SDK_ROOT" "${PACKAGES[@]}"; then
+            echo "::error::Android SDK package installation failed for: ${PACKAGES[*]}"
+            exit 1
+          fi
+          accept_licenses
+
+      - uses: gradle/actions/setup-gradle@v3
+        if: needs.detect.outputs.build_system == 'gradle'
+        with:
+          gradle-version: ${{ steps.prepare.outputs.gradle }}
+
+      - name: Gradle wrapper and project preflight
+        if: needs.detect.outputs.build_system == 'gradle'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd -- "$PROJECT_DIR"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "::error::Android SDK path is missing before Gradle preflight."
+            exit 1
+          fi
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ] && [ -f gradle/wrapper/gradle-wrapper.properties ]; then
+            chmod +x gradlew
+            GRADLE=(./gradlew)
+          else
+            if [ -f gradlew ]; then
+              echo "::warning::Gradle wrapper files are incomplete; using the compatible Gradle distribution installed by this workflow."
+            fi
+            GRADLE=(gradle)
+          fi
+          {
+            echo "=== Gradle preflight: version ==="
+            "${GRADLE[@]}" --version
+            echo "=== Gradle preflight: project tasks ==="
+          } 2>&1 | tee -a "$GITHUB_WORKSPACE/build-output.log"
+          set +e
+          "${GRADLE[@]}" --no-daemon --stacktrace --console=plain tasks --all > "$GITHUB_WORKSPACE/gradle-tasks.txt" 2>&1
+          RC=$?
+          set -e
+          cat "$GITHUB_WORKSPACE/gradle-tasks.txt" | tee -a "$GITHUB_WORKSPACE/build-output.log"
+          if [ "$RC" -ne 0 ]; then
+            echo "::error::Gradle configuration/preflight failed before APK assembly. See build-diagnostics artifact."
+            exit "$RC"
+          fi
+
+      - name: Run selected Gradle tests and assemble APK
+        id: build
+        if: needs.detect.outputs.build_system == 'gradle'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd -- "$PROJECT_DIR"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "::error::Android SDK path is missing before Gradle build."
+            exit 1
+          fi
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          printf 'sdk.dir=%s\n' "$SDK_ROOT" > local.properties
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ] && [ -f gradle/wrapper/gradle-wrapper.properties ]; then
+            chmod +x gradlew
+            GRADLE=(./gradlew)
+          else
+            if [ -f gradlew ]; then
+              echo "::warning::Gradle wrapper files are incomplete; using installed Gradle instead."
+            fi
+            GRADLE=(gradle)
+          fi
+          TEST_TASK="test${BUILD_VARIANT^}UnitTest"
+          TEST_RC=0
+          BUILD_RC=0
+          TASK="assemble${BUILD_VARIANT^}"
+          if ! grep -qE "^([^[:space:]]+:)?${TASK}([[:space:]-]|$)" "$GITHUB_WORKSPACE/gradle-tasks.txt"; then
+            FLAVORED_TASK=$(awk -v suffix="${BUILD_VARIANT^}" '$1 ~ ("(^|:)assemble[A-Za-z0-9]*" suffix "$" ) && $1 !~ /(AndroidTest|UnitTest|TestFixtures)/ { print $1; exit }' "$GITHUB_WORKSPACE/gradle-tasks.txt" || true)
+            if [ -n "$FLAVORED_TASK" ]; then
+              TASK="$FLAVORED_TASK"
+              echo "::notice::No plain assemble${BUILD_VARIANT^} task; selected available flavor task $TASK."
+            else
+              echo "::error::No APK assembly task was found for the selected $BUILD_VARIANT variant. Check build-diagnostics for available Gradle tasks."
+              exit 1
+            fi
+          fi
+          if grep -qE "^([^[:space:]]+:)?${TEST_TASK}([[:space:]-]|$)" "$GITHUB_WORKSPACE/gradle-tasks.txt"; then
+            echo "=== Running detected unit-test task $TEST_TASK ===" | tee -a "$GITHUB_WORKSPACE/build-output.log"
+            set +e
+            "${GRADLE[@]}" --no-daemon --stacktrace --console=plain "$TEST_TASK" 2>&1 | tee -a "$GITHUB_WORKSPACE/build-output.log"
+            TEST_RC=${PIPESTATUS[0]}
+            set -e
+            if [ "$TEST_RC" -ne 0 ]; then
+              echo "::warning::Unit tests failed with exit code $TEST_RC; continuing to attempt APK assembly."
+            fi
+          else
+            echo "No $TEST_TASK task is exposed by this Gradle project; skipping unit tests." | tee -a "$GITHUB_WORKSPACE/build-output.log"
+          fi
+          echo "=== Running $TASK ===" | tee -a "$GITHUB_WORKSPACE/build-output.log"
+          BUILD_START_MARKER=$(mktemp "$GITHUB_WORKSPACE/.apkbuilder-gradle-start-XXXXXX")
+          touch -d '1 second ago' "$BUILD_START_MARKER"
+          set +e
+          "${GRADLE[@]}" --no-daemon --stacktrace --console=plain "$TASK" 2>&1 | tee -a "$GITHUB_WORKSPACE/build-output.log"
+          BUILD_RC=${PIPESTATUS[0]}
+          set -e
+          APK=$(find . -type f -path '*/build/outputs/apk/*' -name '*.apk' ! -name '*unsigned*' -newer "$BUILD_START_MARKER" | while IFS= read -r candidate; do
+            output_dir=$(basename "$(dirname "$candidate")")
+            output_variant=$(printf '%s' "$output_dir" | tr '[:upper:]' '[:lower:]')
+            variant_suffix="${BUILD_VARIANT^}"
+            if [ "$output_variant" = "$BUILD_VARIANT" ]; then
+              printf '0|%s\n' "$candidate"
+            elif [ "${output_dir%${variant_suffix}}" != "$output_dir" ]; then
+              printf '1|%s\n' "$candidate"
+            fi
+          done | sort | sed -n '1p' | cut -d'|' -f2-)
+          UNSIGNED_APK=
+          if [ "$BUILD_VARIANT" = release ]; then
+            UNSIGNED_APK=$(find . -type f -path '*/build/outputs/apk/*' -name '*unsigned*.apk' -newer "$BUILD_START_MARKER" | while IFS= read -r candidate; do
+              output_dir=$(basename "$(dirname "$candidate")")
+              output_variant=$(printf '%s' "$output_dir" | tr '[:upper:]' '[:lower:]')
+              variant_suffix="${BUILD_VARIANT^}"
+              if [ "$output_variant" = "$BUILD_VARIANT" ]; then
+                printf '0|%s\n' "$candidate"
+              elif [ "${output_dir%${variant_suffix}}" != "$output_dir" ]; then
+                printf '1|%s\n' "$candidate"
+              fi
+            done | sort | sed -n '1p' | cut -d'|' -f2-)
+          fi
+          rm -f "$BUILD_START_MARKER"
+          if [ -n "$APK" ] && [ -s "$APK" ]; then
+            if ! unzip -tq "$APK" >/dev/null; then
+              echo "::error::Gradle produced an APK file that failed ZIP integrity validation: $APK"
+              BUILD_RC=1
+            else
+              echo "APK ready: $APK ($(du -h "$APK" | cut -f1)); ZIP integrity passed."
+              cp "$APK" "$GITHUB_WORKSPACE/apk-ready.apk"
+              echo "apk=$APK" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            if [ -n "$UNSIGNED_APK" ]; then
+              echo "::error::Gradle produced only an unsigned Release APK ($UNSIGNED_APK). Configure a trusted signing setup before requesting a Release build; unsigned APKs are not uploaded."
+            else
+              echo "::error::No new non-empty APK matching the selected $BUILD_VARIANT variant was produced. Review build-output.log and Gradle diagnostics."
+            fi
+            echo "apk=" >> "$GITHUB_OUTPUT"
+            [ "$BUILD_RC" -eq 0 ] && BUILD_RC=1
+          fi
+          if [ "$TEST_RC" -ne 0 ]; then
+            echo "Unit test status: failed ($TEST_RC); APK assembly was attempted independently." | tee -a "$GITHUB_WORKSPACE/build-output.log"
+          else
+            echo "Unit test status: passed or not configured." | tee -a "$GITHUB_WORKSPACE/build-output.log"
+          fi
+          {
+            echo "## APK Builder verification"
+            echo "- Selected variant: $BUILD_VARIANT"
+            if [ "$TEST_RC" -eq 0 ]; then
+              echo "- Unit tests: passed or not configured."
+            else
+              echo "- Unit tests: **failed** (exit code $TEST_RC); APK assembly was attempted independently."
+            fi
+            if [ "$BUILD_RC" -eq 0 ]; then
+              echo "- APK assembly: succeeded."
+            else
+              echo "- APK assembly: failed (exit code $BUILD_RC)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$BUILD_RC"
+
+      - name: Build Android using repository build.sh
+        if: needs.detect.outputs.build_system == 'script'
+        id: custom_build
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd -- "$PROJECT_DIR"
+          if [ ! -f build.sh ]; then
+            echo "::error::Android build.sh was detected but is missing from the selected project directory: $PROJECT_DIR"
+            exit 1
+          fi
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          if [ -z "$ANDROID_SDK_ROOT" ]; then
+            echo "::error::Android SDK path is missing before build.sh."
+            exit 1
+          fi
+          printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > local.properties
+          if grep -qE 'keystore-info[.]txt|release[.]keystore' build.sh; then
+            echo "::warning::Project signing files are not injected into build.sh. Project scripts run without signing secrets; sign the output only in a separate trusted workflow step."
+          fi
+          python3 - <<'PYPORTABLE'
+          import os, pathlib, re
+          root = pathlib.Path.cwd()
+          replacements = [
+              (re.compile(r"/home/[^/\s'\"`]+/\.cache/jdk17"), os.environ["JAVA_HOME"]),
+              (re.compile(r"/home/[^/\s'\"`]+/\.cache/android-sdk"), os.environ["ANDROID_SDK_ROOT"]),
+          ]
+          ignored = {".git", ".gradle", "build", "node_modules"}
+          changed = 0
+          for path in root.rglob("*"):
+              if not path.is_file() or any(part in ignored for part in path.parts):
+                  continue
+              if path.suffix.lower() not in {".sh", ".gradle", ".kts", ".properties"}:
+                  continue
+              try:
+                  text = path.read_text()
+              except (OSError, UnicodeError):
+                  continue
+              updated = text
+              for pattern, value in replacements:
+                  updated = pattern.sub(lambda _: value, updated)
+              if updated != text:
+                  path.write_text(updated)
+                  changed += 1
+          print(f"Adjusted hard-coded Android/JDK paths in {changed} project script/config file(s).")
+          PYPORTABLE
+          export PATH="$ANDROID_SDK_ROOT/platform-tools:$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/build-tools/${{ steps.prepare.outputs.buildtools }}:$PATH"
+          if [ "${{ steps.prepare.outputs.ndk }}" = true ]; then
+            export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/${{ steps.prepare.outputs.ndk_version }}"
+            export NDK_HOME="$ANDROID_NDK_HOME"
+          fi
+          if grep -Rqs --include='*.sh' --include='*.gradle' --include='*.gradle.kts' -E '/home/[^/]+/\.cache/(android-sdk|jdk17)' .; then
+            echo "::warning::Build scripts contain machine-specific JDK/SDK paths. Use JAVA_HOME and ANDROID_SDK_ROOT to make this project portable." | tee -a "$GITHUB_WORKSPACE/build-output.log"
+          fi
+          echo "Android SDK: $ANDROID_SDK_ROOT; NDK: ${ANDROID_NDK_HOME:-not installed}" | tee "$GITHUB_WORKSPACE/build-output.log"
+          echo "=== Running repository Android build.sh ===" | tee -a "$GITHUB_WORKSPACE/build-output.log"
+          BUILD_START_MARKER=$(mktemp "$GITHUB_WORKSPACE/.apkbuilder-script-start-XXXXXX")
+          touch -d '1 second ago' "$BUILD_START_MARKER"
+          set +e
+          bash ./build.sh 2>&1 | tee -a "$GITHUB_WORKSPACE/build-output.log"
+          RC=${PIPESTATUS[0]}
+          set -e
+          APK=$(find . -type f -name '*.apk' ! -path './.git/*' ! -path '*/.gradle/*' ! -path '*/node_modules/*' -newer "$BUILD_START_MARKER" | sort | sed -n '1p')
+          rm -f "$BUILD_START_MARKER"
+          if [ -n "$APK" ] && [ -s "$APK" ]; then
+            if ! unzip -tq "$APK" >/dev/null; then
+              echo "::error::build.sh produced an APK file that failed ZIP integrity validation: $APK"
+              RC=1
+            else
+              echo "APK ready: $APK ($(du -h "$APK" | cut -f1)); ZIP integrity passed."
+              cp "$APK" "$GITHUB_WORKSPACE/apk-ready.apk"
+              echo "apk=$APK" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "::error::build.sh completed without producing a non-empty APK. Check whether the script requires additional SDK/NDK packages or secrets."
+            [ "$RC" -eq 0 ] && RC=1
+          fi
+          exit "$RC"
+
+      - name: Explain missing Android build configuration
+        if: needs.detect.outputs.build_system == 'missing'
+        shell: bash
+        run: |
+          echo "::error::AndroidManifest.xml was detected, but this project has neither Gradle files/wrapper nor a root build.sh. It cannot be compiled into an APK until a valid build system is added."
+          find . -maxdepth 8 -type f \( -name 'AndroidManifest.xml' -o -name '*.gradle' -o -name '*.gradle.kts' -o -name 'gradlew' -o -name 'build.sh' \) -print | sort
+          exit 1
+
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ needs.detect.outputs.build_variant }}
+          path: apk-ready.apk
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload full build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-diagnostics
+          path: |
+            build-output.log
+            gradle-tasks.txt
+          if-no-files-found: ignore
+          retention-days: 30
+
+  build_flutter:
+    name: Build Flutter APK
+    needs: detect
+    if: needs.detect.outputs.type == 'flutter'
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_DIR: ${{ needs.detect.outputs.project_dir }}
+      BUILD_VARIANT: ${{ needs.detect.outputs.build_variant }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.branch || github.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-source
+          path: prepared-source
+      - name: Restore prepared source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name prepared-source -exec rm -rf -- {} +
+          tar -xzf prepared-source/prepared-source.tar.gz -C .
+          rm -rf prepared-source
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Use runner Java home for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd -- "$PROJECT_DIR"
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          ignored = {".git", ".gradle", "build"}
+          removed = []
+          for path in Path.cwd().rglob("gradle.properties"):
+              if any(part in ignored for part in path.relative_to(Path.cwd()).parts):
+                  continue
+              try:
+                  original = path.read_text(encoding="utf-8")
+              except (OSError, UnicodeError):
+                  continue
+              lines = original.splitlines(keepends=True)
+              filtered = [line for line in lines if not re.match(r"^\s*org\.gradle\.java\.home\s*[:=]", line)]
+              if len(filtered) != len(lines):
+                  path.write_text("".join(filtered), encoding="utf-8")
+                  removed.append(str(path))
+          if removed:
+              print("Removed project-specific org.gradle.java.home; Gradle will use runner JAVA_HOME:")
+              print("\n".join(removed))
+          else:
+              print("No project-specific org.gradle.java.home override found.")
+          print(f"Runner JAVA_HOME: {os.environ.get('JAVA_HOME', '(not set)')}")
+          PY
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build selected APK variant
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd -- "$PROJECT_DIR"
+          flutter --version
+          flutter pub get
+          flutter build apk "--$BUILD_VARIANT"
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ needs.detect.outputs.build_variant }}
+          path: ${{ needs.detect.outputs.project_dir }}/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: ignore
+          retention-days: 30
+
+  build_java:
+    name: Build Java project
+    needs: detect
+    if: needs.detect.outputs.type == 'java-gradle' || needs.detect.outputs.type == 'maven'
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_DIR: ${{ needs.detect.outputs.project_dir }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.branch || github.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-source
+          path: prepared-source
+      - name: Restore prepared source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name prepared-source -exec rm -rf -- {} +
+          tar -xzf prepared-source/prepared-source.tar.gz -C .
+          rm -rf prepared-source
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache@v4
+        if: needs.detect.outputs.type == 'maven'
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+      - name: Build
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd -- "$PROJECT_DIR"
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew --no-daemon build -x test
+          elif [ -f pom.xml ]; then
+            mvn -B package -DskipTests
+          else
+            gradle --no-daemon build -x test
+          fi
+      - name: Upload JAR
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: java-output
+          path: |
+            ${{ needs.detect.outputs.project_dir }}/**/build/libs/*.jar
+            ${{ needs.detect.outputs.project_dir }}/**/target/*.jar
+          if-no-files-found: ignore
+
+  build_node:
+    name: Build Node.js project
+    needs: detect
+    if: needs.detect.outputs.type == 'node'
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_DIR: ${{ needs.detect.outputs.project_dir }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.branch || github.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-source
+          path: prepared-source
+      - name: Restore prepared source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name prepared-source -exec rm -rf -- {} +
+          tar -xzf prepared-source/prepared-source.tar.gz -C .
+          rm -rf prepared-source
+      - name: Detect Node.js toolchain
+        id: node_meta
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, pathlib, re
+          root = pathlib.Path('.')
+          data = json.loads((root / 'package.json').read_text(encoding='utf-8'))
+          manager = ''
+          declared = str(data.get('packageManager', '')).lower()
+          if declared.startswith('bun@') or (root / 'bun.lockb').exists() or (root / 'bun.lock').exists(): manager = 'bun'
+          elif declared.startswith('pnpm@') or (root / 'pnpm-lock.yaml').exists(): manager = 'pnpm'
+          elif declared.startswith('yarn@') or (root / 'yarn.lock').exists(): manager = 'yarn'
+          else: manager = 'npm'
+          node = str(data.get('engines', {}).get('node', '')).strip()
+          match = re.search(r'(?:^|[^0-9])(18|20|22)(?:[^0-9]|$)', node)
+          version = match.group(1) if match else '20'
+          print(f'package_manager={manager}')
+          print(f'node_version={version}')
+          print(f'has_build={"true" if "build" in data.get("scripts", {}) else "false"}')
+          print(f'has_test={"true" if "test" in data.get("scripts", {}) else "false"}')
+          print(f'has_workspaces={"true" if data.get("workspaces") else "false"}')
+          PY
+          echo "Node toolchain: manager=${{ steps.node_meta.outputs.package_manager }} version=${{ steps.node_meta.outputs.node_version }}"
+      - uses: actions/setup-node@v4
+        with:
+          # Do not require a lockfile: many valid Node.js projects use package.json only.
+          node-version: ${{ steps.node_meta.outputs.node_version }}
+      - name: Setup Bun when requested
+        if: steps.node_meta.outputs.package_manager == 'bun'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Enable Corepack for pnpm or Yarn
+        if: steps.node_meta.outputs.package_manager == 'pnpm' || steps.node_meta.outputs.package_manager == 'yarn'
+        run: corepack enable
+      - name: Install dependencies and build
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          MANAGER='${{ steps.node_meta.outputs.package_manager }}'
+          case "$MANAGER" in
+            bun) bun install --frozen-lockfile ;;
+            pnpm) pnpm install --frozen-lockfile ;;
+            yarn) yarn install --immutable ;;
+            npm) if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi ;;
+          esac
+          if [ '${{ steps.node_meta.outputs.has_build }}' = true ]; then
+            case "$MANAGER" in
+              bun) bun run build ;;
+              pnpm) pnpm run build ;;
+              yarn) yarn run build ;;
+              npm) npm run build ;;
+            esac
+          elif [ '${{ steps.node_meta.outputs.has_workspaces }}' = true ]; then
+            case "$MANAGER" in
+              bun) bun run --filter '*' build --if-present || true ;;
+              pnpm) pnpm -r run build --if-present ;;
+              yarn) yarn workspaces foreach --all --if-present run build ;;
+              npm) npm run build --workspaces --if-present ;;
+            esac
+            echo "No root build script; workspace build completed when available."
+          else
+            echo "No build script found; dependency installation completed successfully."
+          fi
+          if [ '${{ steps.node_meta.outputs.has_test }}' = true ]; then
+            echo "Running the project's test script..."
+            case "$MANAGER" in
+              bun) bun test ;;
+              pnpm) pnpm test ;;
+              yarn) yarn test ;;
+              npm) npm test ;;
+            esac
+          fi
+      - name: Upload Node.js outputs and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-output
+          path: |
+            ${{ env.PROJECT_DIR }}/dist
+            ${{ env.PROJECT_DIR }}/build
+            ${{ env.PROJECT_DIR }}/out
+            ${{ env.PROJECT_DIR }}/.next
+            ${{ env.PROJECT_DIR }}/.output
+            ${{ env.PROJECT_DIR }}/packages/**/dist
+            ${{ env.PROJECT_DIR }}/apps/**/dist
+            ${{ env.PROJECT_DIR }}/package.json
+            ${{ env.PROJECT_DIR }}/**/package.json
+          if-no-files-found: ignore
+
+  build_python:
+    name: Build Python project
+    needs: detect
+    if: needs.detect.outputs.type == 'python'
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_DIR: ${{ needs.detect.outputs.project_dir }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.branch || github.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-source
+          path: prepared-source
+      - name: Restore prepared source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name prepared-source -exec rm -rf -- {} +
+          tar -xzf prepared-source/prepared-source.tar.gz -C .
+          rm -rf prepared-source
+      - name: Detect Python toolchain
+        id: python_meta
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import pathlib, re
+          root = pathlib.Path('.')
+          names = {p.name for p in root.iterdir()}
+          text = (root / 'pyproject.toml').read_text(encoding='utf-8', errors='ignore') if (root / 'pyproject.toml').exists() else ''
+          if 'uv.lock' in names or '[tool.uv' in text: manager = 'uv'
+          elif 'poetry.lock' in names or '[tool.poetry' in text: manager = 'poetry'
+          elif 'pdm.lock' in names or '[tool.pdm' in text: manager = 'pdm'
+          elif 'Pipfile.lock' in names or 'Pipfile' in names: manager = 'pipenv'
+          else: manager = 'pip'
+          version = ''
+          if (root / '.python-version').exists():
+              version = (root / '.python-version').read_text().strip().splitlines()[0].strip()
+          if not re.fullmatch(r'3\.(?:9|10|11|12|13)', version):
+              m = re.search(r'(?:requires-python|python_requires)[^0-9]*(3\.(?:9|10|11|12|13))', text)
+              version = m.group(1) if m else '3.11'
+          has_tests = any(p.is_file() and (p.name.startswith('test_') or p.name.endswith('_test.py')) for p in root.rglob('*.py'))
+          has_package = (root / 'pyproject.toml').exists() or (root / 'setup.py').exists() or (root / 'setup.cfg').exists()
+          print(f'manager={manager}')
+          print(f'python_version={version}')
+          print(f'has_tests={"true" if has_tests else "false"}')
+          print(f'has_package={"true" if has_package else "false"}')
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ steps.python_meta.outputs.python_version }}
+          cache: pip
+          cache-dependency-path: |
+            ${{ env.PROJECT_DIR }}/requirements*.txt
+            ${{ env.PROJECT_DIR }}/pyproject.toml
+            ${{ env.PROJECT_DIR }}/poetry.lock
+            ${{ env.PROJECT_DIR }}/uv.lock
+            ${{ env.PROJECT_DIR }}/pdm.lock
+            ${{ env.PROJECT_DIR }}/Pipfile.lock
+      - name: Install project tool
+        if: steps.python_meta.outputs.manager != 'pip'
+        run: python -m pip install --upgrade "${{ steps.python_meta.outputs.manager }}"
+      - name: Install dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case '${{ steps.python_meta.outputs.manager }}' in
+            uv) if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi ;;
+            poetry) poetry install --no-interaction --no-ansi ;;
+            pdm) pdm install ;;
+            pipenv) if [ -f Pipfile.lock ]; then pipenv sync --dev; else pipenv install --dev; fi ;;
+            pip)
+              python -m pip install --upgrade pip
+              if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+              if [ -f requirements-dev.txt ]; then python -m pip install -r requirements-dev.txt; fi
+              if [ '${{ steps.python_meta.outputs.has_package }}' = true ]; then python -m pip install .; fi
+              ;;
+          esac
+      - name: Validate, test, and package
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m compileall -q .
+          if [ '${{ steps.python_meta.outputs.has_tests }}' = true ]; then
+            case '${{ steps.python_meta.outputs.manager }}' in
+              uv) uv run pytest -q ;;
+              poetry) poetry run pytest -q ;;
+              pdm) pdm run pytest -q ;;
+              pipenv) pipenv run pytest -q ;;
+              pip) python -m pip install pytest && python -m pytest -q ;;
+            esac
+          else
+            echo "No Python test files found; syntax validation completed."
+          fi
+          if [ '${{ steps.python_meta.outputs.has_package }}' = true ]; then
+            python -m pip install build
+            python -m build --outdir dist || echo "Package build was not applicable; source validation succeeded."
+          fi
+      - name: Upload Python outputs and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-output
+          path: |
+            ${{ env.PROJECT_DIR }}/dist
+            ${{ env.PROJECT_DIR }}/build
+            ${{ env.PROJECT_DIR }}/**/*.whl
+            ${{ env.PROJECT_DIR }}/**/*.tar.gz
+            ${{ env.PROJECT_DIR }}/**/*.py
+            ${{ env.PROJECT_DIR }}/requirements*.txt
+            ${{ env.PROJECT_DIR }}/pyproject.toml
+            ${{ env.PROJECT_DIR }}/setup.cfg
+            ${{ env.PROJECT_DIR }}/Pipfile*
+            ${{ env.PROJECT_DIR }}/tests
+          if-no-files-found: ignore
+
+  build_go:
+    name: Analyze, test, and build Go project
+    needs: detect
+    if: needs.detect.outputs.type == 'go'
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_DIR: ${{ needs.detect.outputs.project_dir }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.branch || github.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-source
+          path: prepared-source
+      - name: Restore prepared source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name prepared-source -exec rm -rf -- {} +
+          tar -xzf prepared-source/prepared-source.tar.gz -C .
+          rm -rf prepared-source
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ env.PROJECT_DIR }}/go.mod
+          check-latest: true
+          cache: true
+      - name: Analyze, format, test, and build
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          go version | tee "$GITHUB_WORKSPACE/go-version.txt"
+          go env | sort > "$GITHUB_WORKSPACE/go-env.txt"
+          go mod download
+          if [ -f go.work ]; then go work sync; fi
+          UNFORMATTED=$(gofmt -l . | grep -vE '(^|/)(vendor|.git)/' || true)
+          if [ -n "$UNFORMATTED" ]; then
+            echo "::error::The following Go files are not gofmt-formatted:"
+            printf '%s\n' "$UNFORMATTED"
+            exit 1
+          fi
+          go vet ./... 2>&1 | tee "$GITHUB_WORKSPACE/go-vet.log"
+          go test ./... -count=1 -coverprofile="$GITHUB_WORKSPACE/go-coverage.out" 2>&1 | tee "$GITHUB_WORKSPACE/go-test.log"
+          go build ./... 2>&1 | tee "$GITHUB_WORKSPACE/go-build.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: go-output
+          path: |
+            ${{ env.PROJECT_DIR }}/**/*.go
+            ${{ env.PROJECT_DIR }}/go.mod
+            ${{ env.PROJECT_DIR }}/go.sum
+            ${{ env.PROJECT_DIR }}/go.work
+            go-version.txt
+            go-env.txt
+            go-vet.log
+            go-test.log
+            go-build.log
+            go-coverage.out
+          if-no-files-found: ignore
+
+  build_rust:
+    name: Build Rust project
+    needs: detect
+    if: needs.detect.outputs.type == 'rust'
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_DIR: ${{ needs.detect.outputs.project_dir }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.branch || github.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-source
+          path: prepared-source
+      - name: Restore prepared source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name prepared-source -exec rm -rf -- {} +
+          tar -xzf prepared-source/prepared-source.tar.gz -C .
+          rm -rf prepared-source
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test and build
+        run: |
+          set -euo pipefail
+          cd -- "$PROJECT_DIR"
+          cargo fetch
+          cargo test --all
+          cargo build --release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-output
+          path: ${{ needs.detect.outputs.project_dir }}/target/release
+          if-no-files-found: ignore
+
+  build_dotnet:
+    name: Build .NET project
+    needs: detect
+    if: needs.detect.outputs.type == 'dotnet'
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_DIR: ${{ needs.detect.outputs.project_dir }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.branch || github.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-source
+          path: prepared-source
+      - name: Restore prepared source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name prepared-source -exec rm -rf -- {} +
+          tar -xzf prepared-source/prepared-source.tar.gz -C .
+          rm -rf prepared-source
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore, test and build
+        run: |
+          set -euo pipefail
+          cd -- "$PROJECT_DIR"
+          dotnet restore
+          dotnet test --no-restore
+          dotnet build --no-restore --configuration Release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dotnet-output
+          path: ${{ needs.detect.outputs.project_dir }}/**/bin/Release
+          if-no-files-found: ignore
+
+  build_generic:
+    name: Package source
+    needs: detect
+    if: needs.detect.outputs.type == 'generic'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.branch || github.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-source
+          path: prepared-source
+      - name: Restore prepared source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name prepared-source -exec rm -rf -- {} +
+          tar -xzf prepared-source/prepared-source.tar.gz -C .
+          rm -rf prepared-source
+      - name: Archive
+        run: tar --exclude=.git --exclude=project-source.tar.gz -czf project-source.tar.gz .
+      - name: Upload archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: project-source.tar.gz
+          if-no-files-found: ignore
+
+  summary:
+    name: Build summary
+    needs: [detect, build_android, build_flutter, build_java, build_node, build_python, build_go, build_rust, build_dotnet, build_generic]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Smart build diagnostics on GitHub runner
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/apkbuilder-run-logs.zip"
+          report="$RUNNER_TEMP/smart-diagnostics.md"
+          if curl --fail --silent --show-error --location --retry 3 --retry-delay 2 \
+            -H 'Accept: application/vnd.github+json' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/logs" \
+            -o "$archive"; then
+            python3 - "$archive" "$report" <<'PYDIAG'
+          import re
+          import sys
+          import zipfile
+          from collections import defaultdict
+
+          archive_path, report_path = sys.argv[1:]
+          rules = [
+              ('sdk-license', 'لم تُقبل تراخيص Android SDK', 'أعد تشغيل البناء ووافق صراحةً على تراخيص Android SDK في التطبيق أو مدخل GitHub Actions.'),
+              ('sdk-path', 'مسار Android SDK غير مضبوط', 'تأكد من وجود إعداد Android SDK صالح، ومن أن المشروع لا يفرض مسارًا محليًا خاصًا بجهاز آخر.'),
+              ('sdk-package', 'تعذر تثبيت منصة أو أدوات Android المطلوبة', 'راجع compileSdk وBuild Tools في ملفات Gradle؛ تأكد أن رقم المنصة مدعوم ومتوافر على runner.'),
+              ('java-version', 'عدم توافق إصدار Java مع المشروع', 'طابق إصدار Java المطلوب مع Android Gradle Plugin وGradle Wrapper؛ راجع إعدادات JDK في المشروع.'),
+              ('gradle-version', 'عدم توافق إصدار Gradle مع Android Gradle Plugin', 'استخدم إصدار Gradle Wrapper المتوافق مع إصدار Android Gradle Plugin المحدد في ملفات البناء.'),
+              ('ndk-cmake', 'مشكلة في NDK أو CMake', 'تحقق من ndkVersion وexternalNativeBuild، ومن توافق NDK/CMake مع الملفات الأصلية في المشروع.'),
+              ('dependency-network', 'فشل تنزيل أو حل اعتماديات البناء', 'تحقق من اسم/إصدار الاعتمادية والمستودع، ثم أعد المحاولة عند وجود انقطاع أو مهلة شبكة.'),
+              ('manifest', 'تعارض أو خطأ في AndroidManifest', 'راجع رسالة Manifest Merger، وادمج التصريحات المتعارضة واضبط minSdk/targetSdk حسب الاعتماديات.'),
+              ('kotlin-java', 'فشل ترجمة Kotlin أو Java', 'افتح أول خطأ ترجمة في سجل Gradle؛ أصلح الملف والسطر المشار إليهما ثم أعد البناء.'),
+              ('assemble-task', 'لم يُعثر على مهمة إخراج APK المناسبة', 'تحقق من وحدات Gradle ونكهات البناء (flavors)، أو أضف إعداد Android Gradle صالحًا للمشروع.'),
+              ('flutter', 'فشل إعداد Flutter أو حل اعتمادياته', 'راجع أول خطأ flutter pub get/build، وتحقق من قيود الإصدارات وملف pubspec.lock.'),
+              ('node', 'فشل تثبيت اعتماديات Node.js أو تشغيل البناء/الاختبارات', 'راجع تعارض lockfile وإصدارات Node ومدير الحزم؛ استخدم lockfile محدثًا ومتوافقًا.'),
+              ('python', 'فشل استيراد اعتماديات Python أو اختباراته', 'تحقق من إصدار Python وملفات الاعتماديات، ثم راجع أول ModuleNotFoundError أو فشل اختبار.'),
+              ('go', 'فشل تحليل أو اختبار أو بناء Go', 'راجع أول خطأ go vet/go test/go build وتوافق go.mod مع إصدار Go.'),
+              ('rust', 'فشل بناء أو اختبار Rust', 'راجع أول خطأ cargo test/build وتوافق Cargo.lock وإصدار toolchain.'),
+              ('disk-space', 'نفدت مساحة القرص أثناء البناء', 'قلّل حجم الاعتماديات/المخرجات أو الملفات المرفوعة؛ أعد المحاولة بعد تنظيف المخرجات المؤقتة.'),
+              ('test-failure', 'فشل اختبار آلي', 'افتح أول اختبار فاشل وميّز بين عطل الاختبار وعطل التجميع؛ أصلح السبب قبل الاعتماد على الناتج.'),
+          ]
+          patterns = {
+              'sdk-license': [r'licenses? (?:not accepted|not been accepted)', r'accept.*android sdk licenses'],
+              'sdk-path': [r'android sdk location not found', r'ANDROID_HOME.*(?:not set|missing)', r'ANDROID_SDK_ROOT.*(?:not set|missing)', r'sdk.dir.*(?:missing|not found)'],
+              'sdk-package': [r'failed to install the following android sdk packages', r'package .* not found', r'failed to find target with hash string', r'platforms;android-[0-9]+.*(?:not found|failed)'],
+              'java-version': [r'requires java [0-9]', r'unsupported class file major version', r'invalid source release', r'unsupported java\s+\d'],
+              'gradle-version': [r'minimum supported gradle version is', r'requires at least gradle version', r'android gradle plugin.*requires.*gradle', r'gradle version .* is not supported'],
+              'ndk-cmake': [r'ndk .* (?:did not have a source\.properties|not configured)', r'no version of ndk matched', r'cmake was not found', r'cmake .* not found', r'ndk version .* not installed'],
+              'dependency-network': [r'could not resolve all files', r'could not resolve .*', r'could not get .*', r'unknownhostexception', r'connection timed out', r'read timed out', r'http 429', r'502 bad gateway', r'failed to download'],
+              'manifest': [r'manifest merger failed', r'uses-sdk:minSdkVersion', r'manifest merger.*(?:conflict|failed)'],
+              'kotlin-java': [r'\be: .+\.kt:\d+:\d+', r'\berror: .+\.java:\d+:', r'compilation error\. see log for more details', r'could not compile .*\.kt'],
+              'assemble-task': [r'no apk assembly task was found', r'task .*assemble.* not found', r'no matching variant of project'],
+              'flutter': [r'version solving failed', r'flutter pub get.*failed', r'pub get failed', r'could not resolve package .*pub\.dev'],
+              'node': [r'npm err! code eresolve', r'err_pnpm_peer_dep_issues', r'couldn.t resolve dependency', r'yarn install.*failed', r'npm run .* exited with'],
+              'python': [r'modulenotfounderror', r'no module named ', r'importerror: ', r'pytest.*\bfailed\b', r'\bfailed,? [0-9]+ passed'],
+              'go': [r'\bgo vet .*exit status', r'\bgo test .*fail', r'\bgo build .*failed'],
+              'rust': [r'error\[e[0-9]+\]', r'\bcargo test .*failed', r'could not compile .* due to'],
+              'disk-space': [r'no space left on device', r'disk quota exceeded'],
+              'test-failure': [r'tests? failed', r'failed tests?', r'\btests? run:.*failures?: [1-9]', r'assertionerror', r'assertion failed'],
+          }
+          compiled = {key: [re.compile(p, re.I) for p in values] for key, values in patterns.items()}
+          hits = defaultdict(set)
+          scanned = 0
+          try:
+              with zipfile.ZipFile(archive_path) as zf:
+                  entries = [item for item in zf.infolist() if item.filename.lower().endswith('.txt')]
+                  if len(entries) > 200:
+                      entries = entries[:200]
+                  total_uncompressed = 0
+                  for item in entries:
+                      if item.file_size > 12 * 1024 * 1024:
+                          continue
+                      total_uncompressed += item.file_size
+                      if total_uncompressed > 80 * 1024 * 1024:
+                          break
+                      with zf.open(item) as stream:
+                          text = stream.read(12 * 1024 * 1024).decode('utf-8', errors='ignore')
+                      text = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', text)
+                      scanned += 1
+                      for key, variants in compiled.items():
+                          if any(pattern.search(text) for pattern in variants):
+                              hits[key].add(item.filename.rsplit('/', 1)[0][:100])
+          except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
+              print(f'Could not inspect GitHub Actions logs: {type(exc).__name__}')
+
+          names = {key: (title, fix) for key, title, fix in rules}
+          lines = ['## فاحص البناء الذكي', '', 'تم تحليل سجلات التشغيل داخل GitHub Actions فقط. لم تُرسل ملفات المشروع أو السجلات إلى خدمة خارجية.', '']
+          if hits:
+              lines += ['### إشارات مرجحة', '']
+              for key, jobs in sorted(hits.items(), key=lambda pair: -len(pair[1]))[:6]:
+                  title, fix = names[key]
+                  lines += [f'- **{title}.** {fix}', f'  - مصدر الإشارة: {", ".join(sorted(jobs))}']
+              lines += ['', 'هذه تشخيصات آلية مبنية على أنماط الأخطاء؛ راجع أول رسالة خطأ في السجل لتأكيد السبب.']
+          else:
+              lines += ['لم تظهر أنماط معروفة كافية لتحديد السبب بدقة.', 'راجع أول خطأ في سجل المهمة الفاشلة؛ يمكن توسيع قواعد الفاحص عند ظهور نمط جديد.']
+          lines += ['', f'عدد ملفات السجل المفحوصة: {scanned}.']
+          with open(report_path, 'w', encoding='utf-8') as output:
+              output.write('\n'.join(lines) + '\n')
+          PYDIAG
+          else
+            printf '%s\n' '## فاحص البناء الذكي' '' 'تعذر جلب سجلات التشغيل من GitHub Actions عبر واجهة GitHub API؛ راجع سجل المهمة الفاشلة مباشرة.' > "$report"
+          fi
+          cp "$report" smart-diagnostics.md
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          cat "$report"
+      - name: Upload smart diagnosis report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart-diagnostics
+          path: smart-diagnostics.md
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Write summary
+        env:
+          DETECTED_TYPE: ${{ needs.detect.outputs.type }}
+          DETECTED_BUILD_SYSTEM: ${{ needs.detect.outputs.build_system }}
+          SMART_BUILD_DECISION: ${{ needs.detect.outputs.decision }}
+          DETECTED_VARIANT: ${{ needs.detect.outputs.build_variant }}
+          ANDROID_RESULT: ${{ needs.build_android.result }}
+          FLUTTER_RESULT: ${{ needs.build_flutter.result }}
+          JAVA_RESULT: ${{ needs.build_java.result }}
+          NODE_RESULT: ${{ needs.build_node.result }}
+          PYTHON_RESULT: ${{ needs.build_python.result }}
+          GO_RESULT: ${{ needs.build_go.result }}
+          RUST_RESULT: ${{ needs.build_rust.result }}
+          DOTNET_RESULT: ${{ needs.build_dotnet.result }}
+        run: |
+          {
+            echo "## APK Builder - Build Summary"
+            echo ""
+            echo "| Item | Value |"
+            echo "|---|---|"
+            echo "| Detected type | $DETECTED_TYPE |"
+            echo "| Build system | $DETECTED_BUILD_SYSTEM |"
+            echo "| Smart build decision | $SMART_BUILD_DECISION |"
+            echo "| Variant | $DETECTED_VARIANT |"
+            if [ "$DETECTED_TYPE" = "android" ] || [ "$DETECTED_TYPE" = "flutter" ]; then
+              echo "| APK output | Android/Flutter build selected; check the apk-* artifact |"
+            else
+              echo "| APK output | Not generated: $DETECTED_TYPE build ran; Android/Flutter build was skipped |"
+            fi
+            echo "| Android build | $ANDROID_RESULT |"
+            echo "| Flutter build | $FLUTTER_RESULT |"
+            echo "| Java build | $JAVA_RESULT |"
+            echo "| Node build | $NODE_RESULT |"
+            echo "| Python build | $PYTHON_RESULT |"
+            echo "| Go build | $GO_RESULT |"
+            echo "| Rust build | $RUST_RESULT |"
+            echo "| .NET build | $DOTNET_RESULT |"
+            echo "| Dependency/tool cache | Gradle, Android SDK, Flutter, Node, Python, Maven |"
+            echo "| Android APK and diagnostics retention | 30 days |"
+          } >> "$GITHUB_STEP_SUMMARY"
