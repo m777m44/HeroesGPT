@@ -30,6 +30,10 @@ public final class HttpKit {
 
     public static final int MAX_BODY = 16 * 1024 * 1024;
 
+    /** v63: connect within 15 s; a silent read may last 25 s (the pack's OkHttp parity). */
+    public static final int CONNECT_MS = 15_000;
+    public static final int READ_MS = 25_000;
+
     public static final class Response {
         public int code;
         public byte[] bytes = new byte[0];
@@ -60,12 +64,27 @@ public final class HttpKit {
 
     public static Response send(String method, String url, Map<String, String> headers, byte[] body)
             throws IOException {
-        return send(method, url, headers, body, 20000, 60000, false);
+        return send(method, url, headers, body, CONNECT_MS, READ_MS, false);
     }
 
+    /**
+     * v63: every call now runs through {@link HttpRetry} — up to four tries with 1 s / 2 s / 4 s
+     * pauses plus jitter when the request never reached the server, bounded by one wall-clock
+     * budget so a dead host cannot pin the worker thread.
+     */
     public static Response send(String method, String url, Map<String, String> headers, byte[] body,
                                 int connectMs, int readMs, boolean followRedirects) throws IOException {
-        String m = method == null ? "GET" : method.toUpperCase(Locale.US);
+        final String m = method == null ? "GET" : method.toUpperCase(Locale.US);
+        final Map<String, String> h = headers;
+        final byte[] b = body;
+        long budget = Math.max(HttpRetry.CALL_BUDGET_MS, (long) connectMs + readMs + 7_000L);
+        return HttpRetry.run(m, budget,
+                () -> sendOnce(m, url, h, b, connectMs, readMs, followRedirects));
+    }
+
+    private static Response sendOnce(String m, String url, Map<String, String> headers, byte[] body,
+                                     int connectMs, int readMs, boolean followRedirects)
+            throws IOException {
         String current = url;
         for (int hop = 0; hop < 5; hop++) {
             HttpURLConnection con = NetRoute.open(new URL(current));

@@ -51,6 +51,15 @@ jobs:
             if [ -n "$XY" ]; then adb shell input tap $XY; return 0; fi
             return 1
           }
+          long_text() {
+            # v63: the ☰ button toggles chat/coding sections on tap; the history drawer
+            # opens on long press (same gesture the app exposes to users).
+            adb shell uiautomator dump /sdcard/tap.xml > /dev/null 2>&1
+            adb pull /sdcard/tap.xml .nexus-smoke/tap.xml > /dev/null 2>&1
+            XY=$(python3 .github/scripts/ui_tap.py .nexus-smoke/tap.xml "$1")
+            if [ -n "$XY" ]; then adb shell input swipe $XY $XY 800; return 0; fi
+            return 1
+          }
           shot() {
             adb exec-out screencap -p > ".nexus-smoke/$1.png"
             rm -f ".nexus-smoke/$1.xml"
@@ -92,7 +101,7 @@ jobs:
           fi
 
           # 2) Sidebar drawer check: HEROES Hub, Core Tools & v18 removed/hidden items remain hidden
-          tap_text "Menu"; sleep 2
+          long_text "Menu"; sleep 2
           shot 01b-sidebar
           if grep -qiE "HEROES Hub|HEROES Core Tools|Agent Heroes|Programming|Projects|Puter Keyless" .nexus-smoke/01b-sidebar.xml; then
             echo "sidebar_hidden_hub=1" >> .nexus-smoke/checks.txt

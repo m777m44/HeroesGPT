@@ -1,48 +1,47 @@
-12-16 20:38:20.934  2408  2429 I TestRunner: started: servesEntryStylesAndModuleDependencies(com.heroes.gpt.ProjectWebPreviewTest)
-12-16 20:38:20.937  2408  2408 I WebViewFactory: Loading com.android.webview version 83.0.4103.120 (code 410412056)
-12-16 20:38:20.939  2408  2408 I com.heroes.gpt: The ClassLoaderContext is a special shared library.
-12-16 20:38:20.939  2408  2408 D nativeloader: classloader namespace configured for unbundled product apk. library_path=/product/app/webview/lib/x86_64:/product/app/webview/webview.apk!/lib/x86_64:/product/lib64:/system/product/lib64
-12-16 20:38:20.962  2408  2442 I cr_VariationsUtils: Requesting new seed from IVariationsSeedServer
-12-16 20:38:20.971   280   280 D Zygote  : Forked child process 2443
-12-16 20:38:20.975  2408  2408 I cr_LibraryLoader: Loaded native library version number "83.0.4103.120"
-12-16 20:38:20.978  2443  2443 W webview_servic: Unexpected CPU variant for X86 using defaults: x86_64
-12-16 20:38:20.978  2408  2408 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
-12-16 20:38:20.982   381   411 I adbd    : jdwp connection from 2443
-12-16 20:38:20.996   895   895 D Zygote  : Forked child process 2463
-12-16 20:38:20.999  2463  2463 W ocessService0:: Unexpected CPU variant for X86 using defaults: x86_64
-12-16 20:38:21.001  2443  2443 I webview_servic: The ClassLoaderContext is a special shared library.
-12-16 20:38:21.001  2443  2443 D nativeloader: classloader namespace configured for unbundled product apk. library_path=/product/app/webview/lib/x86:/product/app/webview/webview.apk!/lib/x86:/product/lib:/system/product/lib
-12-16 20:38:21.004   381   411 I adbd    : jdwp connection from 2463
-12-16 20:38:21.009  2443  2443 D NetworkSecurityConfig: No Network Security Config specified, using platform default
-12-16 20:38:21.009  2463  2463 D NetworkSecurityConfig: No Network Security Config specified, using platform default
-12-16 20:38:21.010  2463  2463 D NetworkSecurityConfig: No Network Security Config specified, using platform default
-12-16 20:38:21.010  2443  2443 D NetworkSecurityConfig: No Network Security Config specified, using platform default
-12-16 20:38:21.011  2463  2463 I cr_ChildProcessService: Creating new ChildProcessService pid=2463
-12-16 20:38:21.029  2408  2408 E chromium: [ERROR:filesystem_posix.cc(62)] mkdir /data/user/0/com.heroes.gpt/cache/WebView/Crashpad: No such file or directory (2)
-12-16 20:38:21.075   509   643 D UntrustedWifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=20, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10130 AdministratorUids: [] RequestorUid: 10130 RequestorPackageName: com.heroes.gpt] ] with score 60 and providerId 3
-12-16 20:38:21.075   509   643 D WifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=20, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10130 AdministratorUids: [] RequestorUid: 10130 RequestorPackageName: com.heroes.gpt] ] with score 60 and providerId 3
-12-16 20:38:21.075  1027  1027 D PhoneSwitcherNetworkRequstListener: got request NetworkRequest [ TRACK_DEFAULT id=20, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10130 AdministratorUids: [] RequestorUid: 10130 RequestorPackageName: com.heroes.gpt] ] with score 60 and providerId 3
-12-16 20:38:21.078   708   708 V KeyguardUpdateMonitor: onSubscriptionInfoChanged()
-12-16 20:38:21.078  1027  1027 D Telephony: isEmergencyPreferredAccount: subId=1, activeData=1
-12-16 20:38:21.078  1027  1027 D Telephony: isEmergencyPreferredAccount: Device does not require preference.
-12-16 20:38:21.078   708   708 V KeyguardUpdateMonitor: SubInfo:{id=1 iccId=89014103211118510720 simSlotIndex=0 carrierId=1 displayName=T-Mobile carrierName=T-Mobile nameSource=3 iconTint=-16746133 number=+15555215554 dataRoaming=0 iconBitmap=android.graphics.Bitmap@6c7ab9e mcc=310 mnc=260 countryIso=us isEmbedded=false nativeAccessRules=null cardString=89014103211118510720 cardId=-1 isOpportunistic=false groupUUID=null isGroupDisabled=false profileClass=-1 ehplmns=null hplmns=null subscriptionType=0 groupOwner=null carrierConfigAccessRules=null areUiccApplicationsEnabled=true}
-12-16 20:38:21.085  2408  2489 W com.heroes.gpt: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (greylist, reflection, allowed)
-12-16 20:38:21.087  2408  2489 W cr_media: Requires BLUETOOTH permission
-12-16 20:38:21.089  2408  2498 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
-12-16 20:38:21.090  2408  2498 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
-12-16 20:38:21.091  2408  2498 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
-12-16 20:38:21.100  2463  2481 I cr_LibraryLoader: Loaded native library version number "83.0.4103.120"
-12-16 20:38:21.101  2463  2481 I cr_CachingUmaRecorder: Flushed 1 samples from 1 histograms.
-12-16 20:38:21.103  2408  2498 D HostConnection: HostConnection::get() New Host Connection established 0x7a87c4c77a50, tid 2498
-12-16 20:38:21.112   279   279 I Zygote  : Process 1214 exited due to signal 9 (Killed)
-12-16 20:38:21.113  2408  2498 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0
-12-16 20:38:21.114   158   158 I hwservicemanager: getTransport: Cannot find entry android.hardware.configstore@1.0::ISurfaceFlingerConfigs/default in either framework or device manifest.
-12-16 20:38:21.117  2408  2498 D EGL_emulation: eglCreateContext: 0x7a87b4cd1650: maj 3 min 0 rcv 3
-12-16 20:38:21.122  2443  2505 I cr_VariationsUtils: Scheduling seed download job
-12-16 20:38:21.125  2408  2498 D EGL_emulation: eglMakeCurrent: 0x7a87b4cd1650: ver 3 0 (tinfo 0x7a8754cdf270) (first time)
-12-16 20:38:21.126  2443  2506 I cr_VariationsUtils: Downloading new seed
-12-16 20:38:21.139   509   550 I libprocessgroup: Successfully killed process cgroup uid 10104 pid 1214 in 43ms
-12-16 20:38:21.153  2408  2498 I VideoCapabilities: Unsupported profile 4 for video/mp4v-es
-12-16 20:38:21.153  2408  2498 W cr_MediaCodecUtil: HW encoder for video/avc is not available on this device.
-12-16 20:38:21.157  2408  2498 D EGL_emulation: eglCreateContext: 0x7a87b4cc2920: maj 3 min 0 rcv 3
-12-16 20:38:21.221  2408  2429 I TestRunner: finished: servesEntryStylesAndModuleDependencies(com.heroes.gpt.ProjectWebPreviewTest)
+12-16 22:23:04.732  2410  2432 I TestRunner: started: servesEntryStylesAndModuleDependencies(com.heroes.gpt.ProjectWebPreviewTest)
+12-16 22:23:04.738  2410  2410 I WebViewFactory: Loading com.android.webview version 83.0.4103.120 (code 410412056)
+12-16 22:23:04.746  2410  2410 I com.heroes.gpt: The ClassLoaderContext is a special shared library.
+12-16 22:23:04.748  2410  2410 D nativeloader: classloader namespace configured for unbundled product apk. library_path=/product/app/webview/lib/x86_64:/product/app/webview/webview.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-16 22:23:04.798  2410  2446 I cr_VariationsUtils: Requesting new seed from IVariationsSeedServer
+12-16 22:23:04.806  2410  2410 I cr_LibraryLoader: Loaded native library version number "83.0.4103.120"
+12-16 22:23:04.806   284   284 D Zygote  : Forked child process 2447
+12-16 22:23:04.810  2410  2410 I cr_CachingUmaRecorder: Flushed 3 samples from 3 histograms.
+12-16 22:23:04.836   913   913 D Zygote  : Forked child process 2454
+12-16 22:23:04.854  2410  2410 E chromium: [ERROR:filesystem_posix.cc(62)] mkdir /data/user/0/com.heroes.gpt/cache/WebView/Crashpad: No such file or directory (2)
+12-16 22:23:04.864  2454  2454 W ocessService0:: Unexpected CPU variant for X86 using defaults: x86_64
+12-16 22:23:04.864  2447  2447 W webview_servic: Unexpected CPU variant for X86 using defaults: x86_64
+12-16 22:23:04.876   382   405 I adbd    : jdwp connection from 2447
+12-16 22:23:04.877   382   405 I adbd    : jdwp connection from 2454
+12-16 22:23:04.895  2447  2447 I webview_servic: The ClassLoaderContext is a special shared library.
+12-16 22:23:04.896  2447  2447 D nativeloader: classloader namespace configured for unbundled product apk. library_path=/product/app/webview/lib/x86:/product/app/webview/webview.apk!/lib/x86:/product/lib:/system/product/lib
+12-16 22:23:04.900  2454  2454 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-16 22:23:04.900  2447  2447 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-16 22:23:04.901  2454  2454 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-16 22:23:04.905  2447  2447 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-16 22:23:04.907  2454  2454 I cr_ChildProcessService: Creating new ChildProcessService pid=2454
+12-16 22:23:04.951   511   654 D UntrustedWifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=19, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10130 AdministratorUids: [] RequestorUid: 10130 RequestorPackageName: com.heroes.gpt] ] with score 60 and providerId 3
+12-16 22:23:04.951   511   654 D WifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=19, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10130 AdministratorUids: [] RequestorUid: 10130 RequestorPackageName: com.heroes.gpt] ] with score 60 and providerId 3
+12-16 22:23:04.951  1063  1063 D PhoneSwitcherNetworkRequstListener: got request NetworkRequest [ TRACK_DEFAULT id=19, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10130 AdministratorUids: [] RequestorUid: 10130 RequestorPackageName: com.heroes.gpt] ] with score 60 and providerId 3
+12-16 22:23:04.955   721   721 V KeyguardUpdateMonitor: onSubscriptionInfoChanged()
+12-16 22:23:04.956  1063  1063 D Telephony: isEmergencyPreferredAccount: subId=1, activeData=1
+12-16 22:23:04.956  1063  1063 D Telephony: isEmergencyPreferredAccount: Device does not require preference.
+12-16 22:23:04.957   721   721 V KeyguardUpdateMonitor: SubInfo:{id=1 iccId=89014103211118510720 simSlotIndex=0 carrierId=1 displayName=T-Mobile carrierName=T-Mobile nameSource=3 iconTint=-16746133 number=+15555215554 dataRoaming=0 iconBitmap=android.graphics.Bitmap@4f40ed mcc=310 mnc=260 countryIso=us isEmbedded=false nativeAccessRules=null cardString=89014103211118510720 cardId=-1 isOpportunistic=false groupUUID=null isGroupDisabled=false profileClass=-1 ehplmns=null hplmns=null subscriptionType=0 groupOwner=null carrierConfigAccessRules=null areUiccApplicationsEnabled=true}
+12-16 22:23:04.969  2410  2492 W com.heroes.gpt: Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (greylist, reflection, allowed)
+12-16 22:23:04.972  2410  2492 W cr_media: Requires BLUETOOTH permission
+12-16 22:23:04.976  2410  2502 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-16 22:23:04.977  2410  2502 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-16 22:23:04.982  2410  2502 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-16 22:23:05.012  2410  2502 D HostConnection: HostConnection::get() New Host Connection established 0x79350ba67750, tid 2502
+12-16 22:23:05.016  2410  2502 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0
+12-16 22:23:05.016  2454  2488 I cr_LibraryLoader: Loaded native library version number "83.0.4103.120"
+12-16 22:23:05.018   160   160 I hwservicemanager: getTransport: Cannot find entry android.hardware.configstore@1.0::ISurfaceFlingerConfigs/default in either framework or device manifest.
+12-16 22:23:05.018  2454  2488 I cr_CachingUmaRecorder: Flushed 1 samples from 1 histograms.
+12-16 22:23:05.020  2410  2502 D EGL_emulation: eglCreateContext: 0x7934fbac9680: maj 3 min 0 rcv 3
+12-16 22:23:05.021  2410  2502 D EGL_emulation: eglMakeCurrent: 0x7934fbac9680: ver 3 0 (tinfo 0x79349bad23b0) (first time)
+12-16 22:23:05.024  2447  2508 I cr_VariationsUtils: Scheduling seed download job
+12-16 22:23:05.042  2447  2509 I cr_VariationsUtils: Downloading new seed
+12-16 22:23:05.058  2410  2502 I VideoCapabilities: Unsupported profile 4 for video/mp4v-es
+12-16 22:23:05.059  2410  2502 W cr_MediaCodecUtil: HW encoder for video/avc is not available on this device.
+12-16 22:23:05.060  2410  2502 D EGL_emulation: eglCreateContext: 0x7934fbacb620: maj 3 min 0 rcv 3
+12-16 22:23:05.128  2447  2509 I cr_VariationsSeedFetch: Fetched first run seed in 86 ms
+12-16 22:23:05.172  2410  2432 I TestRunner: finished: servesEntryStylesAndModuleDependencies(com.heroes.gpt.ProjectWebPreviewTest)

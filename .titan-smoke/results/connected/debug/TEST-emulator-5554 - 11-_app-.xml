@@ -1,16 +1,16 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuite name="com.heroes.gpt.ConnectionsIntegrationTest" tests="8" failures="0" errors="0" skipped="0" time="1.854" timestamp="2026-12-16T20:38:23" hostname="localhost">
+<testsuite name="com.heroes.gpt.ConnectionsIntegrationTest" tests="8" failures="0" errors="0" skipped="0" time="2.845" timestamp="2026-12-16T22:23:08" hostname="localhost">
   <properties>
     <property name="device" value="emulator-5554 - 11" />
     <property name="flavor" value="" />
     <property name="project" value=":app" />
   </properties>
-  <testcase name="switchOpensDetailsWithoutChangingConnection" classname="com.heroes.gpt.ConnectionsIntegrationTest" time="0.005" />
-  <testcase name="failuresDoNotReplayWritesOrRetryForbiddenReads" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.0" />
-  <testcase name="encryptedPreferencesMigrateLegacyWithoutPlaintext" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.069" />
-  <testcase name="driveInboxCalendarAndUpload" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.01" />
-  <testcase name="retryPolicyIsBoundedAndOnlyReads" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.002" />
-  <testcase name="servesEntryStylesAndModuleDependencies" classname="com.heroes.gpt.ProjectWebPreviewTest" time="0.282" />
-  <testcase name="referencesRespectSwitchAndAutoMode" classname="com.heroes.gpt.SkillsIntegrationTest" time="0.097" />
-  <testcase name="testTitanAdapterAgainstAndroidRuntime" classname="com.heroes.gpt.TitanIntegrationTest" time="0.68" />
+  <testcase name="switchOpensDetailsWithoutChangingConnection" classname="com.heroes.gpt.ConnectionsIntegrationTest" time="0.017" />
+  <testcase name="failuresDoNotReplayWritesOrRetryForbiddenReads" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.001" />
+  <testcase name="encryptedPreferencesMigrateLegacyWithoutPlaintext" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.11" />
+  <testcase name="driveInboxCalendarAndUpload" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.006" />
+  <testcase name="retryPolicyIsBoundedAndOnlyReads" classname="com.heroes.gpt.GoogleWorkspaceManagerTest" time="0.005" />
+  <testcase name="servesEntryStylesAndModuleDependencies" classname="com.heroes.gpt.ProjectWebPreviewTest" time="0.43" />
+  <testcase name="referencesRespectSwitchAndAutoMode" classname="com.heroes.gpt.SkillsIntegrationTest" time="0.179" />
+  <testcase name="testTitanAdapterAgainstAndroidRuntime" classname="com.heroes.gpt.TitanIntegrationTest" time="1.156" />
 </testsuite>

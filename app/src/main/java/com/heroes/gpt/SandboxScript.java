@@ -19,13 +19,19 @@ import java.util.Map;
  */
 public final class SandboxScript {
 
-    /** Tools that must exist before any user script starts. */
+    /**
+     * Tools that must exist before any user script starts. v63 adds python3 and curl to the
+     * eager set (the pack's first-run toolchain) — wget/tar/unzip/py3-pip ride along in the
+     * install command below, while the heavy build-base/go pair is installed on demand by
+     * {@code heroes_ensure_build} so a first boot stays fast.
+     */
     public static final List<String> REQUIRED_TOOLS =
-            Collections.unmodifiableList(Arrays.asList("bash", "git", "node", "npm"));
+            Collections.unmodifiableList(Arrays.asList("bash", "git", "node", "npm", "python3", "curl"));
 
     /** The exact command the app runs when a required tool is missing. */
     public static final String INSTALL_COMMAND =
-            "export DEBIAN_FRONTEND=noninteractive; apt-get update -qq && apt-get install -y bash git nodejs npm";
+            "export DEBIAN_FRONTEND=noninteractive; apt-get update -qq && apt-get install -y"
+            + " bash git nodejs npm python3 py3-pip curl wget tar unzip";
 
     /** Marker printed by {@link #VERIFY_COMMAND} when the guest shell really works. */
     public static final String VERIFY_MARKER = "heroes-proot-ok";
@@ -155,6 +161,11 @@ public final class SandboxScript {
         sb.append("export npm_config_cache=/root/.npm npm_config_progress=false\n");
         sb.append("export GIT_TERMINAL_PROMPT=0\n");
         sb.append("mkdir -p /root /tmp /workspace 2>/dev/null\n");
+        // v63 (pack 3.1): PRoot sometimes leaves broken busybox applet links (cat -> busybox);
+        // rebuild them once per boot as root so no call dies with exit=126/127 on a symlink.
+        sb.append("if [ \"$(id -u 2>/dev/null)\" = \"0\" ] && command -v busybox >/dev/null 2>&1; then\n");
+        sb.append("  busybox --install -s 2>/dev/null || true\n");
+        sb.append("fi\n");
         if (ensureTools) {
             sb.append("heroes_missing=\"\"\n");
             sb.append("for heroes_t in");
@@ -196,6 +207,23 @@ public final class SandboxScript {
         sb.append("  fi\n");
         sb.append("}\n");
         sb.append("heroes_ensure_agents ").append(shQuote(guestScriptPath)).append("\n");
+        // v63 (pack 3.1): heavy toolchain (build-base, go) is installed on demand only when
+        // the script actually invokes a compiler or the Go toolchain — a first boot stays fast.
+        sb.append("heroes_ensure_build() {\n");
+        sb.append("  if grep -qE '(^|[^A-Za-z0-9_])(gcc|g[+][+]|make|cmake|clang)([^A-Za-z0-9_]|$)' \"$1\" 2>/dev/null; then\n");
+        sb.append("    if ! command -v gcc >/dev/null 2>&1 || ! command -v make >/dev/null 2>&1; then\n");
+        sb.append("      echo \"[heroes] build tools missing — installing build-base…\"\n");
+        sb.append("      command -v apk >/dev/null 2>&1 && apk add --no-progress build-base >/dev/null 2>&1 || true\n");
+        sb.append("    fi\n");
+        sb.append("  fi\n");
+        sb.append("  if grep -qE '(^|[^A-Za-z0-9_])go[[:space:]]+(run|build|mod|get)([[:space:]]|$)' \"$1\" 2>/dev/null; then\n");
+        sb.append("    if ! command -v go >/dev/null 2>&1; then\n");
+        sb.append("      echo \"[heroes] Go toolchain missing — installing go…\"\n");
+        sb.append("      command -v apk >/dev/null 2>&1 && apk add --no-progress go >/dev/null 2>&1 || true\n");
+        sb.append("    fi\n");
+        sb.append("  fi\n");
+        sb.append("}\n");
+        sb.append("heroes_ensure_build ").append(shQuote(guestScriptPath)).append("\n");
         // v56: guarantee executable bit on workspace scripts (.sh/.bash/.py) and the target script before running.
         sb.append("find /workspace -maxdepth 3 -path /workspace/.heroes -prune -o -type f \\( -name '*.sh' -o -name '*.bash' -o -name '*.py' \\) -exec chmod +x {} + 2>/dev/null || true\n");
         sb.append("chmod +x ").append(shQuote(guestScriptPath)).append(" 2>/dev/null || true\n");

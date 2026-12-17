@@ -357,28 +357,18 @@
                 android:visibility="gone" />
 
             <!-- v28: jump to the first / latest message; fades with the scroll position -->
+            <!-- v63 (pack 3.7): one single down-arrow, centered at the bottom; the up/down
+                 pair on the right edge is gone. It fades in while the user scrolls up and
+                 disappears automatically at the latest message. -->
             <LinearLayout
                 android:id="@+id/con_scroll_nav"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="bottom|right"
-                android:layout_marginRight="8dp"
-                android:layout_marginBottom="56dp"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="64dp"
                 android:alpha="0.88"
                 android:orientation="vertical"
                 android:visibility="invisible">
-
-                <ImageButton
-                    android:id="@+id/con_scroll_top"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:background="@drawable/bg_buddy_pill"
-                    android:contentDescription="First message"
-                    android:padding="9dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_arrow_up"
-                    android:tint="@color/text"
-                    android:visibility="invisible" />
 
                 <ImageButton
                     android:id="@+id/con_scroll_bottom"
@@ -600,7 +590,6 @@
                 android:paddingStart="10dp"
                 android:paddingTop="5dp"
                 android:paddingEnd="6dp"
-                android:paddingBottom="5dp"
                 android:visibility="gone">
 
                 <TextView
@@ -692,10 +681,11 @@
                 android:textSize="11.5sp"
                 android:visibility="gone" />
 
-            <!-- Optional Expandable Quick Tray (toggled cleanly via Tools button) -->
-            <!-- v28: Plugins pill above the composer -->
+            <!-- v63 (pack 3.7): the Plugins/Skills pills moved into the unified (+) sheet;
+                 the row stays in the tree (code still styles it) but is never shown. -->
             <LinearLayout
                 android:id="@+id/con_plugins_bar"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
