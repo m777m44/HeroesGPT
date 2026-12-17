@@ -5274,17 +5274,13 @@ public class ConsoleActivity extends Activity implements BuddyGuard.ApprovalUi {
             if (thought != null) {
                 thought.setText(AppLocale.t(ConsoleActivity.this, "Thought process", "عملية التفكير"));
             }
-            // v18.0.0: Inline animated multi-colored keyless web search results strip
+            // v63.1 (user request): the inline "Live Keyless Search · N ranked sources"
+            // strip stays hidden — search results still feed the answer itself, only the
+            // decorative panel is suppressed. The binder above is kept for easy re-enabling.
             LinearLayout searchBox = row.findViewById(R.id.msg_search_box);
             if (searchBox != null) {
-                List<SearchEngines.Result> sList = searchByPos.get(position);
-                if (sList != null && !sList.isEmpty()) {
-                    bindInlineSearchBox(searchBox, sList);
-                    searchBox.setVisibility(View.VISIBLE);
-                } else {
-                    searchBox.removeAllViews();
-                    searchBox.setVisibility(View.GONE);
-                }
+                searchBox.removeAllViews();
+                searchBox.setVisibility(View.GONE);
             }
             TextView body = row.findViewById(R.id.msg_ai);
             if (body != null) {

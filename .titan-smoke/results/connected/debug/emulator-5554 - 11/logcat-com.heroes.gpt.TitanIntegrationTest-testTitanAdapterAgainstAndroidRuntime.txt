@@ -1,13 +1,13 @@
-12-16 22:23:05.368  2410  2432 I TestRunner: started: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
-12-16 22:23:05.498  2410  2432 I com.heroes.gpt: Waiting for a blocking GC Alloc
-12-16 22:23:05.514  2410  2422 I com.heroes.gpt: Background young concurrent copying GC freed 139008(7159KB) AllocSpace objects, 51(67MB) LOS objects, 18% free, 108MB/132MB, paused 133us total 103.951ms
-12-16 22:23:05.514  2410  2432 I com.heroes.gpt: WaitForGcToComplete blocked Alloc on ClassLinker for 15.871ms
-12-16 22:23:05.514  2410  2432 I com.heroes.gpt: Starting a blocking GC Alloc
-12-16 22:23:05.830  2410  2545 I com.heroes.gpt: Starting a blocking GC Alloc
-12-16 22:23:05.830  2410  2545 I com.heroes.gpt: Starting a blocking GC Alloc
-12-16 22:23:05.849  2410  2545 I com.heroes.gpt: Alloc concurrent copying GC freed 219172(14MB) AllocSpace objects, 35(70MB) LOS objects, 23% free, 77MB/101MB, paused 16us total 19.868ms
-12-16 22:23:06.428  2410  2432 I com.heroes.gpt: Waiting for a blocking GC Alloc
-12-16 22:23:06.431  2410  2432 I com.heroes.gpt: Starting a blocking GC Alloc
-12-16 22:23:06.431  2410  2432 I com.heroes.gpt: Starting a blocking GC Alloc
-12-16 22:23:06.446  2410  2432 I com.heroes.gpt: Alloc concurrent copying GC freed 77(43KB) AllocSpace objects, 3(47MB) LOS objects, 14% free, 140MB/164MB, paused 11us total 14.798ms
-12-16 22:23:06.521  2410  2432 I TestRunner: finished: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-17 14:16:34.406  2400  2421 I TestRunner: started: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
+12-17 14:16:34.411  2436  2501 I cr_VariationsSeedFetch: Fetched first run seed in 232 ms
+12-17 14:16:34.524  2400  2421 I com.heroes.gpt: Waiting for a blocking GC Alloc
+12-17 14:16:34.535  2400  2421 I com.heroes.gpt: WaitForGcToComplete blocked Alloc on ClassLinker for 10.221ms
+12-17 14:16:34.535  2400  2421 I com.heroes.gpt: Starting a blocking GC Alloc
+12-17 14:16:34.783  2400  2536 I com.heroes.gpt: Starting a blocking GC Alloc
+12-17 14:16:34.783  2400  2536 I com.heroes.gpt: Starting a blocking GC Alloc
+12-17 14:16:34.799  2400  2536 I com.heroes.gpt: Alloc concurrent copying GC freed 218969(14MB) AllocSpace objects, 35(70MB) LOS objects, 23% free, 77MB/101MB, paused 14us total 15.719ms
+12-17 14:16:35.257  2400  2421 I com.heroes.gpt: Waiting for a blocking GC Alloc
+12-17 14:16:35.259  2400  2421 I com.heroes.gpt: Starting a blocking GC Alloc
+12-17 14:16:35.260  2400  2421 I com.heroes.gpt: Starting a blocking GC Alloc
+12-17 14:16:35.271  2400  2421 I com.heroes.gpt: Alloc concurrent copying GC freed 76(27KB) AllocSpace objects, 3(48MB) LOS objects, 14% free, 141MB/165MB, paused 11us total 11.543ms
+12-17 14:16:35.332  2400  2421 I TestRunner: finished: testTitanAdapterAgainstAndroidRuntime(com.heroes.gpt.TitanIntegrationTest)
