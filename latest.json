@@ -5,7 +5,7 @@
   "apkUrl": "https://github.com/m777m44/HeroesGPT/releases/download/v62.0.0/app-release.apk",
   "apkUrlNamed": "https://github.com/m777m44/HeroesGPT/releases/download/v62.0.0/HeroesGPT-v62.0.0.apk",
   "apkUrlRaw": "https://raw.githubusercontent.com/m777m44/HeroesGPT/main/apk/HeroesGPT-v62.0.0.apk",
-  "sha256": "2c759f1c1a82e13e2e4823267ae046b34a92c9a77812a57fd79077e257b5938f",
+  "sha256": "e5fc63a69c35adbdc472e2f90fb278ddd410f7ac9554acad95e2f3d43ecff424",
   "added": [
     "إضافة أزرار نسخ سريعة بضغطة واحدة داخل مستعرض الملفات (FileTreeSheet) ومخرجات/سجل المحاكي (HeroesEmulatorSheet) ونافذة مخرجات Agent Heroes في HEROESGPT."
   ],
@@ -17,5 +17,5 @@
     "إزالة تحذيرات تقادم Node.js 20 وactions/setup-java@v4 من جميع مسارات البناء والاختبار في CI."
   ],
   "notes": "",
-  "sizeBytes": 18330229
+  "sizeBytes": 18329597
 }
